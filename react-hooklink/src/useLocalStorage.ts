@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState, useSyncExternalStore, type SetStateAction } from 'react';
 import { createEmitter } from './createEmitter';
 
-const changes = createEmitter();
+// The annotation lets apps that never use this hook leave it out.
+const changes = /* @__PURE__ */ createEmitter();
 // Holds values the browser refused to store (storage blocked or full).
 const unsaved = new Map<string, string>();
 

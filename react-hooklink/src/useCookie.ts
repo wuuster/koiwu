@@ -13,7 +13,8 @@ export interface CookieOptions {
   secure?: boolean;
 }
 
-const changes = createEmitter();
+// The annotation lets apps that never use this hook leave it out.
+const changes = /* @__PURE__ */ createEmitter();
 
 function read(name: string): string | undefined {
   const prefix = `${name}=`;

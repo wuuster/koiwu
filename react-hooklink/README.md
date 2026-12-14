@@ -535,9 +535,13 @@ Everything renders on the server, where browser values get a stand-in: `useMedia
 ## Development
 
 - `npm test`: run the tests
+- `npm run test:coverage`: run the tests and check coverage
 - `npm run typecheck`: check types
 - `npm run lint`: check code style and hook rules
 - `npm run build`: build into `dist/`
+- `npm run size`: after a build, show what each import costs and check the limits
+
+See [RELEASING.md](RELEASING.md) to publish a version, and [CHANGELOG.md](CHANGELOG.md) for what changed.
 
 ## License
 

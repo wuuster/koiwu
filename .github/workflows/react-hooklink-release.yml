@@ -1,0 +1,52 @@
+name: react-hooklink release
+
+# Pushing a tag such as react-hooklink-v0.2.0 runs the checks, then stages the
+# package on npm. It goes live only when a maintainer approves it on npmjs.com.
+on:
+  push:
+    tags: ['react-hooklink-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/react-hooklink-ci.yml
+
+  stage:
+    name: Stage on npm
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm verifies this workflow with it, so no token is stored
+    defaults:
+      run:
+        working-directory: react-hooklink
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Check the tag and changelog
+        run: node scripts/release-check.mjs "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run build
+      - run: npm stage publish
+
+  github-release:
+    name: Draft the GitHub release
+    needs: stage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create a draft release from the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node react-hooklink/scripts/release-check.mjs "$GITHUB_REF_NAME" --notes > notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md

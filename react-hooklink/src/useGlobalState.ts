@@ -2,7 +2,8 @@ import { useCallback, useState, useSyncExternalStore, type SetStateAction } from
 import { createEmitter } from './createEmitter';
 
 const values = new Map<string, unknown>();
-const changes = createEmitter();
+// The annotation lets apps that never use this hook leave it out.
+const changes = /* @__PURE__ */ createEmitter();
 
 /**
  * Like `useState`, but every component using the same `key` shares the value.
