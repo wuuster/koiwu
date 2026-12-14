@@ -1,0 +1,24 @@
+import { useCallback, useState } from 'react';
+
+/** State for a list, with helpers that never mutate the previous array. */
+export function useArray<T>(initialValue: T[] | (() => T[]) = []) {
+  const [initial] = useState(initialValue);
+  const [items, setItems] = useState(initial);
+
+  const push = useCallback((...added: T[]) => {
+    setItems((current) => [...current, ...added]);
+  }, []);
+
+  const updateAt = useCallback((index: number, item: T) => {
+    setItems((current) => current.map((existing, i) => (i === index ? item : existing)));
+  }, []);
+
+  const removeAt = useCallback((index: number) => {
+    setItems((current) => current.filter((_, i) => i !== index));
+  }, []);
+
+  const clear = useCallback(() => setItems([]), []);
+  const reset = useCallback(() => setItems(initial), [initial]);
+
+  return { items, setItems, push, updateAt, removeAt, clear, reset };
+}

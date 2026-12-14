@@ -1,0 +1,70 @@
+{
+  "name": "@koiwu/react-hooklink",
+  "version": "0.1.0",
+  "description": "Small, typed React hooks and helpers for state, timers, browser APIs, async work and context.",
+  "keywords": [
+    "react",
+    "hooks",
+    "react-hooks",
+    "typescript",
+    "state",
+    "local-storage",
+    "cookie",
+    "context",
+    "reducer"
+  ],
+  "license": "MIT",
+  "author": "koiwu",
+  "homepage": "https://github.com/wuuster/koiwu/tree/master/react-hooklink#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wuuster/koiwu.git",
+    "directory": "react-hooklink"
+  },
+  "bugs": {
+    "url": "https://github.com/wuuster/koiwu/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^29.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
