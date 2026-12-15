@@ -78,6 +78,8 @@ export function useRestoreFocus(active = true, options: RestoreFocusOptions = {}
     return () => {
       // After the rest of the cleanup, so that what was inert can take focus again.
       queueMicrotask(() => {
+        // The latest count on purpose: opening again bumps it, and cancels this restore.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         if (generation.current !== mine) return;
         const { returnTo, preventScroll, keepMovedFocus } = read();
         const target = returnTo ?? origin.current;
