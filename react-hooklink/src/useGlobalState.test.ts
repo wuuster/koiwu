@@ -1,4 +1,5 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
+import { createElement, Suspense } from 'react';
 import { describe, expect, it } from 'vitest';
 import { useGlobalState } from './useGlobalState';
 
@@ -29,6 +30,41 @@ describe('useGlobalState', () => {
     const second = renderHook(() => useGlobalState('first-wins', 'b'));
 
     expect(second.result.current[0]).toBe('a');
+  });
+
+  it('gives a new key its own initial value', () => {
+    const { result, rerender } = renderHook(
+      ({ user }) => useGlobalState(`profile-${user}`, { user }),
+      { initialProps: { user: 'alice' } },
+    );
+
+    rerender({ user: 'bob' });
+    expect(result.current[0]).toEqual({ user: 'bob' });
+
+    act(() => result.current[1]((profile) => ({ ...profile })));
+    expect(result.current[0]).toEqual({ user: 'bob' });
+  });
+
+  it('agrees on one initial value for components that appear together', () => {
+    const { result } = renderHook(() => [
+      useGlobalState('together', 'a'),
+      useGlobalState('together', 'b'),
+    ]);
+
+    expect(result.current[0]![0]).toBe(result.current[1]![0]);
+  });
+
+  it('ignores a render that never reached the screen', () => {
+    const never = new Promise<never>(() => {});
+    function Abandoned(): null {
+      useGlobalState('abandoned', 'never shown');
+      throw never;
+    }
+    render(createElement(Suspense, { fallback: 'loading' }, createElement(Abandoned))).unmount();
+
+    const { result } = renderHook(() => useGlobalState('abandoned', 'shown'));
+
+    expect(result.current[0]).toBe('shown');
   });
 
   it('keeps the value after every component unmounts', () => {

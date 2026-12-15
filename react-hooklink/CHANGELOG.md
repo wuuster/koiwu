@@ -1,6 +1,34 @@
 # Changelog
 
-Versions follow [semantic versioning](https://semver.org). Until 1.0.0, a minor release may include breaking changes.
+Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
+
+## 1.0.0
+
+The API is now stable.
+
+- 15 new hooks: `useClipboard`, `useDerivedState`, `useElementSize`, `useIdle`, `useIntersectionObserver`, `useOnlineStatus`, `usePageVisibility`, `usePersistedState`, `usePrevious`, `useResettableState`, `useSessionStorage`, `useStateMachine`, `useThrottle`, `useURLState` and `useWindowSize`.
+- A written rule for what hooks return.
+- Experimental groundwork for developer tools: `inspector`, and a `label` option on hooks that hold a value. It hands out copies of what hooks hold. Turn it on only in development.
+
+### Fixed
+
+- `createSelectableContext`: a component no longer shows a value from a transition that has not finished.
+- `useGlobalState` and `useLocalStorage`: a new key gets its own initial value, not the previous key's.
+- `useGlobalState`: a render that React throws away no longer sets the shared value.
+- `useLocalStorage`: after the browser refuses to save, a later save from another tab is picked up.
+- `useLocalStorage`: a removal the browser refuses no longer brings the old value back.
+- `useCookie`: no longer throws where cookies are blocked, and refuses a name, path, domain or `sameSite` that would add its own attributes.
+- `useCookie`: a fraction in `maxAge` is rounded down. Browsers ignored it, so the cookie lasted only for the session.
+- `useEventListener`: the `signal` option is no longer ignored.
+- `useAsync`: going back to earlier dependencies no longer shows their old data while loading.
+
+### Upgrading from 0.x
+
+No existing hook changes what it takes or returns. The one new refusal: `useCookie` now throws if a cookie name, path, domain or `sameSite` contains `;` or a control character, if the name contains `=`, or if `maxAge` cannot be written as whole seconds, such as `NaN` or `Infinity`.
+
+- `createSelectableContext`: if React pauses a transition that changes the value, it now redoes the update without pausing, so that every component sees the same data. A selector that throws on data from before the change can make React log an error it recovers from.
+- Set the dependency to `^1.0.0`. A range such as `^0.2.0` never moves to 1.0.0 by itself.
+- TypeScript users need TypeScript 5 or newer.
 
 ## 0.2.0
 

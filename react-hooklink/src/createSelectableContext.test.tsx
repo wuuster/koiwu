@@ -1,5 +1,5 @@
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { memo, useState, type ReactNode } from 'react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { memo, startTransition, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { createSelectableContext } from './createSelectableContext';
 
@@ -47,6 +47,9 @@ const Total = memo(function Total({ onRender }: { onRender: () => void }) {
 });
 
 const click = (label: string) => fireEvent.click(screen.getByText(label));
+
+// Node's own, which React uses here to carry on after a pause.
+declare const setImmediate: (callback: () => void) => void;
 
 describe('createSelectableContext', () => {
   it('re-renders only the consumers whose selection changed', () => {
@@ -124,6 +127,212 @@ describe('createSelectableContext', () => {
     click('add');
 
     expect(screen.getByText('BEE')).toBeDefined();
+  });
+
+  it('keeps a transition that is still loading off the screen', async () => {
+    const [Provider, useAccount] = createSelectableContext<{ account: string }>('Account');
+    const never = new Promise<never>(() => {});
+
+    const Early = memo(function Early() {
+      const [, setTimes] = useState(0);
+      return (
+        <>
+          <button onClick={() => setTimes((times) => times + 1)}>render early</button>
+          <p data-testid="early">{useAccount((s) => s.account)}</p>
+        </>
+      );
+    });
+    function Late() {
+      return <p data-testid="late">{useAccount((s) => s.account)}</p>;
+    }
+    function Slot() {
+      const [shown, setShown] = useState(false);
+      return (
+        <>
+          <button onClick={() => setShown(true)}>add late</button>
+          {shown && <Late />}
+        </>
+      );
+    }
+    function Loading({ account }: { account: string }) {
+      if (account === 'B') throw never;
+      return null;
+    }
+    function App() {
+      const [account, setAccount] = useState('A');
+      return (
+        <Provider value={{ account }}>
+          <button onClick={() => startTransition(() => setAccount('B'))}>switch</button>
+          <p data-testid="parent">{account}</p>
+          <Early />
+          <Slot />
+          <Suspense fallback="wait">
+            <Loading account={account} />
+          </Suspense>
+        </Provider>
+      );
+    }
+    render(<App />);
+
+    await act(async () => click('switch'));
+    await act(async () => click('render early'));
+    await act(async () => click('add late'));
+
+    for (const id of ['parent', 'early', 'late']) {
+      expect(screen.getByTestId(id).textContent).toBe('A');
+    }
+  });
+
+  it('never shows a component a new prop with the data from before it', async () => {
+    type People = Record<string, string>;
+    const [Provider, usePeople] = createSelectableContext<People>('People');
+    const seen = vi.fn<(name: string) => void>();
+    function Detail({ id }: { id: string }) {
+      const name = usePeople((people) => people[id] ?? 'nobody');
+      useEffect(() => seen(name), [name]);
+      return <p>{name}</p>;
+    }
+    function App() {
+      const [state, setState] = useState({ people: { a: 'Ada' } as People, id: 'a' });
+      return (
+        <Provider value={state.people}>
+          <button onClick={() => setState({ people: { ...state.people, b: 'Bo' }, id: 'b' })}>
+            add
+          </button>
+          <Detail id={state.id} />
+        </Provider>
+      );
+    }
+    render(<App />);
+    seen.mockClear();
+
+    await act(async () => click('add'));
+
+    expect(seen.mock.calls).toEqual([['Bo']]);
+  });
+
+  it('redoes a paused transition in one go, so no effect sees old data', async () => {
+    interface People {
+      names: Record<string, string>;
+      id: string;
+    }
+    const [Provider, usePeople] = createSelectableContext<People>('People');
+    const events: string[] = [];
+    const note = (event: string) => void events.push(event);
+    let watching = false;
+    // Stays busy long enough for React to pause, and notes when it has.
+    const holdUp = () => {
+      if (!watching) {
+        watching = true;
+        setImmediate(() => note('paused'));
+      }
+      const end = performance.now() + 30;
+      while (performance.now() < end);
+    };
+
+    function Slow({ when }: { when: boolean }) {
+      if (when) holdUp();
+      return null;
+    }
+    function Detail({ id }: { id: string }) {
+      const name = usePeople((people) => people.names[id] ?? 'nobody');
+      note(`render:${id}`);
+      useEffect(() => note(`effect:${id}:${name}`), [id, name]);
+      return <p>{name}</p>;
+    }
+    function App() {
+      const [people, setPeople] = useState<People>({ names: { a: 'Ada' }, id: 'a' });
+      return (
+        <Provider value={people}>
+          <button
+            onClick={() =>
+              startTransition(() => setPeople({ names: { a: 'Ada', b: 'Bo' }, id: 'b' }))
+            }
+          >
+            switch
+          </button>
+          <Slow when={people.id === 'b'} />
+          <Detail id={people.id} />
+        </Provider>
+      );
+    }
+    render(<App />);
+    events.length = 0;
+
+    // Without act, React schedules the work itself and can pause partway.
+    const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const acting = environment.IS_REACT_ACT_ENVIRONMENT;
+    environment.IS_REACT_ACT_ENVIRONMENT = false;
+    screen.getByText('switch').click();
+    await vi.waitFor(() => expect(events).toContain('effect:b:Bo'));
+    environment.IS_REACT_ACT_ENVIRONMENT = acting;
+
+    expect(events).toContain('paused');
+    expect(events.indexOf('paused')).toBeLessThan(events.indexOf('render:b'));
+    expect(events.filter((event) => event.startsWith('effect:'))).toEqual(['effect:b:Bo']);
+  });
+
+  it('never shows newer data beside the old screen when a selector throws', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const [Provider, useAccount] = createSelectableContext<string>('Account');
+    const never = new Promise<never>(() => {});
+
+    const Consumer = memo(function Consumer() {
+      const [strict, setStrict] = useState(false);
+      const account = useAccount((name) => {
+        // Stands in for a selector that needs something only newer data has.
+        if (strict && name === 'Ada') throw new Error('not in this data');
+        return name;
+      });
+      return (
+        <>
+          <button onClick={() => setStrict(true)}>need newer data</button>
+          <p data-testid="consumer">{account}</p>
+        </>
+      );
+    });
+    function Loading({ account }: { account: string }) {
+      if (account === 'Bo') throw never;
+      return null;
+    }
+    function App() {
+      const [account, setAccount] = useState('Ada');
+      return (
+        <Provider value={account}>
+          <button onClick={() => startTransition(() => setAccount('Bo'))}>switch</button>
+          <p data-testid="parent">{account}</p>
+          <Consumer />
+          <Suspense fallback="wait">
+            <Loading account={account} />
+          </Suspense>
+        </Provider>
+      );
+    }
+    render(<App />);
+
+    await act(async () => click('switch'));
+    await act(async () => click('need newer data'));
+
+    expect(screen.getByTestId('consumer').textContent).toBe(
+      screen.getByTestId('parent').textContent,
+    );
+    log.mockRestore();
+  });
+
+  it('passes on an error the selector throws for any value', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const useBroken = () =>
+      useStore(() => {
+        throw new Error('broken selector');
+      });
+
+    expect(() =>
+      renderHook(useBroken, {
+        wrapper: ({ children }) => <StoreProvider value={initial}>{children}</StoreProvider>,
+      }),
+    ).toThrow('broken selector');
+
+    log.mockRestore();
   });
 
   it('throws a clear error without a provider', () => {

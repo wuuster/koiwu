@@ -41,3 +41,5 @@ jobs:
       - run: npm run test:coverage
       - run: npm run build
       - run: npm run size
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:browser

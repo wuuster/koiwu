@@ -1,12 +1,11 @@
 import { useCallback, useRef, useState, type SetStateAction } from 'react';
+import { useInspectable } from './inspect';
+import type { HookOptions } from './options';
 
-/**
- * Like `useState`, plus a ref that holds the new value as soon as you set it,
- * without waiting for the next render.
- */
-export function useStateRef<T>(
-  initialValue: T | (() => T),
-): readonly [T, (action: SetStateAction<T>) => void, { readonly current: T }] {
+type StateRef<T> = readonly [T, (action: SetStateAction<T>) => void, { readonly current: T }];
+
+/** Internal: `useStateRef` without reporting, for hooks built on it. */
+export function useRefState<T>(initialValue: T | (() => T)): StateRef<T> {
   const [state, setState] = useState(initialValue);
   const ref = useRef(state);
 
@@ -18,4 +17,14 @@ export function useStateRef<T>(
   }, []);
 
   return [state, set, ref];
+}
+
+/**
+ * Like `useState`, plus a ref that holds the new value as soon as you set it,
+ * without waiting for the next render.
+ */
+export function useStateRef<T>(initialValue: T | (() => T), options?: HookOptions): StateRef<T> {
+  const result = useRefState(initialValue);
+  useInspectable('useStateRef', result[0], options?.label);
+  return result;
 }

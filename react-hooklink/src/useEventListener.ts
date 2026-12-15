@@ -39,14 +39,14 @@ export function useEventListener(
 ): void {
   const listener = useEventCallback(handler as (event: Event) => void);
   // Read the options one by one, so an inline object does not re-subscribe.
-  const { capture, passive, once } = options;
+  const { capture, passive, once, signal } = options;
 
   useEffect(() => {
     const node = target === undefined ? window : target;
     if (!node) return;
 
-    const settings = { capture, passive, once };
+    const settings = { capture, passive, once, signal };
     node.addEventListener(type, listener, settings);
     return () => node.removeEventListener(type, listener, settings);
-  }, [type, target, listener, capture, passive, once]);
+  }, [type, target, listener, capture, passive, once, signal]);
 }
