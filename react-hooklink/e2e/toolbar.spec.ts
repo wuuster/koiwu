@@ -87,3 +87,45 @@ test('swaps the horizontal arrows in a right-to-left toolbar', async ({ page }) 
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#r-one')).toBeFocused();
 });
+
+// HL-33: a group must keep a way in by keyboard, whatever happens to its items.
+test('keeps a way in when a style rule hides the first item as the window narrows', async ({ page }, info) => {
+  const { tab } = tabber(page, info);
+  // The Tab stop starts on the first item. A media query now hides it.
+  await page.setViewportSize({ width: 400, height: 700 });
+  await expect(page.locator('#n-two')).toHaveAttribute('tabindex', '0');
+
+  await page.locator('#after').focus();
+  await tab();
+  await expect(page.locator('#n-two')).toBeFocused();
+  // The hidden item is stepped over, in both directions.
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#n-three')).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(page.locator('#n-two')).toBeFocused();
+});
+
+test('keeps a way in when a script hides the item that Tab lands on', async ({ page }, info) => {
+  const { tab } = tabber(page, info);
+  await page.locator('#hide-first').click();
+  await expect(page.locator('#n-two')).toHaveAttribute('tabindex', '0');
+
+  await page.locator('#after').focus();
+  await tab();
+
+  await expect(page.locator('#n-two')).toBeFocused();
+});
+
+test('keeps a way in when the indices of the items change', async ({ page }, info) => {
+  const { tab } = tabber(page, info);
+  await page.locator('#renumber').click();
+  await expect(page.locator('[aria-label=Narrow] [tabindex="0"]')).toHaveCount(1);
+
+  await page.locator('#after').focus();
+  await tab();
+
+  await expect(page.locator('#n-one')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#n-two')).toBeFocused();
+  await expectNoViolations(page);
+});

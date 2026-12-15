@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { KEEP } from './marks';
 import { tabbable } from './tabbable';
 import { useElement } from './useElement';
+import { useEventCallback } from './useEventCallback';
 import { useRestoreFocus } from './useRestoreFocus';
 
 export interface FocusTrapOptions {
@@ -45,6 +46,9 @@ export function useFocusTrap<T extends HTMLElement = HTMLElement>(
   { initialFocus = 'first', restoreFocus = true, returnTo, keep }: FocusTrapOptions = {},
 ): (node: T | null) => void {
   const [container, ref] = useElement<T>();
+  // The options are read when they are needed, so changing one never turns the
+  // trap off and on again, which would put it back on top of the newer ones.
+  const read = useEventCallback(() => ({ initialFocus, keep }));
 
   // Takes what had focus as the trap turns on, and not once the container is
   // known, which is a render later and after an `autoFocus` element has taken focus.
@@ -55,10 +59,11 @@ export function useFocusTrap<T extends HTMLElement = HTMLElement>(
 
     stack.push(container);
     const isTop = () => stack[stack.length - 1] === container;
-    const selector = keep ? `${KEEP},${keep}` : KEEP;
     const within = (node: EventTarget | null) => {
       if (!(node instanceof Node)) return false;
       if (container.contains(node)) return true;
+      const { keep } = read();
+      const selector = keep ? `${KEEP},${keep}` : KEEP;
       return (node instanceof Element ? node : node.parentElement)?.closest(selector) != null;
     };
 
@@ -105,6 +110,14 @@ export function useFocusTrap<T extends HTMLElement = HTMLElement>(
       } else if (!event.shiftKey && current === end) {
         event.preventDefault();
         first.focus();
+      } else if (current instanceof HTMLInputElement && current.type === 'radio' && !current.name) {
+        // Safari does not leave one radio button without a name for the next, as
+        // Chrome and Firefox do, so the next stop is found here instead.
+        const next = stops[stops.indexOf(current) + (event.shiftKey ? -1 : 1)];
+        if (next) {
+          event.preventDefault();
+          next.focus();
+        }
       }
     };
 
@@ -139,8 +152,11 @@ export function useFocusTrap<T extends HTMLElement = HTMLElement>(
     if (container.contains(document.activeElement)) {
       focusedInside = true;
       last = Math.max(0, tabbable(container).indexOf(document.activeElement as HTMLElement));
-    } else if (initialFocus === 'first') (tabbable(container)[0] ?? container).focus();
-    else if (initialFocus === 'container') container.focus();
+    } else {
+      const { initialFocus } = read();
+      if (initialFocus === 'first') (tabbable(container)[0] ?? container).focus();
+      else if (initialFocus === 'container') container.focus();
+    }
 
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
@@ -149,7 +165,7 @@ export function useFocusTrap<T extends HTMLElement = HTMLElement>(
       stack.splice(stack.lastIndexOf(container), 1);
       if (addedTabIndex) container.removeAttribute('tabindex');
     };
-  }, [active, container, initialFocus, keep]);
+  }, [active, container, read]);
 
   return ref;
 }

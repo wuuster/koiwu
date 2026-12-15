@@ -14,7 +14,7 @@ Eight accessibility hooks. No existing hook changes.
 - `useAnnouncer`: tell screen readers about a change, politely or assertively, with a `container` option for use inside a modal.
 - `useRovingTabIndex`: one Tab stop for a group, with arrow keys, Home and End, and a choice about disabled items. It returns prop getters, a new shape for this library.
 - `useFocusVisible`: whether the browser would show a focus indicator on an element.
-- `useFocusTrap` is larger than the 1,024 byte limit the other hooks keep to. It is the one documented exception.
+- `useFocusTrap` and `useRovingTabIndex` are larger than the 1,024 byte limit the other hooks keep to. They are the two documented exceptions: each handles cases that a smaller version gets wrong.
 - They add no ARIA of their own, so a custom modal is still yours to label. Prefer a native `<dialog>` where you can.
 
 ## 1.0.1

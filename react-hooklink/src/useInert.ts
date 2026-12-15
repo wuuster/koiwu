@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import { KEEP, LIVE } from './marks';
 import { useElement } from './useElement';
+import { useEventCallback } from './useEventCallback';
 import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 
 export interface InertOptions {
@@ -88,21 +90,35 @@ export function useInert<T extends HTMLElement = HTMLElement>(
   { keep = '', observe = true }: InertOptions = {},
 ): (node: T | null) => void {
   const [container, ref] = useElement<T>();
+  const layer = useRef<Layer | null>(null);
+  const read = useEventCallback((): InertOptions => ({ keep, observe }));
 
   // Before paint and before other effects, so that a modal's own focus is not
   // taken from it by something that was made inert a moment later.
   useIsomorphicLayoutEffect(() => {
     if (!active || !container) return;
 
-    const layer: Layer = { container, keep, observe };
-    layers.push(layer);
+    const mine: Layer = { container, keep: read().keep ?? '', observe: read().observe ?? true };
+    layer.current = mine;
+    layers.push(mine);
     apply();
 
     return () => {
-      layers.splice(layers.indexOf(layer), 1);
+      layer.current = null;
+      layers.splice(layers.indexOf(mine), 1);
       apply();
     };
-  }, [active, container, keep, observe]);
+  }, [active, container, read]);
+
+  // A change of options updates the layer where it is. Taking it off and putting
+  // it back would make it the newest, over a modal that was opened after it.
+  useIsomorphicLayoutEffect(() => {
+    const mine = layer.current;
+    if (!mine || (mine.keep === keep && mine.observe === observe)) return;
+    mine.keep = keep;
+    mine.observe = observe;
+    apply();
+  }, [keep, observe]);
 
   return ref;
 }

@@ -91,6 +91,31 @@ describe('useAnnouncer', () => {
     expect(hosts()).toHaveLength(0);
   });
 
+  // HL-35: a message sent after the component has gone must not make or fill a region.
+  it('does nothing once its component has unmounted, however late a message is sent', () => {
+    const { announce, unmount } = mount();
+    unmount();
+
+    announce('Too late');
+    announce('Too late', 'assertive');
+    act(() => void vi.advanceTimersByTime(10_000));
+
+    expect(hosts()).toHaveLength(0);
+  });
+
+  it('writes nothing for a component that has gone, while another still uses the regions', () => {
+    const first = mount();
+    const second = mount();
+    first.unmount();
+
+    first.announce('From the past');
+    second.announce('Present');
+
+    expect(messages(status())).toEqual(['Present']);
+    second.unmount();
+    expect(hosts()).toHaveLength(0);
+  });
+
   it('leaves exactly one pair behind in StrictMode, which mounts everything twice', () => {
     mount();
 

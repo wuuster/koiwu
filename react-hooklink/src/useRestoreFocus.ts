@@ -64,14 +64,14 @@ export function useRestoreFocus(active = true, options: RestoreFocusOptions = {}
 
   // An insertion effect runs before every layout effect, and so before React
   // focuses an `autoFocus` element. It reads the page, and changes nothing.
+  // Each time `active` turns on is a new opening, with an origin of its own: an
+  // earlier one that never got restored, because this came first, is not kept.
   useInsertionEffect(() => {
-    if (active) origin.current ??= capture();
+    if (active) origin.current = capture();
   }, [active]);
 
   useEffect(() => {
     if (!active) return;
-    // In case the insertion effect did not run first.
-    origin.current ??= capture();
     // Any restore still waiting belongs to an earlier opening, so cancel it.
     const mine = ++generation.current;
 

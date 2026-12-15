@@ -95,6 +95,19 @@ describe('tabbable', () => {
     expect(names(root)).toEqual(['medium', 'red', 'unnamed', 'in-form']);
   });
 
+  // HL-34: only radios with the same, non-empty name are a group.
+  it('counts radio buttons without a name one by one', () => {
+    const root = page(`
+      <input type="radio" data-name="one" />
+      <input type="radio" data-name="two" checked />
+      <input type="radio" name="" data-name="three" />
+      <input type="radio" name="size" data-name="small" />
+      <input type="radio" name="size" data-name="large" />
+    `);
+
+    expect(names(root)).toEqual(['one', 'two', 'three', 'small']);
+  });
+
   it('does not count a disabled or hidden radio as its group', () => {
     const root = page(`
       <input type="radio" name="size" data-name="off" disabled checked />

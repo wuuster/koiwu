@@ -48,11 +48,18 @@ console.log(`\nAn unused import adds ${nothing.minified} bytes.`);
 // soon as the export fits again, so a raised limit can never be silent.
 const exceptions = {
   useFocusTrap: {
-    max: 1700,
+    max: 1750,
     reason:
       'Keeping focus inside needs the tabbable-element finder (radio groups, hidden and inert content), ' +
       'a stack so nested traps hand control back, recovery when the focused element is removed, ' +
       'and focus restoration. Each is behaviour a smaller trap gets wrong, and the review chose correctness over size.',
+  },
+  useRovingTabIndex: {
+    max: 1250,
+    reason:
+      'A group has to keep one usable Tab stop whatever happens to its items: they can be removed, disabled, ' +
+      'hidden by CSS (which needs the same hidden-content check the focus trap uses), renumbered or hidden by a ' +
+      'style rule as the window changes size. A smaller version left a group with no way in by keyboard.',
   },
 };
 

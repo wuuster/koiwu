@@ -195,6 +195,51 @@ describe('useInert', () => {
       expect(inert('page')).toBe(true);
     });
 
+    // HL-31: changing an older modal's options must not make it the newest again.
+    it('keeps the newest modal live when the options of an older one change', () => {
+      function Options({ keep }: { keep?: string }) {
+        return (
+          <>
+            <div id="page" />
+            <div id="root-a">
+              <Modal id="a" options={{ keep }} />
+            </div>
+            <div id="root-b">
+              <Modal id="b" />
+            </div>
+          </>
+        );
+      }
+      const { rerender } = render(<Options />);
+      expect(inert('root-a')).toBe(true);
+      expect(inert('root-b')).toBe(false);
+
+      rerender(<Options keep=".pop-up" />);
+
+      expect(inert('root-a')).toBe(true);
+      expect(inert('root-b')).toBe(false);
+      expect(inert('page')).toBe(true);
+    });
+
+    it('uses the new options straight away', () => {
+      function Options({ keep }: { keep?: string }) {
+        return (
+          <>
+            <div id="named" className="pop-up" />
+            <Modal options={{ keep }} />
+          </>
+        );
+      }
+      const { rerender } = render(<Options />);
+      expect(inert('named')).toBe(true);
+
+      rerender(<Options keep=".pop-up" />);
+      expect(inert('named')).toBe(false);
+
+      rerender(<Options />);
+      expect(inert('named')).toBe(true);
+    });
+
     it.each([
       ['the one beneath first', { first: false, second: true }],
       ['the top one first', { first: true, second: false }],
