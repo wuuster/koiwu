@@ -8,6 +8,7 @@ export function Toolbar() {
   const strict = useRovingTabIndex<HTMLDivElement>({ skipDisabled: true });
   const rtl = useRovingTabIndex<HTMLDivElement>();
   const narrow = useRovingTabIndex<HTMLDivElement>();
+  const panel = useRovingTabIndex<HTMLDivElement>();
   // The indices can be anything, and can change while the page is open.
   const [offset, setOffset] = useState(0);
 
@@ -94,6 +95,22 @@ export function Toolbar() {
         Hide first
       </button>
       <style>{'.gone { display: none }'}</style>
+
+      {/* A group that starts out in something hidden, with its first item disabled. */}
+      {/* A script reveals it, and nothing inside the group changes. */}
+      <button id="reveal" onClick={() => document.getElementById('panel')?.removeAttribute('hidden')}>
+        Reveal
+      </button>
+      <div id="panel" hidden>
+        <div role="toolbar" aria-label="Panel" {...panel.getContainerProps()}>
+          <button id="p-one" disabled {...panel.getItemProps(0)}>
+            One
+          </button>
+          <button id="p-two" {...panel.getItemProps(1)}>
+            Two
+          </button>
+        </div>
+      </div>
     </main>
   );
 }

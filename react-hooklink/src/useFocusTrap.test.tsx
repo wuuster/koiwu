@@ -479,6 +479,22 @@ describe('useFocusTrap', () => {
     expect(document.activeElement).toBe(radio('two'));
   });
 
+  // HL-39: the trap steps only from radio buttons that are Tab stops.
+  it('leaves Tab alone on a radio button without a name that Tab does not stop on', () => {
+    render(
+      <Trap>
+        <button>start</button>
+        <input type="radio" tabIndex={-1} aria-label="by script" />
+        <button>end</button>
+      </Trap>,
+    );
+    screen.getByLabelText('by script').focus();
+
+    expect(tab()).toBe(false);
+    expect(tab(true)).toBe(false);
+    expect(document.activeElement).toBe(screen.getByLabelText('by script'));
+  });
+
   it('leaves Tab to the browser on radio buttons that have a name', () => {
     render(
       <Trap>

@@ -350,6 +350,37 @@ describe('useRovingTabIndex', () => {
       }
     });
 
+    // HL-37: nothing inside the group changes when something above it is shown.
+    it('finds a usable item when the parent it was hidden in is shown', async () => {
+      render(
+        <div data-testid="parent" hidden>
+          <Group items={[{ name: 'a', disabled: true }, 'b']} />
+        </div>,
+      );
+      await settle();
+
+      act(() => screen.getByTestId('parent').removeAttribute('hidden'));
+      await settle();
+
+      expect(tabStops()).toEqual(['b']);
+    });
+
+    it('finds a usable item when something further up is shown, by a style or a class', async () => {
+      render(
+        <section data-testid="far" style={{ display: 'none' }}>
+          <div>
+            <Group items={[{ name: 'a', disabled: true }, 'b']} />
+          </div>
+        </section>,
+      );
+      await settle();
+
+      act(() => void (screen.getByTestId('far').style.display = ''));
+      await settle();
+
+      expect(tabStops()).toEqual(['b']);
+    });
+
     it('steps over items that CSS hides, and over those inside something hidden', () => {
       render(
         <Group items={['a', { name: 'b', display: 'none' }, 'c']}>

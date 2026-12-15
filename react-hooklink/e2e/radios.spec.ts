@@ -24,3 +24,16 @@ test('visits radio buttons without a name one by one, and wraps after the last',
   await expect(page.locator('#one')).toBeFocused();
   await expectNoViolations(page);
 });
+
+// HL-39: the trap steps between radio buttons only when they are Tab stops.
+test('leaves Tab to the browser on a radio button that only a script can focus', async ({ page }, info) => {
+  const { tab } = tabber(page, info);
+  await page.goto('/?case=radios');
+  await page.locator('#script').focus();
+  await expect(page.locator('#script')).toBeFocused();
+
+  await tab();
+
+  // The next Tab stop after it, and not the start of the trap.
+  await expect(page.locator('#large')).toBeFocused();
+});

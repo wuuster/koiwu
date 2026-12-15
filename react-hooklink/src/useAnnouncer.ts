@@ -30,23 +30,39 @@ export function useAnnouncer({ container }: AnnouncerOptions = {}): (
   message: string,
   priority?: Priority,
 ) => void {
-  const gone = useRef(false);
+  // Live while mounted. From a cleanup to the end of the task it is closing, because
+  // the effects of the same commit run again at once, on a change of container and in
+  // StrictMode, and an effect below this hook runs before this hook's own. After that
+  // it is gone, and anything sent to it, such as by a request that finished late, is
+  // dropped: it would make regions that nothing is left to take away.
+  const state = useRef<'live' | 'closing' | 'gone'>('live');
+  const waiting = useRef<[string, Priority][]>([]);
 
   // Joined as soon as the container is known, so the regions are in the page
   // before anything is said into them.
   useEffect(() => {
-    gone.current = false;
-    const leave = join(container ?? document.body);
+    state.current = 'live';
+    const target = container ?? document.body;
+    const leave = join(target);
+    // The same array every time: it is only ever emptied.
+    const queue = waiting.current;
+    for (const [message, priority] of queue.splice(0)) say(target, message, priority);
+
     return () => {
-      gone.current = true;
+      state.current = 'closing';
       leave();
+      queueMicrotask(() => {
+        if (state.current !== 'closing') return;
+        state.current = 'gone';
+        queue.length = 0;
+      });
     };
   }, [container]);
 
   return useEventCallback((message: string, priority: Priority = 'polite') => {
-    // Nothing to speak into while rendering on the server. And a message that comes
-    // after the component has gone, from a request that finished late, is dropped:
-    // it would make regions that nothing is left to take away.
-    if (typeof document !== 'undefined' && !gone.current) say(container ?? document.body, message, priority);
+    // Nothing to speak into while rendering on the server.
+    if (typeof document === 'undefined' || state.current === 'gone') return;
+    if (state.current === 'closing') waiting.current.push([message, priority]);
+    else say(container ?? document.body, message, priority);
   });
 }
