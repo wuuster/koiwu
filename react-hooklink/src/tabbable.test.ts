@@ -57,6 +57,16 @@ describe('tabbable', () => {
     expect(names(root)).toEqual(['ok']);
   });
 
+  it('treats a tabindex that is not a number as none', () => {
+    const root = page(`
+      <button id="odd" tabindex="abc"></button>
+      <button id="empty" tabindex=""></button>
+      <button id="negative" tabindex="-2"></button>
+    `);
+
+    expect(names(root)).toEqual(['odd', 'empty']);
+  });
+
   it('leaves out what is hidden or inert', () => {
     const root = page(`
       <button id="attribute" hidden></button>
