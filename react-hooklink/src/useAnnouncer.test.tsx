@@ -1,5 +1,5 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAnnouncer, type AnnouncerOptions } from './useAnnouncer';
 
@@ -12,6 +12,17 @@ function mount(options?: AnnouncerOptions) {
     ...hook,
     announce: (...args: Parameters<typeof hook.result.current>) => hook.result.current(...args),
   };
+}
+
+// A child that speaks from its own effect, as a component below the one with the hook can.
+function Child({ announce, text }: { announce: (message: string) => void; text: string }) {
+  useEffect(() => announce(text), [announce, text]);
+  return null;
+}
+
+function Parent({ container, text }: { container?: HTMLElement | null; text: string }) {
+  const announce = useAnnouncer({ container });
+  return <Child announce={announce} text={text} />;
 }
 
 const hosts = () => document.querySelectorAll('[data-hooklink-live]');
@@ -88,6 +99,41 @@ describe('useAnnouncer', () => {
     expect(hosts()).toHaveLength(1);
 
     second.unmount();
+    expect(hosts()).toHaveLength(0);
+  });
+
+  // HL-38: an effect below the hook runs before the hook's own, and during a replay or a change of container.
+  describe.each([{ reactStrictMode: true }, { reactStrictMode: false }])('with %o', (config) => {
+    it('keeps what a child says from its effect when everything mounts', () => {
+      render(<Parent text="Hello" />, config);
+
+      expect(messages(status())).toEqual(['Hello']);
+      expect(hosts()).toHaveLength(1);
+    });
+
+    it('keeps what a child says in the same commit as a change of container', () => {
+      const first = document.body.appendChild(document.createElement('div'));
+      const second = document.body.appendChild(document.createElement('div'));
+      const { rerender } = render(<Parent container={first} text="one" />, config);
+      expect(messages(first.querySelector('[role=status]') as HTMLElement)).toEqual(['one']);
+
+      rerender(<Parent container={second} text="two" />);
+
+      expect(messages(second.querySelector('[role=status]') as HTMLElement)).toEqual(['two']);
+      expect(first.querySelector('[data-hooklink-live]')).toBeNull();
+    });
+  });
+
+  it('still drops a message a child sends after everything has unmounted', async () => {
+    const { announce, unmount } = mount();
+    unmount();
+
+    announce('late');
+    // Let the replay window close: after it, nothing is left to start the hook again.
+    await act(async () => {});
+    announce('later');
+    act(() => void vi.advanceTimersByTime(10_000));
+
     expect(hosts()).toHaveLength(0);
   });
 

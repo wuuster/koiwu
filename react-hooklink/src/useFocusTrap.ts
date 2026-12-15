@@ -112,8 +112,10 @@ export function useFocusTrap<T extends HTMLElement = HTMLElement>(
         first.focus();
       } else if (current instanceof HTMLInputElement && current.type === 'radio' && !current.name) {
         // Safari does not leave one radio button without a name for the next, as
-        // Chrome and Firefox do, so the next stop is found here instead.
-        const next = stops[stops.indexOf(current) + (event.shiftKey ? -1 : 1)];
+        // Chrome and Firefox do, so the next stop is found here instead. Only from a
+        // radio button that is a stop: one given focus by a script is the browser's.
+        const at = stops.indexOf(current);
+        const next = at < 0 ? undefined : stops[at + (event.shiftKey ? -1 : 1)];
         if (next) {
           event.preventDefault();
           next.focus();

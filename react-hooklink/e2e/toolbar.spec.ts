@@ -129,3 +129,17 @@ test('keeps a way in when the indices of the items change', async ({ page }, inf
   await expect(page.locator('#n-two')).toBeFocused();
   await expectNoViolations(page);
 });
+
+// HL-37: a group can start out in something hidden, with nothing inside it changing when that is shown.
+test('finds a usable item when the panel it was hidden in is shown', async ({ page }, info) => {
+  const { tab } = tabber(page, info);
+  await page.locator('#reveal').click();
+  await expect(page.locator('#p-two')).toHaveAttribute('tabindex', '0');
+
+  await page.locator('#reveal').focus();
+  await tab();
+
+  // The first item is disabled, so Tab lands on the second.
+  await expect(page.locator('#p-two')).toBeFocused();
+  await expectNoViolations(page);
+});

@@ -25,6 +25,8 @@ export function Radios() {
       {open.value && (
         <div ref={ref} role="dialog" aria-modal="true" aria-label="Options">
           <button id="first">First</button>
+          {/* Tab skips it, and a script can still focus it. */}
+          <input type="radio" id="script" tabIndex={-1} aria-label="By script" />
           <fieldset>
             <legend>Size</legend>
             <input type="radio" name="size" id="small" aria-label="Small" />
