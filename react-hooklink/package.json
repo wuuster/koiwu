@@ -63,6 +63,7 @@
     "test:browser": "playwright test",
     "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build",
     "size": "node scripts/size.mjs",
+    "check:readme": "node scripts/check-readme.mjs",
     "test:coverage": "vitest run --coverage"
   },
   "publishConfig": {
@@ -72,6 +73,7 @@
     "react": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
     "@testing-library/dom": "^10.4.2",
