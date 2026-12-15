@@ -20,8 +20,8 @@ function Lock({ locked = true }: { locked?: boolean }) {
 describe('useScrollLock', () => {
   beforeEach(() => scrollbar());
   afterEach(() => {
-    delete (root as Partial<HTMLElement>).clientWidth;
-    delete (root as Partial<HTMLElement>).clientLeft;
+    Reflect.deleteProperty(root, 'clientWidth');
+    Reflect.deleteProperty(root, 'clientLeft');
     root.removeAttribute('style');
     body.removeAttribute('style');
     document.head.querySelector('style')?.remove();

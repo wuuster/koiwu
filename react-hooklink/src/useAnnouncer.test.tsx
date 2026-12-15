@@ -1,0 +1,178 @@
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAnnouncer, type AnnouncerOptions } from './useAnnouncer';
+
+// The function the hook returns, always read from the latest render.
+function mount(options?: AnnouncerOptions) {
+  const hook = renderHook((props: AnnouncerOptions | undefined) => useAnnouncer(props), {
+    initialProps: options,
+  });
+  return {
+    ...hook,
+    announce: (...args: Parameters<typeof hook.result.current>) => hook.result.current(...args),
+  };
+}
+
+const hosts = () => document.querySelectorAll('[data-hooklink-live]');
+const status = () => screen.getByRole('status');
+const alert = () => screen.getByRole('alert');
+const messages = (region: HTMLElement) => [...region.children].map((node) => node.textContent);
+const topLevel = () => document.body.querySelectorAll(':scope > [data-hooklink-live]');
+
+describe('useAnnouncer', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+
+  it('puts two hidden live regions in the page before anything is said', () => {
+    mount();
+
+    expect(hosts()).toHaveLength(1);
+    expect(status().children).toHaveLength(0);
+    expect(alert().children).toHaveLength(0);
+    // The role sets the urgency. Both imply "read it all again", which is turned off.
+    for (const region of [status(), alert()]) {
+      expect(region.getAttribute('aria-atomic')).toBe('false');
+      expect(region.hasAttribute('aria-live')).toBe(false);
+    }
+    // Hidden by size and clipping, set through the style object and not an attribute.
+    const host = hosts()[0] as HTMLElement;
+    expect(host.style.position).toBe('absolute');
+    expect(host.style.width).toBe('1px');
+    expect(host.parentElement).toBe(document.body);
+  });
+
+  it('speaks politely unless it is told otherwise', () => {
+    const { announce } = mount();
+
+    announce('3 results');
+    announce('Connection lost', 'assertive');
+
+    expect(messages(status())).toEqual(['3 results']);
+    expect(messages(alert())).toEqual(['Connection lost']);
+  });
+
+  it('keeps messages that come close together, in order, and says a repeat again', () => {
+    const { announce } = mount();
+
+    announce('Saving');
+    announce('Saved');
+    announce('Saved');
+
+    expect(messages(status())).toEqual(['Saving', 'Saved', 'Saved']);
+  });
+
+  it('lets old messages go, after a while and when there are too many', () => {
+    const { announce } = mount();
+
+    announce('first');
+    act(() => void vi.advanceTimersByTime(3000));
+    announce('second');
+    act(() => void vi.advanceTimersByTime(2500));
+    expect(messages(status())).toEqual(['second']);
+
+    for (let i = 0; i < 12; i++) announce(`message ${i}`);
+    expect(status().children.length).toBeLessThanOrEqual(8);
+    expect(messages(status()).at(-1)).toBe('message 11');
+  });
+
+  it('shares one pair of regions between components, and removes it after the last', () => {
+    const first = mount();
+    const second = mount();
+    expect(hosts()).toHaveLength(1);
+
+    first.unmount();
+    expect(hosts()).toHaveLength(1);
+
+    second.unmount();
+    expect(hosts()).toHaveLength(0);
+  });
+
+  it('leaves exactly one pair behind in StrictMode, which mounts everything twice', () => {
+    mount();
+
+    expect(hosts()).toHaveLength(1);
+    expect(document.querySelectorAll('[role="status"]')).toHaveLength(1);
+  });
+
+  it('gives back the same function every time', () => {
+    const { result, rerender } = mount();
+    const before = result.current;
+
+    rerender(undefined);
+
+    expect(result.current).toBe(before);
+  });
+
+  describe('with a container', () => {
+    it('puts the regions inside it, and not in the page', () => {
+      const dialog = document.body.appendChild(document.createElement('dialog'));
+      const { announce } = mount({ container: dialog });
+
+      expect(dialog.querySelectorAll('[role="status"]')).toHaveLength(1);
+      expect(topLevel()).toHaveLength(0);
+
+      announce('Opened');
+      expect(messages(dialog.querySelector('[role="status"]') as HTMLElement)).toEqual(['Opened']);
+    });
+
+    it('moves them when the container arrives later or changes', () => {
+      const dialog = document.body.appendChild(document.createElement('dialog'));
+      const { rerender } = mount();
+      expect(topLevel()).toHaveLength(1);
+
+      rerender({ container: dialog });
+
+      expect(topLevel()).toHaveLength(0);
+      expect(dialog.querySelectorAll('[data-hooklink-live]')).toHaveLength(1);
+    });
+
+    it('makes the regions again if the page has replaced the container content', () => {
+      const dialog = document.body.appendChild(document.createElement('div'));
+      dialog.append(document.createElement('p'));
+      const { announce } = mount({ container: dialog });
+
+      // React does this to an element whose children change from elements to text.
+      dialog.textContent = 'now only text';
+      announce('Still heard');
+
+      expect(messages(dialog.querySelector('[role="status"]') as HTMLElement)).toEqual(['Still heard']);
+    });
+
+    it('removes the regions with the last component using it', () => {
+      const dialog = document.body.appendChild(document.createElement('div'));
+      const { unmount } = mount({ container: dialog });
+
+      unmount();
+
+      expect(dialog.querySelectorAll('[data-hooklink-live]')).toHaveLength(0);
+    });
+  });
+
+  it('can be used from a component that renders again and again', () => {
+    function Counter() {
+      const say = useAnnouncer();
+      const [count, setCount] = useState(0);
+
+      return (
+        <button
+          onClick={() => {
+            setCount(count + 1);
+            say(`Count is ${count + 1}`);
+          }}
+        >
+          add
+        </button>
+      );
+    }
+    render(<Counter />);
+
+    act(() => screen.getByText('add').click());
+    act(() => screen.getByText('add').click());
+
+    expect(messages(status())).toEqual(['Count is 1', 'Count is 2']);
+  });
+});
