@@ -238,7 +238,7 @@ describe('useRovingTabIndex', () => {
   });
 
   describe('when the list changes', () => {
-    it('moves the Tab stop to the nearest item when the active one is removed', async () => {
+    it('moves the Tab stop to the last item when the active, last one is removed', async () => {
       const { rerender } = render(<Group items={['a', 'b', 'c']} />);
       focus('c');
       expect(tabStops()).toEqual(['c']);
@@ -257,7 +257,7 @@ describe('useRovingTabIndex', () => {
       rerender(<Group items={['a', { name: 'b', disabled: true }, 'c']} />);
       await settle();
 
-      // The later of the two equally near.
+      // The next usable one.
       expect(tabStops()).toEqual(['c']);
     });
 

@@ -3,6 +3,7 @@ export { createSelectableContext, type UseContextSelector } from './createSelect
 export { createStrictContext, type ContextProviderProps } from './createStrictContext';
 export { inspector, type InspectEntry } from './inspect';
 export type { HookOptions } from './options';
+export { useAnnouncer, type AnnouncerOptions } from './useAnnouncer';
 export { useArray } from './useArray';
 export { useAsync, type AsyncState } from './useAsync';
 export { useAsyncReducer, type AsyncAction, type AsyncDispatch } from './useAsyncReducer';
@@ -16,8 +17,11 @@ export { useElement } from './useElement';
 export { useElementSize } from './useElementSize';
 export { useEventCallback } from './useEventCallback';
 export { useEventListener } from './useEventListener';
+export { useFocusTrap, type FocusTrapOptions } from './useFocusTrap';
+export { useFocusVisible } from './useFocusVisible';
 export { useGlobalState } from './useGlobalState';
 export { useIdle } from './useIdle';
+export { useInert, type InertOptions } from './useInert';
 export { useIntersectionObserver, type IntersectionOptions } from './useIntersectionObserver';
 export { useInterval } from './useInterval';
 export { useKeyStroke, type KeyStrokeOptions } from './useKeyStroke';
@@ -28,8 +32,16 @@ export { useOnlineStatus } from './useOnlineStatus';
 export { usePageVisibility } from './usePageVisibility';
 export { usePersistedState, type PersistedStateOptions } from './usePersistedState';
 export { usePrevious } from './usePrevious';
+export { useReducedMotion } from './useReducedMotion';
 export { useResettableState } from './useResettableState';
+export { useRestoreFocus, type RestoreFocusOptions } from './useRestoreFocus';
+export {
+  useRovingTabIndex,
+  type RovingTabIndex,
+  type RovingTabIndexOptions,
+} from './useRovingTabIndex';
 export { useScroll, type ScrollPosition } from './useScroll';
+export { useScrollLock } from './useScrollLock';
 export { useSessionStorage } from './useSessionStorage';
 export { useStateMachine, type StateMachine } from './useStateMachine';
 export { useStateRef } from './useStateRef';

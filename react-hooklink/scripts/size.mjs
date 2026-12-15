@@ -46,7 +46,15 @@ console.log(`\nAn unused import adds ${nothing.minified} bytes.`);
 
 // Exceptions to the 1,024 byte rule. Each one needs a reason, and has to go as
 // soon as the export fits again, so a raised limit can never be silent.
-const exceptions = {};
+const exceptions = {
+  useFocusTrap: {
+    max: 1700,
+    reason:
+      'Keeping focus inside needs the tabbable-element finder (radio groups, hidden and inert content), ' +
+      'a stack so nested traps hand control back, recovery when the focused element is removed, ' +
+      'and focus restoration. Each is behaviour a smaller trap gets wrong, and the review chose correctness over size.',
+  },
+};
 
 // Limits, so that a change that bloats the package fails the checks.
 const problems = [];

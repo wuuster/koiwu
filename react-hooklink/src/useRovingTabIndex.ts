@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useElement } from './useElement';
 import { useEventCallback } from './useEventCallback';
 
@@ -56,7 +56,7 @@ const indexOf = (item: HTMLElement) => Number(item.getAttribute('data-roving-ite
  * Home and End jump to the ends. Items that are disabled are skipped (see
  * `skipDisabled`), and so is a text field's own use of the arrow keys. In a
  * right-to-left page the horizontal arrows swap. The active item is kept by
- * position: if it goes away or is disabled, the nearest usable one takes over.
+ * position: if it goes away or is disabled, the next usable one takes over.
  *
  * const { getContainerProps, getItemProps } = useRovingTabIndex();
  * <div role="toolbar" {...getContainerProps()}>
@@ -73,27 +73,21 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLElement>({
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [container, ref] = useElement<T>();
 
-  const usable = useEventCallback(
-    (item: HTMLElement) =>
-      !item.matches(':disabled') &&
-      item.closest('[hidden],[inert]') === null &&
-      !(skipDisabled && item.getAttribute('aria-disabled') === 'true'),
-  );
+  // Read only by the callbacks below, which always see the latest render.
+  const usable = (item: HTMLElement) =>
+    !item.matches(':disabled') &&
+    item.closest('[hidden],[inert]') === null &&
+    !(skipDisabled && item.getAttribute('aria-disabled') === 'true');
 
   // Keeps one usable item tabbable, whatever the page does to the list.
   const settle = useEventCallback(() => {
     if (!container) return;
     const items = itemsOf(container).filter(usable);
-    if (items.length === 0 || items.some((item) => indexOf(item) === activeIndex)) return;
+    if (items.some((item) => indexOf(item) === activeIndex)) return;
 
-    // The nearest one, the later of two when they are equally near.
-    const distance = (item: HTMLElement) => Math.abs(indexOf(item) - activeIndex);
-    const nearest = items.reduce((best, item) =>
-      distance(item) < distance(best) || (distance(item) === distance(best) && indexOf(item) > indexOf(best))
-        ? item
-        : best,
-    );
-    setActiveIndex(indexOf(nearest));
+    // The next usable item, or the last one before it when there is none after.
+    const next = items.find((item) => indexOf(item) > activeIndex) ?? items[items.length - 1];
+    if (next) setActiveIndex(indexOf(next));
   });
 
   useEffect(() => {
@@ -127,49 +121,43 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLElement>({
       return;
     }
 
+    const { key } = event;
     const across = orientation !== 'vertical';
     const down = orientation !== 'horizontal';
-    const reversed = across && getComputedStyle(event.currentTarget).direction === 'rtl';
+    const rtl = across && getComputedStyle(event.currentTarget).direction === 'rtl';
     const step =
-      (event.key === 'ArrowRight' && across && (reversed ? -1 : 1)) ||
-      (event.key === 'ArrowLeft' && across && (reversed ? 1 : -1)) ||
-      (event.key === 'ArrowDown' && down && 1) ||
-      (event.key === 'ArrowUp' && down && -1) ||
+      (key === 'ArrowRight' && across && (rtl ? -1 : 1)) ||
+      (key === 'ArrowLeft' && across && (rtl ? 1 : -1)) ||
+      (key === 'ArrowDown' && down && 1) ||
+      (key === 'ArrowUp' && down && -1) ||
       0;
-    const edge = event.key === 'Home' ? 'first' : event.key === 'End' ? 'last' : undefined;
-    if (!step && !edge) return;
+    if (!step && key !== 'Home' && key !== 'End') return;
 
     event.preventDefault();
-    const items = itemsOf(event.currentTarget).filter(usable);
-    if (items.length === 0) return;
-
-    let next: HTMLElement | undefined;
-    if (edge) {
-      next = edge === 'first' ? items[0] : items[items.length - 1];
-    } else {
-      // Counted among the usable items, so a disabled one is stepped over, and
-      // from an item that is itself not usable, the one beyond it in that direction.
-      const all = itemsOf(event.currentTarget);
-      const position = all.indexOf(current);
-      const ahead = (step > 0 ? all.slice(position + 1) : all.slice(0, position).reverse()).filter(usable);
-      next = ahead[0] ?? (loop ? (step > 0 ? items[0] : items[items.length - 1]) : undefined);
-    }
-    next?.focus();
+    // The items to try, nearest first. A disabled one is stepped over, and so is
+    // the item the key came from, if it is itself not usable.
+    const all = itemsOf(event.currentTarget);
+    const at = all.indexOf(current);
+    const backwards = [...all].reverse();
+    const order =
+      key === 'Home'
+        ? all
+        : key === 'End'
+          ? backwards
+          : step > 0
+            ? [...all.slice(at + 1), ...(loop ? all : [])]
+            : [...all.slice(0, at).reverse(), ...(loop ? backwards : [])];
+    order.find(usable)?.focus();
   });
 
-  const getContainerProps = useCallback(
-    () => ({ ref, onKeyDown, 'data-roving-container': '' as const }),
-    [ref, onKeyDown],
-  );
+  // Plain functions: they build new props on every call either way.
+  const getContainerProps = () => ({ ref, onKeyDown, 'data-roving-container': '' as const });
 
-  const getItemProps = useCallback(
-    (index: number) => ({
-      tabIndex: index === activeIndex ? (0 as const) : (-1 as const),
-      'data-roving-item': index,
-      onFocus: () => setActiveIndex(index),
-    }),
-    [activeIndex],
-  );
+  const getItemProps = (index: number) => ({
+    tabIndex: index === activeIndex ? (0 as const) : (-1 as const),
+    'data-roving-item': index,
+    onFocus: () => setActiveIndex(index),
+  });
 
   return { activeIndex, setActiveIndex, getContainerProps, getItemProps };
 }

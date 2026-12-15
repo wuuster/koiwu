@@ -50,18 +50,35 @@ function App() {
   const { width: screenWidth } = hooks.useWindowSize();
   const [tab] = hooks.useURLState('tab', 'home');
   const visible = hooks.usePageVisibility();
+  const reducedMotion = hooks.useReducedMotion();
+  hooks.useScrollLock(false);
+  hooks.useRestoreFocus();
+  const trapRef = hooks.useFocusTrap<HTMLElement>(false);
+  const inertRef = hooks.useInert<HTMLElement>(false);
+  const announce = hooks.useAnnouncer();
+  const { activeIndex, getContainerProps, getItemProps } = hooks.useRovingTabIndex<HTMLElement>();
+  const { ref: focusRef, focusVisible } = hooks.useFocusVisible<HTMLButtonElement>();
 
   const values = [flag.value, user.name, items.join(''), count, query];
   const browserValues = [element === null, wide, y, saved, theme];
   const sharedValues = [shared, loading, reduced, counted, name, total];
   const added = [previous ?? 'none', resettable, positive, door, persisted, session, throttled];
   const readings = [idle, isIntersecting, copied, online, boxWidth, screenWidth];
+  const access = [reducedMotion, activeIndex, focusVisible, typeof announce];
 
   return (
     <div ref={outsideRef}>
       <div ref={elementRef}>{[...values, ...browserValues, ...sharedValues].join(' ')}</div>
-      <span ref={viewRef}>{[...added, ...readings, tab, visible].join(' ')}</span>
+      <span ref={viewRef}>{[...added, ...readings, tab, visible, ...access].join(' ')}</span>
       <i ref={boxRef} />
+      <section ref={trapRef}>
+        <button ref={focusRef}>trapped</button>
+      </section>
+      <aside ref={inertRef} />
+      <nav {...getContainerProps()}>
+        <button {...getItemProps(0)}>first</button>
+        <button {...getItemProps(1)}>second</button>
+      </nav>
     </div>
   );
 }
@@ -76,5 +93,5 @@ export const everyHook = (
 
 export const serverText = [
   'true Koi ab 1 q true true 0 5 dark global true 7 3 context 9',
-  'none reset true closed kept tab t false false false true 0 0 home true',
+  'none reset true closed kept tab t false false false true 0 0 home true true 0 false function',
 ];

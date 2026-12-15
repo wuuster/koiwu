@@ -27,6 +27,7 @@ The package ships ES modules only. With React Server Components (such as the Nex
 | Saved state | [`useLocalStorage`](#uselocalstorage), [`useSessionStorage`](#usesessionstorage), [`usePersistedState`](#usepersistedstate), [`useCookie`](#usecookie), [`useURLState`](#useurlstate) |
 | Timing and callbacks | [`useDebounce`](#usedebounce), [`useThrottle`](#usethrottle), [`useTimeout`](#usetimeout), [`useInterval`](#useinterval), [`useEventCallback`](#useeventcallback) |
 | Browser and DOM | [`useElement`](#useelement), [`useElementSize`](#useelementsize), [`useWindowSize`](#usewindowsize), [`useEventListener`](#useeventlistener), [`useClickOutside`](#useclickoutside), [`useKeyStroke`](#usekeystroke), [`useScroll`](#usescroll), [`useIntersectionObserver`](#useintersectionobserver), [`useMediaQuery`](#usemediaquery), [`useClipboard`](#useclipboard), [`useIdle`](#useidle), [`useOnlineStatus`](#useonlinestatus), [`usePageVisibility`](#usepagevisibility) |
+| Accessibility | [`useReducedMotion`](#usereducedmotion), [`useScrollLock`](#usescrolllock), [`useRestoreFocus`](#userestorefocus), [`useFocusTrap`](#usefocustrap), [`useInert`](#useinert), [`useAnnouncer`](#useannouncer), [`useRovingTabIndex`](#userovingtabindex), [`useFocusVisible`](#usefocusvisible) |
 | Async and reducers | [`useAsync`](#useasync), [`useAsyncReducer`](#useasyncreducer), [`createReducerHook`](#createreducerhook) |
 | Context | [`createStrictContext`](#createstrictcontext), [`createSelectableContext`](#createselectablecontext) |
 
@@ -667,6 +668,234 @@ export function Refresh({ load }: { load: () => void }) {
 }
 ```
 
+## Accessibility
+
+Hooks for focus, announcements, motion and keyboard navigation. They add no ARIA of their own: give a dialog its `role` and `aria-modal`, and a toolbar its `role="toolbar"`.
+
+**For a modal, use a native `<dialog>` opened with `showModal()` first.** The browser traps focus, makes the rest of the page inert, closes on Escape and returns focus. These hooks are for what it does not cover: custom menus, popovers and drawers, code that cannot move to `<dialog>` yet, and the pieces around a dialog, such as announcements and arrow-key navigation.
+
+For a custom modal, combine `useFocusTrap` (which also returns focus when the modal closes), `useInert` and `useScrollLock`. Both of the first two give back a ref, so put them on the same element with one small callback. In a browser without `inert`, the trap still keeps Tab inside.
+
+```tsx
+import { useCallback } from 'react';
+import {
+  useBoolean,
+  useFocusTrap,
+  useInert,
+  useKeyStroke,
+  useScrollLock,
+} from '@koiwu/react-hooklink';
+
+export function Modal() {
+  const open = useBoolean();
+  useScrollLock(open.value);
+  useKeyStroke('esc', open.setFalse);
+  const trap = useFocusTrap<HTMLDivElement>(open.value);
+  const inert = useInert<HTMLDivElement>(open.value);
+  const ref = useCallback(
+    (node: HTMLDivElement | null) => {
+      trap(node);
+      inert(node);
+    },
+    [trap, inert],
+  );
+
+  return (
+    <>
+      <button onClick={open.setTrue}>Delete</button>
+      {open.value && (
+        <div ref={ref} role="dialog" aria-modal="true" aria-label="Delete this file?">
+          <button onClick={open.setFalse}>Cancel</button>
+          <button onClick={open.setFalse}>Delete</button>
+        </div>
+      )}
+    </>
+  );
+}
+```
+
+### useReducedMotion
+
+`true` when the user has asked their system for less motion (`prefers-reduced-motion: reduce`). On the server it returns its argument, which is `true` by default: the page starts calm, and a visitor with no preference sees motion begin once it loads.
+
+```tsx
+import { useReducedMotion } from '@koiwu/react-hooklink';
+
+export function Welcome() {
+  const reduced = useReducedMotion();
+
+  return <h1 className={reduced ? 'title' : 'title slide-in'}>Welcome back</h1>;
+}
+```
+
+### useScrollLock
+
+Stops the page scrolling while `locked` is `true` (the default), and keeps it from jumping sideways when the scrollbar goes. Scrolling inside the modal still works. Locks can overlap, and the page unlocks when the last one lets go. It does not support vertical writing modes, and has not been checked on iOS Safari, which handles page scrolling differently.
+
+```tsx
+import { useBoolean, useScrollLock } from '@koiwu/react-hooklink';
+
+export function Drawer() {
+  const open = useBoolean();
+  useScrollLock(open.value);
+
+  return (
+    <>
+      <button onClick={open.setTrue}>Details</button>
+      {open.value && (
+        <aside aria-label="Details">
+          <button onClick={open.setFalse}>Close</button>
+        </aside>
+      )}
+    </>
+  );
+}
+```
+
+### useRestoreFocus
+
+Returns focus to where it was when `active` turned on, once it turns off or the component unmounts, if that element is still on the page. The element is the one the user pressed or that had focus as `active` turned on: a press counts first, because Safari does not focus a button when it is clicked, and that only works if the hook is already mounted when the press happens. Pass `returnTo` when neither is right, such as for a menu opened with a shortcut. `preventScroll` stops the browser scrolling to the element, and `keepMovedFocus` leaves focus alone when the user has already moved it somewhere visible.
+
+```tsx
+import { useBoolean, useRestoreFocus } from '@koiwu/react-hooklink';
+
+export function Rename() {
+  const open = useBoolean();
+  useRestoreFocus(open.value);
+
+  return (
+    <>
+      <button onClick={open.setTrue}>Rename</button>
+      {open.value && (
+        <div role="dialog" aria-label="Rename">
+          <input aria-label="New name" autoFocus />
+          <button onClick={open.setFalse}>Done</button>
+        </div>
+      )}
+    </>
+  );
+}
+```
+
+### useFocusTrap
+
+Keeps Tab and Shift+Tab inside an element while `active` is `true`. Put the returned ref on the container. Focus moves in when it turns on, unless it is already inside (an `autoFocus` field stays focused), and goes back when it turns off. Set `initialFocus` to `'container'` or `false` to start somewhere else, `restoreFocus: false` to leave focus where it ends up, and `returnTo` to name where it goes back to.
+
+It copes with radio groups, with the focused element being removed or disabled (focus moves to its neighbour), and with traps inside traps: only the newest one acts. Content that a modal opens into another part of the page, such as a select menu, counts as outside unless you mark it `data-hooklink-keep` or name it with `keep`. It does not enter shadow DOM or cross-origin frames, and it treats a positive `tabindex` as `0`. It does not close anything on Escape: use `useKeyStroke`.
+
+```tsx
+import { useBoolean, useFocusTrap, useKeyStroke } from '@koiwu/react-hooklink';
+
+export function Invite() {
+  const open = useBoolean();
+  const ref = useFocusTrap<HTMLDivElement>(open.value);
+  useKeyStroke('esc', open.setFalse);
+
+  return (
+    <>
+      <button onClick={open.setTrue}>Invite</button>
+      {open.value && (
+        <div ref={ref} role="dialog" aria-modal="true" aria-label="Invite">
+          <input aria-label="Email" />
+          <button onClick={open.setFalse}>Send</button>
+        </div>
+      )}
+    </>
+  );
+}
+```
+
+### useInert
+
+Makes everything outside an element unreachable by pointer, keyboard and screen reader while `active` is `true`, using the browser's `inert` attribute. Put the returned ref on the modal. Only the content beside it is touched, never what it sits inside.
+
+Elements added behind the modal while it is open are made inert too. A pop-up that the modal opens into another part of the page, such as a menu, needs `data-hooklink-keep` or the `keep` option (a CSS selector) to stay usable; `observe: false` turns the watching off. Live regions made by `useAnnouncer` are always left alone. In a browser without `inert` this does nothing, so pair it with `useFocusTrap`.
+
+```tsx
+import { useBoolean, useInert } from '@koiwu/react-hooklink';
+
+export function Panel() {
+  const open = useBoolean();
+  const ref = useInert<HTMLDivElement>(open.value);
+
+  return (
+    <>
+      <button onClick={open.setTrue}>Settings</button>
+      {open.value && (
+        <div ref={ref} role="dialog" aria-modal="true" aria-label="Settings">
+          <button onClick={open.setFalse}>Close</button>
+        </div>
+      )}
+    </>
+  );
+}
+```
+
+### useAnnouncer
+
+Tells screen readers that something changed, such as "3 results" or "Saved", without moving focus. It returns a function that takes the message and, if it cannot wait, `'assertive'`. Messages that arrive close together are all read, in order, and one sent twice is read twice.
+
+The hidden regions it speaks through are added to the page when the component mounts, so they exist before the first message. Inside a modal, the rest of the page is out of reach of a screen reader: pass the element as `container` (for a native `<dialog>`, the dialog itself), and give that element child elements, not only text. It does nothing on the server.
+
+```tsx
+import { useAnnouncer } from '@koiwu/react-hooklink';
+
+export function Save({ save }: { save: () => Promise<void> }) {
+  const announce = useAnnouncer();
+
+  return (
+    <button
+      onClick={() => {
+        save().then(
+          () => announce('Saved'),
+          () => announce('Could not save', 'assertive'),
+        );
+      }}
+    >
+      Save
+    </button>
+  );
+}
+```
+
+### useRovingTabIndex
+
+One Tab stop for a group, with the arrow keys moving between its items: a toolbar, a tab list or a menu. Spread `getContainerProps()` on the element around the items and `getItemProps(index)` on each item. It returns those two, and `activeIndex` and `setActiveIndex`.
+
+Options are `orientation` (`'horizontal'` by default, `'vertical'` or `'both'`), `loop` (on), `initialIndex` and `skipDisabled`. Home and End jump to the ends, and in a right-to-left page the horizontal arrows swap. A native `disabled` item is always skipped. An item marked `aria-disabled="true"` stays reachable, as a menu needs, unless you set `skipDisabled`, as a toolbar usually wants. The arrow keys are left alone inside text fields, selects and editable elements. The active item is tracked by position: if it is removed or disabled, the next usable one takes over, so one item always stays tabbable.
+
+```tsx
+import { useRovingTabIndex } from '@koiwu/react-hooklink';
+
+export function Toolbar() {
+  const { getContainerProps, getItemProps } = useRovingTabIndex<HTMLDivElement>();
+
+  return (
+    <div role="toolbar" aria-label="Formatting" {...getContainerProps()}>
+      <button {...getItemProps(0)}>Bold</button>
+      <button {...getItemProps(1)}>Italic</button>
+      <button {...getItemProps(2)} disabled>
+        Underline
+      </button>
+    </div>
+  );
+}
+```
+
+### useFocusVisible
+
+Whether the browser would show a focus indicator on an element right now, for what CSS `:focus-visible` cannot do, such as showing a hint or drawing your own ring. Put the returned `ref` on the element. It reads the browser's own answer when the element gains focus and when a key is pressed, so a click on a button gives `false`, a text field `true`, and a key press while the button has focus `true`. If the browser cannot evaluate `:focus-visible`, it returns `true`. Only the element itself counts, not what is inside it.
+
+```tsx
+import { useFocusVisible } from '@koiwu/react-hooklink';
+
+export function Save() {
+  const { ref, focusVisible } = useFocusVisible<HTMLButtonElement>();
+
+  return <button ref={ref}>{focusVisible ? 'Save (press Enter)' : 'Save'}</button>;
+}
+```
+
 ## Async and reducers
 
 ### useAsync
@@ -840,7 +1069,7 @@ export function Menu() {
 
 ## Server rendering
 
-Everything renders on the server, where browser values get a stand-in: `useMediaQuery` returns its second argument, `useCookie` its second argument, `useOnlineStatus` and `usePageVisibility` their argument (`true` by default), `useScroll`, `useWindowSize` and `useElementSize` zero, `useElement` `null`, and `useIdle` and `useIntersectionObserver` `false`. Saved, shared and URL state start from the initial value. `useAsync` reports `loading`.
+Everything renders on the server, where browser values get a stand-in: `useMediaQuery` returns its second argument, `useCookie` its second argument, `useOnlineStatus` and `usePageVisibility` their argument (`true` by default), `useScroll`, `useWindowSize` and `useElementSize` zero, `useElement` `null`, and `useIdle` and `useIntersectionObserver` `false`. Saved, shared and URL state start from the initial value. `useAsync` reports `loading`. `useReducedMotion` returns its argument (`true` by default), `useFocusVisible` returns `false`, and `useRovingTabIndex` starts from `initialIndex`. The other accessibility hooks only act once the page has loaded, and `useAnnouncer`'s function does nothing on the server.
 
 ## Development
 
