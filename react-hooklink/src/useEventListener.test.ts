@@ -14,6 +14,20 @@ describe('useEventListener', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it('stops listening when the signal aborts', () => {
+    const controller = new AbortController();
+    const handler = vi.fn<(event: Event) => void>();
+    renderHook(() =>
+      useEventListener('click', handler, undefined, { signal: controller.signal }),
+    );
+
+    fireEvent.click(window);
+    controller.abort();
+    fireEvent.click(window);
+
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
   it('waits for a target, then follows it', () => {
     const first = document.createElement('div');
     const second = document.createElement('div');

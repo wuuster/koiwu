@@ -3,6 +3,7 @@
 Small, typed React hooks and helpers for state, timers, browser APIs, async work and context.
 
 - Works with React 18 and 19
+- Needs TypeScript 5 or newer, if you use TypeScript
 - Written in TypeScript, with types included
 - No dependencies besides React
 - Safe to render on the server
@@ -20,11 +21,20 @@ The package ships ES modules only. With React Server Components (such as the Nex
 
 | Group | Hooks and helpers |
 | --- | --- |
-| State | [`useBoolean`](#useboolean), [`useObjectState`](#useobjectstate), [`useArray`](#usearray), [`useStateRef`](#usestateref), [`useGlobalState`](#useglobalstate), [`useLocalStorage`](#uselocalstorage), [`useCookie`](#usecookie) |
-| Timing and callbacks | [`useDebounce`](#usedebounce), [`useTimeout`](#usetimeout), [`useInterval`](#useinterval), [`useEventCallback`](#useeventcallback) |
-| Browser and DOM | [`useElement`](#useelement), [`useEventListener`](#useeventlistener), [`useClickOutside`](#useclickoutside), [`useKeyStroke`](#usekeystroke), [`useScroll`](#usescroll), [`useMediaQuery`](#usemediaquery) |
+| State | [`useBoolean`](#useboolean), [`useObjectState`](#useobjectstate), [`useArray`](#usearray), [`useStateRef`](#usestateref), [`useResettableState`](#useresettablestate), [`usePrevious`](#useprevious), [`useGlobalState`](#useglobalstate), [`useDerivedState`](#usederivedstate), [`useStateMachine`](#usestatemachine) |
+| Saved state | [`useLocalStorage`](#uselocalstorage), [`useSessionStorage`](#usesessionstorage), [`usePersistedState`](#usepersistedstate), [`useCookie`](#usecookie), [`useURLState`](#useurlstate) |
+| Timing and callbacks | [`useDebounce`](#usedebounce), [`useThrottle`](#usethrottle), [`useTimeout`](#usetimeout), [`useInterval`](#useinterval), [`useEventCallback`](#useeventcallback) |
+| Browser and DOM | [`useElement`](#useelement), [`useElementSize`](#useelementsize), [`useWindowSize`](#usewindowsize), [`useEventListener`](#useeventlistener), [`useClickOutside`](#useclickoutside), [`useKeyStroke`](#usekeystroke), [`useScroll`](#usescroll), [`useIntersectionObserver`](#useintersectionobserver), [`useMediaQuery`](#usemediaquery), [`useClipboard`](#useclipboard), [`useIdle`](#useidle), [`useOnlineStatus`](#useonlinestatus), [`usePageVisibility`](#usepagevisibility) |
 | Async and reducers | [`useAsync`](#useasync), [`useAsyncReducer`](#useasyncreducer), [`createReducerHook`](#createreducerhook) |
 | Context | [`createStrictContext`](#createstrictcontext), [`createSelectableContext`](#createselectablecontext) |
+
+## What hooks return
+
+- **A single value** when there is one thing to read: `useDebounce`, `useMediaQuery`, `useIdle`.
+- **An array** when the hook works like `useState` or `useReducer`, value first: `useGlobalState`, `useLocalStorage`, `useElement`.
+- **An object** when there are named parts, helpers or a status: `useBoolean`, `useAsync`, `useClipboard`.
+
+Take `ref` out of an object as you call the hook (`const { ref, width } = useElementSize()`). Reading `size.ref` while rendering trips React's `react-hooks/refs` lint rule.
 
 ## State
 
@@ -111,9 +121,48 @@ export function Counter() {
 }
 ```
 
+### useResettableState
+
+Like `useState`, plus a way back. Returns `[value, setValue, reset]`.
+
+```tsx
+import { useResettableState } from '@koiwu/react-hooklink';
+
+
+export function Search() {
+  const [query, setQuery, reset] = useResettableState('');
+
+  return (
+    <>
+      <input value={query} onChange={(event) => setQuery(event.target.value)} />
+      <button onClick={reset}>Clear</button>
+    </>
+  );
+}
+```
+
+### usePrevious
+
+The value from before the latest change, or `undefined` before any change. Pass a primitive or memoized value.
+
+```tsx
+import { usePrevious } from '@koiwu/react-hooklink';
+
+
+export function Price({ amount }: { amount: number }) {
+  const before = usePrevious(amount);
+
+  return (
+    <p>
+      {amount} {before !== undefined && <del>{before}</del>}
+    </p>
+  );
+}
+```
+
 ### useGlobalState
 
-Like `useState`, shared by every component that uses the same key. The first initial value used for a key wins, so use one type per key. The value lasts until the page reloads.
+Like `useState`, shared by every component that uses the same key. The first initial value to reach the screen wins, so give each key one initial value and one type. The value lasts until the page reloads.
 
 ```tsx
 import { useGlobalState } from '@koiwu/react-hooklink';
@@ -138,9 +187,60 @@ export function Shop() {
 }
 ```
 
+### useDerivedState
+
+Reads something computed from a `useGlobalState` value and re-renders only when that result changes. Returns `[result, setValue]`, where `setValue` replaces the whole value. If the selector builds a new object or array, pass a fourth argument that says when two results are equal.
+
+```tsx
+import { useDerivedState } from '@koiwu/react-hooklink';
+
+
+// Re-renders when the cart becomes empty or stops being empty, not on every item.
+export function CartBadge() {
+  const [hasItems] = useDerivedState('cart', [], (items: string[]) => items.length > 0);
+
+  return hasItems ? <span>●</span> : null;
+}
+
+// Changes the cart without ever re-rendering for it.
+export function AddApple() {
+  const [, setCart] = useDerivedState('cart', [] as string[], () => null);
+
+  return <button onClick={() => setCart((items) => [...items, 'apple'])}>Add apple</button>;
+}
+```
+
+### useStateMachine
+
+State that changes only along the transitions you list. Returns `state`, `send`, `can` and `reset`. An event the current state does not handle is ignored. The definition is read once; if you declare it outside the component, add `as const`.
+
+```tsx
+import { useStateMachine } from '@koiwu/react-hooklink';
+
+
+export function Upload() {
+  const upload = useStateMachine({
+    initial: 'idle',
+    states: {
+      idle: { start: 'sending' },
+      sending: { finish: 'done', fail: 'idle' },
+      done: {},
+    },
+  });
+
+  return (
+    <button disabled={!upload.can('start')} onClick={() => upload.send('start')}>
+      {upload.state}
+    </button>
+  );
+}
+```
+
 ### useLocalStorage
 
-Like `useState`, saved in `localStorage` as JSON and kept in step across components and tabs. Returns `[value, setValue, remove]`. The initial value is used when nothing is saved or the saved text is not valid JSON. The shape of saved data is not checked.
+Like `useState`, saved in `localStorage` as JSON and kept in step across components and tabs. Returns `[value, setValue, remove]`. The initial value is used when nothing is saved or the saved text is not valid JSON. The shape of saved data is not checked. If the browser refuses a save or a removal, the change stays in memory until something newer is saved, and is lost when the page closes. A refused removal only hides the value on this page: it is still saved in the browser and comes back after a reload, so do not take a cleared screen as proof that something was deleted.
+
+Values come back as JSON leaves them: a `Date` returns as a string, and a `Map` or `Set` as an empty object.
 
 ```tsx
 import { useLocalStorage } from '@koiwu/react-hooklink';
@@ -157,11 +257,65 @@ export function ThemeToggle() {
 }
 ```
 
+### useSessionStorage
+
+Like `useLocalStorage`, but the value lasts only as long as the browser tab.
+
+```tsx
+import { useSessionStorage } from '@koiwu/react-hooklink';
+
+
+export function Wizard() {
+  const [step, setStep] = useSessionStorage('step', 1);
+
+  return <button onClick={() => setStep((current) => current + 1)}>Step {step}</button>;
+}
+```
+
+### usePersistedState
+
+Like `useLocalStorage`, with a storage of your choice: anything with `getItem`, `setItem` and `removeItem` that works without waiting. Declare it outside the component, or keep it in `useMemo` if it depends on props. A new key or a new storage starts from the initial value passed with it. `window.localStorage` and `window.sessionStorage` passed in are treated as the very ones `useLocalStorage` and `useSessionStorage` use. Keep the provider, and an initial value that is an object, outside the component: written inline, each render makes a new one, so until something is saved the value is a new object on every render.
+
+```tsx
+import { usePersistedState, type StorageProvider } from '@koiwu/react-hooklink';
+
+
+const memory = new Map<string, string>();
+const storage: StorageProvider = {
+  getItem: (key) => memory.get(key) ?? null,
+  setItem: (key, value) => void memory.set(key, value),
+  removeItem: (key) => void memory.delete(key),
+};
+
+export function Draft() {
+  const [draft, setDraft] = usePersistedState('draft', '', { storage });
+
+  return <textarea value={draft} onChange={(event) => setDraft(event.target.value)} />;
+}
+```
+
+### useURLState
+
+State kept in a query parameter such as `?tab=billing`, so it can be shared as a link. Returns `[value, setValue, remove]`. Values are strings. Pass `{ push: true }` to make each change a history entry. Changes a router makes itself show up on its next render.
+
+```tsx
+import { useURLState } from '@koiwu/react-hooklink';
+
+
+export function Tabs() {
+  const [tab, setTab] = useURLState('tab', 'profile');
+
+  return <button onClick={() => setTab('billing')}>{tab}</button>;
+}
+```
+
 ### useCookie
 
 Reads, sets and removes a cookie. Returns `[value, set, remove]`. Options for `set` are `maxAge` (seconds), `path`, `domain`, `sameSite` and `secure`. To remove a cookie, pass the same `path` and `domain` you set it with.
 
 Changes made through the hook update every component using it. `HttpOnly` cookies are invisible to JavaScript, so this is not for auth tokens.
+
+Where cookies are blocked, the value stays `undefined`. Setting or removing throws if the name, path, domain or `sameSite` contains `;` or a control character, or the name contains `=`. Setting also throws on a `maxAge` that cannot be written as whole seconds, such as `NaN` or `Infinity`; a fraction is rounded down.
 
 ```tsx
 import { useCookie } from '@koiwu/react-hooklink';
@@ -197,6 +351,28 @@ export function Search() {
     <>
       <input value={text} onChange={(e) => setText(e.target.value)} />
       <p>Searching for: {query}</p>
+    </>
+  );
+}
+```
+
+### useThrottle
+
+Follows a value, but changes at most once per interval. The latest value always arrives. Pass a primitive or memoized value.
+
+```tsx
+import { useState } from 'react';
+import { useThrottle } from '@koiwu/react-hooklink';
+
+
+export function Slider() {
+  const [value, setValue] = useState(0);
+  const slow = useThrottle(value, 200);
+
+  return (
+    <>
+      <input type="range" value={value} onChange={(event) => setValue(Number(event.target.value))} />
+      <p>Sent: {slow}</p>
     </>
   );
 }
@@ -283,7 +459,7 @@ export function Rename() {
 
 ### useEventListener
 
-Adds an event listener and removes it for you. Leave the target out to listen on `window`, or pass an element from `useElement`. A `null` target means "not there yet".
+Adds an event listener and removes it for you. Leave the target out to listen on `window`, or pass an element from `useElement`. A `null` target means "not there yet". A fourth argument takes the usual `addEventListener` options, `signal` included.
 
 ```tsx
 import { useState } from 'react';
@@ -379,6 +555,113 @@ export function Layout() {
       {wide ? 'Wide' : 'Narrow'} screen, {dark ? 'dark' : 'light'} theme
     </p>
   );
+}
+```
+
+### useElementSize
+
+The size of an element, border included. Returns `ref`, `width` and `height`.
+
+```tsx
+import { useElementSize } from '@koiwu/react-hooklink';
+
+
+export function Panel() {
+  const { ref, width, height } = useElementSize<HTMLDivElement>();
+
+  return (
+    <div ref={ref}>
+      {width} × {height}
+    </div>
+  );
+}
+```
+
+### useWindowSize
+
+The size of the window. Returns `width` and `height`.
+
+```tsx
+import { useWindowSize } from '@koiwu/react-hooklink';
+
+
+export function Layout() {
+  const { width } = useWindowSize();
+
+  return <p>{width < 600 ? 'Narrow' : 'Wide'}</p>;
+}
+```
+
+### useIntersectionObserver
+
+Whether an element is in view. Returns `ref`, `isIntersecting` and the latest `entry`. Options are `root`, `rootMargin` and `threshold`.
+
+```tsx
+import { useIntersectionObserver } from '@koiwu/react-hooklink';
+
+
+export function LazyChart() {
+  const { ref, isIntersecting } = useIntersectionObserver<HTMLDivElement>({ threshold: 0.5 });
+
+  return <div ref={ref}>{isIntersecting ? 'Chart' : 'Waiting'}</div>;
+}
+```
+
+### useClipboard
+
+Copies text. Returns `copy`, `copied` (true for two seconds by default) and `error`, which describe the latest copy. Browsers allow this only on secure pages, usually in response to a click.
+
+```tsx
+import { useClipboard } from '@koiwu/react-hooklink';
+
+
+export function CopyLink({ url }: { url: string }) {
+  const { copy, copied } = useClipboard();
+
+  return <button onClick={() => copy(url)}>{copied ? 'Copied' : 'Copy link'}</button>;
+}
+```
+
+### useIdle
+
+`true` once the user has done nothing for the given time (one minute by default).
+
+```tsx
+import { useIdle } from '@koiwu/react-hooklink';
+
+
+export function Status() {
+  const away = useIdle(5 * 60_000);
+
+  return <p>{away ? 'Away' : 'Here'}</p>;
+}
+```
+
+### useOnlineStatus
+
+Whether the browser believes it is online. `true` can still mean the network leads nowhere.
+
+```tsx
+import { useOnlineStatus } from '@koiwu/react-hooklink';
+
+
+export function Offline() {
+  return useOnlineStatus() ? null : <p>You are offline.</p>;
+}
+```
+
+### usePageVisibility
+
+`false` while the tab is hidden, for example to pause work.
+
+```tsx
+import { usePageVisibility, useInterval } from '@koiwu/react-hooklink';
+
+
+export function Refresh({ load }: { load: () => void }) {
+  useInterval(load, usePageVisibility() ? 5000 : null);
+
+  return null;
 }
 ```
 
@@ -500,6 +783,11 @@ A context whose consumers re-render only when the part they select changes. Give
 
 A consumer still re-renders when its parent does, so wrap it in `memo` or pass it to the provider as `children`.
 
+React can pause a transition partway. If the value is changing, it then redoes the whole update without pausing, so that every component sees the same data, as happens with Redux and Zustand. So:
+
+- A value built while rendering, such as `value={{ user, count }}`, is new every time. Build it with `useMemo`, so that transitions which do not change it can still pause.
+- Write selectors that cope with data that is not there yet, such as `state.people[id]?.name`. One that throws here can make React log an error and recover by putting the waiting update on screen at once, loading fallbacks included.
+
 ```tsx
 import { memo, useState } from 'react';
 import { createSelectableContext } from '@koiwu/react-hooklink';
@@ -528,14 +816,35 @@ export function App() {
 }
 ```
 
+## Developer tools (experimental)
+
+Hooks that hold a value can report it, as groundwork for Hooklink DevTools. Nothing is collected until something calls `inspector.enable()`.
+
+`inspector.entries()` lists each one's `hook`, `label` and `value`. It only reports: values are copies, so nothing done to them reaches your app. Getters are never run, and they, functions and page elements appear as short names. The same goes for what an Error, a Map or a Set holds. A value that cannot be copied shows as `[unreadable]`. While it is on, those copies hold whatever your hooks do, cookies and saved data included, so call `enable()` only in development.
+
+Saved and shared state is named by its key, and context by its name. Name other values with a `label`:
+
+```tsx
+import { useBoolean } from '@koiwu/react-hooklink';
+
+export function Menu() {
+  const open = useBoolean(false, { label: 'menu open' });
+
+  return <button onClick={open.toggle}>{open.value ? 'Close' : 'Menu'}</button>;
+}
+```
+
+`label` works on `useBoolean`, `useObjectState`, `useArray`, `useStateRef`, `useResettableState`, `useStateMachine`, `useAsync` (third argument), `useAsyncReducer` and hooks made with `createReducerHook`. `inspector` and `InspectEntry` may change in any release.
+
 ## Server rendering
 
-Everything renders on the server, where browser values get a stand-in: `useMediaQuery` returns its second argument, `useCookie` its second argument, `useLocalStorage` and `useGlobalState` the initial value, `useScroll` zero and `useElement` `null`. `useAsync` reports `loading`.
+Everything renders on the server, where browser values get a stand-in: `useMediaQuery` returns its second argument, `useCookie` its second argument, `useOnlineStatus` and `usePageVisibility` their argument (`true` by default), `useScroll`, `useWindowSize` and `useElementSize` zero, `useElement` `null`, and `useIdle` and `useIntersectionObserver` `false`. Saved, shared and URL state start from the initial value. `useAsync` reports `loading`.
 
 ## Development
 
 - `npm test`: run the tests
 - `npm run test:coverage`: run the tests and check coverage
+- `npm run test:browser`: try the built package in Chromium, Firefox and WebKit. Run `npx playwright install chromium firefox webkit` once first
 - `npm run typecheck`: check types
 - `npm run lint`: check code style and hook rules
 - `npm run build`: build into `dist/`

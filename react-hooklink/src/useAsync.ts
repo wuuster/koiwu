@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState, type DependencyList } from 'react';
+import { useMemo, useCallback, useEffect, useState, type DependencyList } from 'react';
+import { useInspectable } from './inspect';
+import type { HookOptions } from './options';
 import { useEventCallback } from './useEventCallback';
 
 export interface AsyncState<T> {
@@ -12,6 +14,8 @@ export interface AsyncState<T> {
 // One object per run, so a result can be matched to the run that made it.
 interface Run {
   deps: DependencyList;
+  // Goes up when the dependencies change, and stays the same through reloads.
+  generation: number;
   attempt: number;
 }
 
@@ -36,10 +40,11 @@ const sameDeps = (a: DependencyList, b: DependencyList) =>
 export function useAsync<T>(
   task: (signal: AbortSignal) => Promise<T>,
   deps: DependencyList = [],
+  options?: HookOptions,
 ): AsyncState<T> {
-  const [run, setRun] = useState<Run>({ deps, attempt: 0 });
+  const [run, setRun] = useState<Run>({ deps, generation: 0, attempt: 0 });
   // Adjusting state during render means no frame ever shows outdated data.
-  if (!sameDeps(run.deps, deps)) setRun({ deps, attempt: 0 });
+  if (!sameDeps(run.deps, deps)) setRun({ deps, generation: run.generation + 1, attempt: 0 });
 
   const [result, setResult] = useState<Result<T>>();
   const latestTask = useEventCallback(task);
@@ -60,16 +65,19 @@ export function useAsync<T>(
   }, [run, latestTask]);
 
   const reload = useCallback(
-    () => setRun((current) => ({ deps: current.deps, attempt: current.attempt + 1 })),
+    () => setRun((current) => ({ ...current, attempt: current.attempt + 1 })),
     [],
   );
 
   const finished = result?.run === run;
 
-  return {
-    data: result && result.run.deps === run.deps ? result.data : undefined,
-    error: finished ? result.error : undefined,
-    loading: !finished,
-    reload,
-  };
+  const data = result?.run.generation === run.generation ? result.data : undefined;
+  const error = finished ? result.error : undefined;
+  const state = useMemo(
+    () => ({ data, error, loading: !finished }),
+    [data, error, finished],
+  );
+  useInspectable('useAsync', state, options?.label);
+
+  return { ...state, reload };
 }

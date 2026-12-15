@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useInspectable } from './inspect';
+import type { HookOptions } from './options';
 
 type Handlers<S> = Record<string, (state: S, ...args: never[]) => S>;
 
@@ -23,6 +25,7 @@ export type ReducerActions<H> = {
 export function createReducerHook<S, H extends Handlers<S>>(initialState: S, handlers: H) {
   return function useCreatedReducer(
     startWith: S = initialState,
+    options?: HookOptions,
   ): readonly [S, ReducerActions<H>] {
     const [state, setState] = useState(startWith);
     // Built once, so the actions keep the same identity between renders.
@@ -35,6 +38,8 @@ export function createReducerHook<S, H extends Handlers<S>>(initialState: S, han
           ]),
         ) as ReducerActions<H>,
     );
+
+    useInspectable('createReducerHook', state, options?.label);
 
     return [state, actions];
   };

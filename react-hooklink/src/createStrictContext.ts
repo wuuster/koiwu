@@ -1,4 +1,5 @@
 import { createContext, createElement, useContext, type ReactElement, type ReactNode } from 'react';
+import { useInspectable } from './inspect';
 
 export interface ContextProviderProps<T> {
   value: T;
@@ -25,6 +26,7 @@ export function createStrictContext<T>(
   Context.displayName = name;
 
   function Provider({ value, children }: ContextProviderProps<T>) {
+    useInspectable('createStrictContext', value, name);
     return createElement(Context.Provider, { value }, children);
   }
 

@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react';
+import { useInspectable } from './inspect';
+import type { HookOptions } from './options';
 import { useEventCallback } from './useEventCallback';
-import { useStateRef } from './useStateRef';
+import { useRefState } from './useStateRef';
 
 export type AsyncAction<S, A, R = unknown> = (
   dispatch: AsyncDispatch<S, A>,
@@ -25,8 +27,9 @@ export interface AsyncDispatch<S, A> {
 export function useAsyncReducer<S, A>(
   reducer: (state: S, action: A) => S,
   initialState: S | (() => S),
+  options?: HookOptions,
 ): readonly [S, AsyncDispatch<S, A>, boolean] {
-  const [state, setState, stateRef] = useStateRef(initialState);
+  const [state, setState, stateRef] = useRefState(initialState);
   const [running, setRunning] = useState(0);
   const reduce = useEventCallback(reducer);
 
@@ -48,6 +51,8 @@ export function useAsyncReducer<S, A>(
     },
     [setState, reduce, getState],
   ) as AsyncDispatch<S, A>;
+
+  useInspectable('useAsyncReducer', state, options?.label);
 
   return [state, dispatch, running > 0];
 }

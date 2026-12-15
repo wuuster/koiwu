@@ -41,6 +41,23 @@ describe('useAsync', () => {
     expect(thrown.result.current).toMatchObject({ loading: false, error: failure });
   });
 
+  it('clears data when it returns to dependencies it has had before', async () => {
+    const first = ['a'];
+    const second = ['b'];
+    const requests: ((value: string) => void)[] = [];
+    const task = () => new Promise<string>((resolve) => requests.push(resolve));
+    const { result, rerender } = renderHook(({ deps }) => useAsync(task, deps), {
+      initialProps: { deps: first },
+    });
+    await settle(() => requests[requests.length - 1]!('old'));
+    expect(result.current.data).toBe('old');
+
+    rerender({ deps: second });
+    rerender({ deps: first });
+
+    expect(result.current).toMatchObject({ loading: true, data: undefined });
+  });
+
   it('aborts an outdated run and ignores its late result', async () => {
     const requests = [deferred<string>(), deferred<string>()] as const;
     const signals: AbortSignal[] = [];

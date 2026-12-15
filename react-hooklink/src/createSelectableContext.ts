@@ -2,16 +2,32 @@ import {
   createContext,
   createElement,
   useContext,
-  useMemo,
+  useInsertionEffect,
   useState,
   useSyncExternalStore,
   type ReactElement,
 } from 'react';
 import { createEmitter } from './createEmitter';
 import { missingProvider, type ContextProviderProps } from './createStrictContext';
+import { useInspectable } from './inspect';
 import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
+import { useSelected } from './useSelected';
 
-const createStore = <T>(value: T) => ({ value, ...createEmitter() });
+// `committed` is the value React has put on screen. `latest` is the value the
+// provider was last rendered with, which React may still throw away.
+function createStore<T>(value: T) {
+  const store = {
+    committed: value,
+    latest: value,
+    rendering: false,
+    // A component rendered in the same stretch of work as the provider has to see
+    // the new value, or it could not match its props. One rendered later must not
+    // until React has committed it, which may never happen.
+    read: (): T => (store.rendering ? store.latest : store.committed),
+    ...createEmitter(),
+  };
+  return store;
+}
 
 type Store<T> = ReturnType<typeof createStore<T>>;
 
@@ -38,39 +54,35 @@ export function createSelectableContext<T>(
 
   function Provider({ value, children }: ContextProviderProps<T>) {
     const [store] = useState(() => createStore(value));
-    // Written during render, not in an effect, so a child rendering in this same
-    // pass (such as a new list row) never reads the previous value.
-    store.value = value;
+    // React renders without letting microtasks run, so this is true only until it
+    // next stops.
+    store.latest = value;
+    store.rendering = true;
+    queueMicrotask(() => {
+      store.rendering = false;
+    });
+    // A long transition can stop midway, and what comes after the stop would get
+    // the old value. This notices: the read gives something else by then, so
+    // React redoes the whole update without stopping, as useSyncExternalStore
+    // documents for a store that changes during a transition.
+    useSyncExternalStore(store.subscribe, store.read, store.read);
+    useInsertionEffect(() => {
+      store.committed = value;
+    }, [store, value]);
     useIsomorphicLayoutEffect(() => store.emit(), [store, value]);
+    useInspectable('createSelectableContext', value, name);
 
     return createElement(Context.Provider, { value: store }, children);
   }
 
   function useSelector<R>(
     selector: (value: T) => R,
-    isEqual: (previous: R, next: R) => boolean = Object.is,
+    isEqual?: (previous: R, next: R) => boolean,
   ): R {
     const store = useContext(Context);
     if (!store) throw missingProvider(name);
 
-    // Reuse the last result while the value is unchanged, so a selector that
-    // builds a new object on each call does not loop.
-    const getSnapshot = useMemo(() => {
-      const memo: { last?: { value: T; result: R } } = {};
-
-      return () => {
-        const { value } = store;
-        const { last } = memo;
-        if (last && Object.is(last.value, value)) return last.result;
-
-        const next = selector(value);
-        const result = last && isEqual(last.result, next) ? last.result : next;
-        memo.last = { value, result };
-        return result;
-      };
-    }, [store, selector, isEqual]);
-
-    return useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
+    return useSelected(store.subscribe, store.read, selector, isEqual);
   }
 
   return [Provider, useSelector];

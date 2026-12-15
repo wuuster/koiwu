@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
+import { useInspectable } from './inspect';
+import type { HookOptions } from './options';
 
 /** State for a list, with helpers that never mutate the previous array. */
-export function useArray<T>(initialValue: T[] | (() => T[]) = []) {
+export function useArray<T>(initialValue: T[] | (() => T[]) = [], options?: HookOptions) {
   const [initial] = useState(initialValue);
   const [items, setItems] = useState(initial);
 
@@ -19,6 +21,8 @@ export function useArray<T>(initialValue: T[] | (() => T[]) = []) {
 
   const clear = useCallback(() => setItems([]), []);
   const reset = useCallback(() => setItems(initial), [initial]);
+
+  useInspectable('useArray', items, options?.label);
 
   return { items, setItems, push, updateAt, removeAt, clear, reset };
 }
