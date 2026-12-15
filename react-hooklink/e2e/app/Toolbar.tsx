@@ -9,6 +9,7 @@ export function Toolbar() {
   const rtl = useRovingTabIndex<HTMLDivElement>();
   const narrow = useRovingTabIndex<HTMLDivElement>();
   const panel = useRovingTabIndex<HTMLDivElement>();
+  const fields = useRovingTabIndex<HTMLDivElement>();
   // The indices can be anything, and can change while the page is open.
   const [offset, setOffset] = useState(0);
 
@@ -111,6 +112,22 @@ export function Toolbar() {
           </button>
         </div>
       </div>
+
+      {/* A disabled fieldset disables everything inside it. A script enables it. */}
+      <button id="enable" onClick={() => document.getElementById('fields')?.removeAttribute('disabled')}>
+        Enable
+      </button>
+      <fieldset id="fields" disabled>
+        <legend>Fields</legend>
+        <div role="toolbar" aria-label="Fields" {...fields.getContainerProps()}>
+          <button id="f-one" disabled {...fields.getItemProps(0)}>
+            One
+          </button>
+          <button id="f-two" {...fields.getItemProps(1)}>
+            Two
+          </button>
+        </div>
+      </fieldset>
     </main>
   );
 }

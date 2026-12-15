@@ -106,7 +106,11 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLElement>({
     // Items can be hidden by something above the group, and shown again with no change inside it.
     // Each ancestor is watched for the few attributes that do that, and not what is inside it.
     for (let node = container.parentElement; node; node = node.parentElement) {
-      observer.observe(node, { attributes: true, attributeFilter: ['hidden', 'inert', 'style', 'class'] });
+      observer.observe(node, {
+        attributes: true,
+        // `disabled` too: a fieldset that is disabled disables everything inside it.
+        attributeFilter: ['hidden', 'inert', 'disabled', 'style', 'class'],
+      });
     }
     // A style rule can hide items as the window changes size, with no change inside the group.
     window.addEventListener('resize', settle);

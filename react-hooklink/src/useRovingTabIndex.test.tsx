@@ -365,6 +365,22 @@ describe('useRovingTabIndex', () => {
       expect(tabStops()).toEqual(['b']);
     });
 
+    // HL-40: a disabled fieldset disables everything inside it, and enabling it changes nothing inside.
+    it('finds a usable item when a disabled fieldset around the group is enabled', async () => {
+      render(
+        <fieldset data-testid="fieldset" disabled>
+          <Group items={[{ name: 'a', disabled: true }, 'b']} />
+        </fieldset>,
+      );
+      await settle();
+      expect(button('b').matches(':disabled')).toBe(true);
+
+      act(() => screen.getByTestId('fieldset').removeAttribute('disabled'));
+      await settle();
+
+      expect(tabStops()).toEqual(['b']);
+    });
+
     it('finds a usable item when something further up is shown, by a style or a class', async () => {
       render(
         <section data-testid="far" style={{ display: 'none' }}>

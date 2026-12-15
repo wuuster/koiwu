@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { join, say, type Priority } from './liveRegion';
 import { useEventCallback } from './useEventCallback';
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 
 export interface AnnouncerOptions {
   /**
@@ -39,8 +40,10 @@ export function useAnnouncer({ container }: AnnouncerOptions = {}): (
   const waiting = useRef<[string, Priority][]>([]);
 
   // Joined as soon as the container is known, so the regions are in the page
-  // before anything is said into them.
-  useEffect(() => {
+  // before anything is said into them. A layout effect runs before every other
+  // effect of the commit, so an effect below this hook, or in content that has been
+  // hidden and is shown again, finds the hook live when it speaks.
+  useIsomorphicLayoutEffect(() => {
     state.current = 'live';
     const target = container ?? document.body;
     const leave = join(target);

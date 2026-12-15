@@ -143,3 +143,16 @@ test('finds a usable item when the panel it was hidden in is shown', async ({ pa
   await expect(page.locator('#p-two')).toBeFocused();
   await expectNoViolations(page);
 });
+
+// HL-40: enabling a disabled fieldset around a group changes nothing inside the group.
+test('finds a usable item when a disabled fieldset around the group is enabled', async ({ page }, info) => {
+  const { tab } = tabber(page, info);
+  await page.locator('#enable').click();
+  await expect(page.locator('#f-two')).toHaveAttribute('tabindex', '0');
+
+  await page.locator('#enable').focus();
+  await tab();
+
+  await expect(page.locator('#f-two')).toBeFocused();
+  await expectNoViolations(page);
+});
