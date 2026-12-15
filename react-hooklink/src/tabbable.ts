@@ -37,8 +37,9 @@ export function tabbable(root: HTMLElement): HTMLElement[] {
     (element) =>
       !element.matches(':disabled') &&
       !(element instanceof HTMLInputElement && element.type === 'hidden') &&
-      // A negative tabindex can take focus from a script, but Tab skips it.
-      Number(element.getAttribute('tabindex') ?? 0) >= 0 &&
+      // A negative tabindex can take focus from a script, but Tab skips it. One that is
+      // not a number counts as none, as it does for a browser.
+      !(Number.parseInt(element.getAttribute('tabindex') ?? '', 10) < 0) &&
       !hidden(element, root),
   );
 
