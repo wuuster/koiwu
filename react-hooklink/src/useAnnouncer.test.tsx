@@ -1,5 +1,6 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
-import { useEffect, useState } from 'react';
+import * as React from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAnnouncer, type AnnouncerOptions } from './useAnnouncer';
 
@@ -24,6 +25,10 @@ function Parent({ container, text }: { container?: HTMLElement | null; text: str
   const announce = useAnnouncer({ container });
   return <Child announce={announce} text={text} />;
 }
+
+// React 19.2 and later. Not in React 18, where the tests that use it are skipped.
+const Activity = (React as unknown as { Activity?: React.ComponentType<{ mode: 'visible' | 'hidden'; children: ReactNode }> })
+  .Activity;
 
 const hosts = () => document.querySelectorAll('[data-hooklink-live]');
 const status = () => screen.getByRole('status');
@@ -122,6 +127,42 @@ describe('useAnnouncer', () => {
       expect(messages(second.querySelector('[role=status]') as HTMLElement)).toEqual(['two']);
       expect(first.querySelector('[data-hooklink-live]')).toBeNull();
     });
+  });
+
+  // HL-41: hidden content has its effects cleaned up, and run again when it is shown.
+  describe.skipIf(!Activity)('inside Activity', () => {
+    const Wrapper = Activity!;
+
+    it.each([{ reactStrictMode: true }, { reactStrictMode: false }])(
+      'keeps what a child says when hidden content is shown again, with %o',
+      async (config) => {
+        const { rerender } = render(
+          <Wrapper mode="visible">
+            <Parent text="one" />
+          </Wrapper>,
+          config,
+        );
+        expect(messages(status())).toEqual(['one']);
+
+        rerender(
+          <Wrapper mode="hidden">
+            <Parent text="one" />
+          </Wrapper>,
+        );
+        // Long enough for what is waiting after a cleanup to be given up on.
+        await act(async () => {});
+        expect(hosts()).toHaveLength(0);
+
+        rerender(
+          <Wrapper mode="visible">
+            <Parent text="one" />
+          </Wrapper>,
+        );
+
+        expect(messages(status())).toEqual(['one']);
+        expect(hosts()).toHaveLength(1);
+      },
+    );
   });
 
   it('still drops a message a child sends after everything has unmounted', async () => {
