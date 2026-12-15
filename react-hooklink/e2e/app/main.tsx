@@ -3,11 +3,16 @@ import { createRoot } from 'react-dom/client';
 import { Clipboard } from './Clipboard';
 import { PausedTransition, SuspendedTransition } from './Context';
 import { Cookie } from './Cookie';
+import { Dialog } from './Dialog';
 import { Explicit } from './Explicit';
+import { FocusVisible } from './FocusVisible';
 import { Initial } from './Initial';
 import { Measure } from './Measure';
+import { Motion } from './Motion';
+import { NativeDialog } from './NativeDialog';
 import { Sandbox } from './Sandbox';
 import { Stored } from './Stored';
+import { Toolbar } from './Toolbar';
 
 const cases: Record<string, ComponentType> = {
   paused: PausedTransition,
@@ -19,6 +24,11 @@ const cases: Record<string, ComponentType> = {
   clipboard: Clipboard,
   measure: Measure,
   sandbox: Sandbox,
+  dialog: Dialog,
+  'native-dialog': NativeDialog,
+  toolbar: Toolbar,
+  motion: Motion,
+  'focus-visible': FocusVisible,
 };
 
 const Case = cases[new URLSearchParams(location.search).get('case') ?? ''];
