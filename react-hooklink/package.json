@@ -1,6 +1,6 @@
 {
   "name": "@koiwu/react-hooklink",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Small, typed React hooks and helpers for state, timers, browser APIs, async work and context.",
   "keywords": [
     "react",
@@ -24,7 +24,11 @@
     "async",
     "context",
     "reducer",
-    "ssr"
+    "ssr",
+    "accessibility",
+    "a11y",
+    "focus-trap",
+    "aria"
   ],
   "license": "MIT",
   "author": {

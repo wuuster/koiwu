@@ -33,7 +33,8 @@ export function useAnnouncer({ container }: AnnouncerOptions = {}): (
   // before anything is said into them.
   useEffect(() => join(container ?? document.body), [container]);
 
-  return useEventCallback((message: string, priority: Priority = 'polite') =>
-    say(container ?? document.body, message, priority),
-  );
+  return useEventCallback((message: string, priority: Priority = 'polite') => {
+    // Nothing to speak into while rendering on the server.
+    if (typeof document !== 'undefined') say(container ?? document.body, message, priority);
+  });
 }

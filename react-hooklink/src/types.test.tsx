@@ -1,11 +1,19 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import {
+  useAnnouncer,
   useAsync,
   useDerivedState,
   useElementSize,
+  useFocusTrap,
+  useFocusVisible,
   useGlobalState,
+  useInert,
   usePersistedState,
   usePrevious,
+  useReducedMotion,
+  useRestoreFocus,
+  useRovingTabIndex,
+  useScrollLock,
   useStateMachine,
   useURLState,
 } from './index';
@@ -56,6 +64,37 @@ function useInferredTypes() {
     // @ts-expect-error there is no such state to move to
     states: { closed: { open: 'missing' } },
   });
+
+  // Accessibility.
+  expectTypeOf(useReducedMotion()).toEqualTypeOf<boolean>();
+  expectTypeOf(useScrollLock()).toEqualTypeOf<void>();
+  expectTypeOf(useRestoreFocus(true, { keepMovedFocus: true })).toEqualTypeOf<void>();
+  // @ts-expect-error not an option
+  useRestoreFocus(true, { restore: true });
+
+  // The element type reaches the ref, so it can only go on that kind of element.
+  expectTypeOf(useFocusTrap<HTMLDialogElement>()).parameter(0).toEqualTypeOf<HTMLDialogElement | null>();
+  expectTypeOf(useInert<HTMLDivElement>(true, { keep: '.menu' }))
+    .parameter(0)
+    .toEqualTypeOf<HTMLDivElement | null>();
+  // @ts-expect-error `initialFocus` is a position, not a boolean
+  useFocusTrap(true, { initialFocus: true });
+  expectTypeOf(useFocusVisible<HTMLButtonElement>().ref)
+    .parameter(0)
+    .toEqualTypeOf<HTMLButtonElement | null>();
+  expectTypeOf(useFocusVisible().focusVisible).toEqualTypeOf<boolean>();
+
+  const announce = useAnnouncer();
+  expectTypeOf(announce).parameter(1).toEqualTypeOf<'polite' | 'assertive' | undefined>();
+  // @ts-expect-error not a priority
+  announce('Saved', 'loud');
+
+  const roving = useRovingTabIndex<HTMLUListElement>({ orientation: 'vertical', skipDisabled: true });
+  expectTypeOf(roving.activeIndex).toEqualTypeOf<number>();
+  expectTypeOf(roving.getItemProps(0).tabIndex).toEqualTypeOf<0 | -1>();
+  expectTypeOf(roving.getContainerProps().ref).parameter(0).toEqualTypeOf<HTMLUListElement | null>();
+  // @ts-expect-error not an orientation
+  useRovingTabIndex({ orientation: 'diagonal' });
 }
 
 describe('types', () => {

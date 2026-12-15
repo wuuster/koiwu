@@ -2,6 +2,21 @@
 
 Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
 
+## 1.1.0
+
+Eight accessibility hooks. No existing hook changes.
+
+- `useReducedMotion`: whether the user asked for less motion. It is `true` on the server, so a page starts calm.
+- `useScrollLock`: stop the page scrolling behind a modal, without a sideways jump. Locks can overlap.
+- `useRestoreFocus`: give focus back to where it was when something opened.
+- `useFocusTrap`: keep Tab inside an element, with nested traps, radio groups and recovery when the focused element is removed.
+- `useInert`: make everything outside an element unreachable, using the `inert` attribute, including what is added later.
+- `useAnnouncer`: tell screen readers about a change, politely or assertively, with a `container` option for use inside a modal.
+- `useRovingTabIndex`: one Tab stop for a group, with arrow keys, Home and End, and a choice about disabled items. It returns prop getters, a new shape for this library.
+- `useFocusVisible`: whether the browser would show a focus indicator on an element.
+- `useFocusTrap` is larger than the 1,024 byte limit the other hooks keep to. It is the one documented exception.
+- They add no ARIA of their own, so a custom modal is still yours to label. Prefer a native `<dialog>` where you can.
+
 ## 1.0.1
 
 No code changes. The package page and the repository are easier to find and say who made it.
