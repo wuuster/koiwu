@@ -10,6 +10,7 @@ import { Initial } from './Initial';
 import { Measure } from './Measure';
 import { Motion } from './Motion';
 import { NativeDialog } from './NativeDialog';
+import { Radios } from './Radios';
 import { Sandbox } from './Sandbox';
 import { Stored } from './Stored';
 import { Toolbar } from './Toolbar';
@@ -27,6 +28,7 @@ const cases: Record<string, ComponentType> = {
   dialog: Dialog,
   'native-dialog': NativeDialog,
   toolbar: Toolbar,
+  radios: Radios,
   motion: Motion,
   'focus-visible': FocusVisible,
 };

@@ -1,4 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
+import { hidden } from './tabbable';
 import { useElement } from './useElement';
 import { useEventCallback } from './useEventCallback';
 
@@ -76,17 +77,19 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLElement>({
   // Read only by the callbacks below, which always see the latest render.
   const usable = (item: HTMLElement) =>
     !item.matches(':disabled') &&
-    item.closest('[hidden],[inert]') === null &&
+    !hidden(item) &&
     !(skipDisabled && item.getAttribute('aria-disabled') === 'true');
 
   // Keeps one usable item tabbable, whatever the page does to the list.
   const settle = useEventCallback(() => {
     if (!container) return;
-    const items = itemsOf(container).filter(usable);
-    if (items.some((item) => indexOf(item) === activeIndex)) return;
+    const items = itemsOf(container);
+    const current = items.find((item) => indexOf(item) === activeIndex);
+    if (current && usable(current)) return;
 
     // The next usable item, or the last one before it when there is none after.
-    const next = items.find((item) => indexOf(item) > activeIndex) ?? items[items.length - 1];
+    const live = items.filter(usable);
+    const next = live.find((item) => indexOf(item) > activeIndex) ?? live[live.length - 1];
     if (next) setActiveIndex(indexOf(next));
   });
 
@@ -97,9 +100,15 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLElement>({
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'inert'],
+      // What can make an item unusable, or give it another place in the order.
+      attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'inert', 'style', 'class', 'data-roving-item'],
     });
-    return () => observer.disconnect();
+    // A style rule can hide items as the window changes size, with no change inside the group.
+    window.addEventListener('resize', settle);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', settle);
+    };
   }, [container, settle]);
 
   // Also when the active item is changed, in case it was set to one that cannot be used.

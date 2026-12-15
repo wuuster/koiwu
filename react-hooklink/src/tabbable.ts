@@ -4,7 +4,8 @@
 export const FOCUSABLE =
   'a[href],button,input,select,textarea,summary,iframe,audio[controls],video[controls],[contenteditable]:not([contenteditable="false"]),[tabindex]';
 
-function hidden(element: HTMLElement, root: HTMLElement): boolean {
+/** Whether the page hides `element`, or something around it up to `root`, from view. */
+export function hidden(element: HTMLElement, root?: HTMLElement): boolean {
   if (['hidden', 'collapse'].includes(getComputedStyle(element).visibility)) return true;
   // `display: none` on an ancestor hides everything inside it.
   for (let node: HTMLElement | null = element; node; node = node.parentElement) {
@@ -17,6 +18,8 @@ function hidden(element: HTMLElement, root: HTMLElement): boolean {
 
 /** Whether a radio button is the one Tab stops on in its group. */
 function isStop(radio: HTMLInputElement, all: readonly HTMLElement[]): boolean {
+  // Only radio buttons with the same, non-empty name make a group, as in HTML.
+  if (!radio.name) return true;
   const group = all.filter(
     (other): other is HTMLInputElement =>
       other instanceof HTMLInputElement &&

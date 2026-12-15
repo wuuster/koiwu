@@ -79,8 +79,8 @@ export function join(container: HTMLElement): () => void {
 
 export function say(container: HTMLElement, message: string, priority: Priority): void {
   const region = hostFor(container).regions[priority];
-  // Each message is a new node, so that two in a row are both read, in order,
-  // and the same one twice is read twice.
+  // Each message is a new node, so that two in a row are both offered to a
+  // screen reader, in order, and so is the same one twice.
   const node = region.appendChild(document.createElement('div'));
   node.textContent = message;
   setTimeout(() => node.remove(), KEEP_FOR);

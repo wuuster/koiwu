@@ -110,6 +110,24 @@ describe('useRestoreFocus', () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  // HL-32: each opening takes its own origin, however soon it follows the last close.
+  it('takes a fresh origin when it opens again before the last restore ran', async () => {
+    const { rerender } = render(<Harness open={false} />);
+    trigger().focus();
+    rerender(<Harness open />);
+
+    // Two separate commits, with the first restore still waiting to run.
+    rerender(<Harness open={false} />);
+    // The user is somewhere else when it opens again.
+    other().focus();
+    rerender(<Harness open />);
+    await settle();
+    rerender(<Harness open={false} />);
+    await settle();
+
+    expect(document.activeElement).toBe(other());
+  });
+
   it('puts the focus back where the user pressed, in a browser that does not focus buttons', async () => {
     function Menu() {
       const [open, setOpen] = useState(false);

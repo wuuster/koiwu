@@ -209,3 +209,66 @@ test('keeps the newest modal in charge, and lets either close first', async ({ p
   expect(await inertCount(page)).toBe(0);
   expect(await page.evaluate(() => document.body.style.cssText)).toBe('');
 });
+
+// Calls one of the functions the page puts on `window` for tests.
+const call = (page: Page, name: string, ...args: string[]) =>
+  page.evaluate(
+    ([fn, ...rest]) => (window as unknown as Record<string, (...rest: string[]) => void>)[fn!]!(...rest),
+    [name, ...args],
+  );
+
+// HL-36: Escape belongs to the newest modal alone.
+test('closes only the newest modal on Escape', async ({ page }) => {
+  await open(page);
+  await page.locator('#open').click();
+  await page.locator('#open-second').click();
+  await expect(page.locator('#second')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#second')).toHaveCount(0);
+  await expect(page.locator('#first')).toBeVisible();
+  await expect(page.locator('#open-second')).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#first')).toHaveCount(0);
+  await expect(page.locator('#open')).toBeFocused();
+  expect(await inertCount(page)).toBe(0);
+});
+
+// HL-31: changing what an older modal is told must not make it the newest again.
+test('keeps the newest modal in charge when an older one changes its options', async ({ page }, info) => {
+  const { tab } = tabber(page, info);
+  await open(page);
+  await page.locator('#open').click();
+  await page.locator('#open-second').click();
+  await expect(page.getByLabel('Nickname')).toBeFocused();
+
+  await call(page, 'setKeep', '.menu');
+  // Two frames: enough for the change to render and for its effects to run.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+  await expect(page.getByLabel('Nickname')).toBeFocused();
+  expect(await page.locator('#first').evaluate((element) => element.hasAttribute('inert'))).toBe(true);
+  expect(await page.locator('#second').evaluate((element) => element.hasAttribute('inert'))).toBe(false);
+  for (let i = 0; i < 4; i++) {
+    await tab();
+    expect(await inside(page, 'second')).toBe(true);
+  }
+});
+
+// HL-32: each opening has its own origin, even when it follows the last close at once.
+test('returns focus to where the user was when a modal opens again straight away', async ({ page }) => {
+  await open(page);
+  await page.locator('#open').click();
+  await expect(page.locator('#first')).toBeVisible();
+  // The page forgets a click one task later. A timer made now cannot fire before that one,
+  // however busy the machine is, so after it the user is no longer "just clicking Open".
+  await page.evaluate(() => new Promise((done) => setTimeout(done)));
+
+  await call(page, 'reopenAt', '#after');
+  await expect(page.locator('#first')).toBeVisible();
+  await call(page, 'closeFirst');
+
+  await expect(page.locator('#first')).toHaveCount(0);
+  await expect(page.locator('#after')).toBeFocused();
+});

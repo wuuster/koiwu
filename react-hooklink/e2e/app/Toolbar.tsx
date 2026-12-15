@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useRovingTabIndex } from '@koiwu/react-hooklink';
 import { Styles } from './Styles';
 
@@ -6,10 +7,15 @@ export function Toolbar() {
   const menu = useRovingTabIndex<HTMLDivElement>({ orientation: 'vertical' });
   const strict = useRovingTabIndex<HTMLDivElement>({ skipDisabled: true });
   const rtl = useRovingTabIndex<HTMLDivElement>();
+  const narrow = useRovingTabIndex<HTMLDivElement>();
+  // The indices can be anything, and can change while the page is open.
+  const [offset, setOffset] = useState(0);
 
   return (
     <main>
       <Styles />
+      {/* On a narrow window a style rule hides the first item of the last group. */}
+      <style>{'@media (max-width: 480px) { #n-one { display: none } }'}</style>
       <h1>Toolbar</h1>
       <button id="before">Before</button>
 
@@ -68,6 +74,26 @@ export function Toolbar() {
       </div>
 
       <button id="after">After</button>
+
+      <div role="toolbar" aria-label="Narrow" {...narrow.getContainerProps()}>
+        <button id="n-one" {...narrow.getItemProps(offset)}>
+          One
+        </button>
+        <button id="n-two" {...narrow.getItemProps(offset + 1)}>
+          Two
+        </button>
+        <button id="n-three" {...narrow.getItemProps(offset + 2)}>
+          Three
+        </button>
+      </div>
+      <button id="renumber" onClick={() => setOffset(offset + 3)}>
+        Renumber
+      </button>
+      {/* A script hides an item, as a page's own code might, with no render of ours. */}
+      <button id="hide-first" onClick={() => document.getElementById('n-one')?.classList.add('gone')}>
+        Hide first
+      </button>
+      <style>{'.gone { display: none }'}</style>
     </main>
   );
 }

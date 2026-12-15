@@ -402,6 +402,98 @@ describe('useFocusTrap', () => {
     });
   });
 
+  describe('when the options of a trap change', () => {
+    function Nested({ inner, keep }: { inner: boolean; keep?: string }) {
+      return (
+        <>
+          <Trap label="outer" options={{ keep }}>
+            <button>outer one</button>
+            <button>outer two</button>
+          </Trap>
+          {inner && (
+            <Trap label="inner">
+              <button>inner one</button>
+              <button>inner two</button>
+            </Trap>
+          )}
+          <div className="menu">
+            <button>menu</button>
+          </div>
+        </>
+      );
+    }
+
+    // HL-31: changing an older trap's options must not make it the newest again.
+    it('leaves the newest trap in charge, and focus where it is', async () => {
+      const { rerender } = render(<Nested inner={false} />);
+      rerender(<Nested inner />);
+      expect(document.activeElement).toBe(button('inner one'));
+
+      rerender(<Nested inner keep=".menu" />);
+      await settle();
+
+      expect(document.activeElement).toBe(button('inner one'));
+      button('inner two').focus();
+      expect(tab()).toBe(true);
+      expect(document.activeElement).toBe(button('inner one'));
+      // The outer trap does not pull focus out of the inner one.
+      button('outer one').focus();
+      expect(document.activeElement).toBe(button('inner one'));
+    });
+
+    it('uses the new options straight away', async () => {
+      const { rerender } = render(<Nested inner={false} />);
+      button('menu').focus();
+      expect(document.activeElement).toBe(button('outer one'));
+
+      rerender(<Nested inner={false} keep=".menu" />);
+      await settle();
+      button('menu').focus();
+
+      expect(document.activeElement).toBe(button('menu'));
+    });
+  });
+
+  it('does not take unnamed radio buttons for one group', () => {
+    render(
+      <Trap>
+        <input type="radio" aria-label="one" />
+        <input type="radio" aria-label="two" />
+        <input type="radio" aria-label="three" />
+      </Trap>,
+    );
+    const radio = (name: string) => screen.getByLabelText(name);
+    radio('one').focus();
+
+    // Each is a Tab stop of its own. Safari does not step from one to the next, so the trap does.
+    expect(tab()).toBe(true);
+    expect(document.activeElement).toBe(radio('two'));
+    expect(tab()).toBe(true);
+    expect(document.activeElement).toBe(radio('three'));
+    // And it still wraps after the last, and back from the first.
+    expect(tab()).toBe(true);
+    expect(document.activeElement).toBe(radio('one'));
+    expect(tab(true)).toBe(true);
+    expect(document.activeElement).toBe(radio('three'));
+    expect(tab(true)).toBe(true);
+    expect(document.activeElement).toBe(radio('two'));
+  });
+
+  it('leaves Tab to the browser on radio buttons that have a name', () => {
+    render(
+      <Trap>
+        <button>start</button>
+        <input type="radio" name="size" aria-label="small" />
+        <input type="radio" name="size" aria-label="large" defaultChecked />
+        <button>end</button>
+      </Trap>,
+    );
+    screen.getByLabelText('large').focus();
+
+    expect(tab()).toBe(false);
+    expect(tab(true)).toBe(false);
+  });
+
   it('stops everything when it unmounts', () => {
     const { unmount } = render(
       <>

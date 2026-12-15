@@ -8,6 +8,7 @@ interface Item {
   disabled?: boolean;
   ariaDisabled?: boolean;
   hidden?: boolean;
+  display?: 'none';
 }
 
 const settle = () => act(async () => {});
@@ -16,11 +17,13 @@ function Group({
   items,
   options,
   direction,
+  offset = 0,
   children,
 }: {
   items: (string | Item)[];
   options?: RovingTabIndexOptions;
   direction?: 'rtl';
+  offset?: number;
   children?: ReactNode;
 }) {
   const { activeIndex, setActiveIndex, getContainerProps, getItemProps } =
@@ -36,7 +39,8 @@ function Group({
             disabled={item.disabled}
             aria-disabled={item.ariaDisabled || undefined}
             hidden={item.hidden}
-            {...getItemProps(index)}
+            style={{ display: item.display }}
+            {...getItemProps(index + offset)}
           >
             {item.name}
           </button>
@@ -278,6 +282,90 @@ describe('useRovingTabIndex', () => {
       await settle();
 
       expect(tabStops()).toEqual(['a']);
+    });
+
+    // HL-33: the indices of the items can change, and CSS can hide an item.
+    it('keeps a Tab stop when the indices of the items change', async () => {
+      const { rerender } = render(<Group items={['a', 'b']} />);
+      expect(tabStops()).toEqual(['a']);
+
+      rerender(<Group items={['a', 'b']} offset={3} />);
+      await settle();
+
+      expect(tabStops()).toEqual(['a']);
+      focus('a');
+      press('ArrowRight');
+      expect(focused()).toBe('b');
+    });
+
+    it('keeps a Tab stop when the indices change to ones before the active item', async () => {
+      const { rerender } = render(<Group items={['a', 'b', 'c']} options={{ initialIndex: 2 }} offset={5} />);
+      await settle();
+      // Nothing is at index 2, so the Tab stop is the next item.
+      expect(tabStops()).toEqual(['a']);
+
+      rerender(<Group items={['a', 'b', 'c']} options={{ initialIndex: 2 }} offset={0} />);
+      await settle();
+
+      // Index 5 has gone, so it is the last one before it.
+      expect(tabStops()).toEqual(['c']);
+    });
+
+    it('moves the Tab stop off an item that CSS hides', async () => {
+      const { rerender } = render(<Group items={['a', 'b', 'c']} />);
+
+      rerender(<Group items={[{ name: 'a', display: 'none' }, 'b', 'c']} />);
+      await settle();
+
+      expect(tabStops()).toEqual(['b']);
+    });
+
+    it('moves the Tab stop off an item that a script hides', async () => {
+      render(<Group items={['a', 'b', 'c']} />);
+      focus('b');
+
+      act(() => void (button('b').style.display = 'none'));
+      await settle();
+
+      expect(tabStops()).toEqual(['c']);
+    });
+
+    it('moves the Tab stop off an item that a style rule hides as the window changes size', async () => {
+      render(<Group items={['a', 'b', 'c']} />);
+      const rule = document.createElement('style');
+      rule.textContent = '[data-roving-item="0"] { display: none }';
+      document.head.append(rule);
+
+      try {
+        // Nothing inside the group changed, so nothing is noticed yet.
+        await settle();
+        expect(tabStops()).toEqual(['a']);
+
+        act(() => void window.dispatchEvent(new Event('resize')));
+        await settle();
+
+        expect(tabStops()).toEqual(['b']);
+      } finally {
+        rule.remove();
+      }
+    });
+
+    it('steps over items that CSS hides, and over those inside something hidden', () => {
+      render(
+        <Group items={['a', { name: 'b', display: 'none' }, 'c']}>
+          <div style={{ display: 'none' }}>
+            <button {...{ 'data-roving-item': 9 }}>d</button>
+          </div>
+        </Group>,
+      );
+      button('a').focus();
+
+      press('ArrowRight');
+      expect(focused()).toBe('c');
+      press('ArrowRight');
+      expect(focused()).toBe('a');
+      press('End');
+      expect(focused()).toBe('c');
     });
 
     it('keeps exactly one Tab stop when items are reordered, by position', async () => {

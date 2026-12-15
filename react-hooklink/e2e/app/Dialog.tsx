@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   useAnnouncer,
   useBoolean,
@@ -11,6 +12,8 @@ import { Styles } from './Styles';
 
 // A modal made of its own component: it is on while it is mounted.
 function Second({ onClose }: { onClose: () => void }) {
+  // Escape closes the newest modal. The one under it listens only while it is on top.
+  useKeyStroke('esc', onClose);
   const trap = useFocusTrap<HTMLDivElement>();
   const inert = useInert<HTMLDivElement>();
   useScrollLock();
@@ -37,11 +40,12 @@ export function Dialog() {
   const open = useBoolean();
   const second = useBoolean();
   const [removed, setRemoved] = useState(false);
+  const [keep, setKeep] = useState<string>();
   const announce = useAnnouncer();
   useScrollLock(open.value);
-  useKeyStroke('esc', open.setFalse);
-  const trap = useFocusTrap<HTMLDivElement>(open.value);
-  const inert = useInert<HTMLDivElement>(open.value);
+  useKeyStroke('esc', open.setFalse, { target: second.value ? null : undefined });
+  const trap = useFocusTrap<HTMLDivElement>(open.value, { keep });
+  const inert = useInert<HTMLDivElement>(open.value, { keep });
   const ref = useCallback(
     (node: HTMLDivElement | null) => {
       trap(node);
@@ -50,10 +54,20 @@ export function Dialog() {
     [trap, inert],
   );
 
-  // Lets a test close a modal that cannot be reached, because it is inert.
+  // Lets a test do what a click cannot: close a modal that is inert, change the options of one
+  // that is open, and close and open one again with focus moved in between, all in one task.
   useEffect(() => {
-    Object.assign(window, { closeFirst: open.setFalse, closeSecond: second.setFalse });
-  }, [open.setFalse, second.setFalse]);
+    Object.assign(window, {
+      closeFirst: open.setFalse,
+      closeSecond: second.setFalse,
+      setKeep,
+      reopenAt: (selector: string) => {
+        flushSync(open.setFalse);
+        document.querySelector<HTMLElement>(selector)?.focus();
+        flushSync(open.setTrue);
+      },
+    });
+  }, [open.setFalse, open.setTrue, second.setFalse]);
 
   useEffect(() => {
     const direction = new URLSearchParams(location.search).get('dir');
