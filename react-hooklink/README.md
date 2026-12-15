@@ -896,6 +896,8 @@ export function Save() {
 }
 ```
 
+These hooks are designed toward WCAG 2.2 AA, and are not certified against it. Their tests run in jsdom on React 18 and 19, and in Chromium, Firefox and WebKit, where each test page is also scanned with axe-core. Automated checks find only some problems, so test your own pages with a keyboard and a screen reader.
+
 ## Async and reducers
 
 ### useAsync
