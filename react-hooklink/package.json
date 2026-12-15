@@ -1,21 +1,37 @@
 {
   "name": "@koiwu/react-hooklink",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Small, typed React hooks and helpers for state, timers, browser APIs, async work and context.",
   "keywords": [
     "react",
     "hooks",
     "react-hooks",
     "typescript",
+    "utilities",
+    "helpers",
     "state",
+    "state-management",
     "local-storage",
+    "session-storage",
     "cookie",
+    "url-state",
+    "debounce",
+    "throttle",
+    "media-query",
+    "intersection-observer",
+    "clipboard",
+    "keyboard-shortcuts",
+    "async",
     "context",
-    "reducer"
+    "reducer",
+    "ssr"
   ],
   "license": "MIT",
-  "author": "koiwu",
-  "homepage": "https://github.com/wuuster/koiwu/tree/master/react-hooklink#readme",
+  "author": {
+    "name": "Koiwu Beyan",
+    "url": "https://koiwu.com"
+  },
+  "homepage": "https://wuuster.github.io/hooklink-demo/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wuuster/koiwu.git",
