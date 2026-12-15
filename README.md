@@ -1,0 +1,17 @@
+# Hooklink
+
+Small, typed React hooks and helpers for state, timers, browser APIs, async work and context.
+
+- **Live examples and API reference:** https://wuuster.github.io/hooklink-demo/
+- **npm:** [`@koiwu/react-hooklink`](https://www.npmjs.com/package/@koiwu/react-hooklink)
+- **Source and README:** [`react-hooklink/`](react-hooklink)
+
+```bash
+npm install @koiwu/react-hooklink
+```
+
+It works with React 18 and 19, includes its own TypeScript types, has no dependencies besides React, and leaves the hooks you don't use out of your bundle.
+
+## Author
+
+Made by [Koiwu Beyan](https://koiwu.com), Senior Front-End / Full-Stack Engineer. Released under the [MIT license](react-hooklink/LICENSE).

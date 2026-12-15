@@ -2,6 +2,14 @@
 
 Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
 
+## 1.0.1
+
+No code changes. The package page and the repository are easier to find and say who made it.
+
+- More keywords, and the live docs site as the package homepage.
+- The README links to the live examples and names its author.
+- `package.json` and the license name the author, Koiwu Beyan.
+
 ## 1.0.0
 
 The API is now stable.
