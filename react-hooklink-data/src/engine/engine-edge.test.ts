@@ -179,6 +179,22 @@ describe('the memory budget', () => {
     expect(engine.getSnapshot().memory.used).toBe(0);
   });
 
+  it('reports the memory in use as columns and sorted views are built, and tells subscribers', async () => {
+    const text = 'n,s\n' + Array.from({ length: 30_000 }, (_, i) => `${i},value number ${i}`).join('\n') + '\n';
+    const engine = await open([file(text)]);
+    const opened = engine.getSnapshot().memory.used;
+    let notified = 0;
+    const off = engine.subscribe(() => notified++);
+    await engine.getRows({ sort: [{ column: 's' }] }, { offset: 0, limit: 1 });
+    expect(engine.getSnapshot().memory.used).toBeGreaterThan(opened + 500_000);
+    expect(notified).toBeGreaterThan(0);
+    const settled = notified;
+    await engine.getRows({ sort: [{ column: 's' }] }, { offset: 5, limit: 1 }); // nothing new was allocated
+    expect(notified).toBe(settled);
+    off();
+    engine.dispose();
+  });
+
   it('refuses a column or sort that does not fit, says so, and carries on working', async () => {
     const rows = 20_000;
     const text = 'n,s\n' + Array.from({ length: rows }, (_, i) => `${i},value ${i}`).join('\n') + '\n';
@@ -202,6 +218,42 @@ describe('the memory budget', () => {
       expect(snap.memory.used).toBeLessThanOrEqual(limit);
       expect(snap.memory.peak).toBeLessThanOrEqual(limit);
     }
+  });
+});
+
+describe('cancelling and asking again', () => {
+  it('a burst of cancelled requests does not make the last one fail for want of memory', async () => {
+    const rows = 30_000;
+    const text = 'id,s\n' + Array.from({ length: rows }, (_, i) => `${i},value number ${i}`).join('\n') + '\n';
+    // Building the text column reserves about 1.8 MB. Room for one build and a little more, not for two.
+    const probe = await open([file(text)]);
+    const base = probe.getSnapshot().memory.used;
+    probe.dispose();
+    // Reading takes a while, as it does for a big file in a browser, so cancelled builds are slow to notice.
+    class SlowRead extends File {
+      override slice(start?: number, end?: number, type?: string) {
+        const part = super.slice(start, end, type);
+        const read = part.arrayBuffer.bind(part);
+        part.arrayBuffer = async () => {
+          await new Promise((resolve) => setTimeout(resolve, 15));
+          return read();
+        };
+        return part;
+      }
+    }
+    const engine = await open([new SlowRead([text], 'data.csv')], { memoryBudget: base + 2_500_000 });
+    let controller: AbortController | null = null;
+    let last!: Promise<{ total: number }>;
+    for (let i = 0; i < 40; i++) {
+      controller?.abort();
+      controller = new AbortController();
+      last = engine.getRows({ filters: [{ column: 's', op: 'contains', value: `number ${i}` }] }, { offset: 0, limit: 1 }, { signal: controller.signal });
+      last.catch(() => {});
+      await yieldNow();
+    }
+    await expect(last).resolves.toMatchObject({ total: 111 }); // "number 39", "number 390" to "number 399", "number 3900" to "number 3999"...
+    expect(engine.getSnapshot().memory.used).toBeLessThanOrEqual(engine.getSnapshot().memory.limit);
+    engine.dispose();
   });
 });
 
