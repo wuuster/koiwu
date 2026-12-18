@@ -39,6 +39,13 @@ const dataTable = await tableOnly(['DataTable']);
 const dataFilters = await tableOnly(['DataFilters']);
 const tableCss = gzipSync(readFileSync(`${root}/dist/table.css`)).length;
 
+// The charts, each alone (the shared frame, scales and view-as-table are counted in every one).
+const chartOnly = (name) => bundle(`export { ${name} } from '@koiwu/react-hooklink-ui/charts';`);
+const chartNames = ['BarChart', 'LineChart', 'Histogram', 'ScatterChart', 'DonutChart', 'CandlestickChart', 'Sparkline', 'StatCard'];
+const charts = await Promise.all(chartNames.map(async (name) => ({ name, ...(await chartOnly(name)) })));
+const allCharts = await bundle(`export { ${chartNames.join(', ')}, AreaChart } from '@koiwu/react-hooklink-ui/charts';`);
+const chartsCss = gzipSync(readFileSync(`${root}/dist/charts.css`)).length;
+
 const table = [
   '| Import | Minified (bytes) | Gzipped (bytes) |',
   '|---|---:|---:|',
@@ -49,6 +56,9 @@ const table = [
   `| **DataTable** (editing, selection, scrolling, filters, columns; Pagination and ProgressBar included) | ${dataTable.minified} | ${dataTable.gzipped} |`,
   `| **DataFilters** alone | ${dataFilters.minified} | ${dataFilters.gzipped} |`,
   `| **table.css** | ${readFileSync(`${root}/dist/table.css`).length} | ${tableCss} |`,
+  ...charts.map((c) => `| **${c.name}** (with the shared frame and table view) | ${c.minified} | ${c.gzipped} |`),
+  `| **every chart together** | ${allCharts.minified} | ${allCharts.gzipped} |`,
+  `| **charts.css** | ${readFileSync(`${root}/dist/charts.css`).length} | ${chartsCss} |`,
 ].join('\n');
 console.log(table);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Size of each import\n\n${table}\n`);
@@ -59,7 +69,7 @@ console.log(`\nAn unused import adds ${nothing.minified} bytes.`);
 // plan's 4 KB, so that is the figure held to it. Every number below is the measured size plus a little
 // room (the plan proposed about 15 KB gzipped for DataTable without editing; with editing it is under 10 KB), and a component over the per-component limit needs its reason written here. The stylesheet
 // is counted apart.
-const budget = { typical: 4096, everything: 9600, css: 5200, component: 1536, dataTable: 10240, dataFilters: 2048, tableCss: 3072 };
+const budget = { typical: 4096, everything: 9600, css: 5200, component: 1536, dataTable: 10240, dataFilters: 2048, tableCss: 3072, chart: 6144, allCharts: 12288, chartsCss: 3072 };
 const exceptions = {
   FileDrop: { max: 2600, why: 'Drag and drop, the type, size and count checks, the file list, the message and the focus after removing a file.' },
   Combobox: { max: 2300, why: 'The ARIA combobox pattern: filtering, the active option, keys, announcements, and what happens when the field is left.' },
@@ -78,6 +88,9 @@ for (const row of rows) {
 }
 if (dataTable.gzipped > budget.dataTable) problems.push(`DataTable is ${dataTable.gzipped} bytes gzipped (budget ${budget.dataTable}).`);
 if (dataFilters.gzipped > budget.dataFilters) problems.push(`DataFilters is ${dataFilters.gzipped} bytes gzipped (budget ${budget.dataFilters}).`);
+for (const c of charts) if (c.gzipped > budget.chart) problems.push(`${c.name} is ${c.gzipped} bytes gzipped (budget ${budget.chart}).`);
+if (allCharts.gzipped > budget.allCharts) problems.push(`Every chart together is ${allCharts.gzipped} bytes gzipped (budget ${budget.allCharts}).`);
+if (chartsCss > budget.chartsCss) problems.push(`charts.css is ${chartsCss} bytes gzipped (budget ${budget.chartsCss}).`);
 if (tableCss > budget.tableCss) problems.push(`table.css is ${tableCss} bytes gzipped (budget ${budget.tableCss}).`);
 // What the published file must and must not contain.
 const built = readFileSync(`${root}/dist/forms.js`, 'utf8');

@@ -6,6 +6,8 @@ import { Slicer } from './bytes';
 import { ColumnCache } from './columns';
 import { EditLog, type Change } from './edits';
 import { AbortError, DataError, MemoryBudgetError, toErrorInfo } from './errors';
+import { MAX_BINS, MAX_BUCKETS, MAX_SCATTER, candles, downsample, histogram, sample } from './chart';
+import { isValidTimeZone } from './dates';
 import { csvLine, jsonValue } from './export';
 import { formatScaled, meanScaled } from './decimal';
 import { resolveLimits, type Limits } from './limits';
@@ -26,6 +28,8 @@ import {
   type ResolvedSpec,
 } from './values';
 import type {
+  ChartResult,
+  ChartSpec,
   AggregateRow,
   AggregateSpec,
   Column,
@@ -766,6 +770,61 @@ export class Engine implements DataSource {
       rows.push({ key: await this.cellText(group.first, g), count: group.count, values });
     }
     return { revision: this.revision, groups: rows, truncated };
+  }
+
+  /** One column's values as numbers, in the order of the rows a query matches (NaN where missing or not a number). */
+  private async numbers(name: string, view: Uint32Array | null, signal?: AbortSignal): Promise<Float64Array> {
+    const c = this.colIndex(name);
+    const type = this.cols[c]!.spec.type;
+    if (type === 'text') throw new DataError('invalid-query', `the column "${name}" is text; a chart needs numbers, dates or true and false`, { column: name });
+    const data = await this.columnData(c, signal);
+    const n = view ? view.length : this.totalRows;
+    const out = new Float64Array(n);
+    const slicer = new Slicer(signal);
+    const div = type === 'decimal' ? 10 ** this.cols[c]!.spec.scale : 1;
+    for (let i = 0; i < n; i++) {
+      const row = view ? view[i]! : i;
+      if (!isPresent(data, row)) out[i] = NaN;
+      else if (data.kind === 'num') out[i] = data.keys[row]! / div;
+      else if (data.kind === 'big') out[i] = Number(data.keys[row]!) / div;
+      else out[i] = data.keys[row] as number;
+      if ((i & 0x3ffff) === 0x3ffff) await slicer.tick();
+    }
+    return out;
+  }
+
+  async chart(spec: ChartSpec, query: Query, options: RequestOptions = {}): Promise<ChartResult> {
+    this.ready();
+    const view = await this.rowsFor(query, options.signal);
+    const revision = this.revision;
+    switch (spec.kind) {
+      case 'series': {
+        const [x, y] = [await this.numbers(spec.x, view, options.signal), await this.numbers(spec.y, view, options.signal)];
+        return { kind: 'series', revision, ...downsample(x, y, Math.min(spec.buckets ?? 600, MAX_BUCKETS)) };
+      }
+      case 'histogram': {
+        const values = await this.numbers(spec.column, view, options.signal);
+        const c = this.colIndex(spec.column);
+        const data = await this.columnData(c, options.signal);
+        return { kind: 'histogram', revision, ...histogram(values, Math.min(spec.bins ?? 20, MAX_BINS)), invalid: data.invalid };
+      }
+      case 'scatter': {
+        const [x, y] = [await this.numbers(spec.x, view, options.signal), await this.numbers(spec.y, view, options.signal)];
+        return { kind: 'scatter', revision, ...sample(x, y, Math.min(spec.limit ?? 2000, MAX_SCATTER)) };
+      }
+      case 'ohlc': {
+        const input = {
+          time: await this.numbers(spec.time, view, options.signal),
+          open: await this.numbers(spec.open, view, options.signal),
+          high: await this.numbers(spec.high, view, options.signal),
+          low: await this.numbers(spec.low, view, options.signal),
+          close: await this.numbers(spec.close, view, options.signal),
+          volume: spec.volume ? await this.numbers(spec.volume, view, options.signal) : undefined,
+        };
+        if (spec.timeZone && spec.timeZone !== 'UTC' && !isValidTimeZone(spec.timeZone)) throw new DataError('invalid-query', `"${spec.timeZone}" is not a time zone`, { column: spec.time });
+        return { kind: 'ohlc', revision, ...candles(input, spec.bucket, spec.timeZone ?? 'UTC') };
+      }
+    }
   }
 
   // ---- types ------------------------------------------------------------------------------------------------

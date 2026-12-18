@@ -1,0 +1,426 @@
+/*
+ * Hooklink charts.
+ *
+ * Load it after forms.css: the text, surface and focus colors are the tokens set there. The eight series colors are
+ * --hl-chart-1 to --hl-chart-8, a palette checked for color-blind readers on both light and dark surfaces
+ * (see the README); replace them to match your brand, and run your set through the same check. Everything is in the
+ * `hooklink` layer and written with :where(), so any rule you write outside the layer wins.
+ *
+ * No chart relies on color alone: series are named in a legend, every chart has a table view, and the selected
+ * and hovered marks get an outline as well as a change of color.
+ */
+@layer hooklink;
+
+@layer hooklink {
+  :where(:root) {
+    --hl-chart-1: #257de0;
+    --hl-chart-2: #f47230;
+    --hl-chart-3: #00b894;
+    --hl-chart-4: #f2a600;
+    --hl-chart-5: #ee7fac;
+    --hl-chart-6: #008a17;
+    --hl-chart-7: #6a4ce2;
+    --hl-chart-8: #ec4647;
+    --hl-chart-up: #1a7f37;
+    --hl-chart-down: #b42318;
+    --hl-chart-grid: #d9dde3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :where(:root:not([data-hl-theme="light"])) {
+      --hl-chart-1: #338ced;
+      --hl-chart-2: #e76624;
+      --hl-chart-3: #00a888;
+      --hl-chart-4: #d28e05;
+      --hl-chart-5: #e24d8b;
+      --hl-chart-6: #0aac23;
+      --hl-chart-7: #9887ef;
+      --hl-chart-8: #eb6263;
+      --hl-chart-up: #4cc26a;
+      --hl-chart-down: #ff9b92;
+      --hl-chart-grid: #323a47;
+    }
+  }
+  :where([data-hl-theme="dark"]) {
+    --hl-chart-1: #338ced;
+    --hl-chart-2: #e76624;
+    --hl-chart-3: #00a888;
+    --hl-chart-4: #d28e05;
+    --hl-chart-5: #e24d8b;
+    --hl-chart-6: #0aac23;
+    --hl-chart-7: #9887ef;
+    --hl-chart-8: #eb6263;
+    --hl-chart-up: #4cc26a;
+    --hl-chart-down: #ff9b92;
+    --hl-chart-grid: #323a47;
+  }
+
+  :where([data-hl="chart"], [data-hl="stat-card"]) {
+    display: grid;
+    gap: calc(var(--hl-space, 0.5rem) * 0.75);
+    margin: 0;
+    min-inline-size: 0;
+    font-family: var(--hl-font, inherit);
+    font-size: 0.875rem;
+    color: var(--hl-color-text);
+  }
+  :where([data-hl="chart"] [data-hl-part="caption"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--hl-space, 0.5rem);
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  :where([data-hl="chart"] [data-hl-part="toggle"], [data-hl="chart"] [data-hl-part="range"] button) {
+    min-block-size: 2rem;
+    padding: 0 0.75rem;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--hl-color-text);
+    background: var(--hl-color-surface);
+    border: 1px solid var(--hl-color-border);
+    border-radius: var(--hl-radius, 6px);
+    cursor: pointer;
+  }
+  :where([data-hl="chart"] [data-hl-part="toggle"][aria-pressed="true"]) {
+    background: var(--hl-color-surface-muted);
+  }
+  :where([data-hl="chart"] button:disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  :where([data-hl="chart"] :is(button, input, [tabindex]):focus-visible) {
+    outline: 3px solid var(--hl-color-focus);
+    outline-offset: 2px;
+  }
+
+  /* The summary is for screen readers; the hint is shown only while the plot has focus. */
+  :where([data-hl="chart"] [data-hl-part="summary"]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :where([data-hl="chart"] [data-hl-part="hint"]) {
+    margin: 0;
+    color: var(--hl-color-muted);
+    font-size: 0.8125rem;
+    display: none;
+  }
+  :where([data-hl="chart"]:focus-within [data-hl-part="hint"]) {
+    display: block;
+  }
+  :where([data-hl="chart"] [data-hl-part="status"]) {
+    margin: 0;
+    padding: 1rem;
+    text-align: center;
+    color: var(--hl-color-muted);
+    background: var(--hl-color-surface-muted);
+    border-radius: var(--hl-radius, 6px);
+  }
+  :where([data-hl="chart"] [data-hl-part="status"][data-kind="error"]) {
+    color: var(--hl-color-danger);
+  }
+  :where([data-hl="chart"] [data-hl-part="notes"]) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--hl-color-muted);
+    font-size: 0.8125rem;
+  }
+
+  /* ---- legend ---- */
+  :where([data-hl="chart"] [data-hl-part="legend"]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where([data-hl="chart"] [data-hl-part="legend"] li) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  :where([data-hl="chart"] [data-hl-part="swatch"]) {
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: 2px;
+    background: var(--hl-chart-1);
+  }
+  :where([data-hl="chart"] [data-hl-part="swatch"][data-s="2"]) { background: var(--hl-chart-2); }
+  :where([data-hl="chart"] [data-hl-part="swatch"][data-s="3"]) { background: var(--hl-chart-3); }
+  :where([data-hl="chart"] [data-hl-part="swatch"][data-s="4"]) { background: var(--hl-chart-4); }
+  :where([data-hl="chart"] [data-hl-part="swatch"][data-s="5"]) { background: var(--hl-chart-5); }
+  :where([data-hl="chart"] [data-hl-part="swatch"][data-s="6"]) { background: var(--hl-chart-6); }
+  :where([data-hl="chart"] [data-hl-part="swatch"][data-s="7"]) { background: var(--hl-chart-7); }
+  :where([data-hl="chart"] [data-hl-part="swatch"][data-s="8"]) { background: var(--hl-chart-8); }
+
+  /* ---- the plot ---- */
+  :where([data-hl="chart"] [data-hl-part="plot"]) {
+    min-inline-size: 0;
+    border-radius: var(--hl-radius, 6px);
+  }
+  :where([data-hl="chart"] [data-hl-part="plot"] svg) {
+    display: block;
+    max-inline-size: 100%;
+    overflow: visible;
+    touch-action: pan-y;
+  }
+  :where([data-hl="chart"] svg text) {
+    fill: var(--hl-color-muted);
+    font-size: 12px;
+    font-family: inherit;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="grid"]) {
+    stroke: var(--hl-chart-grid);
+    stroke-width: 1;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="baseline"], [data-hl="chart"] svg [data-hl-part="tick"]) {
+    stroke: var(--hl-color-border);
+    stroke-width: 1;
+  }
+  :where([data-hl="chart"] svg [data-s="1"]) { --c: var(--hl-chart-1); }
+  :where([data-hl="chart"] svg [data-s="2"]) { --c: var(--hl-chart-2); }
+  :where([data-hl="chart"] svg [data-s="3"]) { --c: var(--hl-chart-3); }
+  :where([data-hl="chart"] svg [data-s="4"]) { --c: var(--hl-chart-4); }
+  :where([data-hl="chart"] svg [data-s="5"]) { --c: var(--hl-chart-5); }
+  :where([data-hl="chart"] svg [data-s="6"]) { --c: var(--hl-chart-6); }
+  :where([data-hl="chart"] svg [data-s="7"]) { --c: var(--hl-chart-7); }
+  :where([data-hl="chart"] svg [data-s="8"]) { --c: var(--hl-chart-8); }
+  :where([data-hl="chart"] svg [data-hl-part="mark"], [data-hl="chart"] svg [data-hl-part="slice"]) {
+    fill: var(--c, var(--hl-chart-1));
+    stroke: var(--hl-color-surface);
+    stroke-width: 2;
+    paint-order: stroke;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="slice"]) { cursor: pointer; }
+  :where([data-hl="chart"] svg [data-hl-part="hit"]) { cursor: pointer; }
+  :where([data-hl="chart"] svg [data-hl-part="line"]) {
+    stroke: var(--c, var(--hl-chart-1));
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="area"]) {
+    fill: var(--c, var(--hl-chart-1));
+    fill-opacity: 0.18;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="dot"]) {
+    fill: var(--c, var(--hl-chart-1));
+    stroke: var(--hl-color-surface);
+    stroke-width: 2;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="points"] circle) {
+    fill: var(--c, var(--hl-chart-1));
+    fill-opacity: 0.55;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="crosshair"], [data-hl="chart"] svg [data-hl-part="anchor"]) {
+    stroke: var(--hl-color-muted);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="range-mark"]) {
+    fill: var(--hl-color-accent);
+    fill-opacity: 0.12;
+    stroke: var(--hl-color-accent);
+    stroke-width: 1;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="center"]) {
+    fill: var(--hl-color-text);
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  /* Choice: dim what is not chosen, outline what is hovered, focused or chosen. */
+  :where([data-hl="chart"] svg [data-dim]) { opacity: 0.35; }
+  :where([data-hl="chart"] svg [data-active] [data-hl-part="mark"], [data-hl="chart"] svg [data-hl-part="slice"][data-active]) {
+    stroke: var(--hl-color-text);
+    stroke-width: 2;
+  }
+  :where([data-hl="chart"] svg [data-selected] [data-hl-part="mark"], [data-hl="chart"] svg [data-hl-part="slice"][data-selected]) {
+    stroke: var(--hl-color-text);
+    stroke-width: 3;
+  }
+  :where([data-hl="chart"] [data-hl-part="plot"]:focus-visible) {
+    outline: 3px solid var(--hl-color-focus);
+    outline-offset: 3px;
+  }
+
+  /* ---- candlesticks: up and down differ in fill as well as in color ---- */
+  :where([data-hl="chart"] svg [data-hl-part="candle"]) {
+    --c: var(--hl-chart-up);
+  }
+  :where([data-hl="chart"] svg [data-hl-part="candle"][data-dir="down"]) {
+    --c: var(--hl-chart-down);
+  }
+  :where([data-hl="chart"] svg [data-hl-part="wick"]) {
+    stroke: var(--c);
+    stroke-width: 1.5;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="body"]) {
+    stroke: var(--c);
+    stroke-width: 1.5;
+    fill: var(--c);
+  }
+  /* A falling candle is hollow, so the direction does not depend on telling green from red. */
+  :where([data-hl="chart"] svg [data-hl-part="candle"][data-dir="down"] [data-hl-part="body"]) {
+    fill: var(--hl-color-surface);
+  }
+  :where([data-hl="chart"] svg [data-hl-part="volume"]) {
+    fill: var(--hl-color-muted);
+    fill-opacity: 0.35;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="candle"][data-active] [data-hl-part="body"]) {
+    stroke: var(--hl-color-text);
+    stroke-width: 2.5;
+  }
+
+  /* ---- tooltip ---- */
+  :where([data-hl="chart"] svg [data-hl-part="tooltip"] rect) {
+    fill: var(--hl-color-surface);
+    stroke: var(--hl-color-border);
+    stroke-width: 1;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="tooltip"] text) {
+    fill: var(--hl-color-text);
+    font-size: 12px;
+  }
+  :where([data-hl="chart"] svg [data-hl-part="tooltip"] text[data-bold]) {
+    font-weight: 600;
+  }
+
+  /* ---- table view ---- */
+  :where([data-hl="chart"] [data-hl-part="table-wrap"]) {
+    max-block-size: 24rem;
+    overflow: auto;
+    border: 1px solid var(--hl-color-border);
+    border-radius: var(--hl-radius, 6px);
+  }
+  :where([data-hl="chart"] table) {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-hl="chart"] th, [data-hl="chart"] td) {
+    padding: 0.35rem 0.75rem;
+    text-align: start;
+    border-block-end: 1px solid var(--hl-chart-grid);
+  }
+  :where([data-hl="chart"] thead th) {
+    position: sticky;
+    inset-block-start: 0;
+    background: var(--hl-color-surface-muted);
+  }
+  :where([data-hl="chart"] td:not(:first-child)) {
+    text-align: end;
+  }
+
+  /* ---- typed range ---- */
+  :where([data-hl="chart"] [data-hl-part="range"] fieldset) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--hl-space, 0.5rem);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  :where([data-hl="chart"] [data-hl-part="range"] legend) {
+    padding: 0;
+    margin-block-end: 0.25rem;
+    color: var(--hl-color-muted);
+  }
+  :where([data-hl="chart"] [data-hl-part="range"] label) {
+    display: grid;
+    gap: 0.15rem;
+  }
+  :where([data-hl="chart"] [data-hl-part="range"] input) {
+    min-block-size: 2rem;
+    inline-size: 9.5rem;
+    padding: 0 0.5rem;
+    font: inherit;
+    color: var(--hl-color-text);
+    background: var(--hl-color-surface);
+    border: 1px solid var(--hl-color-border);
+    border-radius: var(--hl-radius, 6px);
+  }
+
+  /* ---- sparkline and stat card ---- */
+  :where([data-hl="sparkline"]) {
+    display: inline-block;
+    vertical-align: middle;
+    overflow: visible;
+  }
+  :where([data-hl="sparkline"] [data-hl-part="line"]) {
+    stroke: var(--hl-chart-1);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  :where([data-hl="sparkline"] [data-hl-part="dot"]) {
+    fill: var(--hl-chart-1);
+  }
+  :where([data-hl="stat-card"]) {
+    padding: 0.75rem 1rem;
+    background: var(--hl-color-surface);
+    border: 1px solid var(--hl-color-border);
+    border-radius: var(--hl-radius, 6px);
+    align-content: start;
+  }
+  :where([data-hl="stat-card"] [data-hl-part="title"]) {
+    color: var(--hl-color-muted);
+  }
+  :where([data-hl="stat-card"] [data-hl-part="value"]) {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-hl="stat-card"] [data-hl-part="unit"]) {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--hl-color-muted);
+  }
+  :where([data-hl="stat-card"] [data-hl-part="note"]) {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--hl-color-muted);
+  }
+
+  /* ---- forced colors: marks use system colors and keep their outlines ---- */
+  @media (forced-colors: active) {
+    :where([data-hl="chart"] svg [data-hl-part="mark"], [data-hl="chart"] svg [data-hl-part="slice"], [data-hl="chart"] svg [data-hl-part="points"] circle) {
+      fill: CanvasText;
+      stroke: Canvas;
+    }
+    :where([data-hl="chart"] svg [data-hl-part="line"], [data-hl="chart"] svg [data-hl-part="wick"]) {
+      stroke: CanvasText;
+    }
+    :where([data-hl="chart"] svg [data-hl-part="area"]) {
+      fill: CanvasText;
+      fill-opacity: 0.15;
+    }
+    :where([data-hl="chart"] svg [data-hl-part="body"]) {
+      stroke: CanvasText;
+      fill: CanvasText;
+    }
+    :where([data-hl="chart"] svg [data-hl-part="candle"][data-dir="down"] [data-hl-part="body"]) {
+      fill: Canvas;
+    }
+    :where([data-hl="chart"] svg [data-selected] [data-hl-part="mark"], [data-hl="chart"] svg [data-hl-part="slice"][data-selected]) {
+      stroke: Highlight;
+    }
+    :where([data-hl="chart"] svg [data-hl-part="grid"]) { stroke: GrayText; }
+    :where([data-hl="chart"] svg text) { fill: CanvasText; }
+  }
+}

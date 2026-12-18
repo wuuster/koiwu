@@ -1,8 +1,10 @@
 import '@koiwu/react-hooklink-ui/forms.css';
 import '@koiwu/react-hooklink-ui/table.css';
+import '@koiwu/react-hooklink-ui/charts.css';
 import { useForm } from '@koiwu/react-hooklink';
 import { useDataSource, useDataViewState } from '@koiwu/react-hooklink-data/react';
 import { Combobox, CurrencyField, FileDrop, NumberField, Pagination, ProgressBar, SearchField, Skeleton, Slider, StateSwitch, Steps, TextField, Tooltip } from '@koiwu/react-hooklink-ui/forms';
+import { AreaChart, BarChart, CandlestickChart, DonutChart, Histogram, LineChart, ScatterChart, Sparkline, StatCard } from '@koiwu/react-hooklink-ui/charts';
 import { DataFilters, DataTable } from '@koiwu/react-hooklink-ui/table';
 import { useMemo, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -133,7 +135,72 @@ function TableCase() {
   );
 }
 
+/**
+ * Every chart over one hourly file made here (`rows`, default 720: thirty days), linked to a table through one view
+ * state. Options: dark data in the address as for the table, `only=bar,line,...` to show some charts.
+ */
+function ChartsCase() {
+  const query = new URLSearchParams(location.search);
+  const rows = Number(query.get('rows') ?? 720);
+  const only = query.get('only')?.split(',');
+  const show = (name: string) => !only || only.includes(name);
+  const made = useMemo(() => {
+    const parts: string[] = ['ts,city,amount,open,high,low,close,volume\n'];
+    const start = Date.UTC(2026, 0, 1);
+    for (let i = 0; i < rows; i++) {
+      const base = 100 + Math.sin(i / 40) * 20 + (i % 7);
+      const open = base.toFixed(2);
+      const close = (base + Math.sin(i) * 2).toFixed(2);
+      parts.push(`${new Date(start + i * 3_600_000).toISOString()},${['Oslo', 'Lima', 'Pune', 'Kyiv'][i % 4]},${(((i * 37) % 1000) / 10).toFixed(1)},${open},${(base + 4).toFixed(2)},${(base - 4).toFixed(2)},${close},${100 + (i % 50)}\n`);
+    }
+    return [new File(parts, 'hourly.csv', { type: 'text/csv' })];
+  }, [rows]);
+  const data = useDataSource(made, { columns: { ts: 'date', amount: 'number', open: { type: 'decimal', scale: 2 }, high: { type: 'decimal', scale: 2 }, low: { type: 'decimal', scale: 2 }, close: { type: 'decimal', scale: 2 }, volume: 'integer' } });
+  const state = useDataViewState({ pageSize: 10 });
+  Object.assign(window, { chartData: data, chartState: state });
+  return (
+    <div style={{ display: 'grid', gap: '1.5rem', maxWidth: '60rem' }}>
+      <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+        <StatCard data={data} state={state} column="amount" fn="sum" title="Total amount" trend={{ x: 'ts' }} />
+        <StatCard data={data} state={state} column="amount" fn="count" title="Rows" />
+        <span>
+          Trend <Sparkline data={data} state={state} x="ts" y="amount" label="Amount trend" />
+        </span>
+      </div>
+      {show('bar') && <BarChart data={data} state={state} label="Amount by city" groupBy="city" measures={[{ column: 'amount', fn: 'sum' }]} />}
+      {show('stacked') && <BarChart data={data} state={state} label="Amount and volume by city" groupBy="city" measures={[{ column: 'amount', fn: 'sum' }, { column: 'volume', fn: 'sum' }]} stacked />}
+      {show('donut') && <DonutChart data={data} state={state} label="Rows by city" groupBy="city" />}
+      {show('line') && <LineChart data={data} state={state} label="Amount over time" x="ts" y="amount" buckets={Number(query.get('buckets') ?? 600)} />}
+      {show('area') && <AreaChart data={data} state={state} label="Close over time" x="ts" y={['close', 'open']} />}
+      {show('hist') && <Histogram data={data} state={state} label="Distribution of amount" column="amount" bins={20} />}
+      {show('scatter') && <ScatterChart data={data} state={state} label="Close against open" x="open" y="close" limit={Number(query.get('limit') ?? 2000)} />}
+      {show('candles') && <CandlestickChart data={data} state={state} label="Price by day" time="ts" open="open" high="high" low="low" close="close" volume="volume" bucket="day" />}
+      <DataTable data={data} state={state} label="Hourly rows" />
+    </div>
+  );
+}
+
+/** The charts and the table over a file chosen from disk (the 100 MB speed checks). */
+function BigChartsCase() {
+  const [picked, setPicked] = useState<File[] | null>(null);
+  const data = useDataSource(picked ?? [], { columns: { amount: 'number', qty: 'integer', date: 'date', id: 'integer' } });
+  const state = useDataViewState({ pageSize: 25 });
+  return (
+    <div style={{ display: 'grid', gap: '1rem', maxWidth: '60rem' }}>
+      <input type="file" id="picker" onChange={(event) => setPicked([...(event.target.files ?? [])])} />
+      <StatCard data={data} state={state} column="amount" fn="count" title="Rows" />
+      <BarChart data={data} state={state} label="Rows by city" groupBy="city" />
+      <Histogram data={data} state={state} label="Amount" column="amount" bins={40} />
+      <LineChart data={data} state={state} label="Amount by date" x="date" y="amount" />
+      <ScatterChart data={data} state={state} label="Amount by quantity" x="qty" y="amount" />
+      <DataTable data={data} state={state} label="Rows" />
+    </div>
+  );
+}
+
 const cases: Record<string, ComponentType> = {
+  charts: ChartsCase,
+  chartsbig: BigChartsCase,
   table: TableCase,
   combobox: () => (
     <div style={{ maxWidth: '24rem', minHeight: '22rem' }}>

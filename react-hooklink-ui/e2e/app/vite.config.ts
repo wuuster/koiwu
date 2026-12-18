@@ -11,6 +11,8 @@ export default defineConfig({
       '@koiwu/react-hooklink-ui/forms.css': here('../../dist/forms.css'),
       '@koiwu/react-hooklink-ui/forms': here('../../dist/forms.js'),
       '@koiwu/react-hooklink-ui/table.css': here('../../dist/table.css'),
+      '@koiwu/react-hooklink-ui/charts.css': here('../../dist/charts.css'),
+      '@koiwu/react-hooklink-ui/charts': here('../../dist/charts.js'),
       '@koiwu/react-hooklink-ui/table': here('../../dist/table.js'),
       '@koiwu/react-hooklink-data/react': here('../../../react-hooklink-data/dist/react.js'),
       '@koiwu/react-hooklink-data': here('../../../react-hooklink-data/dist/index.js'),

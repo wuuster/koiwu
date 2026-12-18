@@ -16,6 +16,9 @@ Hooklink 1.2 and for use on its own.
   `expected` value refuses an edit to a cell that has changed since it was shown.
 - **Export.** Streamed CSV or JSON of the rows a query matches, with edits applied. The default mode is made for
   spreadsheets: every field is quoted and text that could run as a formula is defused.
+- **Chart data.** `source.chart` with `series` (first, last, lowest and highest per slice; gaps kept), `histogram`,
+  `scatter` (even sample with the extremes) and `ohlc` (calendar buckets in a named time zone). Hooks: `useChartData`,
+  `useChartDataSet`, `useDataGroups`, `useDataSummaries` and `useSavedView` (opt-in, validated on read).
 - **Limits.** One memory budget for everything the engine builds (default 256 MB). A request that would pass it is
   refused with `MemoryBudgetError` before anything is allocated, and the source keeps working. Limits on record size,
   columns, JSON depth and number length stop hostile files.

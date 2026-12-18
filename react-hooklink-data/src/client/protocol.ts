@@ -2,7 +2,7 @@
 import type { ErrorInfo } from '../engine/errors';
 import type { ExportOptions, OpenOptions, Query, Snapshot } from '../types';
 
-export type CallMethod = 'getRows' | 'stats' | 'aggregate' | 'edit.apply' | 'edit.undo' | 'edit.redo' | 'setColumnType';
+export type CallMethod = 'getRows' | 'stats' | 'aggregate' | 'chart' | 'edit.apply' | 'edit.undo' | 'edit.redo' | 'setColumnType';
 
 export type ToWorker =
   /** The name is sent beside the blob because not every environment keeps it when a File is copied. */

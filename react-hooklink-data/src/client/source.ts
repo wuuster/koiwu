@@ -6,6 +6,8 @@ import { AbortError, DataError, WorkerTerminatedError, fromErrorInfo, toErrorInf
 import type {
   AggregateRow,
   AggregateSpec,
+  ChartResult,
+  ChartSpec,
   ColumnSpec,
   ColumnType,
   DataSource,
@@ -287,6 +289,10 @@ export class WorkerSource implements DataSource {
 
   aggregate(spec: AggregateSpec, query: Query, options: RequestOptions = {}): Promise<{ revision: number; groups: AggregateRow[]; truncated: boolean }> {
     return this.request('aggregate', [spec, query], options.signal);
+  }
+
+  chart(spec: ChartSpec, query: Query, options: RequestOptions = {}): Promise<ChartResult> {
+    return this.request('chart', [spec, query], options.signal);
   }
 
   readonly edit = {

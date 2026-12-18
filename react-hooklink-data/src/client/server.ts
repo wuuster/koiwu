@@ -20,6 +20,8 @@ export function createServer(post: (message: FromWorker, transfer?: Transferable
         return e.getRows(args[0] as Query, args[1] as { offset: number; limit: number }, { signal });
       case 'stats':
         return e.stats(args[0] as string, args[1] as Query, { ...(args[2] as object), signal });
+      case 'chart':
+        return e.chart(args[0] as never, args[1] as Query, { signal });
       case 'aggregate':
         return e.aggregate(args[0] as never, args[1] as Query, { signal });
       case 'edit.apply':
