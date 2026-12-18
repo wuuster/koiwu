@@ -3,9 +3,9 @@ name: react-hooklink checks
 on:
   push:
     branches: [master]
-    paths: ['react-hooklink/**', '.github/workflows/react-hooklink-*.yml']
+    paths: ['react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/react-hooklink-*.yml']
   pull_request:
-    paths: ['react-hooklink/**', '.github/workflows/react-hooklink-*.yml']
+    paths: ['react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/react-hooklink-*.yml']
   # The release workflow runs these checks first.
   workflow_call:
 
@@ -29,10 +29,17 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      # The repository is an npm workspace: one lockfile and one install at the root.
       - run: npm ci
+        working-directory: .
+      # Every workspace declares React 19 as a dev dependency, so the ranges are changed for
+      # this run (in the CI checkout only, never committed) before React 18 is installed.
       - name: Switch to React 18
         if: matrix.react == 18
-        run: npm install --no-save react@18 react-dom@18 @types/react@18 @types/react-dom@18
+        working-directory: .
+        run: |
+          npm pkg set devDependencies.react=^18.3.1 devDependencies.react-dom=^18.3.1 devDependencies.@types/react=^18.3.0 devDependencies.@types/react-dom=^18.3.0 --workspaces
+          npm install --no-save react@18 react-dom@18 @types/react@18 @types/react-dom@18
       - name: Confirm the React version
         run: |
           node -e "const v = require('react/package.json').version; console.log(v); process.exit(v.startsWith('${{ matrix.react }}.') ? 0 : 1)"

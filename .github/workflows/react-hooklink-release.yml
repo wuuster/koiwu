@@ -33,6 +33,7 @@ jobs:
       - name: Check the tag and changelog
         run: node scripts/release-check.mjs "$GITHUB_REF_NAME"
       - run: npm ci
+        working-directory: .
       - run: npm run build
       - run: npm stage publish
 
