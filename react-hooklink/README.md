@@ -28,6 +28,7 @@ The package ships ES modules only. With React Server Components (such as the Nex
 | Timing and callbacks | [`useDebounce`](#usedebounce), [`useThrottle`](#usethrottle), [`useTimeout`](#usetimeout), [`useInterval`](#useinterval), [`useEventCallback`](#useeventcallback) |
 | Browser and DOM | [`useElement`](#useelement), [`useElementSize`](#useelementsize), [`useWindowSize`](#usewindowsize), [`useEventListener`](#useeventlistener), [`useClickOutside`](#useclickoutside), [`useKeyStroke`](#usekeystroke), [`useScroll`](#usescroll), [`useIntersectionObserver`](#useintersectionobserver), [`useMediaQuery`](#usemediaquery), [`useClipboard`](#useclipboard), [`useIdle`](#useidle), [`useOnlineStatus`](#useonlinestatus), [`usePageVisibility`](#usepagevisibility) |
 | Accessibility | [`useReducedMotion`](#usereducedmotion), [`useScrollLock`](#usescrolllock), [`useRestoreFocus`](#userestorefocus), [`useFocusTrap`](#usefocustrap), [`useInert`](#useinert), [`useAnnouncer`](#useannouncer), [`useRovingTabIndex`](#userovingtabindex), [`useFocusVisible`](#usefocusvisible) |
+| Forms | [`useForm`](#useform), [`useField`](#usefield), [`useFieldArray`](#usefieldarray), [`useWatch`](#usewatch), [`useValidation`](#usevalidation), [`useDirtyState`](#usedirtystate), [`useAutoSave`](#useautosave), [`useMultiStepForm`](#usemultistepform) |
 | Async and reducers | [`useAsync`](#useasync), [`useAsyncReducer`](#useasyncreducer), [`createReducerHook`](#createreducerhook) |
 | Context | [`createStrictContext`](#createstrictcontext), [`createSelectableContext`](#createselectablecontext) |
 
@@ -900,6 +901,276 @@ export function Save() {
 
 These hooks are designed toward WCAG 2.2 AA, and are not certified against it. Their tests run in jsdom on React 18 and 19, and in Chromium, Firefox and WebKit, where each test page is also scanned with axe-core. Automated checks find only some problems, so test your own pages with a keyboard and a screen reader.
 
+## Forms
+
+Hooks for forms with no components attached: you keep your own markup. They keep their state outside React, so typing in one field renders only the component that reads that field, however large the form.
+
+- Fields are addressed by path, such as `'address.city'` or `'payments.0.amount'`. Paths and values are typed from your initial values. A path that is empty, too long or too deep, or that names `__proto__`, `constructor` or `prototype`, throws a `FormPathError` instead of writing anywhere.
+- Checks run when a field loses focus, then on every change while it shows a message (`validateOn: 'blur'`, the default). `'change'` checks as people type, and `'submit'` only on submit.
+- A schema can be anything that follows [Standard Schema](https://standardschema.dev): Zod, Valibot and ArkType need no adapter. Fields hold the schema's input type, and `onSubmit` receives its output type. A check that throws or rejects counts as a failure, never as a pass.
+- Messages are kept for you to show. Nothing is rendered for you, and nothing about a value or a message is sent to the inspector.
+
+### useForm
+
+Takes the initial values and, if you like, a schema, checks for single fields and an `onSubmit`. `form.field(path)` gives the props for an input: `name`, `id`, `value`, `onChange` (it takes an event or a value), `onBlur`, a `ref` (so a failed submit can focus the first invalid field in page order) and, while the field shows a message, `aria-invalid` and `aria-describedby`. Spread `form.errorProps(path)` on the element that shows the message, and `form.formProps` on the `<form>`.
+
+```tsx
+import { useForm } from '@koiwu/react-hooklink';
+
+type Signup = { email: string; password: string; agree: boolean };
+
+export function SignupForm() {
+  const form = useForm<Signup>({
+    initialValues: { email: '', password: '', agree: false },
+    fields: {
+      email: { validate: (value) => (String(value).includes('@') ? undefined : 'Enter an email address') },
+    },
+    onSubmit: async (values, { signal }) => {
+      const response = await fetch('/api/signup', { method: 'POST', body: JSON.stringify(values), signal });
+      if (!response.ok) return { formError: 'We could not sign you up. Try again.' };
+    },
+  });
+
+  return (
+    <form {...form.formProps}>
+      <label>
+        Email
+        <input type="email" {...form.field('email')} />
+      </label>
+      <p {...form.errorProps('email')}>{form.errors.email}</p>
+
+      <label>
+        Password
+        <input type="password" {...form.field('password')} />
+      </label>
+
+      <label>
+        <input type="checkbox" {...form.field('agree', { type: 'checkbox' })} />I agree
+      </label>
+
+      {form.formError && <p role="alert">{form.formError}</p>}
+      <button disabled={form.submitting}>Sign up</button>
+    </form>
+  );
+}
+```
+
+Details worth knowing:
+
+- **Checking order.** A field's own `validate` runs first, then the schema's issues for that field, then `validateAsync`, and only if the others found nothing. `fields` keys may use `*` for each item of a list: `'payments.*.amount'`.
+- **Late answers.** Each field's checks are numbered, and a late answer for an older value is dropped. Submitting checks everything again and ignores earlier checks that are still running.
+- **Submitting.** One submit runs at a time. If a field is invalid, `onSubmit` is not called and the first invalid field gets focus. `onSubmit` may return `{ errors, formError }` to show what the server said. A server message appears only on a field that has not changed since the submit; messages for fields that changed are dropped and counted in `form.droppedErrors`, with a message for the form. If `onSubmit` throws, `form.submitError` holds what it threw. `signal` aborts when the form unmounts or is reset.
+- **Resetting.** `form.reset()` and `form.reset(values)` clear everything, and `form.resetField(path)` one field. New `initialValues` are ignored unless you pass `reinitialize: true`, which takes them in without overwriting fields that were edited.
+- **Drafts.** Off by default. `draft: { key, include: ['title', 'body'] }` keeps only the listed fields in `sessionStorage` (`storage: 'local'` for `localStorage`), after a short pause. It restores them in an effect after the first render, so server and client agree. It never keeps a password input or a field named like a password, token or card number, and it is removed after a successful submit or a reset.
+
+### useField
+
+One field, reading and re-rendering on its own. Use it in a small component for each input of a large form, so that the form component does not render when a field changes. `props` goes on a native input, `errorProps` on the element that shows the message.
+
+```tsx
+import { useField, type Form } from '@koiwu/react-hooklink';
+
+type Profile = { name: string; city: string };
+
+export function TextInput({ form, name, label }: { form: Form<Profile>; name: 'name' | 'city'; label: string }) {
+  const field = useField(form, name);
+
+  return (
+    <label>
+      {label}
+      <input {...field.props} />
+      <span {...field.errorProps}>{field.error}</span>
+    </label>
+  );
+}
+```
+
+It also returns `value`, `touched`, `dirty`, `setValue` and `blur`.
+
+### useFieldArray
+
+A list of items, such as payments. Each item has a `key` that stays with it when the list is reordered, so use that as the React `key`. Messages follow their items: remove the first payment and the message for the second stays with the second.
+
+```tsx
+import { useFieldArray, useForm } from '@koiwu/react-hooklink';
+
+type Invoice = { payments: { amount: string }[] };
+
+export function Payments() {
+  const form = useForm<Invoice>({ initialValues: { payments: [{ amount: '' }] } });
+  const payments = useFieldArray(form, 'payments');
+
+  return (
+    <form {...form.formProps}>
+      {payments.items.map((item) => (
+        <div key={item.key}>
+          <input aria-label={`Payment ${item.index + 1}`} {...form.field(`payments.${item.index}.amount`)} />
+          <button type="button" onClick={() => payments.remove(item.index)}>
+            Remove
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={() => payments.append({ amount: '' })}>
+        Add a payment
+      </button>
+    </form>
+  );
+}
+```
+
+It also has `prepend`, `insert`, `move`, `swap` and `replace`. Replacing a list gives its items new keys and new messages.
+
+### useWatch
+
+Reads values from a form and renders again when they change. Give it a path to watch one field, and it renders again for that field alone.
+
+```tsx
+import { useForm, useWatch } from '@koiwu/react-hooklink';
+
+export function Greeting() {
+  const form = useForm({ initialValues: { name: '' } });
+  const name = useWatch(form, 'name');
+
+  return (
+    <>
+      <input aria-label="Name" {...form.field('name')} />
+      <p>{name ? `Hello, ${name}` : 'Type your name'}</p>
+    </>
+  );
+}
+```
+
+### useValidation
+
+Checks one value without a form. A sync `validate` is answered in the same render. `validateAsync` runs after the value stops changing for `debounce` milliseconds (300 by default), only when `validate` found nothing, and gets an `AbortSignal` that fires when the value changes again. An answer for an older value is never shown for a newer one.
+
+```tsx
+import { useState } from 'react';
+import { useValidation } from '@koiwu/react-hooklink';
+
+async function isTaken(name: string, signal: AbortSignal) {
+  const response = await fetch(`/api/names/${encodeURIComponent(name)}`, { signal });
+  return response.ok;
+}
+
+export function Username() {
+  const [name, setName] = useState('');
+  const { error, validating } = useValidation(name, {
+    validate: (value) => (value.length < 3 ? 'Use at least 3 characters' : undefined),
+    validateAsync: async (value, signal) => ((await isTaken(value, signal)) ? 'That name is taken' : undefined),
+  });
+
+  return (
+    <label>
+      Username
+      <input value={name} onChange={(event) => setName(event.target.value)} aria-invalid={error ? true : undefined} />
+      <span aria-live="polite">{validating ? 'Checking…' : error}</span>
+    </label>
+  );
+}
+```
+
+It returns `{ error, validating, valid, failed }`. `valid` is never `true` while a check is running or when `enabled` is `false`.
+
+### useDirtyState
+
+Whether a value has changed since it was saved. It compares by content for plain objects, lists and dates (or use `isEqual`). `warnOnLeave: true` asks the browser to confirm before the page is closed, only while there are unsaved changes.
+
+Pass the value you actually sent to `markClean`. Anything typed while the save was running then stays dirty.
+
+```tsx
+import { useState } from 'react';
+import { useDirtyState } from '@koiwu/react-hooklink';
+
+export function Notes() {
+  const [text, setText] = useState('');
+  const { dirty, markClean } = useDirtyState(text, { warnOnLeave: true });
+
+  async function save() {
+    const sent = text;
+    await fetch('/api/notes', { method: 'PUT', body: sent });
+    markClean(sent);
+  }
+
+  return (
+    <>
+      <textarea aria-label="Notes" value={text} onChange={(event) => setText(event.target.value)} />
+      <button onClick={() => void save()} disabled={!dirty}>
+        Save
+      </button>
+    </>
+  );
+}
+```
+
+Call `markClean()` yourself rather than passing it straight to `onClick`, which would hand it the event.
+
+### useAutoSave
+
+Saves a value a moment after it stops changing (`delay`, 1,000 ms by default). Saves never overlap: a change during a save is sent once, after it, with the latest value. A failed save is not retried; the next change tries again. It does not save on the first render. When the component unmounts, a save in flight is aborted and nothing more is sent, unless you ask for `saveOnUnmount: true`, whose last save is never aborted.
+
+```tsx
+import { useState } from 'react';
+import { useAutoSave } from '@koiwu/react-hooklink';
+
+export function Draft() {
+  const [text, setText] = useState('');
+  const { status, flush } = useAutoSave(text, async (value, signal) => {
+    await fetch('/api/draft', { method: 'PUT', body: value, signal });
+  });
+
+  return (
+    <>
+      <textarea aria-label="Draft" value={text} onChange={(event) => setText(event.target.value)} />
+      <p aria-live="polite">{status === 'saving' ? 'Saving…' : status === 'error' ? 'Not saved' : status === 'saved' ? 'Saved' : ''}</p>
+      <button onClick={() => void flush()}>Save now</button>
+    </>
+  );
+}
+```
+
+`status` is `'idle'`, `'waiting'`, `'saving'`, `'saved'` or `'error'`. It also returns `error` and `savedAt`.
+
+### useMultiStepForm
+
+The position in a form with steps, with a check before a step is left. `next()` runs `validateStep` and moves on only if it says yes; a check that throws counts as no. `goTo` backwards is immediate, and forwards it checks every step on the way, in order, and stops at the first that says no.
+
+```tsx
+import { useForm, useMultiStepForm } from '@koiwu/react-hooklink';
+
+const steps = ['account', 'payment', 'review'] as const;
+const fieldsOf = { account: ['email'], payment: ['card'], review: [] } as const;
+
+export function Checkout() {
+  const form = useForm({ initialValues: { email: '', card: '' } });
+  const wizard = useMultiStepForm(steps, {
+    validateStep: (step) => form.validate([...fieldsOf[step]]),
+  });
+
+  return (
+    <form {...form.formProps}>
+      <p>
+        Step {wizard.index + 1} of {wizard.count}
+      </p>
+      {wizard.step === 'account' && <input aria-label="Email" {...form.field('email')} />}
+      {wizard.step === 'payment' && <input aria-label="Card" {...form.field('card')} />}
+      <button type="button" onClick={wizard.back} disabled={wizard.isFirst}>
+        Back
+      </button>
+      {wizard.isLast ? (
+        <button>Place order</button>
+      ) : (
+        <button type="button" onClick={() => void wizard.next()} disabled={wizard.checking}>
+          Next
+        </button>
+      )}
+    </form>
+  );
+}
+```
+
+The form's values stay in `useForm`, so going back keeps what was typed. `completed` lists the steps that passed.
+
 ## Async and reducers
 
 ### useAsync
@@ -1073,7 +1344,7 @@ export function Menu() {
 
 ## Server rendering
 
-Everything renders on the server, where browser values get a stand-in: `useMediaQuery` returns its second argument, `useCookie` its second argument, `useOnlineStatus` and `usePageVisibility` their argument (`true` by default), `useScroll`, `useWindowSize` and `useElementSize` zero, `useElement` `null`, and `useIdle` and `useIntersectionObserver` `false`. Saved, shared and URL state start from the initial value. `useAsync` reports `loading`. `useReducedMotion` returns its argument (`true` by default), `useFocusVisible` returns `false`, and `useRovingTabIndex` starts from `initialIndex`. The other accessibility hooks only act once the page has loaded, and `useAnnouncer`'s function does nothing on the server.
+Everything renders on the server, where browser values get a stand-in: `useMediaQuery` returns its second argument, `useCookie` its second argument, `useOnlineStatus` and `usePageVisibility` their argument (`true` by default), `useScroll`, `useWindowSize` and `useElementSize` zero, `useElement` `null`, and `useIdle` and `useIntersectionObserver` `false`. Saved, shared and URL state start from the initial value. `useAsync` reports `loading`. `useReducedMotion` returns its argument (`true` by default), `useFocusVisible` returns `false`, and `useRovingTabIndex` starts from `initialIndex`. The other accessibility hooks only act once the page has loaded, and `useAnnouncer`'s function does nothing on the server. Forms render their initial values on the server; a draft is read only after the page has loaded.
 
 ## Development
 

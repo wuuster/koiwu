@@ -2,6 +2,17 @@
 
 Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
 
+## Unreleased (1.2.0)
+
+Headless form hooks and four standalone hooks. No existing hook changes.
+
+- `useForm`: form state outside React, so typing in one field renders only the component that reads it. Typed paths, `validateOn` (`blur`, `change` or `submit`), a Standard Schema (Zod, Valibot, ArkType) or checks per field, `onSubmit` that receives the schema output, focus on the first invalid field, resets, and opt-in drafts.
+- `useField`, `useFieldArray`, `useWatch`: one field, a list whose items keep their keys and messages when reordered, and a value or the whole form to read.
+- `useValidation`, `useDirtyState`, `useAutoSave`, `useMultiStepForm`: work without a form.
+- Paths refuse `__proto__`, `constructor`, `prototype`, empty segments and very long or deep paths. A check that throws or rejects is a failure. Server errors are dropped when their field changed after the submit. A draft never keeps a password input.
+- Errors, values and drafts are never sent to the inspector; only counts are.
+- `useForm` is larger than the 1,024 byte limit (6,276 bytes gzipped when added), a third documented exception. The other form hooks fit.
+
 ## 1.1.0
 
 Eight accessibility hooks. No existing hook changes.

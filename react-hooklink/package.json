@@ -68,6 +68,7 @@
     "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build",
     "size": "node scripts/size.mjs",
     "check:readme": "node scripts/check-readme.mjs",
+    "check:types-cost": "node scripts/check-type-cost.mjs",
     "test:coverage": "vitest run --coverage"
   },
   "publishConfig": {
