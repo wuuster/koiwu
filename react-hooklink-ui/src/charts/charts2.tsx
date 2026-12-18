@@ -54,10 +54,9 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
     // to-but-not-including its upper edge (rounded up to a value the column can have), and only the last is closed.
     if (last) apply({ from, to: valueText(col, hi, 'to') });
     else {
-      const end = valueText(col, hi, 'from');
       if (!state) return;
-      chooseRange(state, column, { from, to: end }, false);
-      announce(text.rangeSet(from, end));
+      chooseRange(state, column, { from, to: valueText(col, hi, 'from') }, false);
+      announce(text.rangeSet(edge(lo), edge(hi)));
     }
   };
   return (
@@ -77,8 +76,18 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
         const top = Math.max(...h!.counts);
         const sy = linear(...niceDomain(0, top, true), height - M.bottom, M.top);
         const sx = linear(h!.min, h!.max > h!.min ? h!.max : h!.min + 1, M.left, width - M.right);
-        const lo = range ? Number(time ? Date.parse(range.from.length <= 10 ? `${range.from}T00:00:00Z` : range.from) : range.from) : NaN;
-        const hi = range ? Number(time ? Date.parse(range.to.length <= 10 ? `${range.to}T00:00:00Z` : range.to) : range.to) : NaN;
+        const at = (t: string) => Number(time ? Date.parse(t.length <= 10 ? `${t}T00:00:00Z` : t) : t);
+        const lo = range ? at(range.from) : NaN;
+        const hi = range ? at(range.to) : NaN;
+        // A bin is in the chosen range when it holds a value the range holds: its values are asked for the way choosing a bin asks (from its lower edge, up to
+        // but not including its upper, except the last, which holds both), so the bin next to the chosen one is not marked as chosen too.
+        const isInside = (i: number) => {
+          if (!range) return true;
+          const lastBin = i === n - 1;
+          const bl = at(valueText(col, h!.edges[i]!, 'from'));
+          const bu = at(valueText(col, h!.edges[i + 1]!, lastBin ? 'to' : 'from'));
+          return Number.isFinite(lo) && (range.open ? bl < hi : bl <= hi) && (lastBin ? bu >= lo : bu > lo);
+        };
         return {
           content: (
             <>
@@ -87,7 +96,7 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
               {h!.counts.map((c, i) => {
                 const x0 = sx(h!.edges[i]!);
                 const x1 = sx(h!.edges[i + 1]!);
-                const inside = !range || (Number.isFinite(lo) && h!.edges[i + 1]! > lo && h!.edges[i]! <= hi);
+                const inside = isInside(i);
                 return (
                   <g key={i} data-active={active === i ? '' : undefined}>
                     <rect data-hl-part="mark" data-s="1" data-dim={inside ? undefined : ''} x={x0 + 0.5} y={sy(c)} width={Math.max(1, x1 - x0 - 1)} height={Math.max(0, height - M.bottom - sy(c))} rx={n > 60 ? 0 : 2} />

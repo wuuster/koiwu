@@ -262,7 +262,7 @@ describe('linking helpers', () => {
     act(() => void chooseValue(state, 'city', 'Oslo', true));
     expect(chosenValues(state, 'city')).toEqual(['Lima']);
     act(() => chooseRange(state, 'n', { from: '1', to: '5' }, false));
-    expect(chosenRange(state, 'n')).toEqual({ from: '1', to: '5' });
+    expect(chosenRange(state, 'n')).toEqual({ from: '1', to: '5', open: true }); // lt: the end is not in the range
     act(() => chooseRange(state, 'n', null));
     expect(chosenRange(state, 'n')).toBeNull();
     expect(chosenValues(undefined, 'x')).toEqual([]);
@@ -292,6 +292,8 @@ describe('review findings', () => {
     for (const [i, expected] of counts.entries()) {
       fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[i]!);
       await waitFor(async () => expect(await matching()).toBe(expected));
+      // only the bin that was chosen is marked as chosen, not the one beside it
+      await waitFor(() => expect([...plot.querySelectorAll('[data-hl-part="mark"]')].map((m) => !m.hasAttribute('data-dim'))).toEqual(counts.map((_, k) => k === i)));
     }
     first.unmount();
     // 0 to 10, two bins: [0, 5) holds 5 rows and [5, 10] holds 6; the value 5 belongs to the second
@@ -323,7 +325,7 @@ describe('review findings', () => {
     click(candles, 70); // the 7th
     click(candles, 100); // the 8th (four candles; the last holds the one record after the 9th ends)
     await waitFor(() => expect(chosenRange(stateNow(), 'ts')).not.toBeNull());
-    expect(chosenRange(stateNow(), 'ts')).toEqual({ from: '2026-03-07T05:00:00Z', to: '2026-03-09T04:00:00Z' });
+    expect(chosenRange(stateNow(), 'ts')).toEqual({ from: '2026-03-07T05:00:00Z', to: '2026-03-09T04:00:00Z', open: true });
   });
 
   it('HL-92: the first click of a range is forgotten when the data it was made on changes', async () => {
