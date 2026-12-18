@@ -3,6 +3,7 @@
 import type { MemoryBudget } from './budget';
 import { parseDecimalBig, parseDecimalFast, trimSpaces } from './decimal';
 import { parseDate, wallClockState } from './dates';
+import { NumberList } from './bytes';
 import { DataError } from './errors';
 
 export type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' | 'date';
@@ -53,7 +54,10 @@ export interface DataStats {
   /** Bytes charged to the memory budget. */
   bytes: number;
 }
-export type ColumnData = DataStats &
+export type ColumnData = DataStats & {
+  /** Rows (ascending) whose text was present but not valid for the type. Empty for text columns. */
+  invalidRows: Uint32Array;
+} &
   (
     | { kind: 'text'; keys: string[] }
     | { kind: 'num'; keys: Float64Array }
@@ -76,9 +80,19 @@ const TEXT_ENTRY_BYTES = 24;
  */
 export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBudget | undefined, textBytesPerRow = 40, maxDigits = 1000): Builder {
   let missing = 0;
-  let invalid = 0;
   let warnings = 0;
   let reserved = 0;
+  let bad: NumberList<Uint32Array> | null = null;
+  const invalid = (record: number) => (bad ??= new NumberList(Uint32Array, budget, 'the list of invalid values', 64)).push(record);
+  const badRows = () => {
+    const rows = bad ? bad.finish() : new Uint32Array(0);
+    bad = null;
+    return rows;
+  };
+  const dropBad = () => {
+    bad?.discard();
+    bad = null;
+  };
   const reserve = (bytes: number, what: string) => {
     budget?.reserve(bytes, what);
     reserved += bytes;
@@ -106,7 +120,7 @@ export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBu
       },
       finish() {
         settle(used);
-        return { kind: 'text', keys, missing, invalid, warnings, bytes: reserved };
+        return { kind: 'text', keys, missing, invalid: 0, invalidRows: new Uint32Array(0), warnings, bytes: reserved };
       },
       discard() {
         budget?.release(reserved);
@@ -124,12 +138,16 @@ export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBu
         if (token === '') missing++;
         else if (spec.trueSet.has(token)) keys[record] = 1;
         else if (spec.falseSet.has(token)) keys[record] = 0;
-        else invalid++;
+        else invalid(record);
       },
-      finish: () => ({ kind: 'bool', keys, missing, invalid, warnings, bytes: reserved }),
+      finish() {
+        const invalidRows = badRows();
+        return { kind: 'bool', keys, missing, invalid: invalidRows.length, invalidRows, warnings, bytes: reserved + invalidRows.byteLength };
+      },
       discard() {
         budget?.release(reserved);
         reserved = 0;
+        dropBad();
       },
     };
   }
@@ -159,7 +177,7 @@ export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBu
     }
     const value = fast === fast ? BigInt(fast) : slow();
     if (value === null) {
-      invalid++;
+      invalid(record);
       return;
     }
     if (bigs === null) {
@@ -172,10 +190,15 @@ export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBu
     bigs![record] = value;
   };
 
-  const finish = (): ColumnData => (bigs ? { kind: 'big', keys: bigs, missing, invalid, warnings, bytes: reserved } : { kind: 'num', keys: nums!, missing, invalid, warnings, bytes: reserved });
+  const finish = (): ColumnData => {
+    const invalidRows = badRows();
+    const common = { missing, invalid: invalidRows.length, invalidRows, warnings, bytes: reserved + invalidRows.byteLength };
+    return bigs ? { kind: 'big', keys: bigs, ...common } : { kind: 'num', keys: nums!, ...common };
+  };
   const discard = () => {
     budget?.release(reserved);
     reserved = 0;
+    dropBad();
   };
 
   if (spec.type === 'number') {
@@ -184,7 +207,7 @@ export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBu
         const text = raw === null ? '' : trimSpaces(raw);
         if (text === '') missing++;
         else if (text.length <= maxDigits + 2 && NUMBER.test(text) && Number.isFinite(Number(text))) nums![record] = Number(text);
-        else invalid++;
+        else invalid(record);
       },
       finish,
       discard,
@@ -196,7 +219,7 @@ export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBu
       add(record, raw) {
         const text = raw === null ? '' : trimSpaces(raw);
         if (text === '') missing++;
-        else if (!INTEGER.test(text) || text.length > maxDigits + 1) invalid++;
+        else if (!INTEGER.test(text) || text.length > maxDigits + 1) invalid(record);
         else if (text.length <= 15) store(record, Number(text), () => null);
         else store(record, NaN, () => BigInt(text));
       },
@@ -228,7 +251,7 @@ export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBu
       }
       const parsed = parseDate(text);
       if (!parsed) {
-        invalid++;
+        invalid(record);
         return;
       }
       nums![record] = parsed.key;
@@ -347,6 +370,24 @@ export function isPresent(data: ColumnData, record: number): boolean {
   }
 }
 
+export type ValueState = 'ok' | 'missing' | 'invalid';
+
+/** Whether a row has a usable value, no value, or a value that is not valid for the type. */
+export function valueState(data: ColumnData, record: number): ValueState {
+  if (isPresent(data, record)) return 'ok';
+  const rows = data.invalidRows;
+  let lo = 0;
+  let hi = rows.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const at = rows[mid]!;
+    if (at === record) return 'invalid';
+    if (at < record) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return 'missing';
+}
+
 export interface Suggestion {
   type: ColumnType;
   /** For decimals: the most places seen. */
@@ -372,4 +413,40 @@ export function suggestType(samples: readonly string[]): Suggestion {
   if (all((v) => NUMBER.test(v))) return { type: 'number', reason: 'every value is a number' };
   if (all((v) => parseDate(v) !== null)) return { type: 'date', reason: 'every value is an ISO date or time' };
   return { type: 'text', reason: 'mixed text' };
+}
+
+/**
+ * The key one cell would have in a column of this type: a number or BigInt, `'missing'` for empty text, or
+ * `'invalid'`. Text columns have no keys of this kind. Used to keep a built column current after an edit.
+ */
+export function cellKey(spec: ResolvedSpec, raw: string): number | bigint | 'missing' | 'invalid' {
+  const text = trimSpaces(raw);
+  if (text === '') return 'missing';
+  const key = parseKey(spec, text);
+  return key === null || typeof key === 'string' ? 'invalid' : key;
+}
+
+/** Updates one row of a built column in place. Returns false when the column has to be built again instead. */
+export function patchColumn(data: ColumnData, spec: ResolvedSpec, row: number, text: string): boolean {
+  if (data.kind === 'text') {
+    (data.keys as string[])[row] = text;
+    return true;
+  }
+  if (valueState(data, row) === 'invalid') return false; // the list of invalid rows would change
+  const key = cellKey(spec, text);
+  if (key === 'invalid') return false;
+  switch (data.kind) {
+    case 'num': {
+      if (key === 'missing') data.keys[row] = NaN;
+      else if (typeof key === 'bigint') return false;
+      else data.keys[row] = key;
+      return true;
+    }
+    case 'big':
+      data.keys[row] = key === 'missing' ? null : BigInt(key);
+      return true;
+    case 'bool':
+      data.keys[row] = key === 'missing' ? MISSING_BOOL : Number(key);
+      return true;
+  }
 }

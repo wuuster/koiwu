@@ -8,6 +8,7 @@ export type ErrorCode =
   | 'invalid-query'
   | 'io'
   | 'limit-columns'
+  | 'limit-groups'
   | 'limit-depth'
   | 'limit-number'
   | 'limit-record'
