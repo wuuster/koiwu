@@ -67,7 +67,7 @@ paths such as `"address.street"` and `"items.0.sku"` work.
 | `ErrorSummary` | Lists what needs fixing, with links to the fields | |
 | `Field` | The label, hint and message around any control, for your own controls | |
 
-Not built yet (planned for later 1.x releases): `SearchField`, `NumberField`, `CurrencyField`, `DateField`,
+Not built yet (the plan has them before the 1.2 launch): `SearchField`, `NumberField`, `CurrencyField`, `DateField`,
 `Combobox`, `Slider`, `FileDrop`, `Steps`, `ProgressBar`, `Pagination`, `Skeleton`, `Tooltip`.
 
 Every component takes `label`, and most take `hint` (help read with the control), `error` (a message you supply;
