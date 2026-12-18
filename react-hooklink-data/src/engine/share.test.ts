@@ -25,6 +25,19 @@ function job() {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('flights', () => {
+  it('refuses at once a caller whose signal is already aborted, and stops the job it would have started', async () => {
+    const flights = new Flights<string, string>();
+    const work = job();
+    const controller = new AbortController();
+    controller.abort();
+    await expect(flights.join('k', controller.signal, work.start)).rejects.toBeInstanceOf(AbortError);
+    await tick();
+    if (work.log.started > 0) work.finish(0); // the job began and was told to stop; let it end
+    await tick();
+    expect(work.log.active).toBe(0);
+    expect(flights.size).toBe(0);
+  });
+
   it('shares one job between callers, and stops it only when the last one leaves', async () => {
     const flights = new Flights<string, string>();
     const work = job();
