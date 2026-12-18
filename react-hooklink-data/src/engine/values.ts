@@ -1,0 +1,375 @@
+// Turning text into something that can be sorted, filtered and summed, for a column whose type was declared
+// (or accepted). The source text is never changed: these are keys kept beside it.
+import type { MemoryBudget } from './budget';
+import { parseDecimalBig, parseDecimalFast, trimSpaces } from './decimal';
+import { parseDate, wallClockState } from './dates';
+import { DataError } from './errors';
+
+export type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' | 'date';
+
+export interface ColumnSpec {
+  type?: ColumnType;
+  /** Decimal places of a `decimal` column. Values with more places are invalid. Default 2. */
+  scale?: number;
+  /** For dates without an offset: flag times that do not exist (clocks going forward) or happen twice. */
+  timeZone?: string;
+  /** Text that means true or false in a `boolean` column, ignoring case. Default: true/yes/1 and false/no/0. */
+  trueValues?: string[];
+  falseValues?: string[];
+}
+
+export interface ResolvedSpec {
+  type: ColumnType;
+  scale: number;
+  timeZone?: string;
+  trueSet: Set<string>;
+  falseSet: Set<string>;
+}
+
+export function resolveSpec(spec?: ColumnSpec | ColumnType): ResolvedSpec {
+  const given: ColumnSpec = typeof spec === 'string' ? { type: spec } : (spec ?? {});
+  const scale = given.scale ?? 2;
+  if (!Number.isInteger(scale) || scale < 0 || scale > 30) throw new DataError('invalid-query', `a decimal scale must be a whole number from 0 to 30, not ${scale}`);
+  return {
+    type: given.type ?? 'text',
+    scale,
+    ...(given.timeZone ? { timeZone: given.timeZone } : {}),
+    trueSet: new Set((given.trueValues ?? ['true', 'yes', '1']).map((v) => v.toLowerCase())),
+    falseSet: new Set((given.falseValues ?? ['false', 'no', '0']).map((v) => v.toLowerCase())),
+  };
+}
+
+// One whole-string grammar, never Number() or parseFloat() on their own.
+const NUMBER = /^[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/;
+const INTEGER = /^[+-]?[0-9]+$/;
+const MISSING_BOOL = 255;
+
+export interface DataStats {
+  /** Values that were empty, and values that were present but not valid for the type. */
+  missing: number;
+  invalid: number;
+  /** Floating times that fall in a clock change, when a time zone was declared. */
+  warnings: number;
+  /** Bytes charged to the memory budget. */
+  bytes: number;
+}
+export type ColumnData = DataStats &
+  (
+    | { kind: 'text'; keys: string[] }
+    | { kind: 'num'; keys: Float64Array }
+    | { kind: 'big'; keys: Array<bigint | null> }
+    | { kind: 'bool'; keys: Uint8Array }
+  );
+
+export interface Builder {
+  /** `text` is `null` when the record has no such field. */
+  add(record: number, text: string | null): void;
+  finish(): ColumnData;
+  discard(): void;
+}
+
+const TEXT_ENTRY_BYTES = 24;
+
+/**
+ * Collects the keys of one column. The arrays are reserved from the budget before they are allocated; text is
+ * reserved from an estimate (`textBytesPerRow`) and made exact when the column is finished.
+ */
+export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBudget | undefined, textBytesPerRow = 40, maxDigits = 1000): Builder {
+  let missing = 0;
+  let invalid = 0;
+  let warnings = 0;
+  let reserved = 0;
+  const reserve = (bytes: number, what: string) => {
+    budget?.reserve(bytes, what);
+    reserved += bytes;
+  };
+  const settle = (actual: number) => {
+    if (actual > reserved) reserve(actual - reserved, 'a column');
+    else if (actual < reserved) {
+      budget?.release(reserved - actual);
+      reserved = actual;
+    }
+  };
+
+  if (spec.type === 'text') {
+    reserve(size * 8 + size * textBytesPerRow, 'a text column');
+    const keys = new Array<string>(size).fill('');
+    let used = size * 8;
+    return {
+      add(record, text) {
+        if (text === null || text === '') {
+          missing++;
+          return;
+        }
+        keys[record] = text;
+        used += text.length * 2 + TEXT_ENTRY_BYTES;
+      },
+      finish() {
+        settle(used);
+        return { kind: 'text', keys, missing, invalid, warnings, bytes: reserved };
+      },
+      discard() {
+        budget?.release(reserved);
+        reserved = 0;
+      },
+    };
+  }
+
+  if (spec.type === 'boolean') {
+    reserve(size, 'a column');
+    const keys = new Uint8Array(size).fill(MISSING_BOOL);
+    return {
+      add(record, text) {
+        const token = text === null ? '' : trimSpaces(text).toLowerCase();
+        if (token === '') missing++;
+        else if (spec.trueSet.has(token)) keys[record] = 1;
+        else if (spec.falseSet.has(token)) keys[record] = 0;
+        else invalid++;
+      },
+      finish: () => ({ kind: 'bool', keys, missing, invalid, warnings, bytes: reserved }),
+      discard() {
+        budget?.release(reserved);
+        reserved = 0;
+      },
+    };
+  }
+
+  // Everything else is a number per row, with NaN for a value that is missing or not valid. Whole numbers and
+  // decimals that do not fit exactly move to BigInt, for the whole column, the first time one does not.
+  reserve(size * 8, 'a column');
+  let nums: Float64Array | null = new Float64Array(size).fill(NaN);
+  let bigs: Array<bigint | null> | null = null;
+  const toBig = () => {
+    // The numbers and the bigint array exist together while the array is made, so reserve the second now.
+    reserve(size * 16, 'a column of large numbers');
+    const list = new Array<bigint | null>(size).fill(null);
+    for (let i = 0; i < size; i++) {
+      const v = nums![i]!;
+      if (v === v) list[i] = BigInt(v);
+    }
+    bigs = list;
+    nums = null;
+    budget?.release(size * 8);
+    reserved -= size * 8;
+  };
+  const store = (record: number, fast: number, slow: () => bigint | null) => {
+    if (bigs === null && fast === fast) {
+      nums![record] = fast;
+      return;
+    }
+    const value = fast === fast ? BigInt(fast) : slow();
+    if (value === null) {
+      invalid++;
+      return;
+    }
+    if (bigs === null) {
+      if (value <= BigInt(Number.MAX_SAFE_INTEGER) && value >= -BigInt(Number.MAX_SAFE_INTEGER)) {
+        nums![record] = Number(value);
+        return;
+      }
+      toBig();
+    }
+    bigs![record] = value;
+  };
+
+  const finish = (): ColumnData => (bigs ? { kind: 'big', keys: bigs, missing, invalid, warnings, bytes: reserved } : { kind: 'num', keys: nums!, missing, invalid, warnings, bytes: reserved });
+  const discard = () => {
+    budget?.release(reserved);
+    reserved = 0;
+  };
+
+  if (spec.type === 'number') {
+    return {
+      add(record, raw) {
+        const text = raw === null ? '' : trimSpaces(raw);
+        if (text === '') missing++;
+        else if (text.length <= maxDigits + 2 && NUMBER.test(text) && Number.isFinite(Number(text))) nums![record] = Number(text);
+        else invalid++;
+      },
+      finish,
+      discard,
+    };
+  }
+
+  if (spec.type === 'integer') {
+    return {
+      add(record, raw) {
+        const text = raw === null ? '' : trimSpaces(raw);
+        if (text === '') missing++;
+        else if (!INTEGER.test(text) || text.length > maxDigits + 1) invalid++;
+        else if (text.length <= 15) store(record, Number(text), () => null);
+        else store(record, NaN, () => BigInt(text));
+      },
+      finish,
+      discard,
+    };
+  }
+
+  if (spec.type === 'decimal') {
+    const { scale } = spec;
+    return {
+      add(record, raw) {
+        const text = raw === null ? '' : trimSpaces(raw);
+        if (text === '') missing++;
+        else store(record, parseDecimalFast(text, scale), () => parseDecimalBig(text, scale));
+      },
+      finish,
+      discard,
+    };
+  }
+
+  // date
+  return {
+    add(record, raw) {
+      const text = raw === null ? '' : trimSpaces(raw);
+      if (text === '') {
+        missing++;
+        return;
+      }
+      const parsed = parseDate(text);
+      if (!parsed) {
+        invalid++;
+        return;
+      }
+      nums![record] = parsed.key;
+      if (parsed.kind === 'floating' && spec.timeZone && wallClockState(parsed.key, spec.timeZone) !== 'ok') warnings++;
+    },
+    finish,
+    discard,
+  };
+}
+
+/** Parses one value (a filter operand, say) the way a column of this type would. `null` when it is not valid. */
+export function parseKey(spec: ResolvedSpec, text: string): number | bigint | string | null {
+  const t = trimSpaces(text);
+  switch (spec.type) {
+    case 'text':
+      return text;
+    case 'number':
+      return NUMBER.test(t) && Number.isFinite(Number(t)) ? Number(t) : null;
+    case 'integer':
+      return INTEGER.test(t) ? (t.length <= 15 ? Number(t) : normalise(BigInt(t))) : null;
+    case 'decimal': {
+      const fast = parseDecimalFast(t, spec.scale);
+      if (fast === fast) return fast;
+      const big = parseDecimalBig(t, spec.scale);
+      return big === null ? null : normalise(big);
+    }
+    case 'boolean': {
+      const token = t.toLowerCase();
+      return spec.trueSet.has(token) ? 1 : spec.falseSet.has(token) ? 0 : null;
+    }
+    case 'date':
+      return parseDate(t)?.key ?? null;
+  }
+}
+const normalise = (value: bigint): number | bigint => (value <= BigInt(Number.MAX_SAFE_INTEGER) && value >= -BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : value);
+
+export type Collation = 'locale' | 'code' | 'natural';
+export type Direction = 'asc' | 'desc';
+const collators = new Map<string, Intl.Collator>();
+function collator(kind: Collation) {
+  let c = collators.get(kind);
+  if (!c) {
+    c = new Intl.Collator(undefined, { numeric: kind === 'natural' });
+    collators.set(kind, c);
+  }
+  return c;
+}
+
+/** Compares two record numbers by this column. Missing and invalid values come last in either direction. */
+export function comparator(data: ColumnData, direction: Direction = 'asc', collation: Collation = 'locale'): (a: number, b: number) => number {
+  const sign = direction === 'desc' ? -1 : 1;
+  switch (data.kind) {
+    case 'num': {
+      const keys = data.keys;
+      return (a, b) => {
+        const x = keys[a]!;
+        const y = keys[b]!;
+        const xn = x !== x;
+        const yn = y !== y;
+        if (xn || yn) return xn && yn ? 0 : xn ? 1 : -1;
+        return x < y ? -sign : x > y ? sign : 0;
+      };
+    }
+    case 'big': {
+      const keys = data.keys;
+      return (a, b) => {
+        const x = keys[a]!;
+        const y = keys[b]!;
+        if (x === null || y === null) return x === null && y === null ? 0 : x === null ? 1 : -1;
+        return x < y ? -sign : x > y ? sign : 0;
+      };
+    }
+    case 'bool': {
+      const keys = data.keys;
+      return (a, b) => {
+        const x = keys[a]!;
+        const y = keys[b]!;
+        const xn = x === MISSING_BOOL;
+        const yn = y === MISSING_BOOL;
+        if (xn || yn) return xn && yn ? 0 : xn ? 1 : -1;
+        return x < y ? -sign : x > y ? sign : 0;
+      };
+    }
+    case 'text': {
+      const keys = data.keys;
+      if (collation === 'code') {
+        return (a, b) => {
+          const x = keys[a]!;
+          const y = keys[b]!;
+          if (x === '' || y === '') return x === y ? 0 : x === '' ? 1 : -1;
+          return x < y ? -sign : x > y ? sign : 0;
+        };
+      }
+      const compare = collator(collation).compare;
+      return (a, b) => {
+        const x = keys[a]!;
+        const y = keys[b]!;
+        if (x === '' || y === '') return x === y ? 0 : x === '' ? 1 : -1;
+        return sign * compare(x, y);
+      };
+    }
+  }
+}
+
+/** Whether the record has a usable value in this column. */
+export function isPresent(data: ColumnData, record: number): boolean {
+  switch (data.kind) {
+    case 'num':
+      return data.keys[record]! === data.keys[record]!;
+    case 'big':
+      return data.keys[record] !== null;
+    case 'bool':
+      return data.keys[record] !== MISSING_BOOL;
+    case 'text':
+      return data.keys[record] !== '';
+  }
+}
+
+export interface Suggestion {
+  type: ColumnType;
+  /** For decimals: the most places seen. */
+  scale?: number;
+  reason: string;
+}
+
+/**
+ * A guess at what a column holds, from some of its values. It is only ever offered, never applied.
+ * Whole numbers with a leading zero (`007`, `01234`) are suggested as text: they are identifiers, not quantities.
+ */
+export function suggestType(samples: readonly string[]): Suggestion {
+  const values = samples.map(trimSpaces).filter((v) => v !== '');
+  if (values.length === 0) return { type: 'text', reason: 'empty' };
+  const all = (test: (v: string) => boolean) => values.every(test);
+  if (all((v) => /^(true|false)$/i.test(v))) return { type: 'boolean', reason: 'every value is true or false' };
+  if (all((v) => INTEGER.test(v) || NUMBER.test(v)) && values.some((v) => /^[+-]?0[0-9]/.test(v))) return { type: 'text', reason: 'numbers with a leading zero are usually identifiers' };
+  if (all((v) => INTEGER.test(v))) return { type: 'integer', reason: 'every value is a whole number' };
+  if (all((v) => /^[+-]?(?:[0-9]+\.[0-9]+|\.[0-9]+)$/.test(v) || INTEGER.test(v))) {
+    const places = Math.max(...values.map((v) => v.split('.')[1]?.length ?? 0));
+    return { type: 'decimal', scale: places, reason: `every value is a decimal with up to ${places} places` };
+  }
+  if (all((v) => NUMBER.test(v))) return { type: 'number', reason: 'every value is a number' };
+  if (all((v) => parseDate(v) !== null)) return { type: 'date', reason: 'every value is an ISO date or time' };
+  return { type: 'text', reason: 'mixed text' };
+}
