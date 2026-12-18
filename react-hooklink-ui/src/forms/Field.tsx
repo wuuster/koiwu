@@ -26,6 +26,8 @@ export interface FieldProps {
   id?: string;
   /** The `id` for the message, when something else already refers to it. */
   errorId?: string;
+  /** The `id` for the label, when something else (a list of options) is named by it. */
+  labelId?: string;
   /**
    * `'control'` (default) labels one control with a `<label>`. `'radiogroup'` and `'group'` label
    * several controls: a `radiogroup` can say it is invalid, a `group` is a `fieldset`.
@@ -53,6 +55,7 @@ export function Field({
   readOnly,
   id,
   errorId,
+  labelId: givenLabelId,
   kind = 'control',
   inline,
   className,
@@ -61,7 +64,7 @@ export function Field({
 }: FieldProps) {
   const made = useId();
   const controlId = id ?? `${made}-control`;
-  const labelId = `${made}-label`;
+  const labelId = givenLabelId ?? `${made}-label`;
   const hintId = `${made}-hint`;
   const messageId = errorId ?? `${made}-error`;
   const invalid = error !== undefined && error !== null && error !== false && error !== '';
@@ -143,7 +146,7 @@ export function Field({
   }
 
   const labelElement = (
-    <label data-hl-part="label" className={classNames?.label} htmlFor={controlId}>
+    <label id={givenLabelId} data-hl-part="label" className={classNames?.label} htmlFor={controlId}>
       {label}
       {marker}
     </label>

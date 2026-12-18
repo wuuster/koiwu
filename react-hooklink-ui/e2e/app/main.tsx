@@ -1,6 +1,6 @@
 import '@koiwu/react-hooklink-ui/forms.css';
 import { useForm } from '@koiwu/react-hooklink';
-import { StateSwitch, TextField } from '@koiwu/react-hooklink-ui/forms';
+import { Combobox, CurrencyField, FileDrop, NumberField, Pagination, ProgressBar, SearchField, Skeleton, Slider, StateSwitch, Steps, TextField, Tooltip } from '@koiwu/react-hooklink-ui/forms';
 import { useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Gallery } from '../../src/forms/Gallery';
@@ -49,7 +49,82 @@ document.addEventListener('input', () => (timing.start = performance.now()), tru
 document.addEventListener('input', () => timing.input.push(performance.now() - timing.start));
 Object.assign(window, { hooklinkTiming: timing });
 
+const cities = [
+  { value: 'par', label: 'Paris' },
+  { value: 'rom', label: 'Rome' },
+  { value: 'ber', label: 'Berlin' },
+  { value: 'lis', label: 'Lisbon', disabled: true },
+];
+
+function PaginationCase() {
+  const [page, setPage] = useState(1);
+  return (
+    <div>
+      <p id="where">Page {page}</p>
+      <Pagination page={page} pageCount={5} onPageChange={setPage} />
+    </div>
+  );
+}
+
+function StepsCase() {
+  const [current, setCurrent] = useState(2);
+  return (
+    <div>
+      <p id="where">Step {current + 1}</p>
+      <Steps steps={[{ label: 'Account' }, { label: 'Payment' }, { label: 'Review' }]} current={current} onStepChange={setCurrent} />
+    </div>
+  );
+}
+
+function Fields() {
+  const [value, setValue] = useState<string>('');
+  return (
+    <div style={{ display: 'grid', gap: '1rem', maxWidth: '24rem' }}>
+      <SearchField label="Search" value={value} onChange={(event) => setValue(event.target.value)} />
+      <NumberField label="Quantity" defaultValue={3} min={1} max={10} />
+      <CurrencyField label="Amount" currency="USD" />
+      <Slider label="Volume" defaultValue={40} />
+    </div>
+  );
+}
+
 const cases: Record<string, ComponentType> = {
+  combobox: () => (
+    <div style={{ maxWidth: '24rem', minHeight: '22rem' }}>
+      <Combobox label="City" options={cities} />
+    </div>
+  ),
+  tooltip: () => (
+    <div style={{ padding: '6rem 2rem' }}>
+      <Tooltip content="Saves the form">
+        {(trigger) => (
+          <button type="button" {...trigger}>
+            Save draft
+          </button>
+        )}
+      </Tooltip>
+    </div>
+  ),
+  files: () => (
+    <div style={{ maxWidth: '32rem' }}>
+      <FileDrop label="Photos" accept="image/*" multiple maxSize={1000} />
+    </div>
+  ),
+  fields: Fields,
+  slider: () => (
+    <div style={{ maxWidth: '24rem' }}>
+      <Slider label="Volume" min={0} max={10} defaultValue={5} />
+    </div>
+  ),
+  display: () => (
+    <div style={{ display: 'grid', gap: '1rem', maxWidth: '24rem' }}>
+      <ProgressBar label="Uploading" value={42} />
+      <ProgressBar label="Preparing" />
+      <Skeleton lines={3} />
+    </div>
+  ),
+  pagination: PaginationCase,
+  steps: StepsCase,
   thousand: Thousand,
   gallery: Gallery,
   invalid: () => <Gallery invalid />,
