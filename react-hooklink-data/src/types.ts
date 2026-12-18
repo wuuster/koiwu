@@ -165,6 +165,8 @@ export interface Snapshot {
   edits: { count: number; canUndo: boolean; canRedo: boolean };
   /** Columns whose values have warnings (dates in a clock change, for example). */
   warnings: Record<string, number>;
+  /** How many times the worker was ended and replaced (it crashed, or did not stop when asked). */
+  restarts?: number;
 }
 
 export interface Patch {
