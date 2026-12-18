@@ -56,9 +56,10 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "size": "node scripts/size.mjs",
-    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build && npm run size",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build && npm run size && npm run check:readme",
     "test:browser": "playwright test",
-    "test:perf": "HOOKLINK_PERF=1 playwright test"
+    "test:perf": "HOOKLINK_PERF=1 playwright test",
+    "check:readme": "node scripts/check-readme.mjs"
   },
   "publishConfig": {
     "access": "public"

@@ -1,0 +1,35 @@
+# Changelog
+
+## Unreleased (0.1.0)
+
+The first version. Opens CSV, TSV, NDJSON and JSON files of 100 MB or more in a Web Worker, for the table and charts in
+Hooklink 1.2 and for use on its own.
+
+- **Engine.** Streams a file once and keeps only where each record starts; decodes the rows you ask for; builds typed
+  columns (`text`, `number`, `integer`, `decimal`, `boolean`, `date`) only when a sort, filter or sum needs one. Text
+  sorts by `locale`, `natural` or `code` order. `integer` and `decimal` columns sort, filter and sum exactly, up to 38
+  digits. Dates keep their meaning: a date alone is never shifted by a time zone.
+- **Files.** CSV with quotes and embedded newlines, TSV, NDJSON and JSON arrays of objects, several files as separate
+  sources or joined with `append`. The delimiter is found from the first rows. UTF-8, and UTF-16 with a byte order mark
+  up to 64 MB. Records that cannot be read are left out and counted in `snapshot.issues`.
+- **Edits.** An overlay with undo and redo; the file is never changed. A call is applied whole or not at all, and an
+  `expected` value refuses an edit to a cell that has changed since it was shown.
+- **Export.** Streamed CSV or JSON of the rows a query matches, with edits applied. The default mode is made for
+  spreadsheets: every field is quoted and text that could run as a formula is defused.
+- **Limits.** One memory budget for everything the engine builds (default 256 MB). A request that would pass it is
+  refused with `MemoryBudgetError` before anything is allocated, and the source keeps working. Limits on record size,
+  columns, JSON depth and number length stop hostile files.
+- **Worker.** Requests cancel at once; a worker that does not stop when asked is replaced, and edits are replayed into
+  the new one. Opening and closing a file 50 times does not grow browser memory.
+- **Hooks.** `useDataSource`, `useDataView`, `useDataSummary`, `useDataHistory` and `useDataViewState` for React 18 and
+  19. A replaced request is cancelled and its answer dropped, so an old answer never replaces a newer one.
+- **Entry points.** `@koiwu/react-hooklink-data` (starts the worker, 2.8 KB gzipped), `/react` (the hooks) and `/engine`
+  (the engine in the calling thread, for tests and small data).
+
+Measured on one laptop (Apple M4) in Chromium, Firefox and WebKit through Playwright, with a 100 MB CSV of 872,000 rows:
+first rows in 24 ms, indexed in 0.3 s, a page change in 1 ms, a number sort in 0.8 s, a locale text sort in 2.2 s, a
+cancel in 13 ms. The worker is 21 KB gzipped. Real desktop Safari, phones and slower laptops have not been measured.
+
+Known limits, stated in the README: UTF-16 only with a byte order mark and up to 64 MB; a single-column CSV needs `""`
+for an empty value; WebKit cannot read a very large `File` built in memory from `Blob` parts; `snapshot.memory` is
+refreshed when a request moves it by 256 KB or more.

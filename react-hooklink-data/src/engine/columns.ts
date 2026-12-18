@@ -38,14 +38,6 @@ export class ColumnCache {
     this.entries.delete(column);
   }
 
-  has(column: number) {
-    return this.entries.has(column);
-  }
-
-  get size() {
-    return this.entries.size;
-  }
-
   private reclaim(needed: number): number {
     let freed = 0;
     const order = [...this.entries].filter(([, e]) => !e.pinned).sort((a, b) => a[1].used - b[1].used);

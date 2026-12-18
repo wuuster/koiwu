@@ -279,6 +279,39 @@ describe('sorting, filtering and searching match a plain reference', () => {
     engine.dispose();
   });
 
+  it('filters the remaining ways: has a value, one of a list of words, a boolean by name, up to and including', async () => {
+    const rows = table(25, 400);
+    const engine = await openTyped(rows);
+    const count = async (query: object) => (await all(engine, query)).total;
+    const ref = (test: (r: string[]) => boolean) => rows.filter(test).length;
+    const num = (s: string) => (s === '' || Number.isNaN(Number(s)) ? NaN : Number(s));
+    expect(await count({ filters: [{ column: 'num', op: 'isPresent' }] })).toBe(ref((r) => r[0] !== ''));
+    expect(await count({ filters: [{ column: 'int', op: 'isPresent' }] })).toBe(ref((r) => r[1] !== '' && r[1] !== 'bad'));
+    expect(await count({ filters: [{ column: 'word', op: 'isPresent' }] })).toBe(ref((r) => r[5] !== ''));
+    expect(await count({ filters: [{ column: 'word', op: 'in', values: ['PEAR', 'cherry', 'é'] }] })).toBe(ref((r) => ['pear', 'cherry', 'é'].includes(r[5]!.toLowerCase())));
+    expect(await count({ filters: [{ column: 'word', op: 'in', values: [] }] })).toBe(0);
+    expect(await count({ filters: [{ column: 'flag', op: 'eq', value: 'true' }] })).toBe(ref((r) => r[3] === 'true' || r[3] === 'yes'));
+    expect(await count({ filters: [{ column: 'flag', op: 'ne', value: 'true' }] })).toBe(ref((r) => r[3] === 'false'));
+    expect(await count({ filters: [{ column: 'flag', op: 'equals', value: 'no' }] })).toBe(ref((r) => r[3] === 'false'));
+    expect(await count({ filters: [{ column: 'num', op: 'lt', value: '0' }] })).toBe(ref((r) => num(r[0]!) < 0));
+    expect(await count({ filters: [{ column: 'num', op: 'lte', value: '0' }] })).toBe(ref((r) => num(r[0]!) <= 0));
+    expect(await count({ filters: [{ column: 'dec', op: 'lte', value: '10.00' }] })).toBe(ref((r) => r[2] !== '' && Number(r[2]) <= 10));
+    expect(await count({ filters: [{ column: 'day', op: 'lte', value: '2026-01-05' }] })).toBe(ref((r) => r[4] === '2026-01-05' || r[4] === '2025-06-15T10:00:00Z'));
+    expect(await count({ filters: [{ column: 'num', op: 'isPresent', not: true }] })).toBe(ref((r) => r[0] === ''));
+    engine.dispose();
+  });
+
+  it('stops a filter that is cancelled part way, and a later one still works', async () => {
+    const rows = Array.from({ length: 200_000 }, (_, i) => `${i},${i % 97}`);
+    const engine = await open('id,k\n' + rows.join('\n') + '\n', { columns: { k: 'integer' } });
+    const controller = new AbortController();
+    const slow = engine.getRows({ filters: [{ column: 'k', op: 'gt', value: '10' }] }, { offset: 0, limit: 5 }, { signal: controller.signal });
+    controller.abort();
+    await expect(slow).rejects.toMatchObject({ code: 'aborted' });
+    expect((await engine.getRows({ filters: [{ column: 'k', op: 'eq', value: '0' }] }, { offset: 0, limit: 5 })).total).toBe(Math.ceil(200_000 / 97));
+    engine.dispose();
+  });
+
   it('sorts and filters together, and pages through the result', async () => {
     const rows = table(23, 300);
     const engine = await openTyped(rows);
