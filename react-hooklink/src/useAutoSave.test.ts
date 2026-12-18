@@ -1,0 +1,143 @@
+import { act, renderHook } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAutoSave } from './useAutoSave';
+
+const later = () => {
+  let resolve!: () => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<void>((a, b) => {
+    resolve = a;
+    reject = b;
+  });
+  return { promise, resolve, reject };
+};
+const tick = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+describe('useAutoSave', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('saves nothing on the first render, and nothing when the value is unchanged', async () => {
+    const save = vi.fn();
+    const { result } = renderHook(() => useAutoSave('a', save, { delay: 100 }));
+    await tick(1000);
+    expect(save).not.toHaveBeenCalled();
+    expect(result.current.status).toBe('idle');
+  });
+
+  it('saves the latest value once, a moment after changes stop', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const { result, rerender } = renderHook(({ v }) => useAutoSave(v, save, { delay: 100 }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    expect(result.current.status).toBe('waiting');
+    await tick(60);
+    rerender({ v: 'c' });
+    await tick(60);
+    expect(save).not.toHaveBeenCalled();
+    await tick(40);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith('c', expect.any(AbortSignal));
+    expect(result.current.status).toBe('saved');
+    expect(result.current.savedAt).toBeTypeOf('number');
+  });
+
+  it('never overlaps saves: a change during a save is sent once, after it, with the latest value', async () => {
+    const first = later();
+    const save = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(undefined);
+    const { result, rerender } = renderHook(({ v }) => useAutoSave(v, save, { delay: 10 }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    await tick(10);
+    expect(result.current.status).toBe('saving');
+    rerender({ v: 'c' });
+    rerender({ v: 'd' });
+    await tick(50);
+    expect(save).toHaveBeenCalledTimes(1); // the second waits for the first
+    await act(async () => first.resolve());
+    await tick(0);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith('d', expect.any(AbortSignal));
+  });
+
+  it('reports a failed save and does not retry it by itself; the next change tries again', async () => {
+    const failure = new Error('offline');
+    const save = vi.fn().mockRejectedValueOnce(failure).mockResolvedValue(undefined);
+    const { result, rerender } = renderHook(({ v }) => useAutoSave(v, save, { delay: 10 }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    await tick(10);
+    expect(result.current).toMatchObject({ status: 'error', error: failure });
+    await tick(5000);
+    expect(save).toHaveBeenCalledTimes(1);
+    rerender({ v: 'c' });
+    await tick(10);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(result.current.status).toBe('saved');
+  });
+
+  it('does nothing while disabled', async () => {
+    const save = vi.fn();
+    const { rerender } = renderHook(({ v }) => useAutoSave(v, save, { delay: 10, enabled: false }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    await tick(100);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('takes what counts as already saved', async () => {
+    const save = vi.fn();
+    renderHook(() => useAutoSave('a', save, { delay: 10, initialValue: 'old' }));
+    await tick(10);
+    expect(save).toHaveBeenCalledWith('a', expect.any(AbortSignal));
+  });
+
+  it('flush() saves now, after the save in flight', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const { result, rerender } = renderHook(({ v }) => useAutoSave(v, save, { delay: 10_000 }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    await act(async () => void (await result.current.flush()));
+    expect(save).toHaveBeenCalledTimes(1);
+    await act(async () => void (await result.current.flush())); // nothing new
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts the save in flight when it unmounts, and does not save again', async () => {
+    let signal!: AbortSignal;
+    const save = vi.fn((_v: string, s: AbortSignal) => ((signal = s), new Promise<void>(() => {})));
+    const { rerender, unmount } = renderHook(({ v }) => useAutoSave(v, save, { delay: 10 }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    await tick(10);
+    unmount();
+    expect(signal.aborted).toBe(true);
+    await tick(1000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves unsaved changes on unmount only when asked, with a signal nobody aborts', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const off = renderHook(({ v }) => useAutoSave(v, save, { delay: 10_000 }), { initialProps: { v: 'a' } });
+    off.rerender({ v: 'b' });
+    off.unmount();
+    expect(save).not.toHaveBeenCalled();
+
+    const on = renderHook(({ v }) => useAutoSave(v, save, { delay: 10_000, saveOnUnmount: true }), { initialProps: { v: 'a' } });
+    on.rerender({ v: 'b' });
+    on.unmount();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect((save.mock.calls[0]?.[1] as AbortSignal).aborted).toBe(false);
+
+    const failing = vi.fn(() => Promise.reject(new Error('x')));
+    const quiet = renderHook(({ v }) => useAutoSave(v, failing, { delay: 10_000, saveOnUnmount: true }), { initialProps: { v: 'a' } });
+    quiet.rerender({ v: 'b' });
+    expect(() => quiet.unmount()).not.toThrow();
+    await tick(0);
+  });
+
+  it('works in StrictMode', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = renderHook(({ v }) => useAutoSave(v, save, { delay: 10 }), { initialProps: { v: 'a' }, wrapper: StrictMode });
+    await tick(100);
+    expect(save).not.toHaveBeenCalled();
+    rerender({ v: 'b' });
+    await tick(10);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+});

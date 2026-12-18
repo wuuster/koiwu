@@ -1,0 +1,18 @@
+import { useSyncExternalStore } from 'react';
+import type { Path, PathValue } from './formPath';
+import type { Form } from './useForm';
+
+/**
+ * Reads a form's values and renders again when they change. Give it a path to watch one
+ * field, and it renders again for that field alone; give it nothing to watch every value.
+ *
+ * const country = useWatch(form, 'address.country');
+ */
+export function useWatch<Input extends object>(form: Form<Input>): Input;
+export function useWatch<Input extends object, P extends Path<Input>>(form: Form<Input>, path: P): PathValue<Input, P>;
+export function useWatch<Input extends object>(form: Form<Input>, path?: string): unknown {
+  const { store } = form;
+  const version = () => (path === undefined ? store.allValuesVersion() : store.valueVersion(path));
+  useSyncExternalStore(store.subscribe, version, version);
+  return path === undefined ? store.getValues() : store.getValue(path);
+}

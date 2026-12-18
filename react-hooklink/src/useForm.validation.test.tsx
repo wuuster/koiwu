@@ -1,0 +1,198 @@
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { StandardIssue, StandardSchema } from './formStore';
+import { useFieldArray } from './useFieldArray';
+import { useForm, type FormOptions } from './useForm';
+
+function schema<T extends object>(check: (value: T) => StandardIssue[] | Promise<StandardIssue[]>): StandardSchema<T, T> {
+  return {
+    '~standard': {
+      version: 1,
+      vendor: 'test',
+      validate: async (value) => {
+        const issues = await check(value as T);
+        return issues.length > 0 ? { issues } : { value: value as T };
+      },
+    },
+  };
+}
+const make = <T extends object>(options: FormOptions<T>) => renderHook(() => useForm<T>(options));
+
+describe('whole-form checks', () => {
+  type Order = { title: string; rows: { sku: string }[] };
+  const order: Order = { title: '', rows: [{ sku: 'ok' }, { sku: 'bad' }, { sku: 'ok' }] };
+  const rowSchema = schema<Order>((v) => [
+    ...(v.title ? [] : [{ message: 'Title needed', path: ['title'] }]),
+    ...v.rows.flatMap((row, i) => (row.sku === 'bad' ? [{ message: 'Bad sku', path: ['rows', i, 'sku'] }] : [])),
+  ]);
+
+  it('puts schema issues on nested list items, and keeps them with their items when the list is reordered', async () => {
+    const { result } = renderHook(() => {
+      const form = useForm<Order>({ initialValues: order, schema: rowSchema });
+      return { form, rows: useFieldArray(form, 'rows') };
+    });
+    await act(async () => void (await result.current.form.validate()));
+    expect(result.current.form.errors).toEqual({ title: 'Title needed', 'rows.1.sku': 'Bad sku' });
+    act(() => result.current.rows.move(1, 0));
+    expect(result.current.form.errors).toEqual({ title: 'Title needed', 'rows.0.sku': 'Bad sku' });
+  });
+
+  it('reports an issue with no path, or a path no field can have, as a message for the form', async () => {
+    const odd = schema<Order>(() => [
+      { message: 'Order is incomplete' },
+      { message: 'dotted', path: ['a.b'] },
+      { message: 'unsafe', path: ['__proto__', 'x'] },
+    ]);
+    const { result } = make({ initialValues: order, schema: odd });
+    let ok: boolean | undefined;
+    await act(async () => void (ok = await result.current.validate()));
+    expect(ok).toBe(false);
+    expect(result.current.formError).toBe('Order is incomplete');
+    expect(result.current.errors).toEqual({});
+  });
+
+  it('validate(paths) checks only those fields and leaves the rest alone', async () => {
+    const { result } = make({ initialValues: order, schema: rowSchema });
+    await act(async () => void (await result.current.validate()));
+    act(() => result.current.setValue('title', 'Hello'));
+    let ok: boolean | undefined;
+    await act(async () => void (ok = await result.current.validate(['title'])));
+    expect(ok).toBe(true); // the row problem is outside what was asked
+    expect(result.current.errors).toEqual({ 'rows.1.sku': 'Bad sku' }); // and it was not cleared
+    await act(async () => void (ok = await result.current.validate(['rows.1.sku'])));
+    expect(ok).toBe(false);
+  });
+
+  it('a newer check replaces an older one that is still running', async () => {
+    let gate!: () => void;
+    let first = true;
+    const slow = schema<Order>(async () => {
+      if (first) {
+        first = false;
+        await new Promise<void>((resolve) => (gate = resolve));
+        return [{ message: 'from the first', path: ['title'] }];
+      }
+      return [{ message: 'from the second', path: ['title'] }];
+    });
+    const { result } = make({ initialValues: order, schema: slow });
+    let older!: Promise<boolean>;
+    act(() => void (older = result.current.validate()));
+    await act(async () => void (await result.current.validate()));
+    await act(async () => gate());
+    expect(await older).toBe(false);
+    expect(result.current.errors).toEqual({ title: 'from the second' });
+  });
+});
+
+describe('field rules for every item of a list', () => {
+  type Rows = { rows: { name: string }[] };
+  const rows: Rows = { rows: [{ name: 'a' }, { name: 'taken' }, { name: 'b' }] };
+
+  it('runs each item through the async rule when the form is checked, together', async () => {
+    const asked: string[] = [];
+    const { result } = make({
+      initialValues: rows,
+      fields: {
+        'rows.*.name': {
+          validateAsync: async (value) => {
+            asked.push(String(value));
+            return value === 'taken' ? 'Name taken' : undefined;
+          },
+        },
+      },
+    });
+    let ok: boolean | undefined;
+    await act(async () => void (ok = await result.current.validate()));
+    expect(ok).toBe(false);
+    expect(asked.sort()).toEqual(['a', 'b', 'taken']);
+    expect(result.current.errors).toEqual({ 'rows.1.name': 'Name taken' });
+  });
+
+  it('a rule for one exact path wins over a wildcard, and a rejected async rule fails that field only', async () => {
+    const { result } = make({
+      initialValues: rows,
+      fields: {
+        'rows.*.name': { validate: () => 'wild' },
+        'rows.0.name': { validate: () => undefined, validateAsync: () => Promise.reject(new Error('down')) },
+      },
+    });
+    await act(async () => void (await result.current.validate()));
+    expect(result.current.errors['rows.0.name']).toMatch(/could not be checked/i);
+    expect(result.current.errors['rows.1.name']).toBe('wild');
+  });
+
+  it('a throwing sync rule fails the whole check rather than passing it', async () => {
+    const { result } = make({ initialValues: rows, fields: { 'rows.*.name': { validate: () => { throw new Error('x'); } } } });
+    let ok: boolean | undefined;
+    await act(async () => void (ok = await result.current.validate()));
+    expect(ok).toBe(false);
+    expect(result.current.formError).toMatch(/could not be checked/i);
+  });
+});
+
+describe('field names with unusual characters', () => {
+  it('keeps keys that look like list notation or escapes apart from lists', async () => {
+    type Odd = { 'a[k1]': string; a: string[]; '50%': string; '%2e': string };
+    const { result } = make<Odd>({
+      initialValues: { 'a[k1]': 'obj', a: ['list'], '50%': 'half', '%2e': 'esc' },
+      fields: { 'a[k1]': { validate: () => 'odd key' }, '%2e': { validate: () => 'escaped' } },
+    });
+    await act(async () => void (await result.current.validate()));
+    expect(result.current.errors).toEqual({ 'a[k1]': 'odd key', '%2e': 'escaped' });
+    act(() => result.current.store.append('a', 'more'));
+    expect(result.current.errors).toEqual({ 'a[k1]': 'odd key', '%2e': 'escaped' });
+    expect(result.current.getValue('50%' as never)).toBe('half');
+  });
+});
+
+describe('touched and reset', () => {
+  it('knows which fields were left, forgets them on reset, and drops them with removed items', () => {
+    const { result } = renderHook(() => {
+      const form = useForm({ initialValues: { name: '', rows: [{ v: '' }, { v: '' }] } });
+      return { form, rows: useFieldArray(form, 'rows') };
+    });
+    const { store } = result.current.form;
+    act(() => result.current.form.field('rows.1.v').onBlur());
+    expect(store.isTouched('rows.1.v')).toBe(true);
+    expect(store.isTouched('name')).toBe(false);
+    act(() => result.current.rows.remove(0));
+    expect(store.isTouched('rows.0.v')).toBe(true); // the touched item is now first
+    act(() => result.current.rows.remove(0));
+    expect(store.isTouched('rows.0.v')).toBe(false);
+    act(() => result.current.form.field('name').onBlur());
+    act(() => result.current.form.reset());
+    expect(store.isTouched('name')).toBe(false);
+  });
+
+  it('setError puts a message on any field, and an empty one clears it', () => {
+    const { result } = make({ initialValues: { name: '' } });
+    act(() => result.current.setError('name', 'Taken'));
+    expect(result.current.errors).toEqual({ name: 'Taken' });
+    act(() => result.current.setError('name', ''));
+    expect(result.current.errors).toEqual({});
+    act(() => result.current.setError('name', undefined)); // nothing to clear: no change
+    expect(result.current.errors).toEqual({});
+  });
+
+  it('keeps nested edits when new initial values arrive', () => {
+    type V = { a: { x: string; y: string }; list: string[] };
+    const { result, rerender } = renderHook(({ v }) => useForm<V>({ initialValues: v, reinitialize: true }), {
+      initialProps: { v: { a: { x: '1', y: '1' }, list: ['p'] } },
+    });
+    act(() => result.current.setValue('a.x', 'edited'));
+    rerender({ v: { a: { x: '2', y: '2' }, list: ['q'] } });
+    expect(result.current.getValues()).toEqual({ a: { x: 'edited', y: '2' }, list: ['q'] });
+  });
+
+  it('replacing an object or list wholesale drops the keys and messages inside it', async () => {
+    const { result } = make<{ rows: { v: string }[]; box: { v: string } }>({
+      initialValues: { rows: [{ v: '' }], box: { v: '' } },
+      fields: { 'rows.*.v': { validate: () => 'bad' }, 'box.v': { validate: () => 'bad box' } },
+    });
+    await act(async () => void (await result.current.validate()));
+    act(() => result.current.setValue('rows', [{ v: 'x' }, { v: 'y' }]));
+    expect(result.current.errors).toEqual({ 'box.v': 'bad box' });
+    act(() => result.current.setValue('box', { v: 'new' }));
+    expect(result.current.getValue('box.v')).toBe('new');
+  });
+});
