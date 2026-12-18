@@ -14,7 +14,7 @@ async function bundle(code) {
     bundle: true,
     minify: true,
     format: 'esm',
-    external: ['react', 'react/jsx-runtime', '@koiwu/react-hooklink'],
+    external: ['react', 'react/jsx-runtime', '@koiwu/react-hooklink', '@koiwu/react-hooklink-data', '@koiwu/react-hooklink-data/react'],
     write: false,
     logLevel: 'silent',
   });
@@ -33,6 +33,12 @@ const rows = await Promise.all(names.map(async (name) => ({ name, ...(await only
 rows.sort((a, b) => b.gzipped - a.gzipped);
 const css = gzipSync(readFileSync(`${root}/dist/forms.css`)).length;
 
+// The data table: its own code, with the pagination and progress bar it uses, and the data package left out.
+const tableOnly = (list) => bundle(`export { ${list.join(', ')} } from '@koiwu/react-hooklink-ui/table';`);
+const dataTable = await tableOnly(['DataTable']);
+const dataFilters = await tableOnly(['DataFilters']);
+const tableCss = gzipSync(readFileSync(`${root}/dist/table.css`)).length;
+
 const table = [
   '| Import | Minified (bytes) | Gzipped (bytes) |',
   '|---|---:|---:|',
@@ -40,6 +46,9 @@ const table = [
   `| **a typical form** (${typicalNames.join(', ')}) | ${typical.minified} | ${typical.gzipped} |`,
   `| **every component** | ${everything.minified} | ${everything.gzipped} |`,
   `| **forms.css** | ${readFileSync(`${root}/dist/forms.css`).length} | ${css} |`,
+  `| **DataTable** (editing, selection, scrolling, filters, columns; Pagination and ProgressBar included) | ${dataTable.minified} | ${dataTable.gzipped} |`,
+  `| **DataFilters** alone | ${dataFilters.minified} | ${dataFilters.gzipped} |`,
+  `| **table.css** | ${readFileSync(`${root}/dist/table.css`).length} | ${tableCss} |`,
 ].join('\n');
 console.log(table);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Size of each import\n\n${table}\n`);
@@ -48,9 +57,9 @@ console.log(`\nAn unused import adds ${nothing.minified} bytes.`);
 // Budgets. The plan guessed 2 to 4 KB gzipped for the form components, before most of them were
 // written. Built, all 24 together are about 9 KB, and a typical form (the six above) stays inside the
 // plan's 4 KB, so that is the figure held to it. Every number below is the measured size plus a little
-// room, and a component over the per-component limit needs its reason written here. The stylesheet
+// room (the plan proposed about 15 KB gzipped for DataTable without editing; with editing it is under 10 KB), and a component over the per-component limit needs its reason written here. The stylesheet
 // is counted apart.
-const budget = { typical: 4096, everything: 9600, css: 5200, component: 1536 };
+const budget = { typical: 4096, everything: 9600, css: 5200, component: 1536, dataTable: 10240, dataFilters: 2048, tableCss: 3072 };
 const exceptions = {
   FileDrop: { max: 2600, why: 'Drag and drop, the type, size and count checks, the file list, the message and the focus after removing a file.' },
   Combobox: { max: 2300, why: 'The ARIA combobox pattern: filtering, the active option, keys, announcements, and what happens when the field is left.' },
@@ -67,11 +76,18 @@ for (const row of rows) {
   const max = exceptions[row.name]?.max ?? budget.component;
   if (row.gzipped > max) problems.push(`${row.name} is ${row.gzipped} bytes gzipped (limit ${max}).`);
 }
+if (dataTable.gzipped > budget.dataTable) problems.push(`DataTable is ${dataTable.gzipped} bytes gzipped (budget ${budget.dataTable}).`);
+if (dataFilters.gzipped > budget.dataFilters) problems.push(`DataFilters is ${dataFilters.gzipped} bytes gzipped (budget ${budget.dataFilters}).`);
+if (tableCss > budget.tableCss) problems.push(`table.css is ${tableCss} bytes gzipped (budget ${budget.tableCss}).`);
 // What the published file must and must not contain.
 const built = readFileSync(`${root}/dist/forms.js`, 'utf8');
 if (!built.startsWith('"use client";')) problems.push('dist/forms.js does not start with "use client", so a server component cannot import it.');
 if (/react-hooklink-data/.test(built)) problems.push('dist/forms.js imports the data package: forms must work without it.');
 if (/\bstyle\s*[:=]\s*\{/.test(built)) problems.push('dist/forms.js sets an inline style: components are styled by the stylesheet and attributes only.');
+const builtTable = readFileSync(`${root}/dist/table.js`, 'utf8');
+if (!builtTable.startsWith('"use client";')) problems.push('dist/table.js does not start with "use client".');
+if (/from\s*["']@koiwu\/react-hooklink-data["']/.test(builtTable)) problems.push('dist/table.js imports the data package main entry at run time: only its React entry is needed.');
+if (/\.style\.cssText|setAttribute\(["']style/.test(builtTable)) problems.push('dist/table.js writes a style attribute: sizes go through the CSS object model.');
 if (problems.length > 0) {
   console.error(`\n${problems.join('\n')}`);
   process.exitCode = 1;

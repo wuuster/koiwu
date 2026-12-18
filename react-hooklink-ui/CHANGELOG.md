@@ -12,5 +12,12 @@ The first version. 24 components for `@koiwu/react-hooklink` 1.2, with a stylesh
 - **Form chrome:** `SubmitButton`, `ErrorSummary`, `Field`.
 - **Display and navigation:** `Steps`, `ProgressBar`, `Pagination`, `Skeleton`, `Tooltip`.
 
+- **Data table** (`@koiwu/react-hooklink-ui/table`, with `table.css`; needs `@koiwu/react-hooklink-data`): `DataTable` and
+  `DataFilters`. Pages or scrolling through files of any size (the scroll bar is scaled above about 250,000 rows),
+  sort by several columns, filter by column, search, show, hide, resize and pin columns, choose rows (all rows a filter
+  matches, kept as "all except these"), edit cells with checks for the column's type and your own rules, undo and redo,
+  copy and export, and states for no file, reading, no rows, no matches, left-out records and errors. A plain
+  `<table>` that becomes an ARIA grid only when `editable`. Changes are announced once, after they settle.
+
 Known differences between browsers, left as the browser has them: in a right-to-left page, Chromium and Firefox turn the
 Left and Right arrow keys round on a `Slider` and WebKit does not.

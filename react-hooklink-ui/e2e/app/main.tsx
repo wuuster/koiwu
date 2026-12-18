@@ -1,7 +1,10 @@
 import '@koiwu/react-hooklink-ui/forms.css';
+import '@koiwu/react-hooklink-ui/table.css';
 import { useForm } from '@koiwu/react-hooklink';
+import { useDataSource, useDataViewState } from '@koiwu/react-hooklink-data/react';
 import { Combobox, CurrencyField, FileDrop, NumberField, Pagination, ProgressBar, SearchField, Skeleton, Slider, StateSwitch, Steps, TextField, Tooltip } from '@koiwu/react-hooklink-ui/forms';
-import { useState, type ComponentType } from 'react';
+import { DataFilters, DataTable } from '@koiwu/react-hooklink-ui/table';
+import { useMemo, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Gallery } from '../../src/forms/Gallery';
 
@@ -88,7 +91,50 @@ function Fields() {
   );
 }
 
+/**
+ * The data table over a file made here (`rows`, default 300) or chosen from disk (the picker, for the big ones).
+ * Options in the address: mode=scroll, editable, selectable, rowHeight, height (of a scrolling table), filters.
+ */
+function TableCase() {
+  const query = new URLSearchParams(location.search);
+  const rows = Number(query.get('rows') ?? 300);
+  const made = useMemo(() => {
+    if (rows === 0) return [];
+    const parts: string[] = ['id,name,amount,active,city\n'];
+    for (let i = 1; i <= rows; i++) parts.push(`${i},Name ${String(i).padStart(7, '0')},${(((i * 37) % 100000) / 100).toFixed(2)},${i % 2 === 0},${['Oslo', 'Lima', 'Pune', 'Kyiv'][i % 4]}\n`);
+    return [new File(parts, 'made.csv', { type: 'text/csv' })];
+  }, [rows]);
+  const [picked, setPicked] = useState<File[] | null>(null);
+  const data = useDataSource(picked ?? made, { columns: { id: 'integer', amount: { type: 'decimal', scale: 2 }, active: 'boolean' } });
+  const state = useDataViewState({ pageSize: 25 });
+  const height = query.get('height');
+  const rowHeight = Number(query.get('rowHeight') ?? 40);
+  Object.assign(window, { tableData: data });
+  return (
+    <div style={{ display: 'grid', gap: '1rem' }}>
+      <label>
+        Choose a file
+        <input type="file" id="picker" onChange={(event) => setPicked([...(event.target.files ?? [])])} />
+      </label>
+      {query.has('filters') && <DataFilters data={data} state={state} />}
+      <div style={height ? ({ '--hl-table-height': `${height}px` } as React.CSSProperties) : undefined}>
+        <DataTable
+          data={data}
+          state={state}
+          label="Orders"
+          mode={query.get('mode') === 'scroll' ? 'scroll' : 'pages'}
+          editable={query.has('editable')}
+          selectable={query.has('selectable')}
+          rowHeight={rowHeight}
+          toolbar={query.has('filters') ? { search: true, columns: true, export: true } : true}
+        />
+      </div>
+    </div>
+  );
+}
+
 const cases: Record<string, ComponentType> = {
+  table: TableCase,
   combobox: () => (
     <div style={{ maxWidth: '24rem', minHeight: '22rem' }}>
       <Combobox label="City" options={cities} />

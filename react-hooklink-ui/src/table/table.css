@@ -1,0 +1,433 @@
+/*
+ * Hooklink data table.
+ *
+ * Load it after forms.css: the colors, sizes and the focus ring are the tokens set there (--hl-color-*,
+ * --hl-radius, --hl-space), and the page links are styled there too. Everything is in the `hooklink` layer
+ * and written with :where(), so any rule you write outside the layer wins. Style a part by its attribute:
+ * [data-hl="table"], [data-hl-part="cell"], [data-hl-part="sort"], and so on.
+ *
+ * Two tokens belong to the table: --hl-table-height (how tall a scrolling table is, default 28rem) and
+ * --hl-row-height, which the table sets from its `rowHeight` prop: rows do not wrap, so they all share it.
+ */
+@layer hooklink;
+
+@layer hooklink {
+  :where([data-hl="table"]) {
+    --hl-table-height: 28rem;
+    --hl-row-height: 40px;
+    display: grid;
+    gap: var(--hl-space);
+    min-inline-size: 0;
+    font-family: var(--hl-font);
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    color: var(--hl-color-text);
+  }
+
+  /* ---- toolbar ---- */
+  :where([data-hl="table"] [data-hl-part="toolbar"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hl-space);
+  }
+  :where([data-hl="table"] [data-hl-part="button"], [data-hl="table"] [data-hl-part="step"], [data-hl="data-filters"] button) {
+    min-block-size: 2rem;
+    min-inline-size: 2rem;
+    padding: 0 0.75rem;
+    font: inherit;
+    color: var(--hl-color-text);
+    background: var(--hl-color-surface);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: var(--hl-radius);
+    cursor: pointer;
+  }
+  :where([data-hl="table"] [data-hl-part="button"][aria-pressed="true"], [data-hl="table"] [data-hl-part="button"][aria-expanded="true"]) {
+    background: var(--hl-color-surface-muted);
+  }
+  :where([data-hl="table"] button:disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  :where([data-hl="table"] input:not([type="checkbox"]), [data-hl="table"] select, [data-hl="data-filters"] input, [data-hl="data-filters"] select) {
+    min-block-size: 2rem;
+    box-sizing: border-box;
+    padding: 0 0.5rem;
+    font: inherit;
+    color: var(--hl-color-text);
+    background: var(--hl-color-surface);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: var(--hl-radius);
+  }
+  :where([data-hl="table"] [data-hl-part="search"]) {
+    min-inline-size: 12rem;
+    flex: 1 1 14rem;
+    max-inline-size: 24rem;
+  }
+  :where([data-hl="table"] [data-hl-part="count"]) {
+    margin: 0;
+    margin-inline-start: auto;
+    color: var(--hl-color-muted);
+  }
+  :where([data-hl="table"] :focus-visible, [data-hl="data-filters"] :focus-visible) {
+    outline: 2px solid var(--hl-color-focus);
+    outline-offset: 2px;
+  }
+
+  /* ---- columns menu ---- */
+  :where([data-hl="table"] [data-hl-part="columns-menu"]) {
+    position: relative;
+  }
+  :where([data-hl="table"] [data-hl-part="menu"]:not([hidden])) {
+    position: absolute;
+    z-index: 20;
+    inset-block-start: calc(100% + 0.25rem);
+    inset-inline-start: 0;
+    display: block;
+    min-inline-size: 20rem;
+    max-block-size: 22rem;
+    overflow: auto;
+    padding: var(--hl-space);
+    background: var(--hl-color-surface);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: var(--hl-radius);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
+  }
+  :where([data-hl="table"] [data-hl-part="menu-list"]) {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where([data-hl="table"] [data-hl-part="menu-item"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.25rem;
+  }
+  :where([data-hl="table"] [data-hl-part="menu-show"]) {
+    flex: 1 1 8rem;
+  }
+  :where([data-hl="table"] [data-hl-part="menu-show"], [data-hl="table"] [data-hl-part="menu-pin"], [data-hl="table"] [data-hl-part="menu-width"], [data-hl="table"] [data-hl-part="page-size"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  :where([data-hl="table"] [data-hl-part="check"]) {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    accent-color: var(--hl-color-accent);
+  }
+
+  /* ---- notices and the selection bar ---- */
+  :where([data-hl="table"] [data-hl-part="notice"]) {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    background: var(--hl-color-surface-muted);
+    border-radius: var(--hl-radius);
+  }
+  :where([data-hl="table"] [data-hl-part="notice"][data-kind="error"]) {
+    color: var(--hl-color-danger);
+    border: var(--hl-border-width) solid var(--hl-color-danger);
+    background: var(--hl-color-surface);
+  }
+  :where([data-hl="table"] [data-hl-part="selection"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--hl-space);
+    padding: 0.375rem 0.75rem;
+    background: var(--hl-color-surface-muted);
+    border-radius: var(--hl-radius);
+  }
+
+  /* ---- the scroll area ---- */
+  :where([data-hl="table"] [data-hl-part="scroller"]) {
+    position: relative;
+    overflow-x: auto;
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: var(--hl-radius);
+    background: var(--hl-color-surface);
+  }
+  :where([data-hl="table"][data-mode="scroll"] [data-hl-part="scroller"]) {
+    overflow: auto;
+    block-size: var(--hl-table-height);
+  }
+  /* In pages mode the two wrappers that make a tall scroll area are not needed. */
+  :where([data-hl="table"] [data-off]) {
+    display: contents;
+  }
+  :where([data-hl="table"] [data-hl-part="spacer"]:not([data-off])) {
+    position: relative;
+  }
+  /* The layer stays in view while the area scrolls under it, and the rows drawn in it change. */
+  :where([data-hl="table"] [data-hl-part="layer"]:not([data-off])) {
+    position: sticky;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    overflow-x: visible;
+    overflow-y: clip;
+    inline-size: max-content;
+  }
+
+  /* ---- the table ---- */
+  :where([data-hl="table"] [data-hl-part="table"]) {
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-inline-size: 100%;
+  }
+  :where([data-hl="table"] col[data-w="select"]) {
+    inline-size: 44px;
+  }
+  :where([data-hl="table"] th, [data-hl="table"] td) {
+    box-sizing: border-box;
+    padding: 0 0.625rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: start;
+    border-block-end: var(--hl-border-width) solid var(--hl-color-surface-muted);
+  }
+  :where([data-hl="table"] tbody tr) {
+    block-size: var(--hl-row-height);
+  }
+  :where([data-hl="table"] [data-hl-part="head"]) {
+    position: relative;
+    z-index: 3;
+  }
+  :where([data-hl="table"] th) {
+    position: relative;
+    block-size: var(--hl-row-height);
+    padding: 0;
+    font-weight: 600;
+    background: var(--hl-color-surface-muted);
+  }
+  :where([data-hl="table"] [data-hl-part="filter-row"] td) {
+    block-size: auto;
+    padding: 0.25rem;
+    overflow: visible;
+    background: var(--hl-color-surface-muted);
+  }
+  :where([data-hl="table"] [data-align="end"]) {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-hl="table"] [data-align="center"]) {
+    text-align: center;
+  }
+  :where([data-hl="table"] [data-kind="select"]) {
+    padding: 0;
+    text-align: center;
+  }
+
+  /* ---- headers: sort and resize ---- */
+  :where([data-hl="table"] [data-hl-part="sort"]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0 0.625rem;
+    font: inherit;
+    font-weight: inherit;
+    color: inherit;
+    text-align: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  :where([data-hl="table"] [data-align="end"] [data-hl-part="sort"]) {
+    flex-direction: row-reverse;
+  }
+  :where([data-hl="table"] [data-hl-part="header-text"]) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  :where([data-hl="table"] th > [data-hl-part="header-text"]) {
+    display: block;
+    padding: 0 0.625rem;
+    line-height: var(--hl-row-height);
+  }
+  :where([data-hl="table"] [data-hl-part="sort-mark"]) {
+    flex: none;
+    font-size: 0.75rem;
+    color: var(--hl-color-accent);
+  }
+  :where([data-hl="table"] [data-hl-part="resize"]) {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: 0.5rem;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  :where([data-hl="table"] [data-hl-part="resize"]::after) {
+    content: "";
+    position: absolute;
+    inset-block: 25%;
+    inset-inline-end: 0;
+    inline-size: 1px;
+    background: var(--hl-color-border);
+  }
+  :where([data-hl="table"] [data-hl-part="resize"]:hover::after) {
+    inline-size: 3px;
+    background: var(--hl-color-accent);
+  }
+
+  /* ---- filters ---- */
+  :where([data-hl="table"] [data-hl-part="filter"], [data-hl="data-filters"] [data-hl-part="filter"]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    align-items: center;
+  }
+  :where([data-hl="table"] [data-hl-part="filter"] > *) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    flex: 1 1 5rem;
+  }
+  :where([data-hl="table"] [data-hl-part="filter-clear"], [data-hl="data-filters"] [data-hl-part="filter-clear"]) {
+    flex: none;
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    padding: 0;
+    font: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: inherit;
+  }
+  :where([data-hl="data-filters"]) {
+    display: grid;
+    gap: var(--hl-space);
+    margin: 0;
+    padding: var(--hl-space);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: var(--hl-radius);
+    font-family: var(--hl-font);
+    color: var(--hl-color-text);
+  }
+  :where([data-hl="data-filters"] [data-hl-part="item"]) {
+    display: grid;
+    gap: 0.25rem;
+  }
+  :where([data-hl="data-filters"] [data-hl-part="label"]) {
+    font-weight: 600;
+  }
+
+  /* ---- pinned columns ---- */
+  :where([data-hl="table"] [data-pin]) {
+    position: sticky;
+    z-index: 2;
+    background: var(--hl-color-surface);
+  }
+  :where([data-hl="table"] th[data-pin], [data-hl="table"] [data-hl-part="filter-row"] [data-pin]) {
+    z-index: 4;
+    background: var(--hl-color-surface-muted);
+  }
+  :where([data-hl="table"] [data-pin="select"]) { inset-inline-start: 0; }
+  :where([data-hl="table"] [data-pin="0"]) { inset-inline-start: var(--hl-pin-0); }
+  :where([data-hl="table"] [data-pin="1"]) { inset-inline-start: var(--hl-pin-1); }
+  :where([data-hl="table"] [data-pin="2"]) { inset-inline-start: var(--hl-pin-2); }
+  :where([data-hl="table"] [data-pin="3"]) { inset-inline-start: var(--hl-pin-3); }
+  :where([data-hl="table"] [data-pin="4"]) { inset-inline-start: var(--hl-pin-4); }
+  :where([data-hl="table"] [data-pin="5"]) { inset-inline-start: var(--hl-pin-5); }
+  :where([data-hl="table"] [data-pin-last]) {
+    border-inline-end: 2px solid var(--hl-color-border);
+  }
+
+  /* ---- body cells ---- */
+  :where([data-hl="table"] tbody [data-cell]:focus-visible) {
+    outline: 2px solid var(--hl-color-focus);
+    outline-offset: -2px;
+  }
+  :where([data-hl="table"] tbody tr[aria-selected="true"] td) {
+    background: color-mix(in srgb, var(--hl-color-accent) 14%, var(--hl-color-surface));
+  }
+  :where([data-hl="table"] [data-edited]) {
+    box-shadow: inset 3px 0 0 var(--hl-color-accent);
+  }
+  :where([data-hl="table"] [data-editing]) {
+    position: relative;
+    overflow: visible;
+    padding: 0;
+  }
+  :where([data-hl="table"] [data-hl-part="editor"]) {
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: 0;
+    border: 2px solid var(--hl-color-focus);
+  }
+  :where([data-hl="table"] [data-hl-part="editor"][aria-invalid="true"]) {
+    border-color: var(--hl-color-danger);
+  }
+  :where([data-hl="table"] [data-hl-part="editor-error"]) {
+    position: absolute;
+    z-index: 30;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    padding: 0.25rem 0.5rem;
+    white-space: normal;
+    min-inline-size: 12rem;
+    color: var(--hl-color-danger);
+    background: var(--hl-color-surface);
+    border: var(--hl-border-width) solid var(--hl-color-danger);
+    border-radius: var(--hl-radius);
+  }
+  :where([data-hl="table"] [data-hl-part="empty"]) {
+    padding: 1.5rem;
+    text-align: center;
+    white-space: normal;
+    color: var(--hl-color-muted);
+  }
+  :where([data-hl="table"] [data-placeholder] td) {
+    background: linear-gradient(90deg, var(--hl-color-surface-muted), var(--hl-color-surface), var(--hl-color-surface-muted));
+    background-size: 200% 100%;
+    animation: hl-table-shimmer 1.4s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-hl="table"] [data-placeholder] td) {
+      animation: none;
+    }
+  }
+  @keyframes hl-table-shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  /* ---- footer ---- */
+  :where([data-hl="table"] [data-hl-part="footer"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--hl-gap);
+  }
+
+  /* Text for screen readers only. */
+  :where([data-hl="table"] [data-hl-part="visually-hidden"]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (forced-colors: active) {
+    :where([data-hl="table"] tbody tr[aria-selected="true"] td) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+    :where([data-hl="table"] [data-edited]) {
+      border-inline-start: 3px solid Highlight;
+    }
+  }
+}

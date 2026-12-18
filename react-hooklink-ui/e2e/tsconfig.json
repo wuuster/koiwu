@@ -1,12 +1,37 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "types": ["node", "vite/client"],
+    "types": [
+      "node",
+      "vite/client"
+    ],
     "paths": {
-      "@koiwu/react-hooklink": ["../../react-hooklink/src/index.ts"],
-      "@koiwu/react-hooklink-ui/forms": ["../src/forms/index.ts"]
+      "@koiwu/react-hooklink": [
+        "../../react-hooklink/src/index.ts"
+      ],
+      "@koiwu/react-hooklink-ui/forms": [
+        "../src/forms/index.ts"
+      ],
+      "@koiwu/react-hooklink-ui/table": [
+        "../src/table/index.ts"
+      ],
+      "@koiwu/react-hooklink-data": [
+        "../../react-hooklink-data/dist/index.d.ts"
+      ],
+      "@koiwu/react-hooklink-data/react": [
+        "../../react-hooklink-data/dist/react.d.ts"
+      ],
+      "@koiwu/react-hooklink-data/engine": [
+        "../../react-hooklink-data/dist/engine.d.ts"
+      ]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", "../playwright.config.ts"],
-  "exclude": ["app/dist"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../playwright.config.ts"
+  ],
+  "exclude": [
+    "app/dist"
+  ]
 }
