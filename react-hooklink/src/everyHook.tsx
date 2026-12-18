@@ -62,6 +62,7 @@ function App() {
   const nameField = hooks.useField(form, 'name');
   const tags = hooks.useFieldArray(form, 'tags');
   const watched = hooks.useWatch(form, 'name');
+  const { submitCount } = hooks.useFormState(form);
   const { valid } = hooks.useValidation('v', { validate: (value) => (value ? undefined : 'Required') });
   const { dirty } = hooks.useDirtyState('d');
   const { status: saving } = hooks.useAutoSave('s', noop);
@@ -73,7 +74,7 @@ function App() {
   const added = [previous ?? 'none', resettable, positive, door, persisted, session, throttled];
   const readings = [idle, isIntersecting, copied, online, boxWidth, screenWidth];
   const access = [reducedMotion, activeIndex, focusVisible, typeof announce];
-  const forms = [nameField.value, tags.length, watched, form.submitCount, valid, dirty, saving, wizard.step];
+  const forms = [nameField.value, tags.length, watched, submitCount, valid, dirty, saving, wizard.step];
 
   return (
     <div ref={outsideRef}>

@@ -107,6 +107,8 @@ export interface Form<Input extends object> {
   reset: (values?: Input) => void;
   resetField: (path: Path<Input>) => void;
   focus: (path: Path<Input>) => boolean;
+  /** The `id` of the input that `field(path)` gives, for a label's `htmlFor` or a link to the field. */
+  fieldId: (path: Path<Input>) => string;
   isDirty: (path?: Path<Input>) => boolean;
   /** @internal Shared with `useField`, `useWatch` and `useFieldArray`. */
   readonly store: FormStore<Input>;
@@ -333,6 +335,7 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
       },
       resetField: (path: string) => store.resetField(path),
       focus: (path: string) => store.focusField(path),
+      fieldId: (path: string) => fieldId(idBase, path),
       isDirty: (path?: string) => store.isDirty(path),
     };
   });

@@ -28,7 +28,7 @@ The package ships ES modules only. With React Server Components (such as the Nex
 | Timing and callbacks | [`useDebounce`](#usedebounce), [`useThrottle`](#usethrottle), [`useTimeout`](#usetimeout), [`useInterval`](#useinterval), [`useEventCallback`](#useeventcallback) |
 | Browser and DOM | [`useElement`](#useelement), [`useElementSize`](#useelementsize), [`useWindowSize`](#usewindowsize), [`useEventListener`](#useeventlistener), [`useClickOutside`](#useclickoutside), [`useKeyStroke`](#usekeystroke), [`useScroll`](#usescroll), [`useIntersectionObserver`](#useintersectionobserver), [`useMediaQuery`](#usemediaquery), [`useClipboard`](#useclipboard), [`useIdle`](#useidle), [`useOnlineStatus`](#useonlinestatus), [`usePageVisibility`](#usepagevisibility) |
 | Accessibility | [`useReducedMotion`](#usereducedmotion), [`useScrollLock`](#usescrolllock), [`useRestoreFocus`](#userestorefocus), [`useFocusTrap`](#usefocustrap), [`useInert`](#useinert), [`useAnnouncer`](#useannouncer), [`useRovingTabIndex`](#userovingtabindex), [`useFocusVisible`](#usefocusvisible) |
-| Forms | [`useForm`](#useform), [`useField`](#usefield), [`useFieldArray`](#usefieldarray), [`useWatch`](#usewatch), [`useValidation`](#usevalidation), [`useDirtyState`](#usedirtystate), [`useAutoSave`](#useautosave), [`useMultiStepForm`](#usemultistepform) |
+| Forms | [`useForm`](#useform), [`useField`](#usefield), [`useFieldArray`](#usefieldarray), [`useWatch`](#usewatch), [`useFormState`](#useformstate), [`useValidation`](#usevalidation), [`useDirtyState`](#usedirtystate), [`useAutoSave`](#useautosave), [`useMultiStepForm`](#usemultistepform) |
 | Async and reducers | [`useAsync`](#useasync), [`useAsyncReducer`](#useasyncreducer), [`createReducerHook`](#createreducerhook) |
 | Context | [`createStrictContext`](#createstrictcontext), [`createSelectableContext`](#createselectablecontext) |
 
@@ -1039,6 +1039,23 @@ export function Greeting() {
   );
 }
 ```
+
+### useFormState
+
+The form-wide state, for a component that shows it without rendering the form: a submit button, a list of problems, a status line. It returns `errors`, `submitting`, `submitCount`, `formError`, `droppedErrors` and `submitError`, and renders again when a message or the submit state changes, not when a value changes.
+
+```tsx
+import { useFormState, type Form } from '@koiwu/react-hooklink';
+
+export function SubmitStatus({ form }: { form: Form<{ email: string }> }) {
+  const { submitting, errors } = useFormState(form);
+  const count = Object.keys(errors).length;
+
+  return <p aria-live="polite">{submitting ? 'Sending…' : count > 0 ? `${count} problems to fix` : ''}</p>;
+}
+```
+
+`form.fieldId(path)` gives the `id` of a field's input, for a label's `htmlFor` or a link to the field.
 
 ### useValidation
 
