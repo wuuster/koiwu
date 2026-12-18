@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "paths": { "@koiwu/react-hooklink-data": ["../src/index.ts"] }
+  },
+  "include": ["**/*.ts", "../playwright.config.ts"],
+  "exclude": ["app/dist"]
+}
