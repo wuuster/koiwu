@@ -87,10 +87,21 @@ export const uniqueKeys = (names: string[]): string[] => {
 /** Indexes one file and finds its header, its rejected records and its columns. */
 export async function buildSegment(prepared: Prepared, fileIndex: number, ctx: LoadContext, onProgress?: (fraction: number) => void): Promise<Segment> {
   const { blob, name, format, delimiter } = prepared;
-  const { limits, budget, issues, signal } = ctx;
-  const kind = kindOf(format);
-  const index = await indexBlob(blob, kind, { limits, delimiter: delimiter.charCodeAt(0), budget, signal, onProgress, sliceMs: ctx.sliceMs, file: name });
+  const { limits, budget, signal } = ctx;
+  const index = await indexBlob(blob, kindOf(format), { limits, delimiter: delimiter.charCodeAt(0), budget, signal, onProgress, sliceMs: ctx.sliceMs, file: name });
   const segment = new Segment(blob, name, fileIndex, format, index, ctx.header, limits);
+  try {
+    await describeSegment(segment, ctx);
+  } catch (error) {
+    budget.release(segment.memoryBytes); // the index was reserved; nobody will use it now
+    throw error;
+  }
+  return segment;
+}
+
+async function describeSegment(segment: Segment, ctx: LoadContext) {
+  const { name, file: fileIndex, index } = segment;
+  const { limits, budget, issues } = ctx;
   const note = (kind: IssueKind, message: string, record?: number, count = 1) => issues.add({ kind, file: fileIndex, message, ...(record === undefined ? {} : { record }) }, count);
 
   if (index.kind === 'csv') {
@@ -122,7 +133,6 @@ export async function buildSegment(prepared: Prepared, fileIndex: number, ctx: L
     if (index.trailingData) note('trailing-data', `${name} has text after the end of its JSON array, which was ignored`);
   }
   if (index.kind === 'ndjson' && index.blank > 0) note('blank', `${index.blank} empty lines were skipped`, undefined, index.blank);
-  return segment;
 }
 
 /** Records with the wrong number of fields, and a record whose quote never closes, are not rows. */
@@ -237,11 +247,13 @@ export function unifyColumns(segments: Segment[], appendFileColumn: boolean): Co
       drafts[at]!.sources[s] = segment.kind === 'csv' ? position : name;
     });
   });
-  const headers = drafts.map((d) => d.header);
-  if (appendFileColumn) headers.unshift('File');
-  const keys = uniqueKeys(headers);
-  const columns: ColumnDraft[] = drafts.map((d, i) => ({ ...d, key: keys[i + (appendFileColumn ? 1 : 0)]! }));
-  if (appendFileColumn) columns.unshift({ header: 'File', key: keys[0]!, sources: new Array<Source>(segments.length).fill(null), virtual: 'file' });
+  const keys = uniqueKeys(drafts.map((d) => d.header));
+  const columns: ColumnDraft[] = drafts.map((d, i) => ({ ...d, key: keys[i]! }));
+  if (appendFileColumn) {
+    let key = 'File';
+    while (keys.includes(key)) key += ' (source)';
+    columns.unshift({ header: 'File', key, sources: new Array<Source>(segments.length).fill(null), virtual: 'file' });
+  }
   return columns;
 }
 

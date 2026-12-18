@@ -38,12 +38,7 @@ export function detectFormat(name: string, head: Uint8Array): 'csv' | 'tsv' | 'n
   const extension = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? '';
   const byName = EXTENSIONS[extension];
   const first = firstByte(head);
-  if (byName === 'json' || byName === 'ndjson') {
-    if (first === 0x5b) return 'json'; // [
-    if (first === 0x7b) return 'ndjson'; // {
-    return byName;
-  }
-  if (byName) return byName;
+  if (byName) return byName; // a name that says what it is wins; a mismatch is reported when the file is read
   if (first === 0x5b) return 'json';
   if (first === 0x7b) return 'ndjson';
   return 'csv';

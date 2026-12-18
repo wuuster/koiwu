@@ -289,7 +289,7 @@ export class JsonArrayIndexer {
       }
       if (c === 32 || c === NL || c === CR || c === 9) continue;
       if (!this.began) {
-        if (c !== LBRACKET) throw new DataError('format', 'this is not a JSON array', { file: this.o.file });
+        if (c !== LBRACKET) throw new DataError('format', 'this is not a JSON array of records: it should start with [ (for one record per line, use .ndjson or .jsonl)', { file: this.o.file });
         this.began = true;
         depth = 1;
         continue;
@@ -329,7 +329,7 @@ export class JsonArrayIndexer {
   }
 
   finish(): JsonIndex {
-    if (!this.began) throw new DataError('format', 'this is not a JSON array', { file: this.o.file });
+    if (!this.began) throw new DataError('format', 'this is not a JSON array of records: it should start with [ (for one record per line, use .ndjson or .jsonl)', { file: this.o.file });
     const offsets = this.starts.finish();
     return {
       kind: 'json',

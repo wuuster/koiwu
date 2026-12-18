@@ -17,6 +17,11 @@ export class Flights<K, T> {
 
   join(key: K, signal: AbortSignal | undefined, start: (signal: AbortSignal) => Promise<T>): Promise<T> {
     let flight = this.flights.get(key);
+    if (flight?.controller.signal.aborted) {
+      // work that was cancelled and is still winding down is not something to join
+      this.flights.delete(key);
+      flight = undefined;
+    }
     if (!flight) {
       const controller = new AbortController();
       const created: Flight<T> = {
