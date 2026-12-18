@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Engine } from './engine';
 import { candles, histogram } from './chart';
+import { rng } from '../test-support/random';
 
 const file = (text: string, name = 'data.csv') => new File([text], name);
 const open = async (text: string, options: ConstructorParameters<typeof Engine>[0] = {}) => {
@@ -33,6 +34,29 @@ describe('HL-79: exact sums stay exact', () => {
     const engine = await open(`v\n${values.join('\n')}\n`, { columns: { v: 'integer' } });
     const expected = values.reduce((sum, r) => sum + BigInt(r), 0n).toString();
     expect((await engine.stats('v', {})).sum).toBe(expected);
+  });
+});
+
+describe('HL-79: any mix of values sums exactly (random orders and sizes)', () => {
+  it('whole numbers and two-place decimals, ungrouped and grouped, against BigInt', async () => {
+    const random = rng(79);
+    const magnitudes = [1n, 1000n, 2n ** 40n, 2n ** 52n, 2n ** 53n - 1n, 2n ** 60n, 10n ** 17n];
+    for (let round = 0; round < 25; round++) {
+      const values: bigint[] = [];
+      for (let i = 0; i < 40; i++) {
+        const m = magnitudes[Math.floor(random() * magnitudes.length)]!;
+        const v = BigInt(Math.floor(random() * 1000)) * (m / 1000n || 1n) + BigInt(Math.floor(random() * 10));
+        values.push(random() < 0.4 ? -v : v);
+      }
+      const expected = values.reduce((a, b) => a + b, 0n);
+      const decimal = (v: bigint) => `${v < 0n ? '-' : ''}${(v < 0n ? -v : v) / 100n}.${String((v < 0n ? -v : v) % 100n).padStart(2, '0')}`;
+      const engine = await open(`g,i,d\n${values.map((v) => `a,${v},${decimal(v)}`).join('\n')}\n`, { columns: { i: 'integer', d: { type: 'decimal', scale: 2 } } });
+      expect((await engine.stats('i', {})).sum).toBe(expected.toString());
+      expect((await engine.stats('d', {})).sum).toBe(decimal(expected));
+      const grouped = (await engine.aggregate({ groupBy: 'g', measures: [{ column: 'i', fn: 'sum' }, { column: 'd', fn: 'sum' }] }, {})).groups[0]!.values;
+      expect(grouped).toEqual([expected.toString(), decimal(expected)]);
+      engine.dispose();
+    }
   });
 });
 

@@ -45,19 +45,25 @@ export function chooseValue(state: UseDataViewState, column: string, value: stri
 export interface Range {
   from: string;
   to: string;
+  /** True when `to` is not itself in the range (it was chosen with `lt`). */
+  open?: true;
 }
 
 /** The range chosen on a column: `gte` and `lt` filters (or `lte`, for a closed end) or a `between`. */
 export function chosenRange(state: UseDataViewState | undefined, column: string): Range | null {
   let from: string | undefined;
   let to: string | undefined;
+  let open = false;
   for (const f of state?.filters ?? []) {
     if (f.column !== column || f.not) continue;
     if (f.op === 'between' && f.value !== undefined && f.value2 !== undefined) return { from: f.value, to: f.value2 };
     if (f.op === 'gte' && f.value !== undefined) from = f.value;
-    if ((f.op === 'lt' || f.op === 'lte') && f.value !== undefined) to = f.value;
+    if ((f.op === 'lt' || f.op === 'lte') && f.value !== undefined) {
+      to = f.value;
+      open = f.op === 'lt';
+    }
   }
-  return from !== undefined && to !== undefined ? { from, to } : null;
+  return from !== undefined && to !== undefined ? { from, to, ...(open ? { open: true as const } : {}) } : null;
 }
 
 /** Chooses a range on a column, or clears it with null. `closed` includes the upper end, as the last bin of a histogram does. */
