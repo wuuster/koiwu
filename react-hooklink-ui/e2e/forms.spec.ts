@@ -124,3 +124,28 @@ test('the form reflows to a 320 pixel wide screen, as at 400% zoom, with no side
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+// Plan gate: a keystroke in a 1,000-field form takes under 16 ms. This is the time React spends on each
+// input event with the real browser sending real key presses, after the page has settled.
+test('a keystroke in a form of 1,000 bound fields is handled in under 16 ms', async ({ page }) => {
+  const mounted = Date.now();
+  await open(page, 'case=thousand');
+  await expect(page.getByLabel('f999')).toBeVisible();
+  const mountMs = Date.now() - mounted;
+  const field = page.getByLabel('f500', { exact: true });
+  await field.click();
+  await page.keyboard.type('warm up the page first', { delay: 5 });
+  await page.evaluate(() => ((window as unknown as { hooklinkTiming: { input: number[] } }).hooklinkTiming.input.length = 0));
+  await page.keyboard.type('thirty keystrokes, typed one by one', { delay: 25 });
+  const times = await page.evaluate(() => (window as unknown as { hooklinkTiming: { input: number[] } }).hooklinkTiming.input);
+  expect(times.length).toBeGreaterThanOrEqual(30);
+  const sorted = [...times].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)] as number;
+  const p95 = sorted[Math.floor(sorted.length * 0.95)] as number;
+  const worst = sorted.at(-1) as number;
+  test.info().annotations.push({ type: 'keystroke', description: `median ${median.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms, worst ${worst.toFixed(2)} ms over ${times.length} keystrokes; first render of 1,000 fields ${mountMs} ms` });
+  console.log(`[${test.info().project.name}] keystroke median ${median.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms, worst ${worst.toFixed(2)} ms (${times.length} keys); 1,000 fields appear in ${mountMs} ms`);
+  expect(median).toBeLessThan(16);
+  expect(p95).toBeLessThan(16);
+  await expect(field).toHaveValue(/thirty keystrokes, typed one by one$/);
+});
