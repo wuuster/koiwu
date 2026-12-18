@@ -225,6 +225,67 @@ export interface AggregateRow {
   values: Array<string | null>;
 }
 
+/** What to reduce to numbers a chart can draw. Every kind caps its output, so a chart never gets a million points. */
+export type ChartSpec =
+  | {
+      kind: 'series';
+      /** A numeric, decimal, integer or date column. */
+      x: string;
+      y: string;
+      /** Pixel columns to keep: each keeps its first, last, lowest and highest value. Default 600, most 5,000. */
+      buckets?: number;
+    }
+  | { kind: 'histogram'; column: string; /** Default 20, most 500. */ bins?: number }
+  | { kind: 'scatter'; x: string; y: string; /** Default 2,000, most 10,000. */ limit?: number }
+  | {
+      kind: 'ohlc';
+      time: string;
+      open: string;
+      high: string;
+      low: string;
+      close: string;
+      volume?: string;
+      bucket: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+      /** The calendar the buckets follow, an IANA name. Default UTC. */
+      timeZone?: string;
+    };
+
+/** The range of the x axis a point stands for, and what the range held. */
+export interface ChartBucket {
+  from: number;
+  to: number;
+  /** Rows in the range that have both an x and a y. */
+  count: number;
+  /** Rows in the range whose y is missing. */
+  missing: number;
+  min: number | null;
+  max: number | null;
+}
+
+export type ChartResult =
+  | {
+      kind: 'series';
+      revision: number;
+      /** Points in order along x, never out of order. `y` is null where the data has a gap. `bucket` indexes `buckets`. */
+      points: Array<{ x: number; y: number | null; bucket: number }>;
+      buckets: ChartBucket[];
+      /** Rows used, and rows with a missing or invalid x or y that were left out. */
+      rows: number;
+      skipped: number;
+    }
+  | { kind: 'histogram'; revision: number; edges: number[]; counts: number[]; missing: number; invalid: number; min: number | null; max: number | null }
+  | { kind: 'scatter'; revision: number; points: Array<[number, number]>; rows: number; /** True when only some rows are drawn. */ sampled: boolean; skipped: number }
+  | {
+      kind: 'ohlc';
+      revision: number;
+      /** Start of each bucket that has records, as milliseconds on the calendar of `timeZone` (a wall clock read as UTC). Empty buckets are absent: a gap. */
+      candles: Array<{ start: number; open: number; high: number; low: number; close: number; volume: number | null; count: number }>;
+      timeZone: string;
+      missing: number;
+      /** Records whose high is below their low, left out. */
+      invalid: number;
+    };
+
 export interface OpenOptions {
   /** Override what the file name and first bytes say. */
   format?: Format;
@@ -266,6 +327,8 @@ export interface DataSource {
   getRows(query: Query, range: { offset: number; limit: number; columns?: string[] }, options?: RequestOptions): Promise<Rows>;
   stats?(column: string, query: Query, options?: RequestOptions & { unique?: boolean }): Promise<Stats & { revision: number }>;
   aggregate?(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{ revision: number; groups: AggregateRow[]; truncated: boolean }>;
+  /** Reduces the rows a query matches to the numbers a chart draws: downsampled series, bins, a sample, candles. */
+  chart?(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;
   edit?: {
     apply(patches: Patch[], options?: { revision?: number }): Promise<EditResult>;
     undo(): Promise<EditResult>;

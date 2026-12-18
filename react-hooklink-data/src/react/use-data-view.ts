@@ -1,6 +1,6 @@
 import { useRequest, canRead, snapshotError, sourceId } from './use-request';
 import type { UseDataSource } from './use-data-source';
-import type { DataRow, Query, Rows, Stats } from '../types';
+import type { AggregateRow, AggregateSpec, ChartResult, ChartSpec, DataRow, Query, Rows, Stats } from '../types';
 
 export interface UseDataView {
   /** The latest answer, or null before the first. */
@@ -62,4 +62,86 @@ export function useDataSummary(data: UseDataSource, column: string | null, query
   const key = JSON.stringify([sourceId(source), snapshot.revision, column, query, options]);
   const request = useRequest(enabled, key, (signal) => source!.stats!(column!, query, { ...options, signal }));
   return { stats: request.value, loading: request.loading, stale: request.stale, error: request.error };
+}
+
+export interface UseChartData {
+  /** The reduced numbers for the spec, or null before the first answer or when the source cannot chart. */
+  chart: ChartResult | null;
+  loading: boolean;
+  /** `chart` answers an earlier spec or query and a newer answer is loading. */
+  stale: boolean;
+  error: Error | null;
+}
+
+/**
+ * The numbers a chart draws, reduced by the engine: a downsampled line, histogram bins, a scatter sample or candles. The
+ * source is asked again when the spec, the query or the data changes, and an old answer never replaces a newer one. Pass
+ * `null` for a spec to wait.
+ */
+export function useChartData(data: UseDataSource, spec: ChartSpec | null, query: Query = {}): UseChartData {
+  const { source, snapshot } = data;
+  const enabled = canRead(source, snapshot) && snapshot.status === 'ready' && spec !== null && !!source?.chart;
+  const key = JSON.stringify([sourceId(source), snapshot.revision, spec, query]);
+  const request = useRequest<ChartResult>(enabled, key, (signal) => source!.chart!(spec!, query, { signal }));
+  return { chart: request.value, loading: request.loading, stale: request.stale, error: request.error };
+}
+
+export interface UseDataSummaries {
+  /** Statistics by column key. */
+  stats: Record<string, Stats> | null;
+  loading: boolean;
+  stale: boolean;
+  error: Error | null;
+}
+
+/** Most columns summarized at once when none are named: a very wide file does not start hundreds of passes. */
+export const MAX_SUMMARY_COLUMNS = 100;
+
+/** `useDataSummary` for several columns at once (all of them, up to 100, when none are named). */
+export function useDataSummaries(data: UseDataSource, columns?: string[], query: Query = {}, options: { unique?: boolean } = {}): UseDataSummaries {
+  const { source, snapshot } = data;
+  const names = columns ?? snapshot.columns.slice(0, MAX_SUMMARY_COLUMNS).map((c) => c.key);
+  const enabled = canRead(source, snapshot) && snapshot.status === 'ready' && names.length > 0 && !!source?.stats;
+  const key = JSON.stringify([sourceId(source), snapshot.revision, names, query, options]);
+  const request = useRequest(enabled, key, async (signal) => {
+    const all = await Promise.all(names.map((name) => source!.stats!(name, query, { ...options, signal })));
+    return Object.fromEntries(names.map((name, i) => [name, all[i]!]));
+  });
+  return { stats: request.value, loading: request.loading, stale: request.stale, error: request.error };
+}
+
+export interface UseChartDataSet {
+  /** One answer per spec, in order; null before the first. */
+  charts: ChartResult[] | null;
+  loading: boolean;
+  stale: boolean;
+  error: Error | null;
+}
+
+/** `useChartData` for several specs at once (the lines of one chart), sharing a query. At most 12. */
+export function useChartDataSet(data: UseDataSource, specs: ChartSpec[], query: Query = {}): UseChartDataSet {
+  const { source, snapshot } = data;
+  const list = specs.slice(0, 12);
+  const enabled = canRead(source, snapshot) && snapshot.status === 'ready' && list.length > 0 && !!source?.chart;
+  const key = JSON.stringify([sourceId(source), snapshot.revision, list, query]);
+  const request = useRequest<ChartResult[]>(enabled, key, (signal) => Promise.all(list.map((spec) => source!.chart!(spec, query, { signal }))));
+  return { charts: request.value, loading: request.loading, stale: request.stale, error: request.error };
+}
+
+export interface UseDataGroups {
+  groups: AggregateRow[] | null;
+  /** There are more groups than `limit`; only the first are returned. */
+  truncated: boolean;
+  loading: boolean;
+  stale: boolean;
+  error: Error | null;
+}
+
+/** Counts, sums, means, minimums and maximums for each value of a column, for the rows a query matches (a bar chart or a donut). */
+export function useDataGroups(data: UseDataSource, spec: AggregateSpec | null, query: Query = {}): UseDataGroups {
+  const { source, snapshot } = data;
+  const enabled = canRead(source, snapshot) && snapshot.status === 'ready' && spec !== null && !!source?.aggregate;
+  const key = JSON.stringify([sourceId(source), snapshot.revision, spec, query]);
+  const request = useRequest(enabled, key, (signal) => source!.aggregate!(spec!, query, { signal }));
+  return { groups: request.value?.groups ?? null, truncated: request.value?.truncated ?? false, loading: request.loading, stale: request.stale, error: request.error };
 }

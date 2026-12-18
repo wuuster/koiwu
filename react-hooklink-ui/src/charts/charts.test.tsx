@@ -1,0 +1,270 @@
+/// <reference types="node" />
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createInlineSource } from '@koiwu/react-hooklink-data/engine';
+import { useDataSource, useDataViewState, type UseDataSource } from '@koiwu/react-hooklink-data/react';
+import { File as NodeFile } from 'node:buffer';
+import { useMemo, type ReactNode } from 'react';
+import { describe, expect, it } from 'vitest';
+import { AreaChart, BarChart, CandlestickChart, DonutChart, Histogram, LineChart, ScatterChart, Sparkline, StatCard } from './index';
+import { chooseRange, chooseValue, chosenRange, chosenValues } from './link';
+
+function csv(rows: number) {
+  const out = ['ts,city,amount,open,high,low,close,volume'];
+  for (let i = 0; i < rows; i++) {
+    const base = 100 + (i % 9);
+    out.push(`${new Date(Date.UTC(2026, 0, 1) + i * 6 * 3_600_000).toISOString()},${['Oslo', 'Lima', 'Pune', ''][i % 4]},${(((i * 37) % 1000) / 10).toFixed(1)},${base},${base + 3},${base - 3},${base + 1},${10 + (i % 5)}`);
+  }
+  return out.join('\n') + '\n';
+}
+
+const columns = { ts: 'date', amount: 'number', open: 'number', high: 'number', low: 'number', close: 'number', volume: 'integer' } as const;
+
+function Harness({ rows = 80, children, empty }: { rows?: number; empty?: boolean; children: (data: UseDataSource, state: ReturnType<typeof useDataViewState>) => ReactNode }) {
+  const files = useMemo(() => (empty ? [] : [new NodeFile([csv(rows)], 'd.csv') as unknown as File]), [rows, empty]);
+  const data = useDataSource(files, { create: createInlineSource, columns: { ...columns } });
+  const state = useDataViewState({ pageSize: 10 });
+  Object.assign(window, { st: state });
+  return <>{children(data, state)}</>;
+}
+const stateNow = () => (window as unknown as { st: ReturnType<typeof useDataViewState> }).st;
+const live = () => [...document.querySelectorAll('[data-hooklink-live]')].map((e) => e.textContent).join(' | ');
+const plotOf = (name: string) => screen.findByRole('group', { name });
+
+describe('bar and donut', () => {
+  it('draw one bar per value, choose by click and keyboard, and keep their own choice visible', async () => {
+    render(<Harness>{(data, state) => <><BarChart data={data} state={state} label="By city" groupBy="city" /><DonutChart data={data} state={state} label="Share" groupBy="city" slices={2} /></>}</Harness>);
+    const plot = await plotOf('By city');
+    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="row"]')).toHaveLength(4));
+    fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[0]!);
+    await waitFor(() => expect(stateNow().filters).toHaveLength(1));
+    expect(plot.querySelectorAll('[data-selected]')).toHaveLength(1);
+    expect(plot.querySelectorAll('[data-hl-part="row"]')).toHaveLength(4);
+    fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[0]!);
+    await waitFor(() => expect(stateNow().filters).toHaveLength(0));
+    fireEvent.keyDown(plot, { key: 'ArrowRight' });
+    fireEvent.keyDown(plot, { key: 'ArrowRight' });
+    expect(live()).toMatch(/: Rows/);
+    fireEvent.keyDown(plot, { key: 'Enter' });
+    await waitFor(() => expect(stateNow().filters).toHaveLength(1));
+    fireEvent.keyDown(plot, { key: 'Enter', shiftKey: true });
+    for (const key of ['End', 'Home', 'PageDown', 'PageUp', 'ArrowUp', 'ArrowLeft', 'Escape']) fireEvent.keyDown(plot, { key });
+    fireEvent.keyDown(plot, { key: 'x' });
+    // The donut puts the smaller values together.
+    const donut = await plotOf('Share');
+    await waitFor(() => expect(donut.querySelectorAll('[data-hl-part="slice"]').length).toBeGreaterThan(0));
+    fireEvent.pointerEnter(donut.querySelectorAll('[data-hl-part="slice"]')[0]!);
+    fireEvent.click(donut.querySelectorAll('[data-hl-part="slice"]')[0]!, { ctrlKey: true });
+  });
+
+  it('stacked and side-by-side measures, key order, a legend, and the table view', async () => {
+    render(<Harness>{(data) => <><BarChart data={data} label="Stack" groupBy="city" measures={[{ column: 'amount', fn: 'sum' }, { column: 'volume', fn: 'mean', label: 'Avg vol' }]} stacked sort="key" /><BarChart data={data} label="Side" groupBy="city" measures={[{ column: 'amount', fn: 'max' }, { column: 'volume', fn: 'min' }]} sort="none" limit={2} /></>}</Harness>);
+    await plotOf('Stack');
+    const fig = screen.getAllByRole('figure')[0]!;
+    expect(within(fig).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Sum of amount', 'Avg vol']);
+    fireEvent.click(within(fig).getByRole('button', { name: 'View as table' }));
+    const table = within(fig).getByRole('table', { name: 'Stack: data' });
+    expect(within(table).getAllByRole('row')[1]!.textContent).toContain('(empty)');
+    fireEvent.click(within(fig).getByRole('button', { name: 'View as chart' }));
+    await plotOf('Side');
+    expect(screen.getAllByText(/Some groups are not shown/)).toHaveLength(1);
+  });
+
+  it('say so when there is nothing to draw, and when a column cannot be drawn', async () => {
+    render(<Harness rows={0}>{(data) => <><DonutChart data={data} label="None" groupBy="city" /><LineChart data={data} label="Nothing" x="ts" y="amount" /></>}</Harness>);
+    await waitFor(() => expect(screen.getAllByText('There is nothing to chart.')).toHaveLength(2));
+    expect(screen.queryByRole('button', { name: 'View as table' })).toBeNull();
+  });
+});
+
+describe('line, area and histogram', () => {
+  it('draw lines with a gap, say what each point stands for, and choose a range two ways', async () => {
+    render(<Harness rows={400}>{(data, state) => <><LineChart data={data} state={state} label="Line" x="ts" y="amount" buckets={50} /><AreaChart data={data} label="Area" x="ts" y={['open', 'close']} /></>}</Harness>);
+    const plot = await plotOf('Line');
+    await waitFor(() => expect(plot.querySelector('[data-hl-part="line"]')).toBeTruthy());
+    fireEvent.keyDown(plot, { key: 'ArrowRight' });
+    expect(live()).toMatch(/rows: amount/);
+    const svg = plot.querySelector('svg')!;
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 240, height: 280, right: 240, bottom: 280, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    fireEvent.pointerMove(svg, { clientX: 100, clientY: 50, pointerType: 'mouse' });
+    fireEvent.pointerMove(svg, { clientX: 100, clientY: 50, pointerType: 'touch' });
+    expect(plot.querySelector('[data-hl-part="crosshair"]')).toBeTruthy();
+    fireEvent.pointerLeave(svg);
+    fireEvent.click(svg, { clientX: 80 });
+    expect(live()).toContain('Range starts');
+    fireEvent.click(svg, { clientX: 160 });
+    await waitFor(() => expect(stateNow().filters).toHaveLength(1));
+    expect(chosenRange(stateNow(), 'ts')).not.toBeNull();
+    await waitFor(() => expect(plot.querySelector('[data-hl-part="range-mark"]')).toBeTruthy());
+    // The typed range replaces it, and Clear removes it.
+    fireEvent.change(screen.getAllByLabelText('From')[0]!, { target: { value: '2026-01-10' } });
+    fireEvent.change(screen.getAllByLabelText('To')[0]!, { target: { value: '2026-01-20' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Apply' })[0]!);
+    await waitFor(() => expect(chosenRange(stateNow(), 'ts')).toEqual({ from: '2026-01-10', to: '2026-01-20' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Clear' })[0]!);
+    await waitFor(() => expect(stateNow().filters).toHaveLength(0));
+    const area = await plotOf('Area');
+    expect(area.querySelector('[data-hl-part="area"]')).toBeTruthy();
+    expect(screen.getAllByText(/rows drawn as/, { selector: 'p' })[0]!.textContent).toContain('lowest');
+  });
+
+  it('a histogram counts into bins, and a bin or a range filters', async () => {
+    render(<Harness>{(data, state) => <Histogram data={data} state={state} label="Hist" column="amount" bins={10} />}</Harness>);
+    const plot = await plotOf('Hist');
+    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="mark"]')).toHaveLength(10));
+    fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[2]!);
+    await waitFor(() => expect(stateNow().filters).toHaveLength(1));
+    fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[9]!, { shiftKey: true });
+    await waitFor(() => expect(chosenRange(stateNow(), 'amount')).not.toBeNull());
+    fireEvent.pointerEnter(plot.querySelectorAll('[data-hl-part="hit"]')[1]!);
+    expect(plot.querySelector('[data-hl-part="tooltip"]')).toBeTruthy();
+    fireEvent.keyDown(plot, { key: 'ArrowRight' });
+    fireEvent.keyDown(plot, { key: 'Enter' });
+    expect(live()).toContain('Showing');
+  });
+});
+
+describe('scatter, candlesticks, sparkline and stat card', () => {
+  it('a scatter says when it shows a sample, and a candle chart reads in words and by two clicks', async () => {
+    render(<Harness rows={300}>{(data, state) => <><ScatterChart data={data} state={state} label="Scatter" x="open" y="close" limit={100} /><CandlestickChart data={data} state={state} label="Candles" time="ts" open="open" high="high" low="low" close="close" volume="volume" bucket="week" timeZone="America/New_York" /></>}</Harness>);
+    const scatter = await plotOf('Scatter');
+    await waitFor(() => expect(scatter.querySelectorAll('[data-hl-part="points"] circle').length).toBeGreaterThan(0));
+    expect(scatter.querySelectorAll('[data-hl-part="points"] circle').length).toBeLessThanOrEqual(100);
+    expect(screen.getByText(/Showing \d+ of 300 points/)).toBeTruthy();
+    const svg = scatter.querySelector('svg')!;
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 240, height: 280, right: 240, bottom: 280, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    fireEvent.pointerMove(svg, { clientX: 120, pointerType: 'mouse' });
+    fireEvent.click(svg, { clientX: 70 });
+    fireEvent.click(svg, { clientX: 150 });
+    await waitFor(() => expect(chosenRange(stateNow(), 'open')).not.toBeNull());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Clear' })[0]!);
+    await waitFor(() => expect(stateNow().filters).toHaveLength(0));
+    const candles = await plotOf('Candles');
+    fireEvent.keyDown(candles, { key: 'ArrowRight' });
+    expect(live()).toMatch(/open \d+, high \d+, low \d+, close/);
+    await waitFor(() => expect(candles.querySelector('svg')).toBeTruthy());
+    const cs = candles.querySelector('svg')!;
+    cs.getBoundingClientRect = () => ({ left: 0, top: 0, width: 240, height: 300, right: 240, bottom: 300, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    fireEvent.pointerMove(cs, { clientX: 100, pointerType: 'mouse' });
+    fireEvent.click(cs, { clientX: 70 });
+    expect(candles.querySelector('[data-hl-part="range-mark"]')).toBeTruthy();
+    fireEvent.click(cs, { clientX: 150 });
+    await waitFor(() => expect(chosenRange(stateNow(), 'ts')).not.toBeNull());
+    expect(candles.querySelectorAll('[data-hl-part="candle"]').length).toBeGreaterThan(0);
+  });
+
+  it('a sparkline and a stat card give exact numbers in text', async () => {
+    render(<Harness>{(data, state) => <><StatCard data={data} state={state} column="amount" fn="mean" title="Average" unit="USD" trend={{ x: 'ts' }} /><StatCard data={data} column="volume" fn="max" /><StatCard data={data} column="volume" fn="min" /><StatCard data={data} column="volume" fn="count" /><Sparkline data={data} x="ts" y="amount" label="Trend" /></>}</Harness>);
+    await waitFor(() => expect(screen.getByLabelText(/^Average: \d/)).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByRole('img', { name: /^Trend: from/ }).length).toBeGreaterThan(0));
+    expect(screen.getAllByText('14').length).toBeGreaterThan(0);
+  });
+
+  it('tell the screen reader when the data cannot be drawn', async () => {
+    render(<Harness>{(data) => <><LineChart data={data} label="Bad" x="ts" y="city" /><Sparkline data={data} x="ts" y="city" label="Empty" /></>}</Harness>);
+    await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0));
+    expect(screen.getAllByRole('alert')[0]!.textContent).toContain('could not be drawn');
+    expect(screen.getByRole('img', { name: /^Empty: / })).toBeTruthy();
+  });
+});
+
+describe('more ways to choose', () => {
+  it('whole-number bins choose whole numbers, and right to left swaps the arrows', async () => {
+    document.documentElement.dir = 'rtl';
+    render(<Harness>{(data, state) => <><Histogram data={data} state={state} label="Volume" column="volume" bins={5} /><Histogram data={data} label="Ts" column="ts" bins={4} /></>}</Harness>);
+    const plot = await plotOf('Volume');
+    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="hit"]').length).toBeGreaterThan(0));
+    fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[1]!);
+    await waitFor(() => expect(chosenRange(stateNow(), 'volume')).not.toBeNull());
+    expect(Number.isInteger(Number(chosenRange(stateNow(), 'volume')!.from))).toBe(true);
+    fireEvent.keyDown(plot, { key: 'ArrowLeft' });
+    fireEvent.keyDown(plot, { key: 'ArrowRight' });
+    fireEvent.blur(plot);
+    const dates = await plotOf('Ts');
+    await waitFor(() => expect(dates.querySelector('svg')).toBeTruthy());
+    document.documentElement.dir = '';
+  });
+  it('a typed range needs both ends', async () => {
+    render(<Harness>{(data, state) => <Histogram data={data} state={state} label="H" column="amount" />}</Harness>);
+    await plotOf('H');
+    const apply = screen.getByRole('button', { name: 'Apply' });
+    expect((apply as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '5' } });
+    expect((apply as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.submit(apply.closest('form')!);
+    expect(stateNow().filters).toHaveLength(0);
+  });
+});
+
+describe('keyboard on the rest', () => {
+  it('a scatter, a donut and a candle chart read out their points, and resize follows the page', async () => {
+    const observed: unknown[] = [];
+    class FakeObserver {
+      constructor(public callback: () => void) {}
+      observe(el: Element) {
+        observed.push(el);
+      }
+      disconnect() {}
+    }
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = FakeObserver;
+    const view = render(<Harness>{(data, state) => <><ScatterChart data={data} state={state} label="S" x="open" y="close" /><DonutChart data={data} state={state} label="D" groupBy="city" /><CandlestickChart data={data} state={state} label="C" time="ts" open="open" high="high" low="low" close="close" /></>}</Harness>);
+    const s = await plotOf('S');
+    fireEvent.keyDown(s, { key: 'ArrowRight' });
+    expect(live()).toMatch(/open \d+, close \d+/);
+    const d = await plotOf('D');
+    fireEvent.keyDown(d, { key: 'ArrowRight' });
+    fireEvent.keyDown(d, { key: 'Enter' });
+    await waitFor(() => expect(stateNow().filters).toHaveLength(1));
+    const c = await plotOf('C');
+    await waitFor(() => expect(c.querySelector('svg')).toBeTruthy());
+    fireEvent.change(screen.getAllByLabelText('From')[1]!, { target: { value: '2026-01-05' } });
+    fireEvent.change(screen.getAllByLabelText('To')[1]!, { target: { value: '2026-01-10' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Apply' })[1]!);
+    await waitFor(() => expect(chosenRange(stateNow(), 'ts')).not.toBeNull());
+    fireEvent.pointerLeave(d.querySelector('[data-hl-part="slice"]')!);
+    expect(observed.length).toBeGreaterThan(0);
+    view.unmount();
+    delete (globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver;
+  });
+});
+
+describe('gaps and bad values', () => {
+  it('rows without a value are named, not drawn as zero', async () => {
+    function Gappy() {
+      const files = useMemo(() => [new NodeFile(['ts,amount,open,high,low,close\n2026-01-01,1,5,6,4,5\n2026-01-02,,5,3,4,5\n2026-01-03,x,5,6,4,5\n2026-01-04,3,5,6,4,5\n'], 'g.csv') as unknown as File], []);
+      const data = useDataSource(files, { create: createInlineSource, columns: { ts: 'date', amount: 'number', open: 'number', high: 'number', low: 'number', close: 'number' } });
+      return (
+        <>
+          <StatCard data={data} column="amount" />
+          <LineChart data={data} label="Gappy" x="ts" y="amount" />
+          <Histogram data={data} label="GH" column="amount" />
+          <CandlestickChart data={data} label="GC" time="ts" open="open" high="high" low="low" close="close" />
+        </>
+      );
+    }
+    render(<Gappy />);
+    await waitFor(() => expect(screen.getAllByText(/no value|left out|not drawn/).length).toBeGreaterThan(1));
+    expect(screen.getAllByText(/high is below the low/).length).toBe(1);
+  });
+});
+
+describe('linking helpers', () => {
+  it('choose values and ranges in a shared view', async () => {
+    function Probe() {
+      Object.assign(window, { st: useDataViewState({}) });
+      return null;
+    }
+    render(<Probe />);
+    const state = new Proxy({} as ReturnType<typeof useDataViewState>, { get: (_, key) => (stateNow() as never)[key] });
+    act(() => void chooseValue(state, 'city', 'Oslo', false));
+    expect(chosenValues(state, 'city')).toEqual(['Oslo']);
+    act(() => void chooseValue(state, 'city', 'Lima', true));
+    expect(chosenValues(state, 'city')).toEqual(['Oslo', 'Lima']);
+    act(() => void chooseValue(state, 'city', 'Oslo', true));
+    expect(chosenValues(state, 'city')).toEqual(['Lima']);
+    act(() => chooseRange(state, 'n', { from: '1', to: '5' }, false));
+    expect(chosenRange(state, 'n')).toEqual({ from: '1', to: '5' });
+    act(() => chooseRange(state, 'n', null));
+    expect(chosenRange(state, 'n')).toBeNull();
+    expect(chosenValues(undefined, 'x')).toEqual([]);
+  });
+});

@@ -19,5 +19,12 @@ The first version. 24 components for `@koiwu/react-hooklink` 1.2, with a stylesh
   copy and export, and states for no file, reading, no rows, no matches, left-out records and errors. A plain
   `<table>` that becomes an ARIA grid only when `editable`. Changes are announced once, after they settle.
 
+- **Charts** (`@koiwu/react-hooklink-ui/charts`, with `charts.css`; needs `@koiwu/react-hooklink-data`): `BarChart`
+  (grouped or stacked), `LineChart`, `AreaChart`, `Histogram`, `ScatterChart`, `DonutChart`, `CandlestickChart`,
+  `Sparkline` and `StatCard`. Drawn in SVG from numbers reduced in the worker (each slice of a line keeps its first,
+  last, lowest and highest value; gaps stay gaps). Charts linked to the table and to each other through one
+  `useDataViewState`; a chart applies every filter except its own. Every chart has "View as table", keyboard
+  access to its points, a typed or two-click range, and a legend; colours are eight validated variables.
+
 Known differences between browsers, left as the browser has them: in a right-to-left page, Chromium and Firefox turn the
 Left and Right arrow keys round on a `Slider` and WebKit does not.
