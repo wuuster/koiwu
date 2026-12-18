@@ -159,6 +159,12 @@ export class Engine implements DataSource {
     if (this.disposed) throw new DataError('disposed', 'this data source has been disposed');
   }
 
+  /** For everything that needs the whole file indexed. While opening, only pages from the beginning are served. */
+  private ready() {
+    this.check();
+    if (this.snapshot.status !== 'ready') throw new DataError('invalid-query', this.snapshot.status === 'opening' ? 'the source is still opening' : 'the source could not be opened');
+  }
+
   // ---- opening ----------------------------------------------------------------------------------------------
 
   /** Reads the files and resolves when the source is ready. Rejects (and shows the error) when it cannot. */
@@ -214,10 +220,7 @@ export class Engine implements DataSource {
   }
 
   private releaseSegment(segment: Segment) {
-    if (segment.accepted) this.budget.release(segment.accepted.byteLength);
-    this.budget.release(segment.index.offsets.byteLength);
-    if (segment.index.kind === 'json') this.budget.release(segment.index.lengths.byteLength);
-    if (segment.index.kind === 'csv') this.budget.release(segment.index.ragged.byteLength);
+    this.budget.release(segment.memoryBytes);
   }
 
   private makeColumn(draft: ColumnDraft, index: number): ColState {
@@ -544,7 +547,7 @@ export class Engine implements DataSource {
       throw new DataError('invalid-query', `a page needs a whole offset from 0 and a limit from 0 to ${PAGE_LIMIT}`);
     }
     if (this.snapshot.status === 'opening') return this.previewRows(query, offset, limit, range.columns);
-    if (this.snapshot.status !== 'ready') throw new DataError('invalid-query', 'the source is not ready');
+    this.ready();
     const requested = range.columns ?? this.cols.map((c) => c.column.key);
     const columns = requested.map((k) => this.colIndex(k));
     const read = this.idColumn >= 0 && !columns.includes(this.idColumn) ? [...columns, this.idColumn] : columns;
@@ -585,7 +588,7 @@ export class Engine implements DataSource {
   // ---- summaries --------------------------------------------------------------------------------------------
 
   async stats(column: string, query: Query, options: RequestOptions & { unique?: boolean; meanScale?: number } = {}): Promise<Stats & { revision: number }> {
-    this.check();
+    this.ready();
     const c = this.colIndex(column);
     const col = this.cols[c]!;
     const data = await this.columnData(c, options.signal);
@@ -672,7 +675,7 @@ export class Engine implements DataSource {
   }
 
   async aggregate(spec: AggregateSpec, query: Query, options: RequestOptions = {}): Promise<{ revision: number; groups: AggregateRow[]; truncated: boolean }> {
-    this.check();
+    this.ready();
     const g = this.colIndex(spec.groupBy);
     const measures = spec.measures ?? [{ column: spec.groupBy, fn: 'count' as const }];
     const mCols = measures.map((m) => this.colIndex(m.column));
@@ -752,7 +755,7 @@ export class Engine implements DataSource {
   // ---- types ------------------------------------------------------------------------------------------------
 
   async setColumnType(column: string, spec: ColumnSpec | ColumnType): Promise<void> {
-    this.check();
+    this.ready();
     const c = this.colIndex(column);
     const col = this.cols[c]!;
     const resolved = resolveSpec(spec);
@@ -774,8 +777,7 @@ export class Engine implements DataSource {
 
   readonly edit = {
     apply: async (patches: Patch[], options: { revision?: number } = {}): Promise<EditResult> => {
-      this.check();
-      if (this.snapshot.status !== 'ready') throw new DataError('invalid-edit', 'the source is not ready to edit');
+      this.ready();
       if (options.revision !== undefined && options.revision !== this.revision) {
         throw new DataError('stale', `these edits were made against revision ${options.revision}, and the data is now at ${this.revision}`);
       }
@@ -805,13 +807,13 @@ export class Engine implements DataSource {
       return { revision: this.revision, applied: changes.length };
     },
     undo: async (): Promise<EditResult> => {
-      this.check();
+      this.ready();
       const changes = this.edits.undo();
       if (changes) this.afterEdit(changes);
       return { revision: this.revision, applied: changes?.length ?? 0 };
     },
     redo: async (): Promise<EditResult> => {
-      this.check();
+      this.ready();
       const changes = this.edits.redo();
       if (changes) this.afterEdit(changes);
       return { revision: this.revision, applied: changes?.length ?? 0 };
@@ -838,7 +840,7 @@ export class Engine implements DataSource {
   // ---- export -----------------------------------------------------------------------------------------------
 
   export(query: Query, options: ExportOptions = {}): ReadableStream<Uint8Array> {
-    this.check();
+    this.ready();
     const format = options.format ?? 'csv';
     const mode = options.mode ?? 'safe';
     const delimiter = options.delimiter ?? ',';

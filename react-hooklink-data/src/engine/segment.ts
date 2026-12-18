@@ -44,6 +44,15 @@ export class Segment {
     this.rows = Math.max(0, index.rows - this.dataStart);
   }
 
+  /** Bytes this segment holds in the memory budget: the record positions and the list of kept records. */
+  get memoryBytes(): number {
+    const { index } = this;
+    let bytes = index.offsets.byteLength + (this.accepted?.byteLength ?? 0);
+    if (index.kind === 'json') bytes += index.lengths.byteLength;
+    if (index.kind === 'csv') bytes += index.ragged.byteLength;
+    return bytes;
+  }
+
   /** The index record behind a local row. */
   idxOf(row: number): number {
     return this.accepted ? this.accepted[row]! : row + this.dataStart;

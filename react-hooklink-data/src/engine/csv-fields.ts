@@ -52,37 +52,6 @@ export function decodeField(bytes: Uint8Array, from: number, to: number): string
   return decoder.decode(bytes.subarray(from, to));
 }
 
-/** One field of a record, by position, without decoding the rest. `null` when the record is shorter. */
-export function csvFieldAt(bytes: Uint8Array, from: number, to: number, wanted: number, delimiter: number): string | null {
-  let state = 0;
-  let index = 0;
-  let fieldStart = from;
-  for (let i = from; i < to; i++) {
-    const c = bytes[i]!;
-    if (state === 2) {
-      if (c === QUOTE) state = 3;
-      continue;
-    }
-    if (state === 3 && c === QUOTE) {
-      state = 2;
-      continue;
-    }
-    if (state === 0 && c === QUOTE) {
-      state = 2;
-      continue;
-    }
-    if (c === delimiter) {
-      if (index === wanted) return decodeField(bytes, fieldStart, i);
-      index++;
-      fieldStart = i + 1;
-      state = 0;
-    } else {
-      state = 1;
-    }
-  }
-  return index === wanted ? decodeField(bytes, fieldStart, to) : null;
-}
-
 /** Every field of a record, as text. */
 export function csvFields(bytes: Uint8Array, from: number, to: number, delimiter: number): string[] {
   return splitCsvRecord(decoder.decode(bytes.subarray(from, to)), String.fromCharCode(delimiter));
