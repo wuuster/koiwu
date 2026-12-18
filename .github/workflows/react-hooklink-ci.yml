@@ -91,3 +91,39 @@ jobs:
           npm run check:readme
           npx playwright install --with-deps chromium firefox webkit
           npm run test:browser
+
+  # The data package does not use the core package, so it is built and tested on its own.
+  data:
+    name: Data package, React ${{ matrix.react }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        react: [18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - name: Switch to React 18
+        if: matrix.react == 18
+        run: |
+          npm pkg set devDependencies.react=^18.3.1 devDependencies.react-dom=^18.3.1 devDependencies.@types/react=^18.3.0 devDependencies.@types/react-dom=^18.3.0 --workspaces
+          npm install --no-save react@18 react-dom@18 @types/react@18 @types/react-dom@18
+      - name: Confirm the React version
+        working-directory: react-hooklink-data
+        run: |
+          node -e "const v = require('react/package.json').version; console.log(v); process.exit(v.startsWith('${{ matrix.react }}.') ? 0 : 1)"
+      # The speed and memory checks on 100 MB files (npm run test:perf) are a release gate run on the maintainer's
+      # machine: timings on a shared runner would fail for reasons that are not the code's.
+      - name: Check the data package
+        working-directory: react-hooklink-data
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run test:coverage
+          npm run build
+          npx playwright install --with-deps chromium firefox webkit
+          npm run test:browser
