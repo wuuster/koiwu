@@ -3,7 +3,7 @@ import { MemoryBudget } from './budget';
 import { dateKey, daysIn, isValidTimeZone, parseDate, wallClockState } from './dates';
 import { divideRounded, formatScaled, meanScaled, parseDecimalBig, parseDecimalFast, sumDecimals } from './decimal';
 import { DataError, MemoryBudgetError } from './errors';
-import { comparator, createBuilder, isPresent, parseKey, resolveSpec, suggestType, type ColumnData, type ColumnSpec } from './values';
+import { comparator, createBuilder, isPresent, parseKey, resolveSpec, suggestType, valueState, type ColumnData, type ColumnSpec } from './values';
 import { pick, rng } from '../test-support/random';
 
 const build = (spec: ColumnSpec | string, values: Array<string | null>, budget?: MemoryBudget): ColumnData => {
@@ -248,6 +248,34 @@ describe('typed columns', () => {
     expect(() => resolveSpec({ type: 'decimal', scale: 1.5 })).toThrow(DataError);
     expect(() => resolveSpec({ type: 'decimal', scale: 31 })).toThrow(DataError);
     expect(resolveSpec({ type: 'decimal' }).scale).toBe(2);
+  });
+});
+
+describe('telling missing from invalid', () => {
+  it('knows, row by row, which empty or unusable values are which', () => {
+    const data = build('number', ['1', '', 'x', '3', '', 'y']);
+    expect(Array.from(data.invalidRows)).toEqual([2, 5]);
+    expect(Array.from({ length: 6 }, (_, i) => valueState(data, i))).toEqual(['ok', 'missing', 'invalid', 'ok', 'missing', 'invalid']);
+    const text = build('text', ['a', '']);
+    expect(valueState(text, 0)).toBe('ok');
+    expect(valueState(text, 1)).toBe('missing');
+    expect(valueState(build('boolean', ['true', 'maybe', '']), 1)).toBe('invalid');
+    expect(valueState(build('date', ['2026-02-30']), 0)).toBe('invalid');
+    expect(valueState(build({ type: 'decimal', scale: 1 }, ['1.55']), 0)).toBe('invalid');
+  });
+
+  it('charges the list of invalid rows to the budget, and gives it back when dropped', () => {
+    const budget = new MemoryBudget(1_000_000);
+    const builder = createBuilder(resolveSpec('number'), 100, budget);
+    builder.add(0, 'x');
+    builder.add(1, 'y');
+    builder.discard();
+    expect(budget.accounted).toBe(0);
+    const kept = createBuilder(resolveSpec('number'), 100, budget);
+    kept.add(0, 'x');
+    const data = kept.finish();
+    expect(data.bytes).toBe(800 + 4);
+    expect(budget.accounted).toBe(data.bytes);
   });
 });
 

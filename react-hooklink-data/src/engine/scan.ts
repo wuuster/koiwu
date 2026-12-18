@@ -43,8 +43,8 @@ export interface CsvIndex {
   delimiter: number;
   /** Field count of the first record. */
   headerFields: number;
-  /** Numbers of records with a different field count (the first few thousand). */
-  ragged: number[];
+  /** Numbers of the records with a different field count from the header (record 0 is the header). */
+  ragged: Uint32Array;
   raggedCount: number;
   blank: number;
   /** The record where a quote opened and never closed, or -1. */
@@ -77,7 +77,7 @@ export class CsvIndexer {
   private state = 0; // 0 field start, 1 plain field, 2 inside quotes, 3 after a closing quote
   private cols = 0;
   private headerFields = -1;
-  private readonly ragged: number[] = [];
+  private readonly ragged: NumberList<Uint32Array>;
   private raggedCount = 0;
   private blank = 0;
   private recordNumber = 0;
@@ -92,6 +92,7 @@ export class CsvIndexer {
     private readonly o: IndexerOptions,
   ) {
     this.starts = new NumberList(Float64Array, o.budget, 'the row positions');
+    this.ragged = new NumberList(Uint32Array, o.budget, 'the list of malformed records', 256);
     this.recordStart = o.startOffset;
     if (size > o.startOffset) {
       this.starts.push(o.startOffset);
@@ -160,7 +161,7 @@ export class CsvIndexer {
     if (this.headerFields < 0) this.headerFields = fields;
     else if (fields !== this.headerFields) {
       this.raggedCount++;
-      if (this.ragged.length < this.o.limits.maxStoredIssues) this.ragged.push(this.recordNumber);
+      this.ragged.push(this.recordNumber);
     }
     this.recordNumber++;
     this.open = false;
@@ -195,7 +196,7 @@ export class CsvIndexer {
       rows: offsets.length,
       delimiter: this.delimiter,
       headerFields: this.headerFields,
-      ragged: this.ragged,
+      ragged: this.ragged.finish(),
       raggedCount: this.raggedCount,
       blank: this.blank,
       unclosedQuoteRecord,
@@ -204,6 +205,7 @@ export class CsvIndexer {
 
   discard() {
     this.starts.discard();
+    this.ragged.discard();
   }
 }
 

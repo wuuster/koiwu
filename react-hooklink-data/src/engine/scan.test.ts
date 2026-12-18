@@ -54,7 +54,7 @@ describe('CSV records', () => {
 
   it('count malformed records instead of skipping them', () => {
     expect(csvIndex('a,b,c\n1,2\n3,4,5\n6,7,8,9\n').raggedCount).toBe(2);
-    expect(csvIndex('a,b,c\n1,2\n3,4,5\n6,7,8,9\n').ragged).toEqual([1, 3]);
+    expect(Array.from(csvIndex('a,b,c\n1,2\n3,4,5\n6,7,8,9\n').ragged)).toEqual([1, 3]);
     expect(csvIndex('a,b\n1,"never closed\n2,3\n').unclosedQuoteRecord).toBe(1);
     // a quote in the middle of a plain field is just a character
     const text = 'name,height\nJo,5\'10" tall\nAl,6\'1"\n';
@@ -102,11 +102,16 @@ describe('CSV records', () => {
     await expect(indexBlob(new Blob([early]), 'csv', { limits: { notCsvSample: 20 } })).rejects.toMatchObject({ code: 'not-csv' });
   });
 
-  it('keep details for the first problems only, but count them all', async () => {
-    const text = ['a,b', ...Array.from({ length: 12 }, (_, i) => (i % 3 === 0 ? 'x' : '1,2')), ...Array.from({ length: 3 }, () => '1,2')].join('\n');
-    const index = await indexBlob(new Blob([text]), 'csv', { limits: { maxStoredIssues: 2 } });
-    expect(index).toMatchObject({ raggedCount: 4 });
-    expect((index as CsvIndex).ragged).toEqual([1, 4]);
+  it('remember every malformed record, however many there are, and give back the memory when abandoned', async () => {
+    const text = ['a,b', ...Array.from({ length: 4000 }, (_, i) => (i % 3 === 0 ? 'x' : '1,2'))].join('\n');
+    const index = (await indexBlob(new Blob([text]), 'csv')) as CsvIndex;
+    expect(index.raggedCount).toBe(1334);
+    expect(index.ragged.length).toBe(1334);
+    expect(index.ragged[0]).toBe(1);
+    expect(index.ragged[1333]).toBe(4000); // the line at i = 3999 is record 4000
+    const budget = new MemoryBudget(1024 * 1024);
+    await expect(indexBlob(new Blob([text + '\n"never closed']), 'csv', { budget, signal: AbortSignal.abort() })).rejects.toMatchObject({ code: 'aborted' });
+    expect(budget.accounted).toBe(0);
   });
 });
 
