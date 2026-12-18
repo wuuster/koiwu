@@ -3,6 +3,11 @@ import {
   useAnnouncer,
   useAsync,
   useDerivedState,
+  useField,
+  useFieldArray,
+  useForm,
+  useMultiStepForm,
+  useWatch,
   useElementSize,
   useFocusTrap,
   useFocusVisible,
@@ -95,6 +100,35 @@ function useInferredTypes() {
   expectTypeOf(roving.getContainerProps().ref).parameter(0).toEqualTypeOf<HTMLUListElement | null>();
   // @ts-expect-error not an orientation
   useRovingTabIndex({ orientation: 'diagonal' });
+
+  // Forms: paths and values follow the shape of the initial values.
+  type Order = { customer: { name: string; vip: boolean }; items: { sku: string; qty: number }[]; note?: string };
+  const form = useForm<Order>({ initialValues: { customer: { name: '', vip: false }, items: [] } });
+  expectTypeOf(form.getValue('customer.name')).toEqualTypeOf<string>();
+  expectTypeOf(form.getValue('items.0.qty')).toEqualTypeOf<number>();
+  expectTypeOf(form.getValue('items')).toEqualTypeOf<Order['items']>();
+  expectTypeOf(form.getValue('note')).toEqualTypeOf<string | undefined>();
+  form.setValue('customer.vip', true);
+  // @ts-expect-error a boolean field takes a boolean
+  form.setValue('customer.vip', 'yes');
+  // @ts-expect-error there is no such field
+  form.field('customer.nmae');
+  // @ts-expect-error a list item is reached by an index
+  form.field('items.sku');
+  expectTypeOf(form.errors).toEqualTypeOf<Readonly<Record<string, string>>>();
+  expectTypeOf(form.submit()).toEqualTypeOf<Promise<boolean>>();
+
+  expectTypeOf(useField(form, 'items.0.sku').value).toEqualTypeOf<string>();
+  expectTypeOf(useWatch(form, 'customer')).toEqualTypeOf<Order['customer']>();
+  expectTypeOf(useWatch(form)).toEqualTypeOf<Order>();
+  expectTypeOf(useFieldArray(form, 'items').append).parameter(0).toEqualTypeOf<{ sku: string; qty: number }>();
+  // @ts-expect-error `customer` is not a list
+  useFieldArray(form, 'customer');
+
+  const wizard = useMultiStepForm(['account', 'payment'] as const);
+  expectTypeOf(wizard.step).toEqualTypeOf<'account' | 'payment'>();
+  // @ts-expect-error not one of the steps
+  void wizard.goTo('review');
 }
 
 describe('types', () => {

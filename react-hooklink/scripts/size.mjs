@@ -61,6 +61,16 @@ const exceptions = {
       'hidden by CSS (which needs the same hidden-content check the focus trap uses), renumbered or hidden by a ' +
       'style rule as the window changes size. A smaller version left a group with no way in by keyboard.',
   },
+  useForm: {
+    max: 6600,
+    reason:
+      'One engine behind every form hook: path-safe nested values (no prototype writes), stable keys for list items so ' +
+      'messages follow their items, per-field subscriptions so one keystroke renders one field, numbered checks so a ' +
+      'late answer never overwrites a newer one, server errors dropped when their field changed, drafts that skip ' +
+      'passwords, and focus on the first invalid field. useField, useWatch and useFieldArray share it and each fit alone. ' +
+      'Measured 6,276 bytes when added; the plan estimated 3 to 5 KB for all form hooks, so this is above it. ' +
+      'To be trimmed once the components use the hooks and the API is frozen.',
+  },
 };
 
 // Limits, so that a change that bloats the package fails the checks.

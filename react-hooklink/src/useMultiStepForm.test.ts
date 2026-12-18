@@ -1,0 +1,108 @@
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { useMultiStepForm } from './useMultiStepForm';
+
+const steps = ['account', 'payment', 'review'] as const;
+
+describe('useMultiStepForm', () => {
+  it('starts at the first step, or at the one asked for', () => {
+    const first = renderHook(() => useMultiStepForm(steps)).result.current;
+    expect(first).toMatchObject({ step: 'account', index: 0, count: 3, isFirst: true, isLast: false, completed: [] });
+    expect(renderHook(() => useMultiStepForm(steps, { initialStep: 'payment' })).result.current.step).toBe('payment');
+    expect(renderHook(() => useMultiStepForm(steps, { initialStep: 'nope' as never })).result.current.step).toBe('account');
+  });
+
+  it('moves forward after the check passes and back at once', async () => {
+    const validateStep = vi.fn().mockResolvedValue(true);
+    const { result } = renderHook(() => useMultiStepForm(steps, { validateStep }));
+    let moved: boolean | undefined;
+    await act(async () => void (moved = await result.current.next()));
+    expect(moved).toBe(true);
+    expect(validateStep).toHaveBeenCalledWith('account', 0);
+    expect(result.current).toMatchObject({ step: 'payment', completed: ['account'] });
+    act(() => result.current.back());
+    expect(result.current).toMatchObject({ step: 'account', isFirst: true });
+    act(() => result.current.back()); // already first
+    expect(result.current.index).toBe(0);
+  });
+
+  it('stays when the check says no, throws, or rejects', async () => {
+    for (const validateStep of [() => false, () => Promise.resolve(false), () => { throw new Error('x'); }, () => Promise.reject(new Error('x'))]) {
+      const { result } = renderHook(() => useMultiStepForm(steps, { validateStep }));
+      let moved: boolean | undefined;
+      await act(async () => void (moved = await result.current.next()));
+      expect(moved).toBe(false);
+      expect(result.current).toMatchObject({ step: 'account', completed: [], checking: false });
+    }
+  });
+
+  it('moves with no check at all', async () => {
+    const { result } = renderHook(() => useMultiStepForm(steps));
+    await act(async () => void (await result.current.next()));
+    expect(result.current.step).toBe('payment');
+  });
+
+  it('ignores a second request while a step is being checked', async () => {
+    let finish!: (ok: boolean) => void;
+    const validateStep = vi.fn(() => new Promise<boolean>((resolve) => (finish = resolve)));
+    const { result } = renderHook(() => useMultiStepForm(steps, { validateStep }));
+    let second: boolean | undefined;
+    await act(async () => {
+      void result.current.next();
+      second = await result.current.next();
+    });
+    expect(second).toBe(false);
+    expect(result.current.checking).toBe(true);
+    expect(validateStep).toHaveBeenCalledTimes(1);
+    await act(async () => finish(true));
+    expect(result.current).toMatchObject({ step: 'payment', checking: false });
+  });
+
+  it('checks the last step and stays on it, marking it completed', async () => {
+    const { result } = renderHook(() => useMultiStepForm(steps, { initialStep: 'review', validateStep: () => true }));
+    let moved: boolean | undefined;
+    await act(async () => void (moved = await result.current.next()));
+    expect(moved).toBe(false);
+    expect(result.current).toMatchObject({ step: 'review', isLast: true, completed: ['review'] });
+  });
+
+  it('goTo goes back at once, and ignores unknown steps', async () => {
+    const { result } = renderHook(() => useMultiStepForm(steps, { initialStep: 'review', validateStep: () => true }));
+    let moved: boolean | undefined;
+    await act(async () => void (moved = await result.current.goTo('account')));
+    expect(moved).toBe(true);
+    expect(result.current.step).toBe('account');
+    await act(async () => void (moved = await result.current.goTo('nope' as never)));
+    expect(moved).toBe(false);
+    expect(result.current.step).toBe('account');
+  });
+
+  it('goTo forward checks every step on the way, in order', async () => {
+    const seen: string[] = [];
+    const { result } = renderHook(() => useMultiStepForm(steps, { validateStep: (step) => (seen.push(step), true) }));
+    let moved: boolean | undefined;
+    await act(async () => void (moved = await result.current.goTo('review')));
+    expect(moved).toBe(true);
+    expect(seen).toEqual(['account', 'payment']);
+    expect(result.current).toMatchObject({ step: 'review', completed: ['account', 'payment'] });
+  });
+
+  it('goTo forward stops at the first step that says no, and stays on it', async () => {
+    const { result } = renderHook(() => useMultiStepForm(steps, { validateStep: (step) => step !== 'payment' }));
+    let moved: boolean | undefined;
+    await act(async () => void (moved = await result.current.goTo('review')));
+    expect(moved).toBe(false);
+    expect(result.current).toMatchObject({ step: 'payment', completed: ['account'] });
+  });
+
+  it('does not set state after unmount', async () => {
+    let finish!: (ok: boolean) => void;
+    const { result, unmount } = renderHook(() => useMultiStepForm(steps, { validateStep: () => new Promise<boolean>((resolve) => (finish = resolve)) }));
+    let moved: boolean | undefined;
+    const pending = result.current.next().then((value) => (moved = value));
+    unmount();
+    finish(true);
+    await pending;
+    expect(moved).toBe(false);
+  });
+});
