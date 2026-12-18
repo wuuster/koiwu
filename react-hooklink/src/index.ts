@@ -48,6 +48,7 @@ export { useInterval } from './useInterval';
 export { useKeyStroke, type KeyStrokeOptions } from './useKeyStroke';
 export { useLocalStorage } from './useLocalStorage';
 export { useMediaQuery } from './useMediaQuery';
+export { useFormState, type FormState } from './useFormState';
 export { useMultiStepForm, type MultiStepForm, type MultiStepOptions } from './useMultiStepForm';
 export { useObjectState, type ObjectUpdate } from './useObjectState';
 export { useOnlineStatus } from './useOnlineStatus';

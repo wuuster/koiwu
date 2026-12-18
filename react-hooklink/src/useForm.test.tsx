@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FormPathError } from './formPath';
 import type { StandardIssue, StandardSchema } from './formStore';
 import { useField } from './useField';
+import { useFormState } from './useFormState';
 import { useFieldArray } from './useFieldArray';
 import { useForm, type Form, type FormOptions } from './useForm';
 import { useWatch } from './useWatch';
@@ -770,5 +771,34 @@ describe('useForm: React behavior', () => {
     expect(form.focus('name')).toBe(true);
     expect(document.activeElement).toBe(screen.getByLabelText('name'));
     expect(form.focus('email')).toBe(false);
+  });
+});
+
+describe('useFormState and fieldId', () => {
+  it('useFormState renders for messages and submit state, not for values', async () => {
+    let renders = 0;
+    const { result } = renderHook(() => {
+      const form = useForm({ initialValues: { name: '' }, fields: { name: { validate: (v: unknown) => (v ? undefined : 'Required') } }, onSubmit: () => {} });
+      return form;
+    });
+    const state = renderHook(
+      () => {
+        renders++;
+        return useFormState(result.current);
+      },
+    );
+    const base = renders;
+    act(() => result.current.setValue('name', 'x'));
+    expect(renders).toBe(base);
+    act(() => result.current.setValue('name', ''));
+    await act(async () => void (await result.current.submit()));
+    expect(state.result.current.errors).toEqual({ name: 'Required' });
+    expect(state.result.current).toMatchObject({ submitting: false, submitCount: 1, droppedErrors: 0, formError: undefined, submitError: undefined });
+    expect(renders).toBeGreaterThan(base);
+  });
+
+  it('fieldId matches the id that field() gives', () => {
+    const { result } = make({ initialValues: { a: { b: '' } } });
+    expect(result.current.fieldId('a.b')).toBe(result.current.field('a.b').id);
   });
 });
