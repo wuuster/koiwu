@@ -52,3 +52,42 @@ jobs:
       - run: npm run check:types-cost
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
+
+  # The component package is built and tested against the core package built from the same commit.
+  ui:
+    name: UI package, React ${{ matrix.react }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        react: [18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - name: Switch to React 18
+        if: matrix.react == 18
+        run: |
+          npm pkg set devDependencies.react=^18.3.1 devDependencies.react-dom=^18.3.1 devDependencies.@types/react=^18.3.0 devDependencies.@types/react-dom=^18.3.0 --workspaces
+          npm install --no-save react@18 react-dom@18 @types/react@18 @types/react-dom@18
+      - name: Confirm the React version
+        working-directory: react-hooklink-ui
+        run: |
+          node -e "const v = require('react/package.json').version; console.log(v); process.exit(v.startsWith('${{ matrix.react }}.') ? 0 : 1)"
+      - name: Build the core package the components import
+        run: npm run build
+        working-directory: react-hooklink
+      - name: Check the components
+        working-directory: react-hooklink-ui
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run test:coverage
+          npm run build
+          npm run size
+          npm run check:readme
+          npx playwright install --with-deps chromium firefox webkit
+          npm run test:browser

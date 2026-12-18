@@ -1,0 +1,392 @@
+/*
+ * Hooklink form components.
+ *
+ * Everything is in the `hooklink` layer and written with :where(), so any rule you write outside
+ * the layer wins without a fight over specificity. Change a token to restyle many parts at once,
+ * or style a part by its attribute: [data-hl="field"], [data-hl-part="label"], and so on.
+ * Skip this file to start from nothing: every part is still marked, and takes `classNames`.
+ */
+@layer hooklink;
+
+@layer hooklink {
+  /* ---- Tokens. Set them on :root, or on any element that has data-hl-theme. ---- */
+  :where(:root, [data-hl-theme]) {
+    color-scheme: light;
+    --hl-font: inherit;
+    --hl-font-size: 1rem;
+    --hl-line-height: 1.5;
+    --hl-radius: 0.5rem;
+    --hl-space: 0.375rem;
+    --hl-gap: 1rem;
+    --hl-control-height: 2.75rem;
+    --hl-target: 1.5rem;
+    --hl-border-width: 1px;
+    --hl-duration: 150ms;
+    --hl-color-text: #1a1d21;
+    --hl-color-muted: #4a5260;
+    --hl-color-surface: #ffffff;
+    --hl-color-surface-muted: #eef1f5;
+    --hl-color-border: #6a7280;
+    --hl-color-accent: #1d4ed8;
+    --hl-color-on-accent: #ffffff;
+    --hl-color-danger: #b42318;
+    --hl-color-focus: #1d4ed8;
+  }
+
+  /* Dark follows the visitor's setting, unless the page says data-hl-theme="light". */
+  @media (prefers-color-scheme: dark) {
+    :where(:root:not([data-hl-theme="light"])) {
+      color-scheme: dark;
+      --hl-color-text: #e8eaed;
+      --hl-color-muted: #aab2bf;
+      --hl-color-surface: #14181f;
+      --hl-color-surface-muted: #232a35;
+      --hl-color-border: #8a93a1;
+      --hl-color-accent: #8ab4ff;
+      --hl-color-on-accent: #0b1220;
+      --hl-color-danger: #ff9b92;
+      --hl-color-focus: #8ab4ff;
+    }
+  }
+  :where([data-hl-theme="dark"]) {
+    color-scheme: dark;
+    --hl-color-text: #e8eaed;
+    --hl-color-muted: #aab2bf;
+    --hl-color-surface: #14181f;
+    --hl-color-surface-muted: #232a35;
+    --hl-color-border: #8a93a1;
+    --hl-color-accent: #8ab4ff;
+    --hl-color-on-accent: #0b1220;
+    --hl-color-danger: #ff9b92;
+    --hl-color-focus: #8ab4ff;
+  }
+
+  /* ---- Field: label, control, hint and message ---- */
+  :where([data-hl="field"]) {
+    display: grid;
+    gap: var(--hl-space);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-family: var(--hl-font);
+    font-size: var(--hl-font-size);
+    line-height: var(--hl-line-height);
+    color: var(--hl-color-text);
+  }
+  :where([data-hl-part="label"]) {
+    font-weight: 600;
+    padding: 0;
+  }
+  :where([data-hl-part="required"]) {
+    color: var(--hl-color-danger);
+  }
+  :where([data-hl-part="hint"]) {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--hl-color-muted);
+  }
+  :where([data-hl-part="error"]) {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--hl-color-danger);
+  }
+  :where([data-hl="field"][data-disabled]) {
+    opacity: 0.65;
+  }
+
+  /* A label beside its control, for checkboxes and switches. */
+  :where([data-hl="field"][data-hl-layout="inline"]) {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 0.625rem;
+  }
+  :where([data-hl="field"][data-hl-layout="inline"] > [data-hl-part="hint"]),
+  :where([data-hl="field"][data-hl-layout="inline"] > [data-hl-part="error"]) {
+    grid-column: 2;
+  }
+  :where([data-hl="field"][data-hl-layout="inline"] > [data-hl-part="label"]) {
+    font-weight: 500;
+  }
+
+  /* ---- Text, text area and select ---- */
+  :where([data-hl-part="input"]:not([type="checkbox"], [type="radio"])),
+  :where([data-hl-part="textarea"]),
+  :where([data-hl-part="select"]) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--hl-control-height);
+    padding: 0 0.75rem;
+    font: inherit;
+    color: var(--hl-color-text);
+    background: var(--hl-color-surface);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: var(--hl-radius);
+  }
+  :where([data-hl-part="textarea"]) {
+    min-block-size: 6rem;
+    padding-block: 0.5rem;
+    resize: vertical;
+  }
+  :where([aria-invalid="true"]) {
+    border-color: var(--hl-color-danger);
+    box-shadow: inset 0 0 0 1px var(--hl-color-danger);
+  }
+  :where([data-hl="field"] :is(input, textarea, select, button):focus-visible),
+  :where([data-hl="submit-button"]:focus-visible),
+  :where([data-hl="error-summary"] a:focus-visible) {
+    outline: 2px solid var(--hl-color-focus);
+    outline-offset: 2px;
+  }
+  :where([data-hl-part="input"], [data-hl-part="textarea"], [data-hl-part="select"]):disabled {
+    cursor: not-allowed;
+  }
+
+  /* ---- Password: the input and its show button ---- */
+  :where([data-hl-part="password"]) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem;
+  }
+  :where([data-hl-part="toggle"]) {
+    min-block-size: var(--hl-control-height);
+    padding: 0 0.875rem;
+    font: inherit;
+    color: var(--hl-color-text);
+    background: var(--hl-color-surface-muted);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: var(--hl-radius);
+    cursor: pointer;
+  }
+  :where([data-hl-part="toggle"][aria-pressed="true"]) {
+    font-weight: 700;
+  }
+
+  /* ---- Checkbox, radio and their groups ---- */
+  :where([data-hl-part="input"][type="checkbox"]:not([role="switch"])),
+  :where([data-hl-part="input"][type="radio"]:not([data-hl="state-switch"] *)) {
+    inline-size: var(--hl-target);
+    block-size: var(--hl-target);
+    margin: 0;
+    accent-color: var(--hl-color-accent);
+    cursor: pointer;
+  }
+  :where([data-hl-part="option"]) {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-block-size: var(--hl-control-height);
+    cursor: pointer;
+  }
+  :where([data-hl="field"][data-hl-kind="radiogroup"] > [data-hl-part="control"]),
+  :where([data-hl="field"][data-hl-kind="group"] > [data-hl-part="control"]) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---- Switch (on or off) ---- */
+  :where([data-hl="field"][data-hl-layout="inline"] > [data-hl-part="control"]) {
+    position: relative;
+    display: inline-grid;
+  }
+  :where(input[role="switch"]) {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  :where([data-hl-part="track"]) {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    inline-size: 2.75rem;
+    block-size: 1.5rem;
+    background: var(--hl-color-surface-muted);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: 999px;
+    transition: background var(--hl-duration);
+  }
+  :where([data-hl-part="track"] > [data-hl-part="thumb"]) {
+    position: absolute;
+    inset-block: 0.1875rem;
+    inset-inline-start: 0.1875rem;
+    inline-size: 1.0625rem;
+    background: var(--hl-color-muted);
+    border-radius: 50%;
+    transition: inset-inline-start var(--hl-duration), background var(--hl-duration);
+  }
+  :where(input[role="switch"]:checked + [data-hl-part="track"]) {
+    background: var(--hl-color-accent);
+    border-color: var(--hl-color-accent);
+  }
+  :where(input[role="switch"]:checked + [data-hl-part="track"] > [data-hl-part="thumb"]) {
+    inset-inline-start: calc(100% - 1.0625rem - 0.1875rem);
+    background: var(--hl-color-on-accent);
+  }
+  :where(input[role="switch"]:focus-visible + [data-hl-part="track"]) {
+    outline: 2px solid var(--hl-color-focus);
+    outline-offset: 2px;
+  }
+
+  /* ---- StateSwitch: 2 to 7 states. The thumb is placed by data-count and data-index. ---- */
+  :where([data-hl="state-switch"]) {
+    --hl-n: 2;
+    --hl-i: 0;
+    --hl-pad: 0.1875rem;
+    position: relative;
+    isolation: isolate;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    justify-self: start;
+    align-self: flex-start;
+    max-inline-size: 100%;
+    padding: var(--hl-pad);
+    background: var(--hl-color-surface-muted);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: 999px;
+  }
+:where([data-hl="state-switch"][data-count="2"]) { --hl-n: 2; }
+:where([data-hl="state-switch"][data-count="3"]) { --hl-n: 3; }
+:where([data-hl="state-switch"][data-count="4"]) { --hl-n: 4; }
+:where([data-hl="state-switch"][data-count="5"]) { --hl-n: 5; }
+:where([data-hl="state-switch"][data-count="6"]) { --hl-n: 6; }
+:where([data-hl="state-switch"][data-count="7"]) { --hl-n: 7; }
+:where([data-hl="state-switch"][data-index="0"]) { --hl-i: 0; }
+:where([data-hl="state-switch"][data-index="1"]) { --hl-i: 1; }
+:where([data-hl="state-switch"][data-index="2"]) { --hl-i: 2; }
+:where([data-hl="state-switch"][data-index="3"]) { --hl-i: 3; }
+:where([data-hl="state-switch"][data-index="4"]) { --hl-i: 4; }
+:where([data-hl="state-switch"][data-index="5"]) { --hl-i: 5; }
+:where([data-hl="state-switch"][data-index="6"]) { --hl-i: 6; }
+  :where([data-hl="state-switch"] > [data-hl-part="thumb"]) {
+    position: absolute;
+    z-index: 0;
+    inset-block: var(--hl-pad);
+    inline-size: calc((100% - 2 * var(--hl-pad)) / var(--hl-n));
+    inset-inline-start: calc(var(--hl-pad) + var(--hl-i) * (100% - 2 * var(--hl-pad)) / var(--hl-n));
+    background: var(--hl-color-accent);
+    border-radius: 999px;
+    transition: inset-inline-start var(--hl-duration);
+  }
+  :where([data-hl="state-switch"]:not([data-index]) > [data-hl-part="thumb"]) {
+    display: none;
+  }
+  :where([data-hl="state-switch"] [data-hl-part="option"]) {
+    position: relative;
+    z-index: 1;
+    justify-content: center;
+    min-block-size: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: 999px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  /* The radio covers its option, so a click anywhere selects it, and keeps the keyboard behaviour. */
+  :where([data-hl="state-switch"] [data-hl-part="input"]) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  :where([data-hl="state-switch"] [data-hl-part="option"]:has(:checked)) {
+    color: var(--hl-color-on-accent);
+    font-weight: 600;
+  }
+  /* :focus, not :focus-visible: WebKit does not match :focus-visible when an arrow key moves between radios, and a ring that also shows on click is better than none. */
+  :where([data-hl="state-switch"] [data-hl-part="option"]:has(:focus)) {
+    outline: 2px solid var(--hl-color-focus);
+    outline-offset: 2px;
+  }
+
+  /* ---- Submit button and error summary ---- */
+  :where([data-hl="submit-button"]) {
+    min-block-size: var(--hl-control-height);
+    padding: 0 1.25rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--hl-color-on-accent);
+    background: var(--hl-color-accent);
+    border: var(--hl-border-width) solid var(--hl-color-accent);
+    border-radius: var(--hl-radius);
+    cursor: pointer;
+  }
+  :where([data-hl="submit-button"][aria-disabled="true"]) {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  :where([data-hl="error-summary"]) {
+    padding: 0.75rem 1rem;
+    font-family: var(--hl-font);
+    font-size: var(--hl-font-size);
+    line-height: var(--hl-line-height);
+    color: var(--hl-color-text);
+    background: var(--hl-color-surface);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-inline-start: 0.375rem solid var(--hl-color-danger);
+    border-radius: var(--hl-radius);
+  }
+  :where([data-hl="error-summary"] > [data-hl-part="title"]) {
+    margin: 0 0 0.5rem;
+    font-size: 1.125rem;
+  }
+  :where([data-hl="error-summary"] > [data-hl-part="list"]) {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+  }
+  :where([data-hl="error-summary"] > [data-hl-part="formError"]) {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+  }
+  :where([data-hl="error-summary"] [data-hl-part="link"]) {
+    color: var(--hl-color-danger);
+    text-decoration: underline;
+  }
+
+  /* ---- The visitor's settings ---- */
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-hl-part="track"], [data-hl-part="thumb"]) {
+      transition: none;
+    }
+  }
+  @media (forced-colors: active) {
+    :where([aria-invalid="true"]) {
+      border-width: 2px;
+      box-shadow: none;
+    }
+    :where([data-hl-part="track"]) {
+      border-color: CanvasText;
+    }
+    :where([data-hl-part="track"] > [data-hl-part="thumb"]) {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+    :where(input[role="switch"]:checked + [data-hl-part="track"]) {
+      background: Highlight;
+      border-color: Highlight;
+      forced-color-adjust: none;
+    }
+    :where(input[role="switch"]:checked + [data-hl-part="track"] > [data-hl-part="thumb"]) {
+      background: HighlightText;
+    }
+    :where([data-hl="state-switch"] > [data-hl-part="thumb"]) {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+    :where([data-hl="state-switch"] [data-hl-part="option"]:has(:checked)) {
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+    :where([data-hl="submit-button"]) {
+      border-color: ButtonText;
+    }
+  }
+}
