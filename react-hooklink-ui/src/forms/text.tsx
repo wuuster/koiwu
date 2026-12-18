@@ -31,14 +31,15 @@ function inputProps(field: BoundField | undefined, own: InputHTMLAttributes<HTML
   };
 }
 
-/**
- * A text input with its label, hint and message. With `form` and `name` it reads and writes that
- * field of a `useForm` form, and renders again only when that field changes.
- *
- * <TextField form={form} name="email" label="Email" type="email" />
- */
-export function TextField<T extends object>(props: TextFieldProps<T>) {
-  const { form, name, label, hint, error, className, classNames, type = 'text', ...input } = props;
+type NativeInputProps<T extends object> = FieldChrome &
+  Binding<T> &
+  Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size'> & {
+    type: string;
+    classNames?: ClassNames<TextFieldPart> | undefined;
+  };
+
+function NativeInput<T extends object>(props: NativeInputProps<T>) {
+  const { form, name, label, hint, error, className, classNames, type, ...input } = props;
   return withBinding({ form, name }, undefined, (field) => (
     <Field
       label={label}
@@ -57,6 +58,35 @@ export function TextField<T extends object>(props: TextFieldProps<T>) {
       )}
     </Field>
   ));
+}
+
+/**
+ * A text input with its label, hint and message. With `form` and `name` it reads and writes that
+ * field of a `useForm` form, and renders again only when that field changes.
+ *
+ * <TextField form={form} name="email" label="Email" type="email" />
+ */
+export function TextField<T extends object>({ type = 'text', ...props }: TextFieldProps<T>) {
+  return <NativeInput {...props} type={type} />;
+}
+
+export type DateFieldProps<T extends object> = Omit<TextFieldProps<T>, 'type' | 'min' | 'max'> & {
+  /** Which native picker. Default: `'date'`. */
+  type?: 'date' | 'datetime-local' | 'time' | 'month' | 'week';
+  /** The earliest value, in the format the value has: `2026-01-31` for a date. */
+  min?: string;
+  max?: string;
+};
+
+/**
+ * The browser's own date (or time, month, week) picker, with a label, hint and message. The value is
+ * the text the browser gives: `YYYY-MM-DD` for a date, empty when nothing is chosen. It is never a
+ * `Date`, so a time zone cannot move it a day.
+ *
+ * <DateField form={form} name="start" label="Start date" min="2026-01-01" />
+ */
+export function DateField<T extends object>({ type = 'date', ...props }: DateFieldProps<T>) {
+  return <NativeInput {...(props as NativeInputProps<T>)} type={type} />;
 }
 
 export type PasswordFieldProps<T extends object> = Omit<TextFieldProps<T>, 'type'> & {

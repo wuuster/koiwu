@@ -16,6 +16,6 @@ describe('server rendering', () => {
     expect(html).toContain('data-hl="state-switch"');
     expect(html).toContain('data-count="3"');
     expect(html).toContain('data-index="1"');
-    for (const part of ['label', 'hint', 'error', 'input', 'textarea', 'select', 'track', 'thumb', 'toggle', 'option']) expect(html, part).toContain(`data-hl-part="${part}"`);
+    for (const part of ['label', 'hint', 'error', 'input', 'textarea', 'select', 'track', 'thumb', 'toggle', 'option', 'search', 'currency-box', 'slider', 'output', 'combobox', 'listbox', 'dropzone', 'button', 'bar', 'marker', 'popup']) expect(html, part).toContain(`data-hl-part="${part}"`);
   });
 });

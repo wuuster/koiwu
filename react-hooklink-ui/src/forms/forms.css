@@ -111,7 +111,7 @@
   }
 
   /* ---- Text, text area and select ---- */
-  :where([data-hl-part="input"]:not([type="checkbox"], [type="radio"])),
+  :where([data-hl-part="input"]:not([type="checkbox"], [type="radio"], [type="range"])),
   :where([data-hl-part="textarea"]),
   :where([data-hl-part="select"]) {
     box-sizing: border-box;
@@ -149,7 +149,7 @@
     grid-template-columns: 1fr auto;
     gap: 0.5rem;
   }
-  :where([data-hl-part="toggle"]) {
+  :where([data-hl-part="toggle"], [data-hl-part="button"]) {
     min-block-size: var(--hl-control-height);
     padding: 0 0.875rem;
     font: inherit;
@@ -351,10 +351,555 @@
     text-decoration: underline;
   }
 
+  /* ---- Visually hidden text that is still read: announcements and extra names ---- */
+  :where([data-hl-part="status"], [data-hl="skeleton"] > [data-hl-part="label"]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---- SearchField: a clear button inside the input ---- */
+  :where([data-hl-part="search"]) {
+    position: relative;
+    display: block;
+  }
+  :where([data-hl-part="search"] > [data-hl-part="input"]) {
+    appearance: none;
+    padding-inline-end: 2.5rem;
+  }
+  :where([data-hl-part="search"] > [data-hl-part="input"])::-webkit-search-cancel-button,
+  :where([data-hl-part="search"] > [data-hl-part="input"])::-webkit-search-decoration {
+    appearance: none;
+  }
+  :where([data-hl-part="clear"]) {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    inset-block: 0;
+    display: grid;
+    place-items: center;
+    inline-size: var(--hl-target);
+    block-size: var(--hl-target);
+    margin-block: auto;
+    padding: 0;
+    font: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--hl-color-text);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  :where([data-hl-part="clear"]:hover) {
+    background: var(--hl-color-surface-muted);
+  }
+
+  /* ---- CurrencyField: the symbol and the amount in one box ---- */
+  :where([data-hl-part="currency-box"]) {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    box-sizing: border-box;
+    min-block-size: var(--hl-control-height);
+    background: var(--hl-color-surface);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: var(--hl-radius);
+    overflow: hidden;
+  }
+  :where([data-hl-part="currency-box"][data-position="before"]) {
+    grid-template-columns: auto 1fr;
+  }
+  :where([data-hl-part="currency-box"][data-position="after"]) {
+    grid-template-columns: 1fr auto;
+  }
+  :where([data-hl-part="currency-box"] > [data-hl-part="input"]) {
+    min-inline-size: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    outline-offset: -2px;
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-hl-part="currency"]) {
+    display: grid;
+    place-items: center;
+    padding-inline: 0.75rem;
+    color: var(--hl-color-text);
+    background: var(--hl-color-surface-muted);
+  }
+  :where([data-hl-part="currency-box"]:has([aria-invalid="true"])) {
+    border-color: var(--hl-color-danger);
+    box-shadow: inset 0 0 0 1px var(--hl-color-danger);
+  }
+  :where([data-hl-part="currency-box"]:has(:focus-visible)) {
+    outline: 2px solid var(--hl-color-focus);
+    outline-offset: 2px;
+  }
+  :where([data-hl-part="currency-box"] > [data-hl-part="input"]:focus-visible) {
+    outline: none;
+  }
+
+  /* ---- Slider: a native range, restyled ---- */
+  :where([data-hl-part="slider"]) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  :where([data-hl-part="output"]) {
+    min-inline-size: 3ch;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  :where(input[type="range"][data-hl-part="input"]) {
+    appearance: none;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--hl-target);
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  :where(input[type="range"][data-hl-part="input"])::-webkit-slider-runnable-track {
+    box-sizing: border-box;
+    block-size: 0.5rem;
+    background: var(--hl-color-surface-muted);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: 999px;
+  }
+  :where(input[type="range"][data-hl-part="input"])::-webkit-slider-thumb {
+    appearance: none;
+    box-sizing: border-box;
+    inline-size: var(--hl-target);
+    block-size: var(--hl-target);
+    margin-block-start: calc((0.5rem - var(--hl-target)) / 2);
+    background: var(--hl-color-accent);
+    border: 3px solid var(--hl-color-surface);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--hl-color-accent);
+  }
+  :where(input[type="range"][data-hl-part="input"])::-moz-range-track {
+    box-sizing: border-box;
+    block-size: 0.5rem;
+    background: var(--hl-color-surface-muted);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: 999px;
+  }
+  :where(input[type="range"][data-hl-part="input"])::-moz-range-thumb {
+    box-sizing: border-box;
+    inline-size: var(--hl-target);
+    block-size: var(--hl-target);
+    background: var(--hl-color-accent);
+    border: 3px solid var(--hl-color-surface);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--hl-color-accent);
+  }
+
+  /* ---- ProgressBar ---- */
+  :where([data-hl="progress"]) {
+    display: grid;
+    gap: var(--hl-space);
+    font-family: var(--hl-font);
+    font-size: var(--hl-font-size);
+    line-height: var(--hl-line-height);
+    color: var(--hl-color-text);
+  }
+  :where([data-hl="progress"] > [data-hl-part="header"]) {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  :where([data-hl="progress"] [data-hl-part="label"]) {
+    font-weight: 600;
+  }
+  :where([data-hl="progress"] [data-hl-part="value"]) {
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-hl-part="bar"]) {
+    appearance: none;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 0.75rem;
+    overflow: hidden;
+    color: var(--hl-color-accent);
+    background: var(--hl-color-surface-muted);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: 999px;
+  }
+  :where([data-hl-part="bar"])::-webkit-progress-bar {
+    background: var(--hl-color-surface-muted);
+  }
+  :where([data-hl-part="bar"])::-webkit-progress-value {
+    background: var(--hl-color-accent);
+    transition: inline-size var(--hl-duration);
+  }
+  :where([data-hl-part="bar"])::-moz-progress-bar {
+    background: var(--hl-color-accent);
+  }
+  /* No value: a band that slides, or stripes when motion is reduced. */
+  :where([data-hl-part="bar"]:indeterminate) {
+    background: linear-gradient(90deg, var(--hl-color-surface-muted) 0 35%, var(--hl-color-accent) 35% 65%, var(--hl-color-surface-muted) 65%) 0 0 / 300% 100%;
+    animation: hl-slide 1.4s linear infinite;
+  }
+  :where([data-hl-part="bar"]:indeterminate)::-webkit-progress-bar,
+  :where([data-hl-part="bar"]:indeterminate)::-webkit-progress-value {
+    background: transparent;
+  }
+  :where([data-hl-part="bar"]:indeterminate)::-moz-progress-bar {
+    background: transparent;
+  }
+  @keyframes hl-slide {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+
+  /* ---- Skeleton ---- */
+  :where([data-hl="skeleton"]) {
+    display: block;
+    font-size: var(--hl-font-size);
+  }
+  :where([data-hl="skeleton"] > [data-hl-part="blocks"]) {
+    display: grid;
+    gap: 0.625rem;
+  }
+  :where([data-hl="skeleton"] [data-hl-part="block"]) {
+    display: block;
+    block-size: 1em;
+    background: var(--hl-color-surface-muted);
+    border-radius: var(--hl-radius);
+    animation: hl-pulse 1.4s ease-in-out infinite;
+  }
+  :where([data-hl="skeleton"][data-shape="text"] [data-hl-part="block"]:last-child:not(:first-child)) {
+    inline-size: 60%;
+  }
+  :where([data-hl="skeleton"][data-shape="rect"] [data-hl-part="block"]) {
+    block-size: 6rem;
+  }
+  :where([data-hl="skeleton"][data-shape="circle"]) {
+    inline-size: 2.5rem;
+  }
+  :where([data-hl="skeleton"][data-shape="circle"] [data-hl-part="block"]) {
+    block-size: 2.5rem;
+    border-radius: 50%;
+  }
+  @keyframes hl-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  /* ---- Pagination ---- */
+  :where([data-hl="pagination"], [data-hl="steps"]) {
+    font-family: var(--hl-font);
+    font-size: var(--hl-font-size);
+    line-height: var(--hl-line-height);
+    color: var(--hl-color-text);
+  }
+  :where([data-hl="pagination"] > [data-hl-part="list"], [data-hl="steps"] > [data-hl-part="list"]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where([data-hl="pagination"] [data-hl-part="link"]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: 2.5rem;
+    min-block-size: 2.5rem;
+    padding: 0 0.75rem;
+    gap: 0.25rem;
+    font: inherit;
+    color: var(--hl-color-text);
+    text-decoration: none;
+    background: var(--hl-color-surface);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: var(--hl-radius);
+    cursor: pointer;
+  }
+  :where([data-hl="pagination"] [data-hl-part="link"]:hover) {
+    background: var(--hl-color-surface-muted);
+  }
+  :where([data-hl="pagination"] [data-hl-part="link"][aria-current="page"]) {
+    font-weight: 700;
+    color: var(--hl-color-on-accent);
+    background: var(--hl-color-accent);
+    border-color: var(--hl-color-accent);
+  }
+  :where([data-hl="pagination"] [data-hl-part="link"][aria-disabled="true"]) {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  :where([data-hl="pagination"] [data-hl-part="gap"]) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.5rem;
+    padding-inline: 0.5rem;
+    color: var(--hl-color-muted);
+  }
+  :where([data-hl="pagination"] [data-hl-part="link"]:focus-visible),
+  :where([data-hl="steps"] button:focus-visible) {
+    outline: 2px solid var(--hl-color-focus);
+    outline-offset: 2px;
+  }
+
+  /* ---- Steps ---- */
+  :where([data-hl="steps"] > [data-hl-part="list"]) {
+    gap: 0.5rem 1.5rem;
+    counter-reset: none;
+  }
+  :where([data-hl="steps"][data-orientation="vertical"] > [data-hl-part="list"]) {
+    flex-direction: column;
+  }
+  :where([data-hl="steps"] [data-hl-part="step"]) {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    background: none;
+    border: 0;
+  }
+  :where([data-hl="steps"] button[data-hl-part="step"]) {
+    cursor: pointer;
+  }
+  :where([data-hl="steps"] button[data-hl-part="step"]:hover [data-hl-part="label"]) {
+    text-decoration: underline;
+  }
+  :where([data-hl="steps"] [data-hl-part="marker"]) {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 2rem;
+    block-size: 2rem;
+    font-weight: 700;
+    color: var(--hl-color-text);
+    background: var(--hl-color-surface);
+    border: 2px solid var(--hl-color-border);
+    border-radius: 50%;
+  }
+  :where([data-hl="steps"] [data-state="current"] [data-hl-part="marker"]) {
+    color: var(--hl-color-on-accent);
+    background: var(--hl-color-accent);
+    border-color: var(--hl-color-accent);
+  }
+  :where([data-hl="steps"] [data-state="complete"] [data-hl-part="marker"]) {
+    color: var(--hl-color-accent);
+    border-color: var(--hl-color-accent);
+  }
+  :where([data-hl="steps"] [data-state="current"] [data-hl-part="label"]) {
+    font-weight: 700;
+  }
+  :where([data-hl="steps"] [data-hl-part="text"]) {
+    display: grid;
+  }
+  :where([data-hl="steps"] [data-hl-part="description"]) {
+    font-size: 0.875rem;
+    color: var(--hl-color-muted);
+  }
+  :where([data-hl="steps"] [data-hl-part="status"]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---- Tooltip: placed by its data-placement, with no measuring ---- */
+  :where([data-hl="tooltip"]) {
+    position: relative;
+    display: inline-block;
+  }
+  :where([data-hl="tooltip"] > [data-hl-part="popup"]) {
+    position: absolute;
+    z-index: 20;
+    inline-size: max-content;
+    max-inline-size: 16rem;
+    box-sizing: border-box;
+    padding: 0.375rem 0.625rem;
+    font-family: var(--hl-font);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    font-weight: 400;
+    color: var(--hl-color-surface);
+    background: var(--hl-color-text);
+    border-radius: 0.375rem;
+  }
+  :where([data-hl="tooltip"][data-placement="top"] > [data-hl-part="popup"], [data-hl="tooltip"][data-placement="bottom"] > [data-hl-part="popup"]) {
+    left: 50%;
+    translate: -50% 0;
+  }
+  :where([data-hl="tooltip"][data-placement="top"] > [data-hl-part="popup"]) {
+    inset-block-end: calc(100% + 0.375rem);
+  }
+  :where([data-hl="tooltip"][data-placement="bottom"] > [data-hl-part="popup"]) {
+    inset-block-start: calc(100% + 0.375rem);
+  }
+  :where([data-hl="tooltip"][data-placement="start"] > [data-hl-part="popup"], [data-hl="tooltip"][data-placement="end"] > [data-hl-part="popup"]) {
+    inset-block-start: 50%;
+    translate: 0 -50%;
+  }
+  :where([data-hl="tooltip"][data-placement="start"] > [data-hl-part="popup"]) {
+    inset-inline-end: calc(100% + 0.375rem);
+  }
+  :where([data-hl="tooltip"][data-placement="end"] > [data-hl-part="popup"]) {
+    inset-inline-start: calc(100% + 0.375rem);
+  }
+
+  /* ---- Combobox ---- */
+  :where([data-hl-part="combobox"]) {
+    position: relative;
+    display: block;
+  }
+  :where([data-hl-part="combobox"] > [data-hl-part="popup"]) {
+    position: absolute;
+    z-index: 20;
+    inset-inline: 0;
+    inset-block-start: calc(100% + 0.25rem);
+    max-block-size: 16rem;
+    overflow: auto;
+    color: var(--hl-color-text);
+    background: var(--hl-color-surface);
+    border: var(--hl-border-width) solid var(--hl-color-border);
+    border-radius: var(--hl-radius);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  }
+  :where([data-hl-part="listbox"]) {
+    margin: 0;
+    padding: 0.25rem;
+    list-style: none;
+  }
+  :where([data-hl-part="listbox"] > [role="option"]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-block-size: 2.25rem;
+    padding: 0 0.625rem;
+    border-radius: calc(var(--hl-radius) - 2px);
+    cursor: pointer;
+  }
+  :where([data-hl-part="listbox"] > [role="option"]:hover) {
+    background: var(--hl-color-surface-muted);
+  }
+  :where([data-hl-part="listbox"] > [role="option"][data-selected]) {
+    font-weight: 600;
+  }
+  :where([data-hl-part="listbox"] > [role="option"][data-selected])::after {
+    content: "✓";
+    content: "✓" / "";
+  }
+  :where([data-hl-part="listbox"] > [role="option"][data-active]) {
+    color: var(--hl-color-on-accent);
+    background: var(--hl-color-accent);
+  }
+  :where([data-hl-part="listbox"] > [role="option"][aria-disabled="true"]) {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  :where([data-hl-part="empty"]) {
+    display: block;
+    padding: 0.75rem;
+    color: var(--hl-color-muted);
+  }
+
+  /* ---- FileDrop ---- */
+  :where([data-hl-part="dropzone"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    box-sizing: border-box;
+    padding: 1rem;
+    background: var(--hl-color-surface);
+    border: 2px dashed var(--hl-color-border);
+    border-radius: var(--hl-radius);
+  }
+  :where([data-hl-part="dropzone"][data-dragging]) {
+    background: var(--hl-color-surface-muted);
+    border-color: var(--hl-color-accent);
+    border-style: solid;
+  }
+  :where([data-hl-part="button"]) {
+    min-block-size: var(--hl-control-height);
+    cursor: pointer;
+  }
+  :where([data-hl-part="drop"]) {
+    color: var(--hl-color-muted);
+  }
+  :where([data-hl-part="files"]) {
+    display: grid;
+    flex-basis: 100%;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where([data-hl-part="file"]) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2rem;
+  }
+  :where([data-hl-part="name"]) {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  :where([data-hl-part="size"]) {
+    color: var(--hl-color-muted);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  :where([data-hl-part="remove"]) {
+    display: grid;
+    place-items: center;
+    inline-size: var(--hl-target);
+    block-size: var(--hl-target);
+    padding: 0;
+    font: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--hl-color-text);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  :where([data-hl-part="remove"]:hover) {
+    background: var(--hl-color-surface-muted);
+  }
+
   /* ---- The visitor's settings ---- */
   @media (prefers-reduced-motion: reduce) {
-    :where([data-hl-part="track"], [data-hl-part="thumb"]) {
+    :where([data-hl-part="track"], [data-hl-part="thumb"], [data-hl-part="bar"]::-webkit-progress-value) {
       transition: none;
+    }
+    :where([data-hl="skeleton"] [data-hl-part="block"]) {
+      animation: none;
+    }
+    /* Stripes say "no end in sight" without moving. */
+    :where([data-hl-part="bar"]:indeterminate) {
+      animation: none;
+      background: repeating-linear-gradient(45deg, var(--hl-color-accent) 0 0.5rem, var(--hl-color-surface-muted) 0.5rem 1rem);
     }
   }
   @media (forced-colors: active) {
@@ -387,6 +932,42 @@
     }
     :where([data-hl="submit-button"]) {
       border-color: ButtonText;
+    }
+    :where([data-hl-part="bar"]) {
+      border-color: CanvasText;
+    }
+    :where([data-hl-part="bar"])::-webkit-progress-value {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+    :where([data-hl-part="bar"])::-moz-progress-bar {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+    :where([data-hl="skeleton"] [data-hl-part="block"]) {
+      background: GrayText;
+      forced-color-adjust: none;
+    }
+    :where([data-hl="pagination"] [data-hl-part="link"][aria-current="page"]) {
+      color: HighlightText;
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+    :where([data-hl="steps"] [data-state="current"] [data-hl-part="marker"]) {
+      color: HighlightText;
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+    :where([data-hl="tooltip"] > [data-hl-part="popup"]) {
+      border: 1px solid CanvasText;
+    }
+    :where([data-hl-part="listbox"] > [role="option"][data-active]) {
+      color: HighlightText;
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+    :where([data-hl-part="dropzone"][data-dragging]) {
+      border-color: Highlight;
     }
   }
 }

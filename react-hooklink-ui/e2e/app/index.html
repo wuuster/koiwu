@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Hooklink UI browser tests</title>
     <link rel="icon" href="data:," />
+    <!-- The page's own styles, as an app has: a plain button of its own (the tooltip's) is sized by the app, not the package. -->
+    <style>
+      button:not([data-hl-part]):not([data-hl]) {
+        min-height: 2.75rem;
+        padding: 0 1rem;
+      }
+      section[aria-label="Display components"] {
+        display: grid;
+        gap: 1.5rem;
+        margin-top: 2rem;
+        padding-top: 4rem;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
