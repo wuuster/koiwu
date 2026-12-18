@@ -578,8 +578,8 @@ Set these on `:root`, or on any element to change the components inside it.
 | `--hl-font-size` | `1rem` | |
 | `--hl-line-height` | `1.5` | |
 | `--hl-radius` | `0.5rem` | Corners of inputs and buttons |
-| `--hl-space` | `1rem` | Between fields |
-| `--hl-gap` | `0.375rem` | Between a label, control, hint and message |
+| `--hl-space` | `0.375rem` | Inside a field: between its label, control, hint and message |
+| `--hl-gap` | `1rem` | Between fields, and between table parts |
 | `--hl-control-height` | `2.75rem` | Height of inputs and buttons |
 | `--hl-target` | `1.5rem` | Size of checkboxes and radios; never below 24px (WCAG 2.5.8) |
 | `--hl-border-width` | `1px` | |

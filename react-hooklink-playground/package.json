@@ -1,0 +1,23 @@
+{
+  "name": "@koiwu/react-hooklink-playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The theme studio and the Data Playground of the Hooklink docs site. Not published: it is merged into the docs site at launch.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@koiwu/react-hooklink": "*",
+    "@koiwu/react-hooklink-data": "*",
+    "@koiwu/react-hooklink-ui": "*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
