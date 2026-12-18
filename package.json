@@ -1,0 +1,10 @@
+{
+  "name": "koiwu",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hooklink: React hooks, components and data tools. Each package is published separately.",
+  "workspaces": [
+    "react-hooklink",
+    "react-hooklink-*"
+  ]
+}
