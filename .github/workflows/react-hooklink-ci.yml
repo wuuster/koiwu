@@ -95,6 +95,26 @@ jobs:
           npx playwright install --with-deps chromium firefox webkit
           npm run test:browser
 
+  # The theme studio and Data Playground, built against the three packages as an app would load them.
+  playground:
+    name: Playground and theme studio
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - name: Check the playground
+        working-directory: react-hooklink-playground
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run test:coverage
+          npx playwright install --with-deps chromium firefox webkit
+          npm run test:browser
+
   # The data package does not use the core package, so it is built and tested on its own.
   data:
     name: Data package, React ${{ matrix.react }}
