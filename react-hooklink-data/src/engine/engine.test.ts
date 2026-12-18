@@ -141,6 +141,8 @@ describe('opening and reading', () => {
     for (let i = 0; i < 200 && engine.getSnapshot().columns.length === 0; i++) await new Promise((r) => setTimeout(r, 5));
     expect(engine.getSnapshot()).toMatchObject({ status: 'opening' });
     expect(engine.getSnapshot().columns.map((c) => c.key)).toEqual(['n', 'v']);
+    const previewRevision = engine.getSnapshot().revision;
+    expect(previewRevision).toBeGreaterThan(0); // rows that were asked for before the preview existed are now out of date
     const early = await engine.getRows({}, { offset: 2, limit: 2 });
     expect(early.partial).toBe(true);
     expect(early.rows.map((r) => r.cells)).toEqual([['2', 'value number 2'], ['3', 'value number 3']]);
@@ -148,6 +150,7 @@ describe('opening and reading', () => {
     release();
     await opening;
     expect(engine.getSnapshot()).toMatchObject({ status: 'ready', rowCount: 60_000 });
+    expect(engine.getSnapshot().revision).toBeGreaterThan(previewRevision);
     const done = await engine.getRows({}, { offset: 59_999, limit: 5 });
     expect(done.partial).toBeUndefined();
     expect(done.rows.map((r) => r.cells)).toEqual([['59999', 'value number 59999']]);

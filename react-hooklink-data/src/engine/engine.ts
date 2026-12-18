@@ -11,7 +11,7 @@ import { formatScaled, meanScaled } from './decimal';
 import { resolveLimits, type Limits } from './limits';
 import { buildSegment, IssueCollector, prepareFile, summarize, unifyColumns, type ColumnDraft } from './open';
 import { compileFilter, selectRows, type Test } from './query';
-import { Flights } from './share';
+import { Flights, WindDown } from './share';
 import type { Segment, Source } from './segment';
 import { slicedSort } from './sort';
 import {
@@ -65,6 +65,8 @@ interface ViewEntry {
 const VIEW_LIMIT = 6;
 const PAGE_LIMIT = 10_000;
 const MAX_GROUPS = 100_000;
+/** A change in memory use smaller than this is not worth a new snapshot. */
+const MEMORY_NOTICE_BYTES = 256 * 1024;
 const SAFE = 2 ** 52;
 
 export type EngineFile = Blob & { name?: string };
@@ -79,8 +81,9 @@ export class Engine implements DataSource {
   private readonly edits: EditLog;
   private readonly issues: IssueCollector;
   private readonly lifetime = new AbortController();
-  private readonly columnFlights = new Flights<number, ColumnData>();
-  private readonly viewFlights = new Flights<string, Uint32Array | null>();
+  private readonly windDown = new WindDown();
+  private readonly columnFlights = new Flights<number, ColumnData>(this.windDown);
+  private readonly viewFlights = new Flights<string, Uint32Array | null>(this.windDown);
   private readonly views = new Map<string, ViewEntry>();
   private readonly listeners = new Set<() => void>();
   private readonly offPressure: () => void;
@@ -142,6 +145,15 @@ export class Engine implements DataSource {
   private publish(status = this.snapshot.status, progress = this.snapshot.progress, error: Snapshot['error'] = this.snapshot.error) {
     this.snapshot = this.makeSnapshot(status, progress, error);
     for (const listener of [...this.listeners]) listener();
+  }
+
+  /**
+   * The memory figure in a snapshot is read when the snapshot is made, so after something that allocates (a column, a
+   * sorted view) a new snapshot is made if the figure has moved by enough to matter.
+   */
+  private noteMemory() {
+    if (this.disposed || this.snapshot.status === 'opening') return;
+    if (Math.abs(this.budget.accounted - this.snapshot.memory.used) >= MEMORY_NOTICE_BYTES) this.publish();
   }
 
   private get totalRows() {
@@ -247,6 +259,7 @@ export class Engine implements DataSource {
       const sources = segment.keys.map((name, i): Source => (segment.kind === 'csv' ? i : name));
       const rows = count > 0 ? await segment.readRows(Array.from({ length: count }, (_, i) => i), segment.picker(sources), sources.length) : [];
       this.preview = { columns, rows, segment };
+      this.revision++; // what the rows show has just changed, so anything that asked earlier should ask again
       this.publish('opening', 0);
     } catch {
       this.preview = null; // a preview is a courtesy; the real open reports any real problem
@@ -571,6 +584,7 @@ export class Engine implements DataSource {
       }
       return out;
     });
+    this.noteMemory();
     return { revision, total, offset, columns: requested, rows };
   }
 
@@ -593,6 +607,7 @@ export class Engine implements DataSource {
     const col = this.cols[c]!;
     const data = await this.columnData(c, options.signal);
     const view = await this.rowsFor(query, options.signal);
+    this.noteMemory();
     const n = view ? view.length : this.totalRows;
     const slicer = new Slicer(options.signal);
     const exact = col.spec.type === 'integer' || col.spec.type === 'decimal';
@@ -682,6 +697,7 @@ export class Engine implements DataSource {
     const groupData = await this.columnData(g, options.signal);
     const measureData = await Promise.all(mCols.map((c) => this.columnData(c, options.signal)));
     const view = await this.rowsFor(query, options.signal);
+    this.noteMemory();
     const n = view ? view.length : this.totalRows;
     const limit = Math.min(spec.limit ?? 1000, MAX_GROUPS);
     interface Group {
