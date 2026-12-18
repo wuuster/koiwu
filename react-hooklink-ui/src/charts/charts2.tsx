@@ -1,11 +1,11 @@
 import { useAnnouncer } from '@koiwu/react-hooklink';
 import { useChartData, useDataSummary, type ChartResult } from '@koiwu/react-hooklink-data/react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ChartFrame, RangeControl } from './Frame';
 import { defaultChartLabels, type ChartLabels } from './labels';
 import { chooseRange, chosenRange, useLinkedQuery, type Range } from './link';
 import type { LinkedProps } from './charts';
-import { M, ValueAxis, XAxis, columnOf, exact, headerOf, isDate, valueText } from './parts';
+import { M, ValueAxis, XAxis, columnOf, exact, headerOf, isDate, useAnchor, valueText } from './parts';
 import { clip, formatNumber, formatTime, linePath, linear, niceDomain, timeText } from './scales';
 
 type Hist = Extract<ChartResult, { kind: 'histogram' }>;
@@ -50,8 +50,15 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
     const last = i === h.counts.length - 1;
     const cur = chosenRange(state, column);
     const from = additive && cur ? cur.from : valueText(col, lo, 'from');
-    const to = valueText(col, last ? hi : hi - (col?.type === 'integer' || col?.type === 'date' ? 1 : 0), 'to');
-    apply({ from, to });
+    // A bin holds its lower edge and not its upper one, except the last bin, which holds both. So a bin is asked for as from-and-up
+    // to-but-not-including its upper edge (rounded up to a value the column can have), and only the last is closed.
+    if (last) apply({ from, to: valueText(col, hi, 'to') });
+    else {
+      const end = valueText(col, hi, 'from');
+      if (!state) return;
+      chooseRange(state, column, { from, to: end }, false);
+      announce(text.rangeSet(from, end));
+    }
   };
   return (
     <ChartFrame
@@ -121,7 +128,7 @@ export function ScatterChart({ data, state, x, y, limit = 2000, ...base }: Scatt
     chooseRange(state, x, r, true);
     announce(r ? text.rangeSet(r.from, r.to) : text.rangeCleared);
   };
-  const [anchor, setAnchor] = useState<number | null>(null);
+  const [anchor, setAnchor] = useAnchor<number>(data, spec, query);
   const sorted = useMemo(() => (s ? [...s.points].sort((a, b) => a[0] - b[0]) : []), [s]);
   const span = sorted.length ? sorted[sorted.length - 1]![0] - sorted[0]![0] : 1;
   const fx = (v: number, full = true) => (time ? formatTime(v, span, full) : formatNumber(v, full));
@@ -218,8 +225,9 @@ export function CandlestickChart({ data, state, time, open, high, low, close, vo
   const result = useChartData(data, spec, query);
   const o = result.chart?.kind === 'ohlc' ? (result.chart as Ohlc) : null;
   const range = chosenRange(state, time);
-  const [anchor, setAnchor] = useState<number | null>(null);
+  const [held, setAnchor] = useAnchor<number>(data, spec, query);
   const candles = o?.candles ?? [];
+  const anchor = held !== null && held < candles.length ? held : null;
   const span = candles.length ? candles[candles.length - 1]!.start - candles[0]!.start : 1;
   const when = (ms: number) => formatTime(ms, bucket === 'minute' || bucket === 'hour' ? 3600_000 : 86_400_000, true);
   const describe = (i: number) => {
@@ -252,8 +260,8 @@ export function CandlestickChart({ data, state, time, open, high, low, close, vo
               } else {
                 const [a, b] = [Math.min(anchor, i), Math.max(anchor, i)];
                 setAnchor(null);
-                const end = candles[b + 1]?.start ?? candles[b]!.start + (b > 0 ? candles[b]!.start - candles[b - 1]!.start : 86_400_000);
-                chooseRange(state, time, { from: timeText(candles[a]!.start), to: timeText(end) }, false);
+                // the instants the engine gives, not the wall-clock labels: in another time zone they are not the same moments
+                chooseRange(state, time, { from: timeText(candles[a]!.from), to: timeText(candles[b]!.to) }, false);
                 announce(text.rangeSet(when(candles[a]!.start), when(candles[b]!.start)));
               }
             }

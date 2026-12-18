@@ -2,8 +2,8 @@ import type { Column } from '@koiwu/react-hooklink-data';
 import { describe, expect, it } from 'vitest';
 import { buildSource, sampleCsv, suggest } from './sources';
 
-const col = (key: string, type: string) => ({ key, header: key, type }) as unknown as Column;
-const columns = [col('order', 'integer'), col('city', 'text'), col('amount', 'decimal'), col('date', 'date'), col('note', 'text')];
+const col = (key: string, type: string, more: object = {}) => ({ key, header: key, type, ...more }) as unknown as Column;
+const columns = [col('order', 'integer'), col('city', 'text'), col('amount', 'decimal', { scale: 2 }), col('date', 'date'), col('note', 'text')];
 
 describe('the sample file', () => {
   it('has a header and the rows asked for, with several cities', () => {
@@ -30,7 +30,7 @@ describe('which columns suit a chart', () => {
 describe('the code shown to the visitor', () => {
   it('names the real columns and types, and compiles as written for odd names', () => {
     const code = buildSource(columns, { category: 'city', number: 'amount', date: 'date' });
-    expect(code).toContain("columns: { order: 'integer', amount: 'decimal', date: 'date' }");
+    expect(code).toContain("columns: { order: 'integer', amount: 'decimal', date: 'date' }".replace("amount: 'decimal'", "amount: { type: 'decimal', scale: 2 }"));
     expect(code).toContain('<BarChart data={data} state={state} label={"Rows by city"} groupBy={"city"} />');
     expect(code).toContain('<LineChart');
     expect(code).toContain('<DataTable');
@@ -47,5 +47,14 @@ describe('the code shown to the visitor', () => {
     expect(code).toContain('columns: {  }');
     expect(code).not.toContain('<BarChart');
     expect(code).toContain('<DataTable');
+  });
+});
+
+describe('HL-93: the code keeps each column\'s whole type', () => {
+  it('writes the scale of a decimal column, and a time zone', () => {
+    const code = buildSource([col('price', 'decimal', { scale: 4 }), col('at', 'date', { timeZone: 'America/New_York' }), col('n', 'integer')], null);
+    expect(code).toContain("price: { type: 'decimal', scale: 4 }");
+    expect(code).toContain("at: { type: 'date', timeZone: 'America/New_York' }");
+    expect(code).toContain("n: 'integer'");
   });
 });

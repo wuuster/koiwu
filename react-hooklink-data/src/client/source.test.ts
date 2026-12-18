@@ -130,6 +130,23 @@ describe('a worker that fails', () => {
     source.dispose();
   });
 
+  it('HL-82: the edits it brings back are the ones that were sent, not objects the caller changed afterwards', async () => {
+    const { source, made } = start([file(numbers(5))], { columns: { n: 'integer' } });
+    await ready(source);
+    const patches = [{ row: 0, column: 't', value: 'first' }];
+    await source.edit!.apply(patches);
+    patches[0]!.value = 'changed later';
+    patches.push({ row: 1, column: 't', value: 'added later' });
+    const spec = { type: 'decimal' as const, scale: 2 };
+    await source.setColumnType!('n', spec);
+    spec.scale = 6;
+    made[0]!.crash();
+    await ready(source);
+    expect((await page(source, {}, 0, 2)).rows.map((r) => r.cells[1])).toEqual(['first', 't1']);
+    expect(source.getSnapshot().columns.find((c) => c.key === 'n')).toMatchObject({ type: 'decimal', scale: 2 });
+    source.dispose();
+  });
+
   it('rejects what was waiting with a worker-terminated error', async () => {
     const { source, made } = start([file(numbers(100_000))], { columns: { n: 'integer' } });
     await ready(source);
@@ -296,5 +313,30 @@ describe('being disposed', () => {
     const after = calls;
     await new Promise((r) => setTimeout(r, 20));
     expect(calls).toBe(after);
+  });
+});
+
+describe('HL-91: an export that is already cancelled', () => {
+  it('never reaches the worker', async () => {
+    const { source, made } = start([file(numbers(20))], { columns: { n: 'integer' } });
+    await ready(source);
+    const controller = new AbortController();
+    controller.abort();
+    const stream = source.export!({}, { signal: controller.signal });
+    await expect(stream.getReader().read()).rejects.toMatchObject({ name: 'AbortError' });
+    expect(made[0]!.sent.some((m) => m.t === 'export.start')).toBe(false);
+    source.dispose();
+  });
+
+  it('cancelled right after it is made, before the worker has been asked: it is not started afterwards', async () => {
+    const { source, made } = start([file(numbers(20))], { columns: { n: 'integer' } });
+    await ready(source);
+    const controller = new AbortController();
+    const stream = source.export!({}, { signal: controller.signal });
+    controller.abort();
+    await expect(stream.getReader().read()).rejects.toMatchObject({ name: 'AbortError' });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(made[0]!.sent.some((m) => m.t === 'export.start')).toBe(false);
+    source.dispose();
   });
 });

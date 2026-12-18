@@ -106,3 +106,32 @@ test('works right to left, in forced colors and with reduced motion', async ({ p
   await open(page, 'dir=rtl');
   await expectNoViolations(page);
 });
+
+test('HL-87: each histogram bin selects exactly the rows it counted', async ({ page }) => {
+  await open(page);
+  await figure(page, 'Distribution of amount').getByRole('button', { name: 'View as table' }).click();
+  const cells = await page.getByRole('table', { name: 'Distribution of amount: data' }).locator('tbody tr').evaluateAll((rows) => rows.map((row) => row.lastElementChild!.textContent!));
+  const counts = cells.map((text) => Number(text.replace(/,/g, '')));
+  expect(counts.length).toBe(20);
+  await figure(page, 'Distribution of amount').getByRole('button', { name: 'View as chart' }).click();
+  const hits = plot(page, 'Distribution of amount').locator('[data-hl-part="hit"]');
+  for (const [i, expected] of counts.entries()) {
+    await hits.nth(i).click();
+    await expect
+      .poll(() => page.evaluate(async () => {
+        const w = window as unknown as { chartData: { source: { getRows(q: unknown, r: unknown): Promise<{ total: number }> } }; chartState: { filters: unknown[] } };
+        return (await w.chartData.source.getRows({ filters: w.chartState.filters }, { offset: 0, limit: 1 })).total;
+      }))
+      .toBe(expected);
+  }
+});
+
+test('HL-92: the first click of a candle range is forgotten when another chart changes the data', async ({ page }) => {
+  await open(page);
+  const candles = plot(page, 'Price by day');
+  const box = (await candles.locator('svg').boundingBox())!;
+  await candles.locator('svg').click({ position: { x: box.width / 2, y: 60 } });
+  await expect(candles.locator('[data-hl-part="range-mark"]')).toBeAttached();
+  await plot(page, 'Amount by city').locator('[data-hl-part="hit"]').first().click();
+  await expect(candles.locator('[data-hl-part="range-mark"]')).toHaveCount(0);
+});

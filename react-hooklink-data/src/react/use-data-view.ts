@@ -34,7 +34,7 @@ export function useDataView(data: UseDataSource, query: Query, page: Page): UseD
   const { source, snapshot } = data;
   const enabled = canRead(source, snapshot);
   const key = JSON.stringify([sourceId(source), snapshot.status, snapshot.revision, query, page]);
-  const request = useRequest<Rows>(enabled, key, (signal) => source!.getRows(query, page, { signal }));
+  const request = useRequest<Rows>(enabled, key, (signal) => source!.getRows(query, page, { signal }), sourceId(source));
   const result = request.value;
   return {
     result,
@@ -60,7 +60,7 @@ export function useDataSummary(data: UseDataSource, column: string | null, query
   const { source, snapshot } = data;
   const enabled = canRead(source, snapshot) && snapshot.status === 'ready' && column !== null && !!source?.stats;
   const key = JSON.stringify([sourceId(source), snapshot.revision, column, query, options]);
-  const request = useRequest(enabled, key, (signal) => source!.stats!(column!, query, { ...options, signal }));
+  const request = useRequest(enabled, key, (signal) => source!.stats!(column!, query, { ...options, signal }), sourceId(source));
   return { stats: request.value, loading: request.loading, stale: request.stale, error: request.error };
 }
 
@@ -82,7 +82,7 @@ export function useChartData(data: UseDataSource, spec: ChartSpec | null, query:
   const { source, snapshot } = data;
   const enabled = canRead(source, snapshot) && snapshot.status === 'ready' && spec !== null && !!source?.chart;
   const key = JSON.stringify([sourceId(source), snapshot.revision, spec, query]);
-  const request = useRequest<ChartResult>(enabled, key, (signal) => source!.chart!(spec!, query, { signal }));
+  const request = useRequest<ChartResult>(enabled, key, (signal) => source!.chart!(spec!, query, { signal }), sourceId(source));
   return { chart: request.value, loading: request.loading, stale: request.stale, error: request.error };
 }
 
@@ -106,7 +106,7 @@ export function useDataSummaries(data: UseDataSource, columns?: string[], query:
   const request = useRequest(enabled, key, async (signal) => {
     const all = await Promise.all(names.map((name) => source!.stats!(name, query, { ...options, signal })));
     return Object.fromEntries(names.map((name, i) => [name, all[i]!]));
-  });
+  }, sourceId(source));
   return { stats: request.value, loading: request.loading, stale: request.stale, error: request.error };
 }
 
@@ -124,7 +124,7 @@ export function useChartDataSet(data: UseDataSource, specs: ChartSpec[], query: 
   const list = specs.slice(0, 12);
   const enabled = canRead(source, snapshot) && snapshot.status === 'ready' && list.length > 0 && !!source?.chart;
   const key = JSON.stringify([sourceId(source), snapshot.revision, list, query]);
-  const request = useRequest<ChartResult[]>(enabled, key, (signal) => Promise.all(list.map((spec) => source!.chart!(spec, query, { signal }))));
+  const request = useRequest<ChartResult[]>(enabled, key, (signal) => Promise.all(list.map((spec) => source!.chart!(spec, query, { signal }))), sourceId(source));
   return { charts: request.value, loading: request.loading, stale: request.stale, error: request.error };
 }
 
@@ -142,6 +142,6 @@ export function useDataGroups(data: UseDataSource, spec: AggregateSpec | null, q
   const { source, snapshot } = data;
   const enabled = canRead(source, snapshot) && snapshot.status === 'ready' && spec !== null && !!source?.aggregate;
   const key = JSON.stringify([sourceId(source), snapshot.revision, spec, query]);
-  const request = useRequest(enabled, key, (signal) => source!.aggregate!(spec!, query, { signal }));
+  const request = useRequest(enabled, key, (signal) => source!.aggregate!(spec!, query, { signal }), sourceId(source));
   return { groups: request.value?.groups ?? null, truncated: request.value?.truncated ?? false, loading: request.loading, stale: request.stale, error: request.error };
 }

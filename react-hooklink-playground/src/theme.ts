@@ -91,7 +91,8 @@ export function themeCss(theme: Theme, selector = ':root'): string {
 }
 
 export const MAX_CSS = 4000;
-const MAX_LINK = 8000;
+/** The longest text a share link may carry after `#theme=`: what the page offers is checked against it. */
+export const MAX_LINK = 8000;
 
 export interface Shared {
   theme: Theme;
@@ -117,6 +118,12 @@ export function encodeShare(shared: Shared): string {
   if (shared.css) payload['c'] = shared.css.slice(0, MAX_CSS);
   if (shared.dark) payload['d'] = 1;
   return toBase64Url(JSON.stringify(payload));
+}
+
+/** Whether the link for this would be one the page itself can read back: raw CSS that is not ASCII takes more room than it has characters. */
+export function fitsLink(shared: Shared): boolean {
+  const text = encodeShare(shared);
+  return text.length <= MAX_LINK;
 }
 
 /** Reads a share link's text. Anything wrong with it gives null; what is allowed is kept and the rest is dropped. */
@@ -174,8 +181,9 @@ export function contrastChecks(colors: Theme): Check[] {
     const a = colors[fg];
     const b = colors[bg];
     if (!a || !b) continue;
-    const ratio = Math.round(contrast(a, b) * 100) / 100;
-    out.push({ label, needed, ratio, pass: ratio >= needed });
+    const raw = contrast(a, b);
+    // The pass is decided on the real ratio. What is shown is rounded down, so a pair that fails is never shown as exactly the bar.
+    out.push({ label, needed, ratio: Math.floor(raw * 100 + 1e-9) / 100, pass: raw >= needed });
   }
   return out;
 }

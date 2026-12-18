@@ -50,7 +50,7 @@ test('View source shows code that names the real columns', async ({ page }) => {
   await sample(page);
   await page.getByRole('button', { name: 'View source' }).click();
   const code = page.locator('#source-code');
-  await expect(code).toContainText("amount: 'decimal'");
+  await expect(code).toContainText("amount: { type: 'decimal', scale: 2 }");
   await expect(code).toContainText('groupBy={"city"}');
   await expect(page.getByRole('button', { name: 'Hide source' })).toHaveAttribute('aria-expanded', 'true');
 });

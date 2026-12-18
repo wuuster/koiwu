@@ -140,4 +140,52 @@ describe('useAutoSave', () => {
     await tick(10);
     expect(save).toHaveBeenCalledTimes(1);
   });
+
+  it('HL-80: a change back to the saved value during a save is saved after it, so the server ends with what is shown', async () => {
+    const gate = later();
+    const server: string[] = [];
+    const save = vi.fn(async (v: string) => {
+      if (save.mock.calls.length === 1) await gate.promise;
+      server.push(v);
+    });
+    const { result, rerender } = renderHook(({ v }: { v: string }) => useAutoSave(v, save, { delay: 100 }), { initialProps: { v: 'A' } });
+    rerender({ v: 'B' });
+    await tick(150);
+    expect(save).toHaveBeenCalledTimes(1); // B is on its way
+    rerender({ v: 'A' }); // changed back while it was out
+    await tick(150);
+    await act(async () => gate.resolve());
+    await tick(500);
+    expect(server).toEqual(['B', 'A']);
+    expect(result.current.status).toBe('saved');
+  });
+
+  it('HL-83: a save callback that throws before it returns a promise does not stop later saves', async () => {
+    let calls = 0;
+    const save = vi.fn((): Promise<void> => {
+      calls++;
+      if (calls === 1) throw new Error('sync boom');
+      return Promise.resolve();
+    });
+    const { result, rerender } = renderHook(({ v }: { v: string }) => useAutoSave(v, save, { delay: 100 }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    await tick(150);
+    expect(result.current.status).toBe('error');
+    rerender({ v: 'c' });
+    await tick(150);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(result.current.status).toBe('saved');
+    await act(async () => void (await result.current.flush()));
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it('HL-83: a save on unmount that throws at once does not break unmounting', async () => {
+    const save = vi.fn((): void => {
+      throw new Error('sync boom');
+    });
+    const { rerender, unmount } = renderHook(({ v }: { v: string }) => useAutoSave(v, save, { delay: 1000, saveOnUnmount: true }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    expect(() => unmount()).not.toThrow();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
 });

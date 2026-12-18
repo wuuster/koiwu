@@ -71,7 +71,6 @@ const PAGE_LIMIT = 10_000;
 const MAX_GROUPS = 100_000;
 /** A change in memory use smaller than this is not worth a new snapshot. */
 const MEMORY_NOTICE_BYTES = 256 * 1024;
-const SAFE = 2 ** 52;
 
 export type EngineFile = Blob & { name?: string };
 
@@ -649,10 +648,12 @@ export class Engine implements DataSource {
           else if (exact) {
             if (typeof key === 'bigint') total += key;
             else {
-              small += key as number;
-              if (small > SAFE || small < -SAFE) {
+              // add while the running sum is still exact; otherwise move it to the BigInt total first
+              const next = small + (key as number);
+              if (Number.isSafeInteger(next)) small = next;
+              else {
                 total += BigInt(small);
-                small = 0;
+                small = key as number;
               }
             }
           } else if (float) {
@@ -734,10 +735,11 @@ export class Engine implements DataSource {
         else if (data.kind === 'num') {
           if (this.cols[mCols[k]!]!.spec.type === 'number') sum.float += value;
           else {
-            sum.small += value;
-            if (sum.small > SAFE || sum.small < -SAFE) {
+            const next = sum.small + value;
+            if (Number.isSafeInteger(next)) sum.small = next;
+            else {
               sum.big += BigInt(sum.small);
-              sum.small = 0;
+              sum.small = value;
             }
           }
         }
@@ -793,37 +795,67 @@ export class Engine implements DataSource {
     return out;
   }
 
+  /** Counts the missing and the invalid values among the rows a query matches. */
+  private countStates(data: ColumnData, view: Uint32Array | null): { missing: number; invalid: number } {
+    const n = view ? view.length : this.totalRows;
+    let missing = 0;
+    let invalid = 0;
+    for (let i = 0; i < n; i++) {
+      const row = view ? view[i]! : i;
+      if (isPresent(data, row)) continue;
+      if (valueState(data, row) === 'invalid') invalid++;
+      else missing++;
+    }
+    return { missing, invalid };
+  }
+
   async chart(spec: ChartSpec, query: Query, options: RequestOptions = {}): Promise<ChartResult> {
     this.ready();
     const view = await this.rowsFor(query, options.signal);
     const revision = this.revision;
-    switch (spec.kind) {
-      case 'series': {
-        const [x, y] = [await this.numbers(spec.x, view, options.signal), await this.numbers(spec.y, view, options.signal)];
-        return { kind: 'series', revision, ...downsample(x, y, Math.min(spec.buckets ?? 600, MAX_BUCKETS)) };
+    // What a chart builds on top of the columns is counted against the budget: one number array per column it reads,
+    // and for a scatter the list of usable rows.
+    const n = view ? view.length : this.totalRows;
+    const arrays = spec.kind === 'series' || spec.kind === 'scatter' ? 2 : spec.kind === 'histogram' ? 1 : spec.volume ? 6 : 5;
+    const extra = spec.kind === 'scatter' ? n * 8 : spec.kind === 'ohlc' ? n * 24 : 0;
+    const bytes = n * 8 * arrays + extra + 1024 * 1024;
+    try {
+      this.budget.reserve(bytes, 'the chart');
+    } catch (error) {
+      if (error instanceof MemoryBudgetError) throw new DataError('memory', `this chart does not fit in the memory budget: ${error.message}`);
+      throw error;
+    }
+    try {
+      switch (spec.kind) {
+        case 'series': {
+          const [x, y] = [await this.numbers(spec.x, view, options.signal), await this.numbers(spec.y, view, options.signal)];
+          return { kind: 'series', revision, ...downsample(x, y, Math.min(spec.buckets ?? 600, MAX_BUCKETS)) };
+        }
+        case 'histogram': {
+          const values = await this.numbers(spec.column, view, options.signal);
+          const data = await this.columnData(this.colIndex(spec.column), options.signal);
+          // missing and invalid are counted among the rows the query matches, and each value is counted once
+          return { kind: 'histogram', revision, ...histogram(values, Math.min(spec.bins ?? 20, MAX_BINS)), ...this.countStates(data, view) };
+        }
+        case 'scatter': {
+          const [x, y] = [await this.numbers(spec.x, view, options.signal), await this.numbers(spec.y, view, options.signal)];
+          return { kind: 'scatter', revision, ...sample(x, y, Math.min(spec.limit ?? 2000, MAX_SCATTER)) };
+        }
+        case 'ohlc': {
+          if (spec.timeZone && spec.timeZone !== 'UTC' && !isValidTimeZone(spec.timeZone)) throw new DataError('invalid-query', `"${spec.timeZone}" is not a time zone`, { column: spec.time });
+          const input = {
+            time: await this.numbers(spec.time, view, options.signal),
+            open: await this.numbers(spec.open, view, options.signal),
+            high: await this.numbers(spec.high, view, options.signal),
+            low: await this.numbers(spec.low, view, options.signal),
+            close: await this.numbers(spec.close, view, options.signal),
+            volume: spec.volume ? await this.numbers(spec.volume, view, options.signal) : undefined,
+          };
+          return { kind: 'ohlc', revision, ...candles(input, spec.bucket, spec.timeZone ?? 'UTC') };
+        }
       }
-      case 'histogram': {
-        const values = await this.numbers(spec.column, view, options.signal);
-        const c = this.colIndex(spec.column);
-        const data = await this.columnData(c, options.signal);
-        return { kind: 'histogram', revision, ...histogram(values, Math.min(spec.bins ?? 20, MAX_BINS)), invalid: data.invalid };
-      }
-      case 'scatter': {
-        const [x, y] = [await this.numbers(spec.x, view, options.signal), await this.numbers(spec.y, view, options.signal)];
-        return { kind: 'scatter', revision, ...sample(x, y, Math.min(spec.limit ?? 2000, MAX_SCATTER)) };
-      }
-      case 'ohlc': {
-        const input = {
-          time: await this.numbers(spec.time, view, options.signal),
-          open: await this.numbers(spec.open, view, options.signal),
-          high: await this.numbers(spec.high, view, options.signal),
-          low: await this.numbers(spec.low, view, options.signal),
-          close: await this.numbers(spec.close, view, options.signal),
-          volume: spec.volume ? await this.numbers(spec.volume, view, options.signal) : undefined,
-        };
-        if (spec.timeZone && spec.timeZone !== 'UTC' && !isValidTimeZone(spec.timeZone)) throw new DataError('invalid-query', `"${spec.timeZone}" is not a time zone`, { column: spec.time });
-        return { kind: 'ohlc', revision, ...candles(input, spec.bucket, spec.timeZone ?? 'UTC') };
-      }
+    } finally {
+      this.budget.release(bytes);
     }
   }
 
@@ -850,50 +882,65 @@ export class Engine implements DataSource {
 
   // ---- edits ------------------------------------------------------------------------------------------------
 
+  /** Edits, undo and redo run one at a time, so each is read, checked and committed against the data the one before left. */
+  private editQueue: Promise<unknown> = Promise.resolve();
+  private serial<T>(run: () => Promise<T>): Promise<T> {
+    const next = this.editQueue.then(run);
+    this.editQueue = next.catch(() => undefined);
+    return next;
+  }
+
   readonly edit = {
-    apply: async (patches: Patch[], options: { revision?: number } = {}): Promise<EditResult> => {
-      this.ready();
-      if (options.revision !== undefined && options.revision !== this.revision) {
-        throw new DataError('stale', `these edits were made against revision ${options.revision}, and the data is now at ${this.revision}`);
-      }
-      const rows = patches.map((p) => p.row);
-      const columns = patches.map((p) => this.colIndex(p.column));
-      const distinct = columns.filter((c, k, all) => all.indexOf(c) === k);
-      for (const [k, p] of patches.entries()) {
-        if (!Number.isInteger(p.row) || p.row < 0 || p.row >= this.totalRows) throw new DataError('invalid-edit', `there is no row ${p.row}`, { column: p.column });
-        if (typeof p.value !== 'string') throw new DataError('invalid-edit', 'an edit must be text', { column: p.column });
-        if (p.value.length > 1024 * 1024) throw new DataError('invalid-edit', 'an edited value is longer than 1 MB', { column: p.column });
-        if (this.cols[columns[k]!]!.virtual) throw new DataError('invalid-edit', `"${p.column}" is not stored in the file and cannot be edited`, { column: p.column });
-      }
-      const current = await this.readCells(rows, distinct);
-      const changes: Change[] = [];
-      for (const [k, p] of patches.entries()) {
-        const before = current[k]![distinct.indexOf(columns[k]!)]!;
-        if (p.expected !== undefined && p.expected !== before) throw new DataError('stale', `the cell changed since it was shown: it is now "${before}"`, { column: p.column });
-        changes.push({ row: p.row, column: columns[k]!, before, after: p.value, beforeIsOriginal: this.edits.get(p.row, columns[k]!) === undefined });
-      }
-      try {
-        this.edits.apply(changes);
-      } catch (error) {
-        if (error instanceof MemoryBudgetError) throw new DataError('memory', `these edits do not fit in the memory budget: ${error.message}`);
-        throw error;
-      }
-      this.afterEdit(changes);
-      return { revision: this.revision, applied: changes.length };
-    },
-    undo: async (): Promise<EditResult> => {
-      this.ready();
-      const changes = this.edits.undo();
-      if (changes) this.afterEdit(changes);
-      return { revision: this.revision, applied: changes?.length ?? 0 };
-    },
-    redo: async (): Promise<EditResult> => {
-      this.ready();
-      const changes = this.edits.redo();
-      if (changes) this.afterEdit(changes);
-      return { revision: this.revision, applied: changes?.length ?? 0 };
-    },
+    apply: (patches: Patch[], options: { revision?: number } = {}): Promise<EditResult> => this.serial(() => this.applyEdits(patches, options)),
+    undo: (): Promise<EditResult> =>
+      this.serial(async () => {
+        this.ready();
+        const changes = this.edits.undo();
+        if (changes) this.afterEdit(changes);
+        return { revision: this.revision, applied: changes?.length ?? 0 };
+      }),
+    redo: (): Promise<EditResult> =>
+      this.serial(async () => {
+        this.ready();
+        const changes = this.edits.redo();
+        if (changes) this.afterEdit(changes);
+        return { revision: this.revision, applied: changes?.length ?? 0 };
+      }),
   };
+
+  private async applyEdits(patches: Patch[], options: { revision?: number }): Promise<EditResult> {
+    this.ready();
+    if (options.revision !== undefined && options.revision !== this.revision) {
+      throw new DataError('stale', `these edits were made against revision ${options.revision}, and the data is now at ${this.revision}`);
+    }
+    const startedAt = this.revision;
+    const rows = patches.map((p) => p.row);
+    const columns = patches.map((p) => this.colIndex(p.column));
+    const distinct = columns.filter((c, k, all) => all.indexOf(c) === k);
+    for (const [k, p] of patches.entries()) {
+      if (!Number.isInteger(p.row) || p.row < 0 || p.row >= this.totalRows) throw new DataError('invalid-edit', `there is no row ${p.row}`, { column: p.column });
+      if (typeof p.value !== 'string') throw new DataError('invalid-edit', 'an edit must be text', { column: p.column });
+      if (p.value.length > 1024 * 1024) throw new DataError('invalid-edit', 'an edited value is longer than 1 MB', { column: p.column });
+      if (this.cols[columns[k]!]!.virtual) throw new DataError('invalid-edit', `"${p.column}" is not stored in the file and cannot be edited`, { column: p.column });
+    }
+    const current = await this.readCells(rows, distinct);
+    // the cells were read a moment ago: if anything changed the data since (a column type, an undo), they may not be what the edit is based on
+    if (this.revision !== startedAt) throw new DataError('stale', `the data changed while these edits were being checked: it is now at revision ${this.revision}`);
+    const changes: Change[] = [];
+    for (const [k, p] of patches.entries()) {
+      const before = current[k]![distinct.indexOf(columns[k]!)]!;
+      if (p.expected !== undefined && p.expected !== before) throw new DataError('stale', `the cell changed since it was shown: it is now "${before}"`, { column: p.column });
+      changes.push({ row: p.row, column: columns[k]!, before, after: p.value, beforeIsOriginal: this.edits.get(p.row, columns[k]!) === undefined });
+    }
+    try {
+      this.edits.apply(changes);
+    } catch (error) {
+      if (error instanceof MemoryBudgetError) throw new DataError('memory', `these edits do not fit in the memory budget: ${error.message}`);
+      throw error;
+    }
+    this.afterEdit(changes);
+    return { revision: this.revision, applied: changes.length };
+  }
 
   /** Keeps built columns and cached views honest after cells changed. */
   private afterEdit(changes: Change[]) {

@@ -70,7 +70,7 @@ describe('histogram', () => {
   });
   it('counts missing values apart, copes with one value, and with none', () => {
     expect(histogram([1, nan, 3], 2)).toMatchObject({ counts: [1, 1], missing: 1 });
-    expect(histogram([4, 4, 4], 3)).toMatchObject({ counts: [3, 0, 0], min: 4, max: 4 });
+    expect(histogram([4, 4, 4], 3)).toMatchObject({ edges: [4, 5], counts: [3], min: 4, max: 4 });
     expect(histogram([nan], 3)).toEqual({ edges: [], counts: [], missing: 1, min: null, max: null });
   });
 });
@@ -107,7 +107,7 @@ describe('candles', () => {
       },
       'day',
     );
-    expect(out.candles).toEqual([{ start: Date.UTC(2026, 2, 2), open: 10, high: 15, low: 9, close: 14, volume: 220, count: 3 }]);
+    expect(out.candles).toEqual([{ start: Date.UTC(2026, 2, 2), from: Date.UTC(2026, 2, 2), to: Date.UTC(2026, 2, 3), open: 10, high: 15, low: 9, close: 14, volume: 220, count: 3 }]);
   });
   it('an empty bucket is a gap, not a flat candle', () => {
     const out = candles({ time: [t('2026-03-02T10:00:00Z'), t('2026-03-05T10:00:00Z')], open: [1, 2], high: [2, 3], low: [1, 2], close: [2, 3] }, 'day');

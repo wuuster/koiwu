@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { File as NodeFile } from 'node:buffer';
+import { StrictMode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createInlineSource } from '../engine';
 import type { Query } from '../types';
 import { readSavedView } from './use-saved-view';
-import { useDataGroups, useChartData, useChartDataSet, useDataSource, useDataSummaries, useDataViewState, useSavedView, type ViewStorage } from './index';
+import { useDataGroups, useChartData, useChartDataSet, useDataSource, useDataSummaries, useDataView, useDataViewState, useSavedView, type ViewStorage } from './index';
 
 const file = (text: string) => new NodeFile([text], 'd.csv') as unknown as File;
 const FILES = [file('day,n,label\n2026-01-01,1,a\n2026-01-02,2,b\n2026-01-03,3,a\n2026-01-04,,b\n')];
@@ -180,5 +181,43 @@ describe('useSavedView', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('review findings', () => {
+  it('HL-85: autosave does not overwrite a kept view on mount, even in StrictMode, and saves a real change', async () => {
+    const storage = memory();
+    storage.map.set('orders', JSON.stringify({ version: 1, sort: [{ column: 'n', direction: 'desc' }], pageSize: 100, search: '', filters: [] }));
+    const before = storage.map.get('orders');
+    const { result } = renderHook(
+      () => {
+        const state = useDataViewState({ pageSize: 25 });
+        return { state, saved: useSavedView(state, { key: 'orders', storage, autoSave: 5 }) };
+      },
+      { wrapper: StrictMode },
+    );
+    await new Promise((r) => setTimeout(r, 60));
+    expect(storage.map.get('orders')).toBe(before);
+    act(() => void result.current.saved.restore());
+    await new Promise((r) => setTimeout(r, 60));
+    expect(JSON.parse(storage.map.get('orders')!)).toMatchObject({ pageSize: 100 });
+    act(() => result.current.state.setPageSize(50));
+    await waitFor(() => expect(JSON.parse(storage.map.get('orders')!)).toMatchObject({ pageSize: 50 }));
+  });
+
+  it('HL-86: rows of a source that went away, or was replaced, are not shown any more', async () => {
+    const { result, rerender } = renderHook(
+      ({ files }: { files: File[] | null }) => {
+        const data = useDataSource(files, options);
+        return { data, view: useDataView(data, {}, { offset: 0, limit: 10 }), charts: useChartData(data, { kind: 'series', x: 'day', y: 'n' }, {}) };
+      },
+      { initialProps: { files: FILES as File[] | null } },
+    );
+    await waitFor(() => expect(result.current.view.rows).toHaveLength(4));
+    await waitFor(() => expect(result.current.charts.chart).not.toBeNull());
+    rerender({ files: null });
+    await waitFor(() => expect(result.current.view.rows).toEqual([]));
+    expect(result.current.view.total).toBe(0);
+    expect(result.current.charts.chart).toBeNull();
   });
 });

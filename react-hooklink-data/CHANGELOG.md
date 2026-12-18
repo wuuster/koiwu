@@ -2,6 +2,13 @@
 
 ## Unreleased (0.1.0)
 
+Fixed after an independent review (HL-79 to HL-96): sums of whole numbers and decimals are exact past 2^53 (`stats` and
+`aggregate`); edits are applied one at a time, and two made at the same revision cannot both succeed; the edits replayed
+after a worker restarts are copies of what was sent; a cancelled export never reaches the worker; a histogram of one
+value is one bin, and its missing and invalid counts are within the query; chart work counts against the memory budget,
+and more than 5,000 candles is refused; candles carry `from` and `to` instants for their time zone; rows and charts of a
+source that was removed or replaced are not shown; `useSavedView` autosave does not overwrite a kept view on mount.
+
 The first version. Opens CSV, TSV, NDJSON and JSON files of 100 MB or more in a Web Worker, for the table and charts in
 Hooklink 1.2 and for use on its own.
 

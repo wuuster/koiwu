@@ -201,13 +201,13 @@ export function useSavedView(state: UseDataViewState, options: SavedViewOptions)
   }, [key, storage]);
 
   const signature = JSON.stringify([state.sort, state.pageSize, search ? state.search : '', state.filters, options.extra, allowedKey]);
-  const first = useRef(true);
+  // Only a real change is saved. Mounting (which React in StrictMode does twice) leaves what is kept alone, so a
+  // view that is kept is not overwritten with the defaults before it has been restored.
+  const lastSaved = useRef(signature);
   useEffect(() => {
     if (autoSave === false) return;
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (lastSaved.current === signature) return;
+    lastSaved.current = signature;
     const timer = setTimeout(save, autoSave);
     return () => clearTimeout(timer);
   }, [signature, autoSave, save]);

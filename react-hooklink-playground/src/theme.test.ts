@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FONTS, PREVIEW_POLICY, TOKENS, cleanTheme, cleanValue, contrast, contrastChecks, decodeShare, encodeShare, previewDocument, themeCss } from './theme';
+import { FONTS, MAX_LINK, PREVIEW_POLICY, TOKENS, cleanTheme, cleanValue, contrast, contrastChecks, decodeShare, encodeShare, fitsLink, previewDocument, themeCss } from './theme';
 
 describe('what a theme may set', () => {
   it('accepts colors, sizes, fonts and times in range, and normalizes them', () => {
@@ -99,5 +99,26 @@ describe('the preview frame', () => {
     expect(style.match(/<\/style>/g)).toHaveLength(4);
     expect(doc).toContain('data-hl-theme="dark"');
     expect(doc).toContain('[data-hl-theme="dark"] {\n  --hl-radius: 0rem;');
+  });
+});
+
+describe('review findings', () => {
+  it('HL-94: a pair that is a hair under the bar fails, even though it would round up to it', () => {
+    const check = contrastChecks({ '--hl-color-text': '#767776', '--hl-color-surface': '#ffffff' })[0]!;
+    expect(contrast('#767776', '#ffffff')).toBeLessThan(4.5); // 4.496
+    expect(check.pass).toBe(false);
+    expect(check.ratio).toBe(4.49); // shown rounded down, so a failing ratio is never shown as the bar
+    expect(contrastChecks({ '--hl-color-text': '#767676', '--hl-color-surface': '#ffffff' })[0]).toMatchObject({ pass: true, ratio: 4.54 });
+  });
+
+  it('HL-95: a link too long for the decoder is known before it is offered', () => {
+    const css = 'é'.repeat(4000);
+    const encoded = encodeShare({ theme: {}, css, dark: false });
+    expect(encoded.length).toBeGreaterThan(MAX_LINK);
+    expect(decodeShare(encoded)).toBeNull(); // so the page must not offer it
+    expect(fitsLink({ theme: {}, css, dark: false })).toBe(false);
+    const small = { theme: {}, css: 'é'.repeat(500), dark: true };
+    expect(fitsLink(small)).toBe(true);
+    expect(decodeShare(encodeShare(small))).toEqual({ theme: {}, css: small.css, dark: true });
   });
 });

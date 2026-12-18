@@ -1,10 +1,12 @@
 // The numbers behind the charts. Each function takes plain arrays and returns what a chart draws, so each can be tested
 // without an engine. None of them sorts the rows: a pass over them, with a fixed amount of memory, is enough.
 import type { ChartBucket, ChartResult } from '../types';
+import { DataError } from './errors';
 
 export const MAX_BUCKETS = 5000;
 export const MAX_BINS = 500;
 export const MAX_SCATTER = 10_000;
+export const MAX_CANDLES = 5000;
 
 type Series = Extract<ChartResult, { kind: 'series' }>;
 
@@ -94,7 +96,9 @@ export function histogram(values: ArrayLike<number>, bins: number): Omit<Extract
     if (v > hi) hi = v;
   }
   if (lo === Infinity) return { edges: [], counts: [], missing, min: null, max: null };
-  const width = hi > lo ? (hi - lo) / count : 1;
+  // Values that are all the same are one bin: equal-width bins of nothing would put the last edge before the others.
+  if (hi === lo) return { edges: [lo, lo + 1], counts: [values.length - missing], missing, min: lo, max: hi };
+  const width = (hi - lo) / count;
   const counts = new Array<number>(count).fill(0);
   for (let i = 0; i < values.length; i++) {
     const v = values[i]!;
@@ -103,7 +107,7 @@ export function histogram(values: ArrayLike<number>, bins: number): Omit<Extract
     if (b >= count) b = count - 1;
     counts[b]!++;
   }
-  const edges = Array.from({ length: count + 1 }, (_, b) => (b === count ? (hi > lo ? hi : lo + 1) : lo + b * width));
+  const edges = Array.from({ length: count + 1 }, (_, b) => (b === count ? hi : lo + b * width));
   return { edges, counts, missing, min: lo, max: hi };
 }
 
@@ -159,6 +163,32 @@ export function zoneOffset(utc: number, timeZone: string): number {
 }
 
 type Unit = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+
+/** The start of the bucket after the one that starts at this wall-clock time. */
+export function nextBucket(start: number, unit: Unit): number {
+  const d = new Date(start);
+  switch (unit) {
+    case 'minute':
+      return start + 60_000;
+    case 'hour':
+      return start + 3_600_000;
+    case 'day':
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+    case 'week':
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 7);
+    case 'month':
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+    case 'year':
+      return Date.UTC(d.getUTCFullYear() + 1, 0, 1);
+  }
+}
+
+/** The instant at which the clock in `timeZone` reads this wall-clock time (the first instant after a skipped hour). */
+export function wallToInstant(wall: number, timeZone: string): number {
+  if (timeZone === 'UTC') return wall;
+  const guess = wall - zoneOffset(wall, timeZone);
+  return wall - zoneOffset(guess, timeZone);
+}
 
 /** The start of the calendar bucket that holds this wall-clock time, as a wall-clock time. */
 export function bucketStart(wall: number, unit: Unit): number {
@@ -239,6 +269,7 @@ export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC'): Omit<Ex
     const v = input.volume ? input.volume[i]! : NaN;
     let a = by.get(start);
     if (!a) {
+      if (by.size >= MAX_CANDLES) throw new DataError('limit-groups', `more than ${MAX_CANDLES.toLocaleString('en-US')} candles; choose a larger bucket or filter to a shorter time`);
       a = { open: o, openAt: t, close: c, closeAt: t, high: h, low: l, volume: 0, hasVolume: false, count: 0 };
       by.set(start, a);
     }
@@ -260,6 +291,16 @@ export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC'): Omit<Ex
   }
   const out = [...by.entries()]
     .sort((p, q) => p[0] - q[0])
-    .map(([start, a]) => ({ start, open: a.open, high: a.high, low: a.low, close: a.close, volume: a.hasVolume ? a.volume : null, count: a.count }));
+    .map(([start, a]) => ({
+      start,
+      from: wallToInstant(start, timeZone),
+      to: wallToInstant(nextBucket(start, unit), timeZone),
+      open: a.open,
+      high: a.high,
+      low: a.low,
+      close: a.close,
+      volume: a.hasVolume ? a.volume : null,
+      count: a.count,
+    }));
   return { candles: out, timeZone, missing, invalid };
 }
