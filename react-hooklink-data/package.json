@@ -1,0 +1,92 @@
+{
+  "name": "@koiwu/react-hooklink-data",
+  "version": "0.1.0",
+  "description": "Open CSV, TSV, NDJSON and JSON files of 100 MB or more in the browser: sort, filter, summarise, edit and export without freezing the page. A worker engine with exact decimals, plus React hooks.",
+  "keywords": [
+    "react",
+    "csv",
+    "json",
+    "ndjson",
+    "large-files",
+    "data-table",
+    "web-worker",
+    "decimal",
+    "streaming",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Koiwu Beyan",
+    "url": "https://koiwu.com"
+  },
+  "homepage": "https://wuuster.github.io/hooklink-demo/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wuuster/koiwu.git",
+    "directory": "react-hooklink-data"
+  },
+  "bugs": {
+    "url": "https://github.com/wuuster/koiwu/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./engine": {
+      "types": "./dist/engine.d.ts",
+      "import": "./dist/engine.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "size": "node scripts/size.mjs",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build && npm run size"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^29.1.1",
+    "papaparse": "^5.7.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
