@@ -8,11 +8,11 @@ import {
   type UseDataSource,
   type UseDataViewState,
 } from '@koiwu/react-hooklink-data/react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ChartFrame, RangeControl, type ChartBaseProps } from './Frame';
 import { defaultChartLabels, type ChartLabels } from './labels';
 import { chooseRange, chooseValue, chosenRange, chosenValues, useLinkedQuery, type Range } from './link';
-import { M, XAxis, ValueAxis, columnOf, exact, headerOf, isDate, slot, valueText } from './parts';
+import { M, XAxis, ValueAxis, columnOf, exact, headerOf, isDate, slot, useAnchor, valueText } from './parts';
 import { areaPath, arcPath, clip, formatNumber, formatTime, linePath, linear, niceDomain, niceTicks } from './scales';
 
 type Series = Extract<ChartResult, { kind: 'series' }>;
@@ -259,7 +259,7 @@ export function LineChart({ data, state, x, y, buckets = 600, area = false, ...b
   const specs = useMemo(() => ys.map((col) => ({ kind: 'series' as const, x, y: col, buckets })), [ys, x, buckets]);
   const query = useLinkedQuery(state, [x]);
   const result = useChartDataSet(data, specs, query);
-  const [anchor, setAnchor] = useState<number | null>(null);
+  const [anchor, setAnchor] = useAnchor<number>(data, specs, query);
   const time = isDate(data, x);
   const column = columnOf(data, x);
   const all = seriesOf(result.charts);

@@ -80,6 +80,9 @@ export function useAutoSave<T>(
     setState((s) => ({ ...s, saving: true }));
     const task = (async () => {
       try {
+        // Wait a tick first, so the save is recorded as in flight before the callback runs: a callback that throws before it
+        // returns would otherwise finish, and clear the record, before it was made, and leave a finished save looking in flight.
+        await null;
         await send(toSave, controller.signal);
         if (controller.signal.aborted) return;
         e.saved = toSave;
@@ -99,12 +102,14 @@ export function useAutoSave<T>(
     return task;
   });
 
+  // `state.saved` is a dependency so that, when a save finishes, the value is compared with what is now saved: a change back
+  // to the earlier value during a save looked unchanged at the time, and is saved once the save ends.
   useEffect(() => {
     const e = engine.current as Engine<T>;
     if (!enabled || same(value, e.saved)) return;
     e.timer = setTimeout(() => void run(), delay);
     return () => clearTimeout(e.timer);
-  }, [value, enabled, delay, same, run]);
+  }, [value, enabled, delay, same, run, state.saved]);
 
   useEffect(() => {
     const e = engine.current as Engine<T>;
@@ -112,7 +117,8 @@ export function useAutoSave<T>(
     return () => {
       e.alive = false;
       e.controller?.abort();
-      if (saveOnUnmount && !same(latest.current, e.saved)) void Promise.resolve(send(latest.current, new AbortController().signal)).catch(() => {});
+      // an async wrapper, so that a callback that throws before it returns cannot break unmounting
+      if (saveOnUnmount && !same(latest.current, e.saved)) void (async () => send(latest.current, new AbortController().signal))().catch(() => {});
     };
   }, [saveOnUnmount, same, send]);
 

@@ -196,3 +196,26 @@ describe('touched and reset', () => {
     expect(result.current.getValue('box.v')).toBe('new');
   });
 });
+
+describe('server messages and the values that were sent', () => {
+  it('HL-84: a field changed while the async check was running does not get the server message for what was sent', async () => {
+    let release!: () => void;
+    let sent: unknown;
+    const { result } = make<{ name: string }>({
+      initialValues: { name: 'ada' },
+      fields: { name: { validateAsync: () => new Promise<undefined>((resolve) => (release = () => resolve(undefined))) } },
+      onSubmit: (values) => {
+        sent = values;
+        return { errors: { name: 'Taken' } };
+      },
+    });
+    let done!: Promise<boolean>;
+    act(() => void (done = result.current.submit()));
+    act(() => result.current.setValue('name', 'grace')); // typed while the check was out
+    await act(async () => release());
+    await act(async () => void (await done));
+    expect(sent).toEqual({ name: 'ada' });
+    expect(result.current.errors).toEqual({}); // 'Taken' was about 'ada'
+    expect(result.current.droppedErrors).toBe(1);
+  });
+});

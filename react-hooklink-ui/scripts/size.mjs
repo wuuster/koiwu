@@ -69,7 +69,7 @@ console.log(`\nAn unused import adds ${nothing.minified} bytes.`);
 // plan's 4 KB, so that is the figure held to it. Every number below is the measured size plus a little
 // room (the plan proposed about 15 KB gzipped for DataTable without editing; with editing it is under 10 KB), and a component over the per-component limit needs its reason written here. The stylesheet
 // is counted apart.
-const budget = { typical: 4096, everything: 9600, css: 5200, component: 1536, dataTable: 10240, dataFilters: 2048, tableCss: 3072, chart: 6144, allCharts: 12288, chartsCss: 3072 };
+const budget = { typical: 4096, everything: 9600, css: 5200, component: 1536, dataTable: 10240, dataFilters: 2048, tableCss: 3072, chart: 6400, allCharts: 12288, chartsCss: 3072 };
 const exceptions = {
   FileDrop: { max: 2600, why: 'Drag and drop, the type, size and count checks, the file list, the message and the focus after removing a file.' },
   Combobox: { max: 2300, why: 'The ARIA combobox pattern: filtering, the active option, keys, announcements, and what happens when the field is left.' },

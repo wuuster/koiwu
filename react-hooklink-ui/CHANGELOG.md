@@ -2,6 +2,11 @@
 
 ## Unreleased (0.1.0)
 
+Fixed after an independent review (HL-79 to HL-96): choosing a histogram bin selects exactly the rows it counted (a bin
+holds its lower edge, not its upper; the last holds both); a range chosen on candles uses their real instants in the
+chart's time zone; the first click of a two-click range is forgotten when the chart's data changes. The README's
+`--hl-space` and `--hl-gap` rows were swapped. The per-chart size budget is 6.25 KB gzipped (it was 6 KB).
+
 The first version. 24 components for `@koiwu/react-hooklink` 1.2, with a stylesheet in `@layer hooklink`:
 
 - **Text and numbers:** `TextField`, `PasswordField`, `TextArea`, `SearchField`, `NumberField`, `CurrencyField`

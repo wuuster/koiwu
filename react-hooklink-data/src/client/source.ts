@@ -297,8 +297,10 @@ export class WorkerSource implements DataSource {
 
   readonly edit = {
     apply: async (patches: Patch[], options: { revision?: number } = {}): Promise<EditResult> => {
-      const result = await this.request<EditResult>('edit.apply', [patches, options]);
-      this.remember({ kind: 'apply', patches });
+      // the log keeps its own copy, made now: the caller may change its objects after the call, and a replay must use what was sent
+      const copy = patches.map((p) => ({ ...p }));
+      const result = await this.request<EditResult>('edit.apply', [copy, options]);
+      this.remember({ kind: 'apply', patches: copy });
       return result;
     },
     undo: async (): Promise<EditResult> => {
@@ -314,8 +316,9 @@ export class WorkerSource implements DataSource {
   };
 
   async setColumnType(column: string, spec: ColumnSpec | ColumnType): Promise<void> {
-    await this.request('setColumnType', [column, spec]);
-    this.remember({ kind: 'type', column, spec });
+    const copy = typeof spec === 'string' ? spec : { ...spec };
+    await this.request('setColumnType', [column, copy]);
+    this.remember({ kind: 'type', column, spec: copy });
   }
 
   export(query: Query, options: ExportOptions = {}): ReadableStream<Uint8Array> {
@@ -325,16 +328,23 @@ export class WorkerSource implements DataSource {
     let owner: Transport | null = null; // an export lives in the worker that started it, not in a replacement
     const stop = () => {
       this.exportWaiters.delete(id);
+      const starting = this.pending.get(id);
       this.pending.delete(id);
+      starting?.reject(new AbortError()); // a start that is still waiting for the worker does not wait forever
       if (!this.disposed && owner === this.transport) this.transport.post({ t: 'export.cancel', id });
     };
     return new ReadableStream<Uint8Array>({
       start: async (controller) => {
+        if (signal?.aborted) {
+          controller.error(new AbortError()); // nothing is asked of the worker
+          return;
+        }
         signal?.addEventListener('abort', () => {
-          if (started) stop();
+          stop();
           controller.error(new AbortError());
         }, { once: true });
         await this.gate;
+        if (signal?.aborted) return;
         owner = this.transport;
         await new Promise<void>((resolve, reject) => {
           this.pending.set(id, { resolve: () => resolve(), reject });

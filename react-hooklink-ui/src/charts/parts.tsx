@@ -1,5 +1,6 @@
 import type { Column } from '@koiwu/react-hooklink-data';
 import type { UseDataSource } from '@koiwu/react-hooklink-data/react';
+import { useState } from 'react';
 import { formatNumber, formatTime, niceTicks, timeTicks, type Scale } from './scales';
 import { timeText } from './scales';
 
@@ -7,6 +8,17 @@ export const M = { top: 12, right: 16, bottom: 30, left: 52 };
 
 export const columnOf = (data: UseDataSource, key: string): Column | undefined => data.snapshot.columns.find((c) => c.key === key);
 export const headerOf = (data: UseDataSource, key: string): string => columnOf(data, key)?.header ?? key;
+/**
+ * The first click of a two-click range. It is forgotten when the chart's data changes (another source, a new revision, another
+ * spec or query), so it cannot point at a candle or a point that is no longer there.
+ */
+export function useAnchor<T>(data: UseDataSource, spec: unknown, query: unknown): [T | null, (value: T | null) => void] {
+  const scope = `${data.snapshot.revision}|${JSON.stringify([spec, query])}`;
+  const [held, setHeld] = useState<{ scope: string; source: unknown; value: T } | null>(null);
+  const live = held !== null && held.scope === scope && held.source === data.source;
+  return [live ? held.value : null, (value) => setHeld(value === null ? null : { scope, source: data.source, value })];
+}
+
 export const isDate = (data: UseDataSource, key: string): boolean => columnOf(data, key)?.type === 'date';
 
 /** An x value as the text a filter on its column reads. Whole-number and decimal columns round inward, so a range keeps only what is inside it. */

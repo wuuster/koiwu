@@ -112,7 +112,7 @@ describe('line, area and histogram', () => {
     const plot = await plotOf('Hist');
     await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="mark"]')).toHaveLength(10));
     fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[2]!);
-    await waitFor(() => expect(stateNow().filters).toHaveLength(1));
+    await waitFor(() => expect(stateNow().filters.map((f) => f.op)).toEqual(['gte', 'lt'])); // a bin holds its lower edge, not its upper
     fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[9]!, { shiftKey: true });
     await waitFor(() => expect(chosenRange(stateNow(), 'amount')).not.toBeNull());
     fireEvent.pointerEnter(plot.querySelectorAll('[data-hl-part="hit"]')[1]!);
@@ -266,5 +266,75 @@ describe('linking helpers', () => {
     act(() => chooseRange(state, 'n', null));
     expect(chosenRange(state, 'n')).toBeNull();
     expect(chosenValues(undefined, 'x')).toEqual([]);
+  });
+});
+
+
+function Custom({ text, columns: cols, children }: { text: string; columns: Record<string, string>; children: (data: UseDataSource, state: ReturnType<typeof useDataViewState>) => ReactNode }) {
+  const files = useMemo(() => [new NodeFile([text], 'd.csv') as unknown as File], [text]);
+  const data = useDataSource(files, { create: createInlineSource, columns: cols as never });
+  const state = useDataViewState({ pageSize: 10 });
+  Object.assign(window, { st: state, dt: data });
+  return <>{children(data, state)}</>;
+}
+const matching = async () => {
+  const data = (window as unknown as { dt: UseDataSource }).dt;
+  return (await data.source!.getRows({ filters: stateNow().filters }, { offset: 0, limit: 1 })).total;
+};
+
+describe('review findings', () => {
+  it('HL-87: choosing a bin selects the rows that bin counted, for whole numbers and for numbers on an edge', async () => {
+    // volume is 10 to 14, sixteen rows each; three bins have edges 10, 11.33, 12.67, 14
+    const first = render(<Custom text={csv(80)} columns={{ ...columns }}>{(data, state) => <Histogram data={data} state={state} label="Whole" column="volume" bins={3} />}</Custom>);
+    const plot = await plotOf('Whole');
+    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="hit"]')).toHaveLength(3));
+    const counts = [32, 16, 32];
+    for (const [i, expected] of counts.entries()) {
+      fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[i]!);
+      await waitFor(async () => expect(await matching()).toBe(expected));
+    }
+    first.unmount();
+    // 0 to 10, two bins: [0, 5) holds 5 rows and [5, 10] holds 6; the value 5 belongs to the second
+    render(<Custom text={'v\n' + Array.from({ length: 11 }, (_, i) => i).join('\n') + '\n'} columns={{ v: 'number' }}>{(data, state) => <Histogram data={data} state={state} label="Edge" column="v" bins={2} />}</Custom>);
+    const edge = await plotOf('Edge');
+    await waitFor(() => expect(edge.querySelectorAll('[data-hl-part="hit"]')).toHaveLength(2));
+    fireEvent.click(edge.querySelectorAll('[data-hl-part="hit"]')[0]!);
+    await waitFor(async () => expect(await matching()).toBe(5));
+    fireEvent.click(edge.querySelectorAll('[data-hl-part="hit"]')[1]!);
+    await waitFor(async () => expect(await matching()).toBe(6));
+  });
+
+  const hours = (from: string, days: number) => {
+    const out = ['ts,open,high,low,close'];
+    for (let h = 0; h < days * 24; h++) out.push(`${new Date(Date.parse(from) + h * 3_600_000).toISOString()},1,2,0,1`);
+    return out.join('\n') + '\n';
+  };
+  const click = (candles: HTMLElement, x: number) => {
+    const svg = candles.querySelector('svg')!;
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 240, height: 300, right: 240, bottom: 300, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    fireEvent.click(svg, { clientX: x });
+  };
+
+  it('HL-90: a range chosen on candles in another time zone is the real instants, not the wall-clock labels', async () => {
+    // 2026-03-07 05:00Z to 2026-03-10 05:00Z: three New York days, the second of them (the 8th) 23 hours long
+    render(<Custom text={hours('2026-03-07T05:00:00Z', 3)} columns={{ ts: 'date', open: 'number', high: 'number', low: 'number', close: 'number' }}>{(data, state) => <CandlestickChart data={data} state={state} label="NY" time="ts" open="open" high="high" low="low" close="close" bucket="day" timeZone="America/New_York" />}</Custom>);
+    const candles = await plotOf('NY');
+    await waitFor(() => expect(candles.querySelector('svg')).toBeTruthy());
+    click(candles, 70); // the 7th
+    click(candles, 100); // the 8th (four candles; the last holds the one record after the 9th ends)
+    await waitFor(() => expect(chosenRange(stateNow(), 'ts')).not.toBeNull());
+    expect(chosenRange(stateNow(), 'ts')).toEqual({ from: '2026-03-07T05:00:00Z', to: '2026-03-09T04:00:00Z' });
+  });
+
+  it('HL-92: the first click of a range is forgotten when the data it was made on changes', async () => {
+    render(<Harness rows={200}>{(data, state) => <CandlestickChart data={data} state={state} label="C" time="ts" open="open" high="high" low="low" close="close" volume="volume" bucket="day" />}</Harness>);
+    const candles = await plotOf('C');
+    await waitFor(() => expect(candles.querySelector('svg')).toBeTruthy());
+    click(candles, 150);
+    expect(candles.querySelector('[data-hl-part="range-mark"]')).toBeTruthy();
+    act(() => stateNow().setFilters([{ column: 'volume', op: 'gte', value: '13' }]));
+    await waitFor(() => expect(candles.querySelector('[data-hl-part="range-mark"]')).toBeNull());
+    click(candles, 150); // starts a range again, it does not finish the old one
+    expect(chosenRange(stateNow(), 'ts')).toBeNull();
   });
 });

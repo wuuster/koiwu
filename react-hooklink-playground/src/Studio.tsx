@@ -5,7 +5,7 @@ import { useForm } from '@koiwu/react-hooklink';
 import { Checkbox, Pagination, ProgressBar, Select, StateSwitch, SubmitButton, TextField } from '@koiwu/react-hooklink-ui/forms';
 import { useEffect, useMemo, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { FONTS, MAX_CSS, TOKENS, cleanValue, contrastChecks, decodeShare, encodeShare, previewDocument, themeCss, type Theme } from './theme';
+import { FONTS, MAX_CSS, TOKENS, cleanValue, contrastChecks, decodeShare, encodeShare, fitsLink, previewDocument, themeCss, type Theme } from './theme';
 
 const LIGHT: Theme = {
   '--hl-color-text': '#1a1d21',
@@ -90,6 +90,7 @@ export function Studio() {
   const checks = contrastChecks(effective);
   const srcDoc = useMemo(() => previewDocument({ sheets, theme, css: applied ? css : '', dark, body: sample, rtl: document.documentElement.dir === 'rtl' }), [theme, css, applied, dark]);
   const output = themeCss(theme) || '/* Nothing changed: the defaults are in use. */\n';
+  const linkFits = fitsLink({ theme, css, dark });
   const link = () => `${location.origin}${location.pathname}#theme=${encodeShare({ theme, css, dark })}`;
   const copy = async (what: string, text: string) => {
     try {
@@ -178,8 +179,13 @@ export function Studio() {
         <pre dir="ltr" tabIndex={0}>{output}</pre>
         <div className="actions">
           <button type="button" onClick={() => copy('CSS', output)}>Copy CSS</button>
-          <button type="button" onClick={() => copy('Link', link())}>Copy share link</button>
+          <button type="button" onClick={() => copy('Link', link())} disabled={!linkFits} aria-describedby={linkFits ? undefined : 'link-long'}>
+            Copy share link
+          </button>
         </div>
+        {!linkFits && (
+          <p id="link-long">This is too long to share as a link, because of the extra CSS. Shorten it, or copy the CSS and send that.</p>
+        )}
         <p role="status">{copied}</p>
         <label className="css-box">
           Extra CSS (optional, up to {MAX_CSS} characters). It is used only in the preview, after you press Apply, and goes into a share link.

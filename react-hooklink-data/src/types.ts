@@ -278,8 +278,12 @@ export type ChartResult =
   | {
       kind: 'ohlc';
       revision: number;
-      /** Start of each bucket that has records, as milliseconds on the calendar of `timeZone` (a wall clock read as UTC). Empty buckets are absent: a gap. */
-      candles: Array<{ start: number; open: number; high: number; low: number; close: number; volume: number | null; count: number }>;
+      /**
+       * Each bucket that has records. `start` is its start as milliseconds on the calendar of `timeZone` (a wall clock read as UTC), for labels;
+       * `from` and `to` are the real instants (milliseconds since 1970 UTC) at which it starts and the next one starts, which are what a filter on the
+       * time column needs. A day on which the clocks change is 23 or 25 hours from `from` to `to`. Empty buckets are absent: a gap.
+       */
+      candles: Array<{ start: number; from: number; to: number; open: number; high: number; low: number; close: number; volume: number | null; count: number }>;
       timeZone: string;
       missing: number;
       /** Records whose high is below their low, left out. */

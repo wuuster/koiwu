@@ -424,7 +424,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
   }
 
   /** Checks the given fields, or the whole form. Sets the errors, and says whether all passed. */
-  async function validate(paths?: readonly string[]): Promise<{ ok: boolean; output: unknown }> {
+  async function validate(paths?: readonly string[]): Promise<{ ok: boolean; output: unknown; snapshot: unknown; keysSnapshot: Map<string, string[]> }> {
     const startEpoch = ++epoch;
     controllers.forEach((c) => c.abort());
     controllers.clear();
@@ -484,7 +484,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
       formLevel = failure();
     }
 
-    if (epoch !== startEpoch) return { ok: false, output };
+    if (epoch !== startEpoch) return { ok: false, output, snapshot, keysSnapshot };
     if (wantedIds) {
       for (const id of wantedIds) setError(id, found.get(id));
     } else {
@@ -494,7 +494,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     }
     if (formLevel !== undefined) setMeta({ formError: formLevel });
     else emit();
-    return { ok: found.size === 0 && formLevel === undefined, output };
+    return { ok: found.size === 0 && formLevel === undefined, output, snapshot, keysSnapshot };
   }
 
   // ---- focus ----
@@ -562,14 +562,14 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     submitController = controller;
     setMeta({ submitting: true, submitCount: meta.submitCount + 1, submitted: true, formError: undefined, droppedErrors: 0, submitError: undefined });
     try {
-      const { ok, output } = await validate();
+      // The values that were checked are the values that are sent, and the ones a server message is matched against:
+      // anything typed while the check was running is a change after the submit.
+      const { ok, output, snapshot, keysSnapshot } = await validate();
       if (controller.signal.aborted) return false;
       if (!ok) {
         focusFirstInvalid();
         return false;
       }
-      const snapshot = values;
-      const keysSnapshot = new Map([...keyMap].map(([id, list]) => [id, list.slice()] as const));
       const result = (await config.onSubmit?.(output as never, { signal: controller.signal })) as SubmitResult | undefined | void;
       if (controller.signal.aborted) return false;
       const received = result && typeof result === 'object' ? result : undefined;

@@ -15,8 +15,8 @@ export interface Requested<T> {
  * Runs `run` when `key` changes and keeps only the answer to the latest key. A request that is replaced is
  * cancelled, and its answer, if it arrives anyway, is dropped. The last good value stays until the new one comes.
  */
-export function useRequest<T>(enabled: boolean, key: string, run: (signal: AbortSignal) => Promise<T>): Requested<T> {
-  const [result, setResult] = useState<{ key: string; value: T } | null>(null);
+export function useRequest<T>(enabled: boolean, key: string, run: (signal: AbortSignal) => Promise<T>, scope = 0): Requested<T> {
+  const [result, setResult] = useState<{ key: string; scope: number; value: T } | null>(null);
   const [failure, setFailure] = useState<{ key: string; error: Error } | null>(null);
   const runRef = useRef(run);
   useEffect(() => {
@@ -29,7 +29,7 @@ export function useRequest<T>(enabled: boolean, key: string, run: (signal: Abort
     runRef.current(controller.signal).then(
       (value) => {
         if (controller.signal.aborted) return;
-        setResult({ key, value });
+        setResult({ key, scope, value });
         setFailure(null);
       },
       (error: unknown) => {
@@ -38,13 +38,15 @@ export function useRequest<T>(enabled: boolean, key: string, run: (signal: Abort
       },
     );
     return () => controller.abort();
-  }, [enabled, key]);
+  }, [enabled, key, scope]);
 
+  // An answer from another source is not shown for this one, not even as stale: it is another file's rows.
+  const mine = result !== null && result.scope === scope ? result : null;
   const failed = failure?.key === key;
   return {
-    value: result?.value ?? null,
-    loading: enabled && result?.key !== key && !failed,
-    stale: result !== null && result.key !== key,
+    value: mine?.value ?? null,
+    loading: enabled && mine?.key !== key && !failed,
+    stale: mine !== null && mine.key !== key,
     error: failed ? failure.error : null,
   };
 }

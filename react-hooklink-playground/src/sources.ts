@@ -40,7 +40,7 @@ export function suggest(columns: readonly Column[], stats: Summaries): Picks {
 
 /** The code that draws what the page is showing, for the visitor to paste into their own app. */
 export function buildSource(columns: readonly Column[], picks: Picks | null): string {
-  const types = columns.filter((c) => c.type !== 'text').map((c) => `${key(c.key)}: ${quote(typeName(c))}`);
+  const types = columns.filter((c) => c.type !== 'text').map((c) => `${key(c.key)}: ${specText(c)}`);
   const lines = [
     `import { useDataSource, useDataViewState } from '@koiwu/react-hooklink-data/react';`,
     `import { BarChart, Histogram, LineChart, StatCard } from '@koiwu/react-hooklink-ui/charts';`,
@@ -63,7 +63,13 @@ export function buildSource(columns: readonly Column[], picks: Picks | null): st
   return lines.join('\n') + '\n';
 }
 
-const typeName = (column: Column) => (column.type === 'decimal' ? 'decimal' : column.type);
+/** A column's type as the code that sets it: a plain name, or an object when the scale or the time zone matters. */
+const specText = (column: Column) => {
+  const parts: string[] = [`type: ${quote(column.type)}`];
+  if (column.type === 'decimal' && column.scale !== undefined) parts.push(`scale: ${column.scale}`);
+  if (column.timeZone) parts.push(`timeZone: ${quote(column.timeZone)}`);
+  return parts.length === 1 ? quote(column.type) : `{ ${parts.join(', ')} }`;
+};
 const quote = (text: string) => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 const key = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : quote(name));
 /** A JSX string attribute. Quotes and braces in a column name are written so the code still compiles. */
