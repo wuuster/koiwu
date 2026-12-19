@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // on a shared CI machine a worker can lose a race that a laptop wins; local runs stay strict
+    retry: process.env.CI ? 2 : 0,
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {

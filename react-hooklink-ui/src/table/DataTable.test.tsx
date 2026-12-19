@@ -97,7 +97,7 @@ describe('finding rows', () => {
     await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const operator = screen.getByLabelText('amount: filter');
-    expect(within(operator).getAllByRole('option').map((o) => o.textContent)).toContain('between');
+    await waitFor(() => expect(within(operator).getAllByRole('option').map((o) => o.textContent)).toContain('between'));
     fireEvent.change(operator, { target: { value: 'gte' } });
     fireEvent.change(screen.getByLabelText('amount: value'), { target: { value: '90' } });
     await waitFor(() => expect(countText()).toMatch(/of 120 rows/), { timeout: 3000 });
@@ -111,7 +111,8 @@ describe('finding rows', () => {
     await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const operator = screen.getByLabelText('active: filter');
-    expect(within(operator).getAllByRole('option').map((o) => o.textContent)).toEqual(['is true', 'is false', 'is empty', 'is not empty']);
+    // the column's type is known once it has been read, which can be after the first rows are shown
+    await waitFor(() => expect(within(operator).getAllByRole('option').map((o) => o.textContent)).toEqual(['is true', 'is false', 'is empty', 'is not empty']));
     fireEvent.change(screen.getByLabelText('name: value'), { target: { value: 'zzz' } });
     await screen.findByText('No rows match.', undefined, { timeout: 3000 });
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
