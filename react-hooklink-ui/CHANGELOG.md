@@ -2,6 +2,11 @@
 
 ## 0.1.0
 
+Third review round (HL-103, HL-105, HL-112): axis ticks always end, for any numbers, however large or close together (HL-103);
+every histogram bar is inside the plot, also when each bin is one value (HL-105); a candlestick's date labels are no longer
+cut off at its default height, and every chart draws to the height its frame gave it; a first click of a range is forgotten
+when a chart's data changes, instead of coming back when the query goes back (HL-112).
+
 Second review round (HL-97 to HL-102): an edit open in the table is bound to its file, row and column and is dropped when
 any of them, or the question, changes (HL-97); the table forgets its place and chosen rows when another file is opened;
 histogram bins choose exactly the rows they counted (HL-99); a value taken from a chart is never rounded past itself.

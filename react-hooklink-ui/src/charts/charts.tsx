@@ -181,9 +181,8 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, ...base 
       legend={parts.map((g, i) => ({ name: g.key, series: slot(i) }))}
       points={{ count: parts.length, describe: (i) => describe(parts[i]!), ...(state ? { select: pick } : {}) }}
     >
-      {({ width, active, hover, select }) => {
-        const height = base.height ?? 260;
-        const cx0 = width / 2;
+      {({ width, height, active, hover, select }) => {
+                const cx0 = width / 2;
         const cy = height / 2;
         const outer = Math.min(width / 2 - 10, height / 2 - 10);
         const inner = outer * 0.6;
@@ -318,9 +317,8 @@ export function LineChart({ data, state, x, y, buckets = 600, area = false, ...b
         hover(nearest(first.points, linear(lo, hi > lo ? hi : lo + 1, M.left, width - M.right).invert(px)));
       }}
     >
-      {({ width, active }) => {
-        const height = base.height ?? 280;
-        const lo = Math.min(...xs);
+      {({ width, height, active }) => {
+                const lo = Math.min(...xs);
         const hi = Math.max(...xs);
         const [y0, y1] = niceDomain(Math.min(...dataPoints), Math.max(...dataPoints), area);
         const sx = linear(lo, hi > lo ? hi : lo + 1, M.left, width - M.right);

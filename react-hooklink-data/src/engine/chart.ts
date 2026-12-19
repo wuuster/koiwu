@@ -29,7 +29,16 @@ export function downsample(xs: ArrayLike<number>, ys: ArrayLike<number>, buckets
     if (x > hi) hi = x;
   }
   if (lo === Infinity) return { points: [], buckets: [], rows: 0, skipped: n };
-  const width = hi > lo ? (hi - lo) / count : 1;
+  const span = hi - lo;
+  const same = !(hi > lo);
+  // Slices are measured by their width, unless that cannot be done: the distance from the lowest x to the highest does not fit in a
+  // number (the largest numbers), or a slice is narrower than the smallest number that can be divided by (the smallest numbers).
+  // Then each x is placed by how far along the range it is, and a slice's ends are mixes of the lowest and the highest.
+  const fast = !same && Number.isFinite(span) && span / count >= 2.2250738585072014e-308;
+  const width = fast ? span / count : 1;
+  const half = Number.isFinite(span) ? 1 : 0.5;
+  const range = half * hi - half * lo;
+  const edge = (b: number) => Math.min(hi, Math.max(lo, lo * (1 - b / count) + hi * (b / count)));
   // Per slice: indexes of the first, last, lowest and highest.
   const first = new Int32Array(count).fill(-1);
   const last = new Int32Array(count).fill(-1);
@@ -46,7 +55,7 @@ export function downsample(xs: ArrayLike<number>, ys: ArrayLike<number>, buckets
       skipped++;
       continue;
     }
-    let b = Math.floor((x - lo) / width);
+    let b = fast || same ? Math.floor((x - lo) / width) : Math.floor(((half * x - half * lo) / range) * count);
     if (b >= count) b = count - 1;
     seen[b]!++;
     const y = ys[i]!;
@@ -67,11 +76,12 @@ export function downsample(xs: ArrayLike<number>, ys: ArrayLike<number>, buckets
   for (let b = 0; b < count; b++) {
     if (seen[b] === 0) continue;
     const index = out.length;
-    const from = lo + b * width;
-    const to = b === count - 1 ? hi : from + width;
+    const from = fast || same ? lo + b * width : edge(b);
+    const to = b === count - 1 ? hi : fast || same ? from + width : edge(b + 1);
     if (rowsIn[b] === 0) {
       out.push({ from, to, count: 0, missing: missing[b]!, min: null, max: null });
-      points.push({ x: (from + to) / 2, y: null, bucket: index });
+      const sum = from + to;
+      points.push({ x: Number.isFinite(sum) ? sum / 2 : from / 2 + to / 2, y: null, bucket: index });
       continue;
     }
     out.push({ from, to, count: rowsIn[b]!, missing: missing[b]!, min: ys[low[b]!]!, max: ys[high[b]!]! });
@@ -89,7 +99,7 @@ type Histogram = Omit<Extract<ChartResult, { kind: 'histogram' }>, 'kind' | 'rev
  * comparison the filter that chooses a bin makes, so the count and the rows chosen cannot differ by a rounding error.
  */
 export function histogram(values: ArrayLike<number>, bins: number): Histogram {
-  const count = Math.max(1, Math.min(MAX_BINS, Math.floor(bins)));
+  const asked = Math.max(1, Math.min(MAX_BINS, Math.floor(bins)));
   let lo = Infinity;
   let hi = -Infinity;
   let missing = 0;
@@ -105,8 +115,17 @@ export function histogram(values: ArrayLike<number>, bins: number): Histogram {
   if (lo === Infinity) return { edges: [], counts: [], missing, min: null, max: null, bounds: [] };
   // Values that are all the same are one bin: equal-width bins of nothing would put the last edge before the others.
   if (hi === lo) return { edges: [lo, lo + 1], counts: [values.length - missing], missing, min: lo, max: hi, bounds: [String(lo), String(lo)] };
-  const width = (hi - lo) / count;
-  const edges = Array.from({ length: count + 1 }, (_, b) => (b === count ? hi : lo + b * width));
+  // The edges lie between the lowest and the highest value. Each is worked out as a mix of the two (so no step is too big to hold: the
+  // distance from the lowest to the highest overflows for the largest numbers), kept between them, and never the same as the one before:
+  // when the numbers are closer together than the bins would be, there are fewer bins.
+  const edges: number[] = [lo];
+  for (let b = 1; b < asked; b++) {
+    const t = b / asked;
+    const edge = Math.min(hi, lo * (1 - t) + hi * t);
+    if (edge > edges[edges.length - 1]!) edges.push(edge);
+  }
+  if (hi > edges[edges.length - 1]!) edges.push(hi);
+  const count = edges.length - 1;
   const counts = new Array<number>(count).fill(0);
   for (let i = 0; i < values.length; i++) {
     const v = values[i]!;
@@ -126,57 +145,51 @@ export function histogram(values: ArrayLike<number>, bins: number): Histogram {
 
 /**
  * The same bins for whole numbers and decimals (and dates), counted as whole units of the column's last place, so a bin's edges are
- * values the column can have and the count is exact. `units` are whole numbers (a decimal of scale 2 is its hundredths), NaN where
- * missing. When there are no more possible values between the lowest and the highest than bins, each bin is one value (and every
- * bin, the last too, is half-open). Otherwise bins are `ceil((highest - lowest) / bins)` units wide, so there can be fewer than asked
- * for, and the last is closed. `exact` writes each edge as the text a filter reads (not for dates).
+ * values the column can have and the count is exact. `units` are whole numbers (a decimal of scale 2 is its hundredths): numbers, or
+ * BigInts for a column that goes past what a double holds exactly; NaN or null where missing. When there are no more possible values
+ * between the lowest and the highest than bins, each bin is one value (and every bin, the last too, is half-open). Otherwise bins are
+ * `ceil((highest - lowest) / bins)` units wide, so there can be fewer than asked for, and the last is closed. `exact` writes each edge
+ * as the text a filter reads (not for dates).
  */
-export function gridHistogram(units: ArrayLike<number>, bins: number, scale: number, exact: boolean): Histogram {
-  const count = Math.max(1, Math.min(MAX_BINS, Math.floor(bins)));
-  const div = 10 ** scale;
-  let lo = Infinity;
-  let hi = -Infinity;
+export function gridHistogram(units: ArrayLike<number | bigint | null>, bins: number, scale: number, exact: boolean): Histogram {
+  const asked = BigInt(Math.max(1, Math.min(MAX_BINS, Math.floor(bins))));
+  let lo: number | bigint | null = null;
+  let hi: number | bigint | null = null;
   let missing = 0;
   for (let i = 0; i < units.length; i++) {
     const v = units[i]!;
-    if (v !== v) {
+    if (v === null || v !== v) {
       missing++;
       continue;
     }
-    if (v < lo) lo = v;
-    if (v > hi) hi = v;
+    if (lo === null || v < lo) lo = v;
+    if (hi === null || v > hi!) hi = v;
   }
-  if (lo === Infinity) return { edges: [], counts: [], missing, min: null, max: null, ...(exact ? { bounds: [] } : {}) };
+  if (lo === null || hi === null) return { edges: [], counts: [], missing, min: null, max: null, ...(exact ? { bounds: [] } : {}) };
   const loN = BigInt(lo);
   const hiN = BigInt(hi);
   const distance = hiN - loN;
-  const each = distance + 1n <= BigInt(count); // one bin for each value the column could have
-  const per = each ? 1n : (distance + BigInt(count) - 1n) / BigInt(count);
+  const each = distance + 1n <= asked; // one bin for each value
+  const per = each ? 1n : (distance + asked - 1n) / asked;
   const n = each ? Number(distance) + 1 : Number((distance + per - 1n) / per);
   const counts = new Array<number>(n).fill(0);
-  if (distance <= 2n ** 52n) {
-    const width = Number(per);
-    for (let i = 0; i < units.length; i++) {
-      const v = units[i]!;
-      if (v !== v) continue;
-      counts[Math.min(n - 1, Math.floor((v - lo) / width))]!++;
-    }
-  } else {
-    for (let i = 0; i < units.length; i++) {
-      const v = units[i]!;
-      if (v !== v) continue;
-      counts[Math.min(n - 1, Number((BigInt(v) - loN) / per))]!++;
-    }
+  const width = Number(per);
+  const start = Number(lo);
+  const small = distance <= 2n ** 52n;
+  for (let i = 0; i < units.length; i++) {
+    const v = units[i]!;
+    if (v === null || v !== v) continue;
+    counts[Math.min(n - 1, small && typeof v === 'number' ? Math.floor((v - start) / width) : Number((BigInt(v) - loN) / per))]!++;
   }
-  // the edges: lowest + k widths; then the last, which is the highest (closed), or one past it (every bin half-open)
+  // the edges: the lowest plus whole widths, then the last, which is the highest (closed) or one past it (every bin half-open)
+  const div = 10 ** scale;
   const at = (b: number) => (b < n ? loN + BigInt(b) * per : each ? hiN + 1n : hiN);
-  const edges = Array.from({ length: n + 1 }, (_, b) => Number(at(b)) / div);
   return {
-    edges,
+    edges: Array.from({ length: n + 1 }, (_, b) => Number(at(b)) / div),
     counts,
     missing,
-    min: lo / div,
-    max: hi / div,
+    min: Number(loN) / div,
+    max: Number(hiN) / div,
     ...(exact ? { bounds: Array.from({ length: n + 1 }, (_, b) => formatScaled(at(b), scale)) } : {}),
     ...(each ? { lastClosed: false } : {}),
   };
@@ -266,23 +279,27 @@ const PROBE = 2 * DAY;
  */
 export class ZoneClock {
   private readonly windows = new Map<number, { base: number; changes: Array<[number, number]> }>();
-  constructor(readonly timeZone: string) {}
+  /** `read` answers what the clock is ahead of UTC at an instant; it is the time zone database unless a test gives another clock. */
+  constructor(
+    readonly timeZone: string,
+    private readonly read: (utc: number) => number = (utc) => zoneOffset(utc, timeZone),
+  ) {}
 
   private window(index: number) {
     let w = this.windows.get(index);
     if (w) return w;
     const start = index * WINDOW;
-    let known = zoneOffset(start, this.timeZone);
+    let known = this.read(start);
     w = { base: known, changes: [] };
     for (let at = start + PROBE; at <= start + WINDOW; at += PROBE) {
-      const now = zoneOffset(at, this.timeZone);
+      const now = this.read(at);
       if (now === known) continue;
       // the change is in (at - PROBE, at]: the first whole second that reads differently
       let lo = Math.floor((at - PROBE) / 1000);
       let hi = Math.floor(at / 1000);
       while (hi - lo > 1) {
         const mid = Math.floor((lo + hi) / 2);
-        if (zoneOffset(mid * 1000, this.timeZone) === known) lo = mid;
+        if (this.read(mid * 1000) === known) lo = mid;
         else hi = mid;
       }
       w.changes.push([hi * 1000, now]);
@@ -298,6 +315,37 @@ export class ZoneClock {
     let offset = w.base;
     for (const [at, to] of w.changes) if (utc >= at) offset = to;
     return offset;
+  }
+
+  /** Every instant in `(lo, hi]` at which the clock changes, in order. */
+  changesIn(lo: number, hi: number): number[] {
+    const out: number[] = [];
+    for (let i = Math.floor(lo / WINDOW); i <= Math.floor(hi / WINDOW); i++) for (const [at] of this.window(i).changes) if (at > lo && at <= hi) out.push(at);
+    return out;
+  }
+
+  /**
+   * The stretches of real time in which the clock reads a time in `[from, to)`, as instants, in order. Usually one. Two when the clocks
+   * go back across `to`: the clock reads the end of the period, then the start of the next, then the end of the period again.
+   * None of them is empty, and they never touch (a stretch that continues is one).
+   */
+  pieces(from: number, to: number): Array<[number, number]> {
+    const start = from - DAY; // the clock is never a day away from UTC
+    const end = to + DAY;
+    const out: Array<[number, number]> = [];
+    let a = start;
+    for (const b of [...this.changesIn(start, end), end]) {
+      const offset = this.offset(a);
+      const s = Math.max(a, from - offset);
+      const e = Math.min(b, to - offset);
+      if (s < e) {
+        const last = out[out.length - 1];
+        if (last && last[1] === s) last[1] = e;
+        else out.push([s, e]);
+      }
+      a = b;
+    }
+    return out;
   }
 
   /** The first instant after `after`, up to `until`, at which the clock changes; null if it does not. */
@@ -379,7 +427,7 @@ export interface OhlcInput {
  * is the sum. A record with a missing price or time is left out and counted; a record whose high is below its low is
  * reported as invalid. A bucket with no records is not in the answer, so it shows as a gap, not a flat candle.
  */
-export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC'): Omit<Extract<ChartResult, { kind: 'ohlc' }>, 'kind' | 'revision'> {
+export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC', zone?: ZoneClock): Omit<Extract<ChartResult, { kind: 'ohlc' }>, 'kind' | 'revision'> {
   interface Acc {
     open: number;
     openAt: number;
@@ -394,8 +442,10 @@ export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC'): Omit<Ex
   // Minutes and hours are kept by the instant they began, so an hour the clocks lived twice is two candles, each an hour long. Days and
   // longer are kept by the date on the wall clock, which is one unbroken stretch of time whatever the clocks do inside it.
   const size = unit === 'minute' ? 60_000 : unit === 'hour' ? 3_600_000 : 0;
-  const clock = timeZone === 'UTC' ? null : new ZoneClock(timeZone);
-  type Held = Acc & { key: number; label: number; at: number };
+  const clock = timeZone === 'UTC' ? null : (zone ?? new ZoneClock(timeZone));
+  type Held = Acc & { key: number; label: number; at: number; from: number; to: number };
+  // For days and longer: the stretches of real time that read as each date. A date the clocks go back across the end of is two stretches, so two candles.
+  const stretches = new Map<number, Array<[number, number]>>();
   const by = new Map<number, Held>();
   // Where the clock changes by less than an hour, two different readings of the clock can begin at the same instant; the second is kept apart.
   const apart = new Map<string, Held>();
@@ -423,6 +473,12 @@ export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC'): Omit<Ex
     } else {
       label = bucketStart(wall, unit);
       key = label;
+      if (clock) {
+        let own = stretches.get(label);
+        if (!own) stretches.set(label, (own = clock.pieces(label, nextBucket(label, unit))));
+        // each stretch is told apart by the instant it starts
+        key = (own.find((piece) => t >= piece[0] && t < piece[1]) ?? own[0] ?? [label])[0];
+      }
     }
     const v = input.volume ? input.volume[i]! : NaN;
     let a = by.get(key);
@@ -430,12 +486,12 @@ export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC'): Omit<Ex
       const name = `${key}|${label}`;
       a = apart.get(name);
       if (!a) {
-        a = { open: o, openAt: t, close: c, closeAt: t, high: h, low: l, volume: 0, hasVolume: false, count: 0, key, label, at: t };
+        a = { open: o, openAt: t, close: c, closeAt: t, high: h, low: l, volume: 0, hasVolume: false, count: 0, key, label, at: t, from: 0, to: 0 };
         apart.set(name, a);
       }
     } else if (!a) {
       if (by.size + apart.size >= MAX_CANDLES) throw new DataError('limit-groups', `more than ${MAX_CANDLES.toLocaleString('en-US')} candles; choose a larger bucket or filter to a shorter time`);
-      a = { open: o, openAt: t, close: c, closeAt: t, high: h, low: l, volume: 0, hasVolume: false, count: 0, key, label, at: t };
+      a = { open: o, openAt: t, close: c, closeAt: t, high: h, low: l, volume: 0, hasVolume: false, count: 0, key, label, at: t, from: 0, to: 0 };
       by.set(key, a);
     }
     a.count++;
@@ -467,9 +523,13 @@ export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC'): Omit<Ex
           from = clock.changeIn(key, a.at) ?? from;
           to = clock.changeIn(a.at, key + size - 1) ?? to;
         }
+      } else if (clock) {
+        const own = stretches.get(a.label)!;
+        const piece = own.find((p) => p[0] === key) ?? [clock.toInstant(a.label), clock.toInstant(nextBucket(a.label, unit))];
+        [from, to] = piece;
       } else {
-        from = clock ? clock.toInstant(a.label) : a.label;
-        to = clock ? clock.toInstant(nextBucket(a.label, unit)) : nextBucket(a.label, unit);
+        from = a.label;
+        to = nextBucket(a.label, unit);
       }
       return { start: a.label, from, to, open: a.open, high: a.high, low: a.low, close: a.close, volume: a.hasVolume ? a.volume : null, count: a.count };
     })

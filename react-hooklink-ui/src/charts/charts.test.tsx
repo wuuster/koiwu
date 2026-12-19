@@ -314,6 +314,66 @@ describe('review findings', () => {
     await waitFor(async () => expect(await matching()).toBe(6));
   });
 
+  it('HL-105: every bar is inside the plot, also when each bin is one value, and for one value only', async () => {
+    const inside = (plot: HTMLElement) => {
+      const svg = plot.querySelector('svg') ?? plot.closest('svg');
+      const width = Number(svg!.getAttribute('width'));
+      const bars = [...plot.querySelectorAll('[data-hl-part="mark"]')].map((m) => [Number(m.getAttribute('x')), Number(m.getAttribute('width'))] as const);
+      expect(bars.length).toBeGreaterThan(0);
+      for (const [x, w] of bars) {
+        expect(x).toBeGreaterThanOrEqual(52 - 0.01);
+        expect(x + w).toBeLessThanOrEqual(width - 16 + 0.01);
+      }
+    };
+    // volume is five whole numbers and there are twenty bins: each value has its own bin, and the last bin ends one past the highest value
+    const each = render(<Custom text={csv(80)} columns={{ ...columns }}>{(data, state) => <Histogram data={data} state={state} label="Whole" column="volume" bins={20} />}</Custom>);
+    const plot = await plotOf('Whole');
+    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="mark"]')).toHaveLength(5));
+    inside(plot);
+    each.unmount();
+    const spread = render(<Custom text={csv(80)} columns={{ ...columns }}>{(data, state) => <Histogram data={data} state={state} label="Spread" column="amount" bins={10} />}</Custom>);
+    const wide = await plotOf('Spread');
+    await waitFor(() => expect(wide.querySelectorAll('[data-hl-part="mark"]').length).toBeGreaterThan(0));
+    inside(wide);
+    spread.unmount();
+    render(<Custom text={'v\n7\n7\n7\n'} columns={{ v: 'integer' }}>{(data, state) => <Histogram data={data} state={state} label="One" column="v" bins={5} />}</Custom>);
+    inside(await plotOf('One'));
+  });
+
+  it('HL-105 (sweep): with the default size, nothing is drawn below the bottom or to the right of its picture', async () => {
+    render(
+      <Harness rows={200}>
+        {(data, state) => (
+          <>
+            <BarChart data={data} state={state} label="Bars" groupBy="city" />
+            <DonutChart data={data} state={state} label="Donut" groupBy="city" />
+            <LineChart data={data} state={state} label="Line" x="ts" y="amount" />
+            <AreaChart data={data} state={state} label="Area" x="ts" y="amount" />
+            <Histogram data={data} state={state} label="Hist" column="amount" />
+            <ScatterChart data={data} state={state} label="Scatter" x="open" y="close" />
+            <CandlestickChart data={data} state={state} label="Candles" time="ts" open="open" high="high" low="low" close="close" volume="volume" bucket="day" />
+            <CandlestickChart data={data} state={state} label="Plain" time="ts" open="open" high="high" low="low" close="close" bucket="week" />
+          </>
+        )}
+      </Harness>,
+    );
+    for (const name of ['Bars', 'Donut', 'Line', 'Area', 'Hist', 'Scatter', 'Candles', 'Plain']) {
+      const plot = await plotOf(name);
+      await waitFor(() => expect(plot.querySelector('svg [data-hl-part]')).toBeTruthy());
+      const svg = plot.querySelector('svg')!;
+      const [, , w, h] = svg.getAttribute('viewBox')!.split(' ').map(Number) as [number, number, number, number];
+      const num = (e: Element, a: string) => Number(e.getAttribute(a));
+      for (const e of svg.querySelectorAll('rect, line, text, circle')) {
+        if (e.closest('[data-hl-part="hit"]') || e.getAttribute('data-hl-part') === 'hit') continue;
+        const bottom = e.tagName === 'rect' ? num(e, 'y') + num(e, 'height') : e.tagName === 'line' ? Math.max(num(e, 'y1'), num(e, 'y2')) : e.tagName === 'circle' ? num(e, 'cy') + num(e, 'r') : num(e, 'y');
+        const right = e.tagName === 'rect' ? num(e, 'x') + num(e, 'width') : e.tagName === 'line' ? Math.max(num(e, 'x1'), num(e, 'x2')) : e.tagName === 'circle' ? num(e, 'cx') + num(e, 'r') : num(e, 'x');
+        if (Number.isNaN(bottom) || Number.isNaN(right)) continue;
+        expect(bottom, `${name}: a ${e.tagName} (${e.getAttribute('data-hl-part') ?? e.textContent}) ends at ${bottom} in a picture ${h} tall`).toBeLessThanOrEqual(h + 0.01);
+        expect(right, `${name}: a ${e.tagName} ends at ${right} in a picture ${w} wide`).toBeLessThanOrEqual(w + 0.01);
+      }
+    }
+  });
+
   it('HL-99: decimal bins pick the rows they counted, on edges that floating point would get wrong', async () => {
     const hundredths = 'v\n' + Array.from({ length: 101 }, (_, i) => (i / 100).toFixed(2)).join('\n') + '\n';
     render(<Custom text={hundredths} columns={{ v: { type: 'decimal', scale: 2 } }}>{(data, state) => <Histogram data={data} state={state} label="Money" column="v" bins={10} />}</Custom>);

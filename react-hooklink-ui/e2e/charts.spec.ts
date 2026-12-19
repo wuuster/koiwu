@@ -135,3 +135,19 @@ test('HL-92: the first click of a candle range is forgotten when another chart c
   await plot(page, 'Amount by city').locator('[data-hl-part="hit"]').first().click();
   await expect(candles.locator('[data-hl-part="range-mark"]')).toHaveCount(0);
 });
+
+// Sibling of HL-105 (a histogram's bars ran past the right edge): whatever a chart draws, it draws inside its own picture.
+test('HL-105: no bar, candle, slice or hit area is drawn outside its chart', async ({ page }) => {
+  await open(page);
+  for (const name of names) {
+    const outside = await figure(page, name).locator('svg').first().evaluate((svg) => {
+      const frame = svg.getBoundingClientRect();
+      const parts = [...svg.querySelectorAll('[data-hl-part]')].filter((part) => !['baseline', 'axis', 'grid', 'tick'].includes(part.getAttribute('data-hl-part')!));
+      return parts
+        .map((part) => ({ part: part.getAttribute('data-hl-part')!, box: part.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 0 && box.height > 0 && (box.left < frame.left - 1 || box.right > frame.right + 1 || box.top < frame.top - 1 || box.bottom > frame.bottom + 1))
+        .map(({ part, box }) => `${part} x ${Math.round(box.left - frame.left)}..${Math.round(box.right - frame.left)} of ${Math.round(frame.width)}, y ${Math.round(box.top - frame.top)}..${Math.round(box.bottom - frame.top)} of ${Math.round(frame.height)}`);
+    });
+    expect(outside, name).toEqual([]);
+  }
+});

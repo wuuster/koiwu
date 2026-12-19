@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Column } from '@koiwu/react-hooklink-data';
-import { slot, valueText } from './parts';
+import { act, renderHook } from '@testing-library/react';
+import type { UseDataSource } from '@koiwu/react-hooklink-data/react';
+import { slot, useAnchor, valueText } from './parts';
 
 const col = (type: string, scale?: number) => ({ key: 'c', header: 'c', type, ...(scale === undefined ? {} : { scale }) }) as unknown as Column;
 
@@ -43,5 +45,51 @@ describe('the text of a chosen value', () => {
   });
   it('series colors repeat only after eight', () => {
     expect([slot(0), slot(7), slot(8)]).toEqual([1, 8, 1]);
+  });
+});
+
+describe('the first click of a two-click range (HL-112)', () => {
+  const source = (name: string) => ({ name });
+  const data = (revision: number, from: object) => ({ snapshot: { revision }, source: from }) as unknown as UseDataSource;
+  const first = source('a');
+  const second = source('b');
+
+  it('is forgotten when the question changes, and does not come back when it changes back', () => {
+    const { result, rerender } = renderHook(({ query }) => useAnchor<number>(data(1, first), { kind: 'line' }, query), { initialProps: { query: { q: 'a' } } });
+    expect(result.current[0]).toBeNull();
+    act(() => result.current[1](42));
+    rerender({ query: { q: 'a' } });
+    expect(result.current[0]).toBe(42);
+    rerender({ query: { q: 'b' } });
+    expect(result.current[0]).toBeNull();
+    rerender({ query: { q: 'a' } });
+    expect(result.current[0]).toBeNull();
+  });
+
+  it('is forgotten when the file changes or its data changes, and does not come back', () => {
+    const { result, rerender } = renderHook(({ revision, from }) => useAnchor<number>(data(revision, from), { kind: 'line' }, {}), { initialProps: { revision: 1, from: first } });
+    act(() => result.current[1](7));
+    rerender({ revision: 1, from: second });
+    expect(result.current[0]).toBeNull();
+    rerender({ revision: 1, from: first });
+    expect(result.current[0]).toBeNull();
+    act(() => result.current[1](8));
+    rerender({ revision: 2, from: first });
+    expect(result.current[0]).toBeNull();
+    rerender({ revision: 1, from: first });
+    expect(result.current[0]).toBeNull();
+  });
+
+  it('can be cleared, and a new one can be set after another was forgotten', () => {
+    const { result, rerender } = renderHook(({ query }) => useAnchor<number>(data(1, first), {}, query), { initialProps: { query: 'a' } });
+    act(() => result.current[1](1));
+    act(() => result.current[1](null));
+    expect(result.current[0]).toBeNull();
+    act(() => result.current[1](2));
+    expect(result.current[0]).toBe(2);
+    rerender({ query: 'b' });
+    expect(result.current[0]).toBeNull();
+    act(() => result.current[1](3));
+    expect(result.current[0]).toBe(3);
   });
 });

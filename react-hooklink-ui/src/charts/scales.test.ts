@@ -13,6 +13,44 @@ describe('scales and ticks', () => {
     expect(niceTicks(-50, 50, 4)).toContain(0);
     expect(niceTicks(5, 5)).toEqual([5]);
   });
+  it('HL-103: ticks end for any numbers, however large, small or close together', () => {
+    // 1e16 + 1 is 1e16 in a double: a loop that adds a step of 1 never gets anywhere
+    expect(niceTicks(1e16, 1e16 + 4)).toEqual([1e16, 1e16 + 4]);
+    expect(niceTicks(1e15, 1e15 + 4)).toEqual([1e15, 1e15 + 1, 1e15 + 2, 1e15 + 3, 1e15 + 4]);
+    expect(niceTicks(0, 5e-324)).toEqual([0, 5e-324]);
+    expect(niceTicks(-1e308, 1e308).length).toBeLessThanOrEqual(2);
+    expect(niceTicks(1e308, 1.7e308).length).toBeLessThanOrEqual(10);
+    for (const bad of [NaN, Infinity, -Infinity]) {
+      expect(niceTicks(bad, 5)).toEqual([]);
+      expect(niceTicks(0, bad)).toEqual([]);
+      expect(timeTicks(bad, 5)).toEqual([]);
+      expect(timeTicks(0, bad)).toEqual([]);
+    }
+    expect(niceDomain(1e16, 1e16 + 4, false)).toEqual([1e16, 1e16 + 4]);
+    expect(niceDomain(-1e308, 1e308, false).every(Number.isFinite)).toBe(true);
+    expect(niceDomain(NaN, 1, false).every(Number.isFinite)).toBe(true);
+  });
+  it('HL-103: ticks are in order, inside the range, and few, whatever the range is', () => {
+    let seed = 5;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 4000; i++) {
+      const exponent = Math.floor(random() * 640) - 320;
+      const lo = (random() - 0.5) * 10 ** Math.min(308, exponent + 2);
+      const hi = lo + random() * 10 ** Math.max(-323, Math.min(308, exponent - Math.floor(random() * 18)));
+      const ticks = niceTicks(lo, hi, 2 + Math.floor(random() * 8));
+      expect(ticks.length, `${lo} to ${hi}`).toBeLessThanOrEqual(102);
+      for (let k = 1; k < ticks.length; k++) expect(ticks[k]!, `${lo} to ${hi}`).toBeGreaterThan(ticks[k - 1]!);
+      for (const t of ticks) expect(Number.isFinite(t)).toBe(true);
+      if (ticks.length > 0 && hi > lo) {
+        const slack = (hi - lo) * 1e-6;
+        expect(ticks[0]!).toBeGreaterThanOrEqual(lo - slack);
+        expect(ticks[ticks.length - 1]!).toBeLessThanOrEqual(hi + slack);
+      }
+    }
+  });
   it('a bar axis includes zero and is rounded outward', () => {
     expect(niceDomain(12, 87, true)).toEqual([0, 100]);
     expect(niceDomain(-5, 87, true)[0]).toBeLessThan(0);

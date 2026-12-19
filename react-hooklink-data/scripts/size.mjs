@@ -66,11 +66,14 @@ console.log(`\nAn unused import adds ${Object.values(sizes).reduce((sum, size) =
 // Budgets. The plan guessed 30 to 50 KB gzipped for the worker, before it was written; built, it is about 21 KB.
 // Every number below is the measured size plus a little room, and a change that passes one needs a reason
 // written here. Milestone 4 added the chart reducers to the worker (+1.9 KB) and four hooks to react.js (+1.3 KB).
+// The third review (HL-104, HL-106, HL-107) added about 0.5 KB to the worker: histogram bins for numbers past 2^53 and for the
+// biggest and smallest doubles, and a day, week or month the clocks go back across being two candles (so each candle's interval
+// holds exactly the rows it counts). The worker went from 24 KB to 25 KB for that, the engine in the page by half a KB.
 const budget = {
-  worker: 24 * 1024,
+  worker: 25 * 1024,
   index: 3.5 * 1024,
   react: 6.2 * 1024,
-  engine: 24 * 1024,
+  engine: 24.5 * 1024,
 };
 
 const problems = [];

@@ -16,6 +16,8 @@ export function useAnchor<T>(data: UseDataSource, spec: unknown, query: unknown)
   const scope = `${data.snapshot.revision}|${JSON.stringify([spec, query])}`;
   const [held, setHeld] = useState<{ scope: string; source: unknown; value: T } | null>(null);
   const live = held !== null && held.scope === scope && held.source === data.source;
+  // Forgotten, not hidden: it would otherwise come back when the question or the file changes back.
+  if (held !== null && !live) setHeld(null);
   return [live ? held.value : null, (value) => setHeld(value === null ? null : { scope, source: data.source, value })];
 }
 

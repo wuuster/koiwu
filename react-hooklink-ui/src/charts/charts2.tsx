@@ -70,12 +70,14 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
       points={h ? { count: h.counts.length, describe: binText, ...(state ? { select: pick } : {}) } : null}
       controls={state ? <RangeControl column={headerOf(data, column)} value={range} onApply={apply} labels={text} className={base.classNames?.range} /> : undefined}
     >
-      {({ width, active, hover, select }) => {
-        const height = base.height ?? 280;
-        const n = h!.counts.length;
+      {({ width, height, active, hover, select }) => {
+                const n = h!.counts.length;
         const top = Math.max(...h!.counts);
         const sy = linear(...niceDomain(0, top, true), height - M.bottom, M.top);
-        const sx = linear(h!.min, h!.max > h!.min ? h!.max : h!.min + 1, M.left, width - M.right);
+        // The axis runs over the bins, not over the values: when each bin is one value the last bin ends one past the highest value.
+        const axisLo = h!.edges[0]!;
+        const axisHi = h!.edges[n]!;
+        const sx = linear(axisLo, axisHi > axisLo ? axisHi : axisLo + 1, M.left, width - M.right);
         const at = (t: string) => Number(time ? Date.parse(t.length <= 10 ? `${t}T00:00:00Z` : t) : t);
         const lo = range ? at(range.from) : NaN;
         const hi = range ? at(range.to) : NaN;
@@ -180,9 +182,8 @@ export function ScatterChart({ data, state, x, y, limit = 2000, ...base }: Scatt
         hover(Math.abs(sorted[lo]![0] - target) <= Math.abs(sorted[hi]![0] - target) ? lo : hi);
       }}
     >
-      {({ width, active }) => {
-        const height = base.height ?? 280;
-        const xs0 = sorted[0]![0];
+      {({ width, height, active }) => {
+                const xs0 = sorted[0]![0];
         const xs1 = sorted[sorted.length - 1]![0];
         const ys = sorted.map((p) => p[1]);
         const [y0, y1] = niceDomain(Math.min(...ys), Math.max(...ys), false);
@@ -253,6 +254,7 @@ export function CandlestickChart({ data, state, time, open, high, low, close, vo
     <ChartFrame
       {...base}
       kind="candlestick"
+      height={base.height ?? 300}
       summary={`Candlestick chart, one candle per ${bucket}${timeZone !== 'UTC' ? ` in ${timeZone}` : ''}, ${candles.length.toLocaleString('en-US')} candles${candles.length ? ` from ${when(candles[0]!.start)} to ${when(candles[candles.length - 1]!.start)}` : ''}.`}
       table={o ? { head: ['Period', 'Open', 'High', 'Low', 'Close', ...(volume ? ['Volume'] : []), 'Records'], rows: candles.map((c) => [when(c.start), exact(c.open), exact(c.high), exact(c.low), exact(c.close), ...(volume ? [exact(c.volume)] : []), String(c.count)]), total: candles.length } : null}
       status={{ loading: result.loading, error: result.error, empty: !!o && candles.length === 0, ready: !!o && candles.length > 0 }}
@@ -282,9 +284,8 @@ export function CandlestickChart({ data, state, time, open, high, low, close, vo
         hover(Math.min(candles.length - 1, Math.max(0, Math.floor((px - M.left) / step))));
       }}
     >
-      {({ width, active }) => {
-        const height = base.height ?? 300;
-        const priceBottom = volume ? height - M.bottom - 56 : height - M.bottom;
+      {({ width, height, active }) => {
+                const priceBottom = volume ? height - M.bottom - 56 : height - M.bottom;
         const [y0, y1] = niceDomain(Math.min(...candles.map((c) => c.low)), Math.max(...candles.map((c) => c.high)), false);
         const sy = linear(y0, y1, priceBottom, M.top);
         const step = (width - M.left - M.right) / candles.length;

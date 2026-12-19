@@ -1,7 +1,7 @@
 // Regression tests for the independent review of 1.2 (HL-79 to HL-96): each one failed before its fix.
 import { describe, expect, it } from 'vitest';
 import { Engine } from './engine';
-import { candles, histogram } from './chart';
+import { ZoneClock, candles, downsample, histogram } from './chart';
 import { rng } from '../test-support/random';
 
 const file = (text: string, name = 'data.csv') => new File([text], name);
@@ -307,4 +307,169 @@ describe('HL-100: candles around daylight saving changes', () => {
     expect(out.map((c) => c.to - c.from)).toEqual([hour, hour, hour, hour, hour]);
     expect(out.map((c) => new Date(c.from).toISOString())).toEqual(times.map((t) => new Date(t - 5 * 60_000).toISOString()));
   });
+});
+
+// HL-104 and HL-106: the same property for the numbers that a double cannot hold, and for the ones it holds at the very edge.
+describe('HL-104 and HL-106: bins agree with the filters that choose them, for the biggest and the smallest numbers', () => {
+  type Hist = Extract<Awaited<ReturnType<Engine['chart']>>, { kind: 'histogram' }>;
+  const agree = async (engine: Engine, column: string, bins: number) => {
+    const h = (await engine.chart({ kind: 'histogram', column, bins }, {})) as Hist;
+    expect(h.bounds, 'the engine says what text each edge is').toHaveLength(h.edges.length);
+    const selected: number[] = [];
+    for (let i = 0; i < h.counts.length; i++) {
+      const last = i === h.counts.length - 1 && h.lastClosed !== false;
+      const filters = last
+        ? [{ column, op: 'between' as const, value: h.bounds![i]!, value2: h.bounds![i + 1]! }]
+        : [{ column, op: 'gte' as const, value: h.bounds![i]! }, { column, op: 'lt' as const, value: h.bounds![i + 1]! }];
+      selected.push((await engine.getRows({ filters }, { offset: 0, limit: 1 })).total);
+    }
+    expect(selected, `${bins} bins of ${h.bounds!.join(' ')}`).toEqual(h.counts);
+    expect(h.counts.reduce((a, b) => a + b, 0) + h.missing, 'every row is in one bin').toBe((await engine.getRows({}, { offset: 0, limit: 1 })).total);
+    return h;
+  };
+  const digits = (random: () => number, n: number) => Array.from({ length: n }, () => Math.floor(random() * 10)).join('');
+
+  it('whole numbers past 2^53, a few apart and far apart, positive and negative', async () => {
+    const random = rng(104);
+    for (let round = 0; round < 24; round++) {
+      const near = round % 3 === 0;
+      const lines = Array.from({ length: 30 + Math.floor(random() * 100) }, () =>
+        near ? String(9007199254740993n + BigInt(Math.floor(random() * 60))) : `${random() < 0.3 ? '-' : ''}${1 + Math.floor(random() * 9)}${digits(random, 16 + Math.floor(random() * 8))}`,
+      );
+      const engine = await open(`v\n${lines.join('\n')}\n`, { columns: { v: 'integer' } });
+      await agree(engine, 'v', 1 + Math.floor(random() * 30));
+    }
+  });
+
+  it('decimals whose hundredths pass 2^53, with the exact text of every edge', async () => {
+    const random = rng(105);
+    for (let round = 0; round < 16; round++) {
+      const lines = Array.from({ length: 40 + Math.floor(random() * 60) }, () => `${random() < 0.2 ? '-' : ''}${digits(random, 14 + Math.floor(random() * 3))}.${digits(random, 2)}`);
+      const engine = await open(`v\n${lines.join('\n')}\n`, { columns: { v: { type: 'decimal', scale: 2 } } });
+      const h = await agree(engine, 'v', 1 + Math.floor(random() * 25));
+      for (const b of h.bounds!) expect(b).toMatch(/^-?\d+\.\d{2}$/);
+    }
+  });
+
+  it('one bin for each value when there are few, past 2^53 too', async () => {
+    const engine = await open('v\n9007199254740993\n9007199254740995\n9007199254740995\n9007199254740997\n', { columns: { v: 'integer' } });
+    const h = await agree(engine, 'v', 20);
+    expect(h.counts.reduce((a, b) => a + b, 0)).toBe(4);
+    expect(h.bounds![0]).toBe('9007199254740993');
+    expect(h.bounds![h.bounds!.length - 1]).toBe('9007199254740998');
+  });
+
+  const wide: Array<[number, number]> = [[-1e308, 1e308], [1e308, 1.7e308], [-Number.MAX_VALUE, Number.MAX_VALUE], [1e16, 1e16 + 4], [5e-324, 1e-323], [0, 5e-324], [-5e-324, 5e-324], [1, 1 + Number.EPSILON]];
+  it('plain numbers at the edges of what a double holds have finite, increasing, distinct edges', () => {
+    for (const [lo, hi] of wide) {
+      for (const bins of [1, 2, 20, 500]) {
+        const h = histogram([lo, lo / 2 + hi / 2, hi, NaN], bins);
+        const where = `${lo} to ${hi} in ${bins}`;
+        expect(h.edges.every(Number.isFinite), where).toBe(true);
+        for (let i = 1; i < h.edges.length; i++) expect(h.edges[i]!, where).toBeGreaterThan(h.edges[i - 1]!);
+        expect([h.edges[0], h.edges[h.edges.length - 1]], where).toEqual([lo, hi]);
+        expect(h.counts.reduce((a, b) => a + b, 0), where).toBe(3);
+        expect(h.counts, where).toHaveLength(h.edges.length - 1);
+        expect(h.bounds!.map(Number), where).toEqual(h.edges);
+      }
+    }
+  });
+
+  it('plain numbers of every size: what a bin counts is what its filter chooses', async () => {
+    const random = rng(106);
+    for (let round = 0; round < 30; round++) {
+      const exponent = Math.floor(random() * 600) - 300;
+      const centre = (random() - 0.5) * 10 ** Math.max(-300, Math.min(300, exponent + 3));
+      const spread = random() < 0.4 ? 0 : 10 ** Math.max(-320, Math.min(300, exponent - Math.floor(random() * 17)));
+      const lines = Array.from({ length: 20 + Math.floor(random() * 60) }, () => (centre + (random() - 0.5) * spread).toExponential(17));
+      const engine = await open(`v\n${lines.join('\n')}\n`, { columns: { v: 'number' } });
+      await agree(engine, 'v', 1 + Math.floor(random() * 30));
+    }
+  });
+});
+
+// Found while sweeping for the same mistake as HL-106: a line is cut into equal slices of x, and the distance from the lowest x to the highest overflows too.
+describe('HL-106 (sweep): a line over the biggest numbers keeps every row, in finite slices', () => {
+  const cases: Array<[number[], string]> = [
+    [[-1e308, 0, 1e308], 'from minus 1e308 to 1e308'],
+    [[-Number.MAX_VALUE, -1, 1, Number.MAX_VALUE], 'the largest doubles'],
+    [[1e308, 1.5e308, 1.7e308], 'all large'],
+    [[1e16, 1e16 + 2, 1e16 + 4], 'closer than the slices'],
+    [[5e-324, 1e-323, 1.5e-323], 'the smallest'],
+  ];
+  for (const [xs, name] of cases) {
+    for (const buckets of [1, 3, 50]) {
+      it(`${name}, in ${buckets}`, () => {
+        const ys = xs.map((_, i) => i + 1);
+        const out = downsample(xs, ys, buckets);
+        expect(out.rows).toBe(xs.length);
+        expect(out.buckets.reduce((sum, b) => sum + b.count, 0), 'every row is in a slice').toBe(xs.length);
+        const shown = out.points.map((p) => p.x);
+        expect(shown, 'the first and the last x are drawn').toEqual(expect.arrayContaining([Math.min(...xs), Math.max(...xs)]));
+        expect(shown.length, 'something is drawn for every slice').toBeGreaterThanOrEqual(out.buckets.length);
+        for (const b of out.buckets) {
+          expect(Number.isFinite(b.from) && Number.isFinite(b.to), `slice ${b.from} to ${b.to}`).toBe(true);
+          expect(b.to).toBeGreaterThanOrEqual(b.from);
+        }
+        for (const p of out.points) expect(Number.isFinite(p.x)).toBe(true);
+      });
+    }
+  }
+});
+
+// HL-107: a day (or a week, a month) is one candle for each stretch of time the clock reads it. When the clocks go back across the end of it,
+// the end of the date is read twice with the start of the next date between: two stretches that are not one interval, so two candles.
+describe('HL-107: dates the clocks go back across', () => {
+  const HOUR = 3_600_000;
+  const iso = (t: number) => new Date(t).toISOString().slice(0, 16);
+  const T0 = Date.UTC(2026, 5, 7, 1); // Sunday 01:00 on a clock that is on UTC: it goes back to Saturday 23:00
+  const clock = new ZoneClock('Test/Rollback', (utc) => (utc < T0 ? 0 : -2 * HOUR));
+
+  it('a clock that goes back two hours at 01:00 reads the end of Saturday again after it reads the start of Sunday', () => {
+    const rows = [Date.UTC(2026, 5, 6, 12), Date.UTC(2026, 5, 7, 0, 30), Date.UTC(2026, 5, 7, 1, 30), Date.UTC(2026, 5, 7, 2, 30), Date.UTC(2026, 5, 7, 12)];
+    const one = rows.map(() => 1);
+    const { candles: out } = candles({ time: rows, open: one, high: one, low: one, close: one }, 'day', 'Test/Rollback', clock);
+    expect(out.map((c) => [iso(c.from), iso(c.to), c.count])).toEqual([
+      ['2026-06-06T00:00', '2026-06-07T00:00', 1], // Saturday, as far as the clock read it the first time
+      ['2026-06-07T00:00', '2026-06-07T01:00', 1], // Sunday, for the hour before the clock went back
+      ['2026-06-07T01:00', '2026-06-07T02:00', 1], // Saturday's last two hours, read again
+      ['2026-06-07T02:00', '2026-06-08T02:00', 2], // Sunday from then on
+    ]);
+    // the filter [from, to) of each candle chooses exactly the rows it counted
+    for (const c of out) expect(rows.filter((t) => t >= c.from && t < c.to)).toHaveLength(c.count);
+  });
+
+  it('a real zone: Sitka moved back a whole day when Alaska changed hands (October 1867)', () => {
+    const rows: number[] = [];
+    for (let t = Date.UTC(1867, 9, 15); t < Date.UTC(1867, 9, 24); t += 2 * HOUR) rows.push(t);
+    const one = rows.map(() => 1);
+    for (const unit of ['day', 'week'] as const) {
+      const { candles: out } = candles({ time: rows, open: one, high: one, low: one, close: one }, unit, 'America/Sitka');
+      expect(out.reduce((sum, c) => sum + c.count, 0)).toBe(rows.length);
+      let previousTo = -Infinity;
+      for (const c of out) {
+        expect(c.to, `${unit} ${iso(c.from)}`).toBeGreaterThan(c.from);
+        expect(c.from).toBeGreaterThanOrEqual(previousTo);
+        previousTo = c.to;
+        expect(rows.filter((t) => t >= c.from && t < c.to), `${unit} ${iso(c.from)} to ${iso(c.to)}`).toHaveLength(c.count);
+      }
+    }
+  });
+
+  for (const unit of ['week', 'month'] as const) {
+    it(`${unit} candles over the same clock keep every row in an interval that holds exactly the rows counted`, () => {
+      const rows: number[] = [];
+      for (let t = Date.UTC(2026, 4, 1); t < Date.UTC(2026, 7, 1); t += 5 * HOUR) rows.push(t);
+      const one = rows.map(() => 1);
+      const { candles: out } = candles({ time: rows, open: one, high: one, low: one, close: one }, unit, 'Test/Rollback', clock);
+      let previousTo = -Infinity;
+      for (const c of out) {
+        expect(c.to).toBeGreaterThan(c.from);
+        expect(c.from).toBeGreaterThanOrEqual(previousTo);
+        previousTo = c.to;
+        expect(rows.filter((t) => t >= c.from && t < c.to)).toHaveLength(c.count);
+      }
+      expect(out.reduce((sum, c) => sum + c.count, 0)).toBe(rows.length);
+    });
+  }
 });

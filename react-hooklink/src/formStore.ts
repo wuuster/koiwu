@@ -76,6 +76,9 @@ export function createFormStore<Values extends object>(initialValues: Values) {
   let values: Values = initialValues;
   let initial: Values = initialValues;
   let errors = new Map<string, string>();
+  // When each field's message was last set, in order: a check that began before it must not replace it.
+  let stamp = 0;
+  const stamps = new Map<string, number>();
   let touched = new Set<string>();
   let keyMap = new Map<string, string[]>();
   let keyCounter = 0;
@@ -166,6 +169,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
   /** Forgets what is stored for an item that was removed or replaced. */
   function dropUnder(prefix: string, includeSelf: boolean) {
     for (const id of [...errors.keys()]) if (underPrefix(id, prefix, includeSelf)) errors.delete(id);
+    for (const id of [...stamps.keys()]) if (underPrefix(id, prefix, includeSelf)) stamps.delete(id);
     for (const id of [...touched]) if (underPrefix(id, prefix, includeSelf)) touched.delete(id);
     for (const id of [...keyMap.keys()]) if (underPrefix(id, prefix, includeSelf)) keyMap.delete(id);
     for (const key of [...versions.keys()]) if (underPrefix(key.slice(2), prefix, includeSelf)) versions.delete(key);
@@ -213,6 +217,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
   // ---- writing ----
 
   function setError(id: string, text: string | undefined) {
+    stamps.set(id, ++stamp);
     if (errors.get(id) === text || (text === undefined && !errors.has(id))) return;
     if (text === undefined) errors.delete(id);
     else errors.set(id, text);
@@ -261,6 +266,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     if (next) initial = next;
     values = initial;
     errors = new Map();
+    stamps.clear();
     touched = new Set();
     keyMap = new Map();
     versions.clear();
@@ -401,6 +407,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     const controller = new AbortController();
     controllers.set(id, controller);
     const startEpoch = epoch;
+    const since = stamp;
     const snapshot = values;
     const value = getIn(snapshot, segments);
     let text: string | undefined;
@@ -423,12 +430,15 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     controllers.delete(id);
     // An answer is about the value that was checked: if the field has another value now, nothing was found out about it.
     if (!Object.is(value, getIn(values, parsePath(now) ?? segments))) return;
+    // ...and a message that was set by hand (a server's, say) after the check began is newer than its answer.
+    if ((stamps.get(id) ?? 0) > since) return;
     setError(id, text);
   }
 
   /** Checks the given fields, or the whole form. Sets the errors, and says whether all passed. */
   async function validate(paths?: readonly string[]): Promise<{ ok: boolean; output: unknown; snapshot: unknown; keysSnapshot: Map<string, string[]> }> {
     const startEpoch = ++epoch;
+    const since = stamp;
     controllers.forEach((c) => c.abort());
     controllers.clear();
     // Lists get their keys now, so what is found below is matched to items, not to positions.
@@ -491,16 +501,19 @@ export function createFormStore<Values extends object>(initialValues: Values) {
 
     if (epoch !== startEpoch) return { ok: false, output, snapshot, keysSnapshot };
     // What was found is about the values that were checked. A field that has another value now is left as a newer check or the change made it.
+    // A field with no key in the values was checked as nothing, and still is nothing (`snapshotAt.get` is `undefined` for it).
     const unchanged = (id: string) => {
       const now = pathOf(id);
-      return now !== undefined && snapshotAt.has(id) && Object.is(snapshotAt.get(id), getIn(values, parsePath(now) ?? []));
+      return now !== undefined && Object.is(snapshotAt.get(id), getIn(values, parsePath(now) ?? []));
     };
+    // What was found replaces the message of a field that was checked as it is now; a message set by hand since the check began stays.
+    const current = (id: string) => unchanged(id) && (stamps.get(id) ?? 0) <= since;
     if (wantedIds) {
-      for (const id of wantedIds) if (unchanged(id)) setError(id, found.get(id));
+      for (const id of wantedIds) if (current(id)) setError(id, found.get(id));
     } else {
       const next = new Map<string, string>();
-      for (const [id, text] of found) if (unchanged(id)) next.set(id, text);
-      for (const [id, text] of errors) if (!unchanged(id)) next.set(id, text);
+      for (const [id, text] of found) if (current(id)) next.set(id, text);
+      for (const [id, text] of errors) if (!current(id)) next.set(id, text);
       errors = next;
       errorsVersion++;
       structure++; // every field may have gained or lost its error

@@ -306,8 +306,10 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
 
   const [api] = useState(() => {
     const submit = async () => {
+      const sent = store.getValues();
       const ok = await store.submit();
-      if (ok) clearDraftRef.current();
+      // Only what was sent is done with: anything typed while it was going is still unsent, and its draft stays.
+      if (ok && store.getValues() === sent) clearDraftRef.current();
       return ok;
     };
     return {
