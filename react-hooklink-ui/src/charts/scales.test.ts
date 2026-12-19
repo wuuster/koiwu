@@ -121,3 +121,38 @@ describe('paths', () => {
     expect(arcPath(50, 50, 40, 20, 0, Math.PI * 2)).toContain('A40 40 0 1 1');
   });
 });
+
+describe('round 4: HL-113, HL-121', () => {
+  it('HL-113: ticks end, in order and inside the range, up to and across 2^53', () => {
+    const top = 2 ** 53;
+    for (const [lo, hi] of [[top - 5, top], [top - 100, top], [top - 1, top + 2], [top, top + 10], [top - 3, top - 1]] as const) {
+      const ticks = niceTicks(lo, hi, 5);
+      expect(ticks.length).toBeGreaterThan(0);
+      expect(ticks.length).toBeLessThanOrEqual(101);
+      for (let i = 1; i < ticks.length; i++) expect(ticks[i]).toBeGreaterThan(ticks[i - 1]!);
+      for (const t of ticks) {
+        expect(t).toBeGreaterThanOrEqual(lo);
+        expect(t).toBeLessThanOrEqual(hi);
+      }
+    }
+    expect(niceTicks(top - 5, top, 5)).toEqual([top - 5, top]);
+    expect(niceTicks(top - 40, top - 1, 5)).toEqual([top - 32, top - 22, top - 12, top - 2]);
+  });
+
+  it('HL-113 (sweep): a time axis ends too when the numbers are too far from zero for its step to change them', () => {
+    expect(timeTicks(1e300, 1e300 * 1.0000001).length).toBeLessThanOrEqual(1000);
+    expect(timeTicks(Number.MAX_VALUE / 2, Number.MAX_VALUE).length).toBeLessThanOrEqual(1000);
+    expect(timeTicks(0, 3 * 3_600_000)).toEqual([0, 3_600_000, 7_200_000, 10_800_000]);
+  });
+
+  it('HL-121: a domain that would round past the biggest number stays inside the numbers', () => {
+    for (const [lo, hi, zero] of [[0, Number.MAX_VALUE, true], [-Number.MAX_VALUE, Number.MAX_VALUE, false], [0, Number.MAX_VALUE, false], [1, Number.MAX_VALUE * 0.9, true]] as const) {
+      const [a, b] = niceDomain(lo, hi, zero);
+      expect(Number.isFinite(a)).toBe(true);
+      expect(Number.isFinite(b)).toBe(true);
+      expect(a).toBeLessThanOrEqual(zero ? Math.min(0, lo) : lo);
+      expect(b).toBeGreaterThanOrEqual(hi);
+    }
+    expect(niceDomain(0, 97, true)).toEqual([0, 100]);
+  });
+});

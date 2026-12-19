@@ -48,7 +48,7 @@ export function useAutoSave<T>(
   save: (value: T, signal: AbortSignal) => void | Promise<void>,
   options: AutoSaveOptions<T> = {},
 ): AutoSave {
-  const { delay = 1000, enabled = true, saveOnUnmount = false } = options;
+  const { delay = 1000, enabled = true, saveOnUnmount } = options;
   const same = useEventCallback(options.isEqual ?? sameData);
   const send = useEventCallback(save);
   const [state, setState] = useState<{ saved: T; saving: boolean; failed?: Engine<T>['failed']; savedAt?: number }>(() => ({
@@ -58,9 +58,9 @@ export function useAutoSave<T>(
 
   const engine = useRef<Engine<T> | null>(null);
   engine.current ??= { saved: state.saved };
-  const live = useRef({ value, enabled });
+  const live = useRef({ value, enabled, saveOnUnmount });
   useIsomorphicLayoutEffect(() => {
-    live.current = { value, enabled };
+    live.current = { value, enabled, saveOnUnmount };
   });
 
   // `force` is asking for a save (`flush`). Without it, the value that was last tried and failed is not tried again: only a change does.
@@ -117,9 +117,10 @@ export function useAutoSave<T>(
     return () => {
       e.controller?.abort();
       // an async wrapper, so that a callback that throws before it returns cannot break unmounting
-      if (saveOnUnmount && live.current.enabled && !e.failed && !same(live.current.value, e.saved)) void (async () => send(live.current.value, new AbortController().signal))().catch(() => {});
+      // only what is true when the component goes counts: turning the option off earlier must not save
+      if (live.current.saveOnUnmount && live.current.enabled && !(e.failed && same(live.current.value, e.failed.value)) && !same(live.current.value, e.saved)) void (async () => send(live.current.value, new AbortController().signal))().catch(() => {});
     };
-  }, [saveOnUnmount, same, send]);
+  }, [same, send]);
 
   const flush = useEventCallback(async () => {
     const e = engine.current as Engine<T>;

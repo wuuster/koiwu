@@ -484,3 +484,39 @@ describe('HL-107: dates the clocks go back across', () => {
     });
   }
 });
+
+describe('HL-122: sums and means of plain numbers whose middle passes the largest number', () => {
+  const sumAndMean = async (values: number[]) => {
+    const engine = await open(`v\n${values.join('\n')}\n`, { columns: { v: 'number' } });
+    const s = await engine.stats('v', {});
+    const g = await engine.aggregate({ groupBy: 'v', measures: [{ column: 'v', fn: 'sum' }, { column: 'v', fn: 'mean' }] }, {});
+    return { stats: s, grouped: g.groups };
+  };
+
+  it('a sum that goes past the largest number and comes back is still right', async () => {
+    const { stats } = await sumAndMean([1e308, 1e308, -1e308]);
+    expect(Number(stats.sum)).toBe(1e308);
+    expect(Number(stats.mean)).toBeCloseTo(1e308 / 3, -300);
+    const all = await open('g,v\na,1e308\na,1e308\na,-1e308\n', { columns: { v: 'number' } });
+    const grouped = await all.aggregate({ groupBy: 'g', measures: [{ column: 'v', fn: 'sum' }, { column: 'v', fn: 'mean' }] }, {});
+    expect(Number(grouped.groups[0]!.values[0])).toBe(1e308);
+    expect(Number(grouped.groups[0]!.values[1])).toBeCloseTo(1e308 / 3, -300);
+  });
+
+  it('a mean that fits when the sum does not is given, and the sum is empty, never Infinity or NaN', async () => {
+    const engine = await open('g,v\na,1.7e308\na,1.7e308\n', { columns: { v: 'number' } });
+    const s = await engine.stats('v', {});
+    expect(s.sum).toBeNull();
+    expect(Number(s.mean)).toBe(1.7e308);
+    const g = await engine.aggregate({ groupBy: 'g', measures: [{ column: 'v', fn: 'sum' }, { column: 'v', fn: 'mean' }] }, {});
+    expect(g.groups[0]!.values[0]).toBeNull();
+    expect(Number(g.groups[0]!.values[1])).toBe(1.7e308);
+  });
+
+  it('ordinary sums are as they were', async () => {
+    const { stats } = await sumAndMean([0.1, 0.2, 0.3]);
+    expect(stats.sum).toBe('0.6');
+    expect(Number(stats.mean)).toBeCloseTo(0.2, 15);
+    expect((await sumAndMean([5e-324, 5e-324])).stats.sum).toBe('1e-323');
+  });
+});

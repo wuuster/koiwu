@@ -287,9 +287,12 @@ export type ChartResult =
        * The same edges as the text a filter on the column reads, exact (a decimal column's edges are decimals with its scale; a whole-number
        * column's are whole numbers). A bin holds its lower edge and not its upper one, except the last bin (unless `lastClosed` is false), which holds
        * both, so choosing bin `i` is `gte bounds[i]` and `lt bounds[i + 1]` (the last: `between`) and selects exactly the `counts[i]` rows counted. Absent for dates,
-       * whose edges are whole milliseconds, and for whole numbers and decimals past 9,007,199,254,740,991 in their last place, which are approximate.
+       * whose edges are whole milliseconds. For a column of whole numbers or decimals (`exact` is true) they are written in full even past 9,007,199,254,740,991,
+       * where the numbers in `edges` are rounded; for a column of other numbers they are the text of each edge as a number.
        */
       bounds?: string[];
+      /** True when `bounds` are exact digits (whole-number and decimal columns) and `edges` may be rounded copies of them. */
+      exact?: boolean;
       /** False when the last bin does not hold its upper edge either (a whole-number or decimal column with a bin for each possible value). Otherwise the last bin holds both. */
       lastClosed?: boolean;
     }

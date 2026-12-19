@@ -156,3 +156,32 @@ describe('useMultiStepForm', () => {
     expect(result.current.step).toBe('payment');
   });
 });
+
+describe('useMultiStepForm, round 4 (HL-119)', () => {
+  it('HL-119: going back while a step is being checked stops the later steps from being checked', async () => {
+    let answer!: (ok: boolean) => void;
+    const gate = new Promise<boolean>((r) => (answer = r));
+    const seen: string[] = [];
+    const four = ['one', 'two', 'three', 'four'] as const;
+    const { result } = renderHook(() =>
+      useMultiStepForm(four, {
+        initialStep: 'two',
+        validateStep: async (step) => {
+          seen.push(step);
+          return gate;
+        },
+      }),
+    );
+    let moved!: Promise<boolean>;
+    act(() => {
+      moved = result.current.goTo('four');
+    });
+    act(() => result.current.back());
+    await act(async () => {
+      answer(true);
+      expect(await moved).toBe(false);
+    });
+    expect(seen).toEqual(['two']);
+    expect(result.current.step).toBe('one');
+  });
+});

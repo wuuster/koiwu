@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { StrictMode, useRef, useSyncExternalStore } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FormPathError } from './formPath';
 import type { StandardIssue, StandardSchema } from './formStore';
 import { useField } from './useField';
@@ -819,5 +819,77 @@ describe('useFormState and fieldId', () => {
   it('fieldId matches the id that field() gives', () => {
     const { result } = make({ initialValues: { a: { b: '' } } });
     expect(result.current.fieldId('a.b')).toBe(result.current.field('a.b').id);
+  });
+});
+
+describe('useForm: drafts, round 4 (HL-114 to HL-116)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    sessionStorage.clear();
+  });
+  const tick = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+  it('HL-114: a listed parent keeps no password or token inside it, however deep', async () => {
+    vi.useFakeTimers();
+    const { result } = make({
+      initialValues: { profile: { name: '', password: '', token: '', list: [{ label: '', pin: '' }] } },
+      draft: { key: 'p', include: ['profile'], delay: 10 },
+    });
+    act(() => result.current.setValue('profile', { name: 'Ada', password: 'fake-secret', token: 'fake-token', list: [{ label: 'a', pin: '1234' }] }));
+    await tick(50);
+    const stored = sessionStorage.getItem('p') ?? '';
+    expect(stored).toContain('Ada');
+    expect(stored).not.toMatch(/fake-secret|fake-token|1234/);
+    expect(JSON.parse(stored)).toEqual({ profile: { name: 'Ada', list: [{ label: 'a' }] } });
+  });
+
+  it('HL-114: a stored parent cannot bring a password back, and what is typed in the form stays', () => {
+    sessionStorage.setItem('r', JSON.stringify({ profile: { name: 'Ada', password: 'planted', nested: { token: 'planted' } } }));
+    const { result } = make({
+      initialValues: { profile: { name: '', password: 'typed', nested: { token: 'typed-token', other: 'x' } } },
+      draft: { key: 'r', include: ['profile'] },
+    });
+    expect(result.current.getValues().profile).toEqual({ name: 'Ada', password: 'typed', nested: { token: 'typed-token', other: 'x' } });
+  });
+
+  it('HL-115: a draft still waiting to be written is not written after a successful submit', async () => {
+    vi.useFakeTimers();
+    const { result } = make({ initialValues: { name: '' }, draft: { key: 'd', include: ['name'], delay: 10 } });
+    act(() => result.current.setValue('name', 'A'));
+    await act(async () => {
+      expect(await result.current.submit()).toBe(true);
+    });
+    await tick(100);
+    expect(sessionStorage.getItem('d')).toBeNull();
+  });
+
+  it('HL-116: a second submit that joins one already going does not erase what was typed after the first', async () => {
+    vi.useFakeTimers();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const sent: string[] = [];
+    const { result } = make({
+      initialValues: { name: '' },
+      draft: { key: 'j', include: ['name'], delay: 10 },
+      onSubmit: async (v) => {
+        sent.push(v.name);
+        await gate;
+      },
+    });
+    act(() => result.current.setValue('name', 'A'));
+    let first!: Promise<boolean>;
+    let second!: Promise<boolean>;
+    await act(async () => {
+      first = result.current.submit();
+    });
+    act(() => result.current.setValue('name', 'B'));
+    await tick(50);
+    await act(async () => {
+      second = result.current.submit();
+      release();
+      await Promise.all([first, second]);
+    });
+    expect(sent).toEqual(['A']);
+    expect(sessionStorage.getItem('j')).toBe('{"name":"B"}');
   });
 });

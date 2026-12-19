@@ -40,7 +40,13 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
   // Edges the engine tells apart can be the same number here (whole numbers past 2^53): then the bins are drawn in equal slots and named by the
   // text the engine wrote for each edge, which is exact.
   const slots = !!h && !!raw?.bounds && h.edges.some((v, i) => i > 0 && v <= h.edges[i - 1]!);
-  const label = (i: number) => (slots ? raw!.bounds![i]! : edge(h!.edges[i]!));
+  // Whole numbers and decimals of sixteen digits or more are named by the engine's exact text even when their edges are different numbers here:
+  // as doubles they are rounded (9,007,199,254,740,993 reads as ...992).
+  const exactText = (i: number) => {
+    const t = raw?.exact ? raw.bounds?.[i] : undefined;
+    return t !== undefined && t.replace(/\D/g, '').length >= 16 ? t : undefined;
+  };
+  const label = (i: number) => (slots ? raw!.bounds![i]! : (exactText(i) ?? edge(h!.edges[i]!)));
   const binText = (i: number) => (h ? `${label(i)} to ${label(i + 1)}: ${h.counts[i]!.toLocaleString('en-US')} rows` : '');
   const apply = (r: Range | null) => {
     if (!state) return;
