@@ -356,6 +356,43 @@ describe('what a check finds is shown, unless something newer was said (HL-110)'
     expect(result.current.errors).toEqual({ name: 'The server says no' });
   });
 
+  it('a form is not valid, and is not submitted, while a message set by hand stands on a field it checked', async () => {
+    const slow = deferred();
+    const onSubmit = vi.fn();
+    const { result } = make<{ name: string; email: string }>({ initialValues: { name: 'ada', email: 'a@b.c' }, fields: { name: { validateAsync: slow.check } }, onSubmit });
+    let ok: boolean | undefined;
+    let done!: Promise<boolean>;
+    act(() => void (done = result.current.validate()));
+    act(() => result.current.setError('email', 'Already registered'));
+    await act(async () => slow.waiting[0]!(undefined)); // the check itself found nothing
+    await act(async () => void (ok = await done));
+    expect(ok).toBe(false);
+    expect(result.current.errors).toEqual({ email: 'Already registered' });
+    // the same through submit
+    act(() => void (done = result.current.submit()));
+    act(() => result.current.setError('email', 'Already registered again'));
+    await act(async () => slow.waiting[1]!(undefined));
+    await act(async () => void (await done));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('only the fields that were asked for count: a message on another field does not fail a check of one', async () => {
+    const slow = deferred();
+    const { result } = make<{ name: string; email: string }>({ initialValues: { name: 'ada', email: 'a@b.c' }, fields: { name: { validateAsync: slow.check } } });
+    let ok: boolean | undefined;
+    let done!: Promise<boolean>;
+    act(() => void (done = result.current.validate(['name'])));
+    act(() => result.current.setError('email', 'Elsewhere'));
+    await act(async () => slow.waiting[0]!(undefined));
+    await act(async () => void (ok = await done));
+    expect(ok).toBe(true);
+    act(() => void (done = result.current.validate(['name'])));
+    act(() => result.current.setError('name', 'Said by hand'));
+    await act(async () => slow.waiting[1]!(undefined));
+    await act(async () => void (ok = await done));
+    expect(ok).toBe(false);
+  });
+
   it('a message that was there before the check is replaced by what the check finds', async () => {
     const { result } = make<{ name: string }>({ initialValues: { name: 'ada' }, fields: { name: { validate: () => undefined } } });
     act(() => result.current.setError('name', 'Old'));

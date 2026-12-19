@@ -286,4 +286,15 @@ describe('useAutoSave', () => {
     await tick(100);
     expect(save).not.toHaveBeenCalled();
   });
+
+  it('HL-109 (sweep): a value that failed is not sent again by the save on unmount', async () => {
+    const save = vi.fn().mockRejectedValue(new Error('no'));
+    const { rerender, unmount } = renderHook(({ v }) => useAutoSave(v, save, { delay: 100, saveOnUnmount: true }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    await tick(100);
+    expect(save).toHaveBeenCalledTimes(1);
+    unmount();
+    await tick(5000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
 });

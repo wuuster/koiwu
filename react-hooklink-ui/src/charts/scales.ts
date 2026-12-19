@@ -6,9 +6,11 @@ export interface Scale {
 }
 
 export function linear(d0: number, d1: number, r0: number, r1: number): Scale {
-  const span = d1 - d0 || 1;
-  const scale = ((v: number) => r0 + ((v - d0) / span) * (r1 - r0)) as Scale;
-  scale.invert = (p) => d0 + ((p - r0) / (r1 - r0 || 1)) * span;
+  // Both ends are halved when the distance between them does not fit in a number (-1e308 to 1e308); halving is exact otherwise
+  const half = Number.isFinite(d1 - d0) ? 1 : 0.5;
+  const span = half * d1 - half * d0 || 1;
+  const scale = ((v: number) => r0 + ((half * v - half * d0) / span) * (r1 - r0)) as Scale;
+  scale.invert = (p) => (half * d0 + ((p - r0) / (r1 - r0 || 1)) * span) / half;
   scale.domain = [d0, d1];
   return scale;
 }

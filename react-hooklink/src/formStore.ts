@@ -520,7 +520,9 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     }
     if (formLevel !== undefined) setMeta({ formError: formLevel });
     else emit();
-    return { ok: found.size === 0 && formLevel === undefined, output, snapshot, keysSnapshot };
+    // A message that stands on a field that was checked (one said by hand since the check began, say) means the form is not valid.
+    const standing = wantedIds ? [...wantedIds].some((id) => errors.has(id)) : errors.size > 0;
+    return { ok: found.size === 0 && formLevel === undefined && !standing, output, snapshot, keysSnapshot };
   }
 
   // ---- focus ----

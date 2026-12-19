@@ -327,17 +327,16 @@ describe('review findings', () => {
     };
     // volume is five whole numbers and there are twenty bins: each value has its own bin, and the last bin ends one past the highest value
     const each = render(<Custom text={csv(80)} columns={{ ...columns }}>{(data, state) => <Histogram data={data} state={state} label="Whole" column="volume" bins={20} />}</Custom>);
-    const plot = await plotOf('Whole');
-    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="mark"]')).toHaveLength(5));
-    inside(plot);
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Whole' }).querySelectorAll('[data-hl-part="mark"]')).toHaveLength(5));
+    inside(screen.getByRole('group', { name: 'Whole' }));
     each.unmount();
     const spread = render(<Custom text={csv(80)} columns={{ ...columns }}>{(data, state) => <Histogram data={data} state={state} label="Spread" column="amount" bins={10} />}</Custom>);
-    const wide = await plotOf('Spread');
-    await waitFor(() => expect(wide.querySelectorAll('[data-hl-part="mark"]').length).toBeGreaterThan(0));
-    inside(wide);
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Spread' }).querySelectorAll('[data-hl-part="mark"]').length).toBeGreaterThan(0));
+    inside(screen.getByRole('group', { name: 'Spread' }));
     spread.unmount();
     render(<Custom text={'v\n7\n7\n7\n'} columns={{ v: 'integer' }}>{(data, state) => <Histogram data={data} state={state} label="One" column="v" bins={5} />}</Custom>);
-    inside(await plotOf('One'));
+    await waitFor(() => expect(screen.getByRole('group', { name: 'One' }).querySelectorAll('[data-hl-part="mark"]')).toHaveLength(1));
+    inside(screen.getByRole('group', { name: 'One' }));
   });
 
   it('HL-105 (sweep): with the default size, nothing is drawn below the bottom or to the right of its picture', async () => {
@@ -372,6 +371,26 @@ describe('review findings', () => {
         expect(right, `${name}: a ${e.tagName} ends at ${right} in a picture ${w} wide`).toBeLessThanOrEqual(w + 0.01);
       }
     }
+  });
+
+  it('HL-104 (UI): bins whose edges are the same number to a double are still seven bars, named and chosen by their exact text', async () => {
+    const values = Array.from({ length: 7 }, (_, i) => String(9007199254740993n + BigInt(i)));
+    render(<Custom text={`v\n${[...values, values[2], values[2]].join('\n')}\n`} columns={{ v: 'integer' }}>{(data, state) => <Histogram data={data} state={state} label="Big" column="v" bins={20} />}</Custom>);
+    const big = () => screen.getByRole('group', { name: 'Big' });
+    await waitFor(() => expect(big().querySelectorAll('[data-hl-part="mark"]')).toHaveLength(7));
+    const xs = [...big().querySelectorAll('[data-hl-part="mark"]')].map((m) => Number(m.getAttribute('x')));
+    for (let i = 1; i < xs.length; i++) expect(xs[i]!, `bar ${i} is to the right of bar ${i - 1}`).toBeGreaterThan(xs[i - 1]!);
+    const widths = [...big().querySelectorAll('[data-hl-part="mark"]')].map((m) => Number(m.getAttribute('width')));
+    expect(Math.min(...widths)).toBeGreaterThan(3);
+    // the exact text names each bin, and choosing the third selects the three rows of 9007199254740995
+    fireEvent.click(screen.getByRole('button', { name: 'View as table' }));
+    const table = await screen.findByRole('table', { name: 'Big: data' });
+    expect([...within(table).getAllByRole('row')[3]!.querySelectorAll('th, td')].map((c) => c.textContent)).toEqual([values[2], values[3], '3']);
+    fireEvent.click(screen.getByRole('button', { name: 'View as chart' }));
+    await waitFor(() => expect(big().querySelectorAll('[data-hl-part="hit"]')).toHaveLength(7));
+    fireEvent.click(big().querySelectorAll('[data-hl-part="hit"]')[2]!);
+    await waitFor(async () => expect(await matching()).toBe(3));
+    await waitFor(() => expect(big().querySelectorAll('[data-hl-part="mark"]:not([data-dim])')).toHaveLength(1));
   });
 
   it('HL-99: decimal bins pick the rows they counted, on edges that floating point would get wrong', async () => {
