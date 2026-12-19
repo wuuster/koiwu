@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breakin
 
 ## 1.2.0
 
+Sixth review round (HL-131 to HL-135): the rule that a row keeps its own left-out fields only when the rest of it is what the form holds
+also applies to a row listed on its own (`include: ['users.0']`) and to anything inside a list (HL-131). The privacy filter looks inside
+every object JSON writes as one, objects made by a class included (HL-132). Listing more fields for the same draft keeps what was typed:
+it neither restores the stored draft over it nor drops the save that was waiting (HL-133). Only the submit that started a send clears the
+draft it started under: one that joined a send going, or began with no draft, clears none (HL-134). A `flush()` waiting behind a save does
+not send again once the component has unmounted (HL-135).
+
 Fifth review round (HL-123 to HL-128): the draft's privacy filter also looks inside objects made without a prototype (HL-123), and
 a restored list gives a row its own left-out fields only when the rest of that row is what the form holds, so a reordered list never gives
 a row another row's password (HL-124). A new draft `delay` no longer restores the stored draft over newer text (HL-125), and a submit that

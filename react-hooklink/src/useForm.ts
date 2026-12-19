@@ -9,7 +9,7 @@ import {
   type FormEvent,
 } from 'react';
 import { createFormStore, type FieldRules, type FormMessages, type FormStore, type StandardSchema, type SubmitResult, type ValidateOn } from './formStore';
-import { getIn, isEqual, isPlain, parsePath, type Path, type PathValue } from './formPath';
+import { getIn, isEqual, parsePath, type Path, type PathValue } from './formPath';
 import { useInspectable } from './inspect';
 import { useEventCallback } from './useEventCallback';
 import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
@@ -222,20 +222,22 @@ function savable<Input extends object>(store: FormStore<Input>, path: string) {
   return !(element instanceof HTMLInputElement && element.type === 'password');
 }
 
-// the same test the form's own paths use, so an object made without a prototype is looked inside too
-const plain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && isPlain(value);
+// what JSON writes as an object, whatever made it (no prototype, a class): all of it is looked inside. A date and the like write themselves.
+const plain = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as { toJSON?: unknown }).toJSON !== 'function';
+// a path inside a list: kept values are put back by position there
+const LISTED = /\.\d+(\.|$)/;
 
 /**
  * A value with every field inside it that may not be kept taken out, however deep: a listed parent holds its children's passwords too.
  * With `now` (what the form holds), the fields taken out keep their current values instead, for putting a kept draft back.
  */
-function scrub<Input extends object>(store: FormStore<Input>, path: string, value: unknown, now?: unknown): unknown {
+function scrub<Input extends object>(store: FormStore<Input>, path: string, value: unknown, held?: unknown): unknown {
+  // Kept values are put back by position, so a list that was reordered would give a row another row's password, listed as a whole or
+  // on its own: a row takes the current values of its fields that were left out only when everything else in it is what the form holds now.
+  const now = held !== undefined && LISTED.test(path) && !isEqual(scrub(store, path, value), scrub(store, path, held)) ? undefined : held;
   const at = (key: string | number) => (now as Record<string, unknown> | undefined)?.[key];
-  if (Array.isArray(value)) {
-    // Kept values are put back by position, so a list that was reordered would give a row another row's password: a row takes the
-    // current values of its fields that were left out only when everything else in it is what the form holds now.
-    return value.map((item, i) => scrub(store, `${path}.${i}`, item, isEqual(scrub(store, `${path}.${i}`, item), scrub(store, `${path}.${i}`, at(i))) ? at(i) : undefined));
-  }
+  if (Array.isArray(value)) return value.map((item, i) => scrub(store, `${path}.${i}`, item, at(i)));
   if (!plain(value)) return value;
   const out: Record<string, unknown> = { ...(plain(now) ? now : undefined) };
   for (const key of Object.keys(value)) if (savable(store, `${path}.${key}`)) out[key] = scrub(store, `${path}.${key}`, value[key], at(key));
@@ -289,27 +291,40 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
   const delayNow = useEventCallback(() => draftDelay);
   const draftInclude = draft?.include.join('\n');
   const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // a save is waiting, and the draft last put back: another list of fields for the same draft keeps both
+  const queued = useRef(false);
+  const restored = useRef<string>(undefined);
   useEffect(() => {
     if (draftKey === undefined || draftInclude === undefined) return;
     const settings: DraftOptions<never> = { key: draftKey, include: draftInclude.split('\n') as never, storage: draftStorage };
     const paths = settings.include.map(String).filter((path) => parsePath(path));
-    const saved = readDraft(settings);
+    const draftId = `${draftStorage}:${draftKey}`;
+    const saved = restored.current === draftId ? undefined : readDraft(settings);
+    queued.current &&= restored.current === draftId;
+    restored.current = draftId;
     if (saved) {
       for (const path of paths) {
         if (savable(store, path) && Object.hasOwn(saved, path)) store.setValue(path, scrub(store, path, saved[path], store.getValue(path)), false);
       }
     }
     let last = store.getValues();
-    const unsubscribe = store.subscribe(() => {
-      if (Object.is(last, store.getValues())) return;
-      last = store.getValues();
+    const queue = () => {
+      queued.current = true;
       clearTimeout(pending.current);
       pending.current = setTimeout(() => {
+        queued.current = false;
         const record: Record<string, unknown> = {};
         for (const path of paths) if (savable(store, path)) record[path] = scrub(store, path, getIn(last, path.split('.')));
         // Nothing listed and allowed to be kept, or nothing changed: leave no draft behind.
         writeDraft(settings, store.isDirty() && Object.keys(record).length > 0 ? record : undefined);
       }, delayNow());
+    };
+    // what was typed before the list changed is still to be saved, with the new list
+    if (queued.current) queue();
+    const unsubscribe = store.subscribe(() => {
+      if (Object.is(last, store.getValues())) return;
+      last = store.getValues();
+      queue();
     });
     return () => {
       clearTimeout(pending.current);
@@ -318,10 +333,13 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
   }, [store, draftKey, draftStorage, draftInclude, delayNow]);
 
   // `target` is the draft a submit started with: if the key changed since, that one is cleared and the one now in use is left alone
-  const clearDraft = (target = draft) => {
+  const clearDraft = (target: typeof draft) => {
     if (!target) return;
     // a save still waiting would put the draft back
-    if (target === draft || (target.key === draftKey && target.storage === draftStorage)) clearTimeout(pending.current);
+    if (target === draft || (target.key === draftKey && target.storage === draftStorage)) {
+      clearTimeout(pending.current);
+      queued.current = false;
+    }
     writeDraft(target, undefined);
   };
 
@@ -335,10 +353,10 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
 
   const [api] = useState(() => {
     const submit = async () => {
-      const started = draftRef.current;
+      // only the call that starts a send clears the draft it started under: one that joins a send going, or began with no draft, clears none
+      const started = store.isSubmitting() ? undefined : draftRef.current;
       const ok = await store.submit();
-      // Only what was sent is done with, and a caller that joined a send already going cannot say what it asked with: the store knows.
-      // Anything typed since is still unsent, and its draft stays.
+      // Only what was sent is done with. Anything typed since is still unsent, and its draft stays.
       if (ok && store.getValues() === store.sent()) clearDraftRef.current(started);
       return ok;
     };
@@ -362,7 +380,7 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
       },
       submit,
       reset: (values?: Input) => {
-        clearDraftRef.current();
+        clearDraftRef.current(draftRef.current);
         store.reset(values);
       },
       resetField: (path: string) => store.resetField(path),

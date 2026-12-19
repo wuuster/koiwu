@@ -34,6 +34,8 @@ interface Engine<T> {
   again?: boolean;
   timer?: ReturnType<typeof setTimeout>;
   controller?: AbortController;
+  /** The component is unmounted: a `flush` still waiting must not send. */
+  gone?: boolean;
 }
 
 /**
@@ -116,7 +118,9 @@ export function useAutoSave<T>(
 
   useEffect(() => {
     const e = engine.current as Engine<T>;
+    e.gone = false;
     return () => {
+      e.gone = true;
       e.controller?.abort();
       // an async wrapper, so that a callback that throws before it returns cannot break unmounting
       // only what is true when the component goes counts: turning the option off earlier must not save
@@ -127,7 +131,11 @@ export function useAutoSave<T>(
   const flush = useEventCallback(async () => {
     const e = engine.current as Engine<T>;
     clearTimeout(e.timer);
-    if (e.inFlight) await e.inFlight;
+    if (e.inFlight) {
+      await e.inFlight;
+      // unmounted while waiting: the save on unmount is the one that goes
+      if (e.gone) return;
+    }
     await run(true);
   });
 
