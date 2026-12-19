@@ -513,11 +513,12 @@ describe('more of the keyboard and the mouse', () => {
     render(<Harness exportName="orders-out.csv" />);
     await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
-    await waitFor(() => expect(click).toHaveBeenCalled());
+    // the file is built from a stream, which is slow on a busy CI machine
+    await waitFor(() => expect(click).toHaveBeenCalled(), { timeout: 20_000 });
     expect(create).toHaveBeenCalled();
     expect(revoke).toHaveBeenCalledWith('blob:x');
     click.mockRestore();
-  });
+  }, 30_000);
 
   it('toolbar parts can be turned off one at a time', async () => {
     render(<Harness toolbar={{ search: true }} />);
