@@ -3,6 +3,7 @@
 import type { ChartBucket, ChartResult } from '../types';
 import { formatScaled } from './decimal';
 import { DataError } from './errors';
+import { DECIMAL_DIGITS } from './limits';
 
 export const MAX_BUCKETS = 5000;
 export const MAX_BINS = 500;
@@ -183,6 +184,9 @@ export function gridHistogram(units: ArrayLike<number | bigint | null>, bins: nu
   }
   // the edges: the lowest plus whole widths, then the last, which is the highest (closed) or one past it (every bin half-open)
   const div = 10 ** scale;
+  // one past the highest is the end of the last bin, written as a number for a filter: when the column's highest possible value is the
+  // highest, that is too many digits to be one, so the last bin is closed and its filter ends at the highest itself
+  const half = each && (!exact || hiN + 1n < 10n ** BigInt(DECIMAL_DIGITS));
   const at = (b: number) => (b < n ? loN + BigInt(b) * per : each ? hiN + 1n : hiN);
   return {
     edges: Array.from({ length: n + 1 }, (_, b) => Number(at(b)) / div),
@@ -190,8 +194,8 @@ export function gridHistogram(units: ArrayLike<number | bigint | null>, bins: nu
     missing,
     min: Number(loN) / div,
     max: Number(hiN) / div,
-    ...(exact ? { bounds: Array.from({ length: n + 1 }, (_, b) => formatScaled(at(b), scale)) } : {}),
-    ...(each ? { lastClosed: false } : {}),
+    ...(exact ? { bounds: Array.from({ length: n + 1 }, (_, b) => formatScaled(b === n && each && !half ? hiN : at(b), scale)) } : {}),
+    ...(half ? { lastClosed: false } : {}),
   };
 }
 
