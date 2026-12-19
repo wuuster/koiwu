@@ -359,6 +359,17 @@ describe('HL-104 and HL-106: bins agree with the filters that choose them, for t
     expect(h.bounds![h.bounds!.length - 1]).toBe('9007199254740998');
   });
 
+  it('the highest value a column can hold: one past it is not a number a filter takes, so the last bin is closed', async () => {
+    const top = BigInt('9'.repeat(38));
+    for (const columns of [{ v: { type: 'decimal' as const, scale: 0 } }, { v: { type: 'decimal' as const, scale: 2 } }, { v: 'integer' as const }]) {
+      const scale = typeof columns.v === 'string' ? 0 : columns.v.scale;
+      const text = (n: bigint) => (scale === 0 ? String(n) : `${n / 100n}.${String(n % 100n).padStart(2, '0')}`);
+      const engine = await open(`v\n${text(top)}\n${text(top - 1n)}\n${text(top)}\n`, { columns });
+      const h = await agree(engine, 'v', 20);
+      expect(h.counts).toEqual([1, 2]);
+    }
+  });
+
   const wide: Array<[number, number]> = [[-1e308, 1e308], [1e308, 1.7e308], [-Number.MAX_VALUE, Number.MAX_VALUE], [1e16, 1e16 + 4], [5e-324, 1e-323], [0, 5e-324], [-5e-324, 5e-324], [1, 1 + Number.EPSILON]];
   it('plain numbers at the edges of what a double holds have finite, increasing, distinct edges', () => {
     for (const [lo, hi] of wide) {
