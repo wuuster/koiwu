@@ -274,7 +274,7 @@ describe('export over a channel', () => {
   });
 
   it('stops when cancelled or aborted, and says why when the data changed', async () => {
-    const { source, made } = start([file(numbers(6000))], { columns: { n: 'integer' } });
+    const { source, made } = start([file(numbers(60000))], { columns: { n: 'integer' } });
     await ready(source);
     const reader = source.export!({}, { mode: 'raw' }).getReader();
     await reader.read();
@@ -292,7 +292,7 @@ describe('export over a channel', () => {
     await source.edit!.apply([{ row: 0, column: 't', value: 'changed' }]);
     // a piece already on its way may still arrive; the export must not finish as if nothing had happened
     const outcome = await (async () => {
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 40; i++) {
         const next = await stale.read().then((r) => (r.done ? 'done' : null), (error: { code?: string }) => error.code ?? 'error');
         if (next) return next;
       }

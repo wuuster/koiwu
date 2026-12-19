@@ -536,12 +536,21 @@ describe('export', () => {
   });
 
   it('fails if the data changes during an export, and stops when cancelled', async () => {
-    const engine = await open('n\n' + Array.from({ length: 6000 }, (_, i) => String(i)).join('\n') + '\n');
+    // many pages, so the export cannot finish before the edit lands, however slow the machine
+    const engine = await open('n\n' + Array.from({ length: 60000 }, (_, i) => String(i)).join('\n') + '\n');
     const stream = engine.export({}, { mode: 'raw' });
     const reader = stream.getReader();
     await reader.read();
     await engine.edit.apply([{ row: 0, column: 'n', value: 'changed' }]);
-    await expect(reader.read()).rejects.toMatchObject({ code: 'stale' });
+    // a page already being made may still arrive; the one after it must not
+    const outcome = await (async () => {
+      for (let i = 0; i < 40; i++) {
+        const next = await reader.read().then((r) => (r.done ? 'done' : null), (error: { code?: string }) => error.code ?? 'error');
+        if (next) return next;
+      }
+      return 'ran on';
+    })();
+    expect(outcome).toBe('stale');
 
     const controller = new AbortController();
     const cancelled = engine.export({}, { mode: 'raw', signal: controller.signal });

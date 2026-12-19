@@ -161,8 +161,8 @@ describe('scatter, candlesticks, sparkline and stat card', () => {
 
   it('tell the screen reader when the data cannot be drawn', async () => {
     render(<Harness>{(data) => <><LineChart data={data} label="Bad" x="ts" y="city" /><Sparkline data={data} x="ts" y="city" label="Empty" /></>}</Harness>);
-    await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0));
-    expect(screen.getAllByRole('alert')[0]!.textContent).toContain('could not be drawn');
+    // the live region is there before its message is, so wait for the message itself
+    await waitFor(() => expect(screen.getAllByRole('alert').some((alert) => alert.textContent?.includes('could not be drawn'))).toBe(true));
     expect(screen.getByRole('img', { name: /^Empty: / })).toBeTruthy();
   });
 });
