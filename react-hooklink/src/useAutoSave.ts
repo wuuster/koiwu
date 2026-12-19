@@ -117,7 +117,7 @@ export function useAutoSave<T>(
     return () => {
       e.controller?.abort();
       // an async wrapper, so that a callback that throws before it returns cannot break unmounting
-      if (saveOnUnmount && live.current.enabled && !same(live.current.value, e.saved)) void (async () => send(live.current.value, new AbortController().signal))().catch(() => {});
+      if (saveOnUnmount && live.current.enabled && !e.failed && !same(live.current.value, e.saved)) void (async () => send(live.current.value, new AbortController().signal))().catch(() => {});
     };
   }, [saveOnUnmount, same, send]);
 

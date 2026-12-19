@@ -91,6 +91,22 @@ describe('scales and ticks', () => {
   });
 });
 
+describe('HL-103 (sweep): a scale over numbers whose distance does not fit in a number', () => {
+  it('maps the middle to the middle, the ends to the ends, and back', () => {
+    for (const [d0, d1] of [[-1e308, 1e308], [-Number.MAX_VALUE, Number.MAX_VALUE], [-1.7e308, 5], [5e-324, 1e-323]] as const) {
+      const scale = linear(d0, d1, 10, 110);
+      const where = `${d0} to ${d1}`;
+      expect(scale(d0), where).toBeCloseTo(10, 6);
+      expect(scale(d1), where).toBeCloseTo(110, 6);
+      for (const t of [0.25, 0.5, 0.75]) {
+        const v = d0 / 2 + d1 / 2 + (t - 0.5) * (d1 / 2 - d0 / 2) * 2;
+        if (!(d1 - d0 < 1e-300)) expect(scale(v), where).toBeCloseTo(10 + 100 * t, 3);
+        expect(Number.isFinite(scale.invert(10 + 100 * t)), where).toBe(true);
+      }
+    }
+  });
+});
+
 describe('paths', () => {
   const sx = (v: number) => v;
   const sy = (v: number) => 100 - v;

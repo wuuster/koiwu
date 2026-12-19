@@ -37,7 +37,11 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
   const range = chosenRange(state, column);
   const total = raw ? raw.counts.reduce((a, b) => a + b, 0) : 0;
   const edge = (v: number) => (time ? formatTime(v, h ? h.max - h.min : 1, true) : formatNumber(v, true));
-  const binText = (i: number) => (h ? `${edge(h.edges[i]!)} to ${edge(h.edges[i + 1]!)}: ${h.counts[i]!.toLocaleString('en-US')} rows` : '');
+  // Edges the engine tells apart can be the same number here (whole numbers past 2^53): then the bins are drawn in equal slots and named by the
+  // text the engine wrote for each edge, which is exact.
+  const slots = !!h && !!raw?.bounds && h.edges.some((v, i) => i > 0 && v <= h.edges[i - 1]!);
+  const label = (i: number) => (slots ? raw!.bounds![i]! : edge(h!.edges[i]!));
+  const binText = (i: number) => (h ? `${label(i)} to ${label(i + 1)}: ${h.counts[i]!.toLocaleString('en-US')} rows` : '');
   const apply = (r: Range | null) => {
     if (!state) return;
     chooseRange(state, column, r, true);
@@ -56,28 +60,29 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
     if (last) apply({ from, to: bound(i + 1, 'to') });
     else {
       chooseRange(state, column, { from, to: bound(i + 1, 'from') }, false);
-      announce(text.rangeSet(edge(h.edges[i]!), edge(h.edges[i + 1]!)));
+      announce(text.rangeSet(label(i), label(i + 1)));
     }
   };
   return (
     <ChartFrame
       {...base}
       kind="histogram"
-      summary={`Histogram of ${headerOf(data, column)}: ${total.toLocaleString('en-US')} rows in ${h?.counts.length ?? 0} bins from ${h ? edge(h.min) : ''} to ${h ? edge(h.max) : ''}.`}
-      table={h ? { head: ['From', 'To', 'Rows'], rows: h.counts.map((c, i) => [edge(h.edges[i]!), edge(h.edges[i + 1]!), c.toLocaleString('en-US')]) } : null}
+      summary={`Histogram of ${headerOf(data, column)}: ${total.toLocaleString('en-US')} rows in ${h?.counts.length ?? 0} bins from ${h ? (slots ? label(0) : edge(h.min)) : ''} to ${h ? (slots ? label(h.counts.length) : edge(h.max)) : ''}.`}
+      table={h ? { head: ['From', 'To', 'Rows'], rows: h.counts.map((c, i) => [label(i), label(i + 1), c.toLocaleString('en-US')]) } : null}
       status={{ loading: result.loading, error: result.error, empty: !!h && total === 0, ready: !!h && total > 0 }}
       notes={h && (h.missing > 0 || h.invalid > 0) ? [text.missingValues(h.missing + h.invalid)] : []}
       points={h ? { count: h.counts.length, describe: binText, ...(state ? { select: pick } : {}) } : null}
       controls={state ? <RangeControl column={headerOf(data, column)} value={range} onApply={apply} labels={text} className={base.classNames?.range} /> : undefined}
     >
       {({ width, height, active, hover, select }) => {
-                const n = h!.counts.length;
+        const n = h!.counts.length;
         const top = Math.max(...h!.counts);
         const sy = linear(...niceDomain(0, top, true), height - M.bottom, M.top);
         // The axis runs over the bins, not over the values: when each bin is one value the last bin ends one past the highest value.
         const axisLo = h!.edges[0]!;
         const axisHi = h!.edges[n]!;
         const sx = linear(axisLo, axisHi > axisLo ? axisHi : axisLo + 1, M.left, width - M.right);
+        const place = (i: number) => (slots ? M.left + ((width - M.left - M.right) * i) / n : sx(h!.edges[i]!));
         const at = (t: string) => Number(time ? Date.parse(t.length <= 10 ? `${t}T00:00:00Z` : t) : t);
         const lo = range ? at(range.from) : NaN;
         const hi = range ? at(range.to) : NaN;
@@ -85,6 +90,12 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
         // but not including its upper, except the last, which holds both), so the bin next to the chosen one is not marked as chosen too.
         const isInside = (i: number) => {
           if (!range) return true;
+          if (slots) {
+            // the range was made from the engine's text, which tells the edges apart; as numbers they could not be
+            const first = raw!.bounds!.indexOf(range.from);
+            const end = raw!.bounds!.indexOf(range.to);
+            if (first >= 0 && end >= 0) return i >= first && (range.open ? i < end : i <= end);
+          }
           const lastBin = i === n - 1 && closedLast;
           const bl = at(bound(i, 'from'));
           const bu = at(bound(i + 1, lastBin ? 'to' : 'from'));
@@ -94,10 +105,10 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
           content: (
             <>
               <ValueAxis scale={sy} width={width} />
-              <XAxis scale={sx} width={width} y={height - M.bottom} time={time} />
+              {!slots && <XAxis scale={sx} width={width} y={height - M.bottom} time={time} />}
               {h!.counts.map((c, i) => {
-                const x0 = sx(h!.edges[i]!);
-                const x1 = sx(h!.edges[i + 1]!);
+                const x0 = place(i);
+                const x1 = place(i + 1);
                 const inside = isInside(i);
                 return (
                   <g key={i} data-active={active === i ? '' : undefined}>
@@ -108,7 +119,7 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
               })}
             </>
           ),
-          tip: active !== null && h!.counts[active] !== undefined ? { x: sx((h!.edges[active]! + h!.edges[active + 1]!) / 2), y: sy(h!.counts[active]!), lines: [`${edge(h!.edges[active]!)} to ${edge(h!.edges[active + 1]!)}`, `${h!.counts[active]!.toLocaleString('en-US')} rows`] } : null,
+          tip: active !== null && h!.counts[active] !== undefined ? { x: (place(active) + place(active + 1)) / 2, y: sy(h!.counts[active]!), lines: [`${label(active)} to ${label(active + 1)}`, `${h!.counts[active]!.toLocaleString('en-US')} rows`] } : null,
         };
       }}
     </ChartFrame>
