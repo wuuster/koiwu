@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breakin
 
 ## 1.2.0
 
+Fifth review round (HL-123 to HL-128): the draft's privacy filter also looks inside objects made without a prototype (HL-123), and
+a restored list gives a row its own left-out fields only when the rest of that row is what the form holds, so a reordered list never gives
+a row another row's password (HL-124). A new draft `delay` no longer restores the stored draft over newer text (HL-125), and a submit that
+began under one draft key clears that key's draft, not the key in use when it ends (HL-126). `flush()` followed at once by unmount
+sends once (HL-127). An explicit `flush()` saves even while `enabled` is off, and nothing else does (HL-128).
+
 Fourth review round (HL-114 to HL-119): a form draft no longer keeps or restores a password, token or similar field that sits inside
 a listed parent (`include: ['profile']`), at any depth (HL-114). A draft write still waiting is cancelled when a submit clears the draft (HL-115),
 and a second `submit()` that joins one already going no longer clears a draft of what was typed after the first (HL-116). `useAutoSave`

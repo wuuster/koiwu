@@ -350,3 +350,35 @@ describe('useAutoSave, round 4 (HL-117, HL-118)', () => {
     expect(sent).toEqual(['B', 'C']);
   });
 });
+
+describe('useAutoSave, round 5 (HL-127, HL-128)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('HL-127: a flush that is followed at once by unmount sends the value once', async () => {
+    const save = vi.fn();
+    const hook = renderHook((v: string) => useAutoSave(v, save, { saveOnUnmount: true }), { initialProps: 'a' });
+    hook.rerender('b');
+    save.mockClear();
+    let done!: Promise<void>;
+    act(() => {
+      done = hook.result.current.flush();
+      hook.unmount();
+    });
+    await done;
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('HL-128: an explicit flush saves even while enabled is off, and nothing else does', async () => {
+    const save = vi.fn();
+    const hook = renderHook((v: string) => useAutoSave(v, save, { enabled: false, delay: 10 }), { initialProps: 'a' });
+    hook.rerender('b');
+    await tick(100);
+    expect(save).not.toHaveBeenCalled();
+    await act(async () => {
+      await hook.result.current.flush();
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0]![0]).toBe('b');
+  });
+});

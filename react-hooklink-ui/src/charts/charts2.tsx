@@ -46,6 +46,11 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
     const t = raw?.exact ? raw.bounds?.[i] : undefined;
     return t !== undefined && t.replace(/\D/g, '').length >= 16 ? t : undefined;
   };
+  // the lowest and highest value of the summary: exact text when the engine gives it and a double would round it
+  const extentText = (end: 0 | 1, rounded: number) => {
+    const t = raw?.exact ? raw.extent?.[end] : undefined;
+    return t !== undefined && t.replace(/\D/g, '').length >= 16 ? t : edge(rounded);
+  };
   const label = (i: number) => (slots ? raw!.bounds![i]! : (exactText(i) ?? edge(h!.edges[i]!)));
   const binText = (i: number) => (h ? `${label(i)} to ${label(i + 1)}: ${h.counts[i]!.toLocaleString('en-US')} rows` : '');
   const apply = (r: Range | null) => {
@@ -73,7 +78,7 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
     <ChartFrame
       {...base}
       kind="histogram"
-      summary={`Histogram of ${headerOf(data, column)}: ${total.toLocaleString('en-US')} rows in ${h?.counts.length ?? 0} bins from ${h ? (slots ? label(0) : edge(h.min)) : ''} to ${h ? (slots ? label(h.counts.length) : edge(h.max)) : ''}.`}
+      summary={`Histogram of ${headerOf(data, column)}: ${total.toLocaleString('en-US')} rows in ${h?.counts.length ?? 0} bins from ${h ? extentText(0, h.min) : ''} to ${h ? extentText(1, h.max) : ''}.`}
       table={h ? { head: ['From', 'To', 'Rows'], rows: h.counts.map((c, i) => [label(i), label(i + 1), c.toLocaleString('en-US')]) } : null}
       status={{ loading: result.loading, error: result.error, empty: !!h && total === 0, ready: !!h && total > 0 }}
       notes={h && (h.missing > 0 || h.invalid > 0) ? [text.missingValues(h.missing + h.invalid)] : []}

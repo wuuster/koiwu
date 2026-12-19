@@ -81,6 +81,8 @@ export function useAutoSave<T>(
         // Wait a tick first, so the save is recorded as in flight before the callback runs: a callback that throws before it
         // returns would otherwise finish, and clear the record, before it was made, and leave a finished save looking in flight.
         await null;
+        // unmounted in that tick: the save on unmount is the one that goes
+        if (controller.signal.aborted) return;
         await send(toSave, controller.signal);
         if (controller.signal.aborted) return;
         e.saved = toSave;

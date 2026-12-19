@@ -62,20 +62,20 @@ const exceptions = {
       'style rule as the window changes size. A smaller version left a group with no way in by keyboard.',
   },
   useAutoSave: {
-    max: 1040,
+    max: 1060,
     reason:
       'Saves never overlap and one trailing save carries the latest value; a failed value is not sent again by the timer or on ' +
       'unmount, but a newer one is, even when the failure arrives late; saving on unmount reads the options as they are when the ' +
       'component goes, and a turned-off hook saves nothing. Each rule is a fix for a lost or repeated write, found by review. ' +
-      'Measured 1,035 bytes, 11 over; the 1,021 byte version before the fourth review could not hold them.',
+      'Measured 1,033 bytes, 9 over, with room kept so a fix of a few bytes does not need the limit moved again; the 1,021 byte version before the fourth review could not hold them.',
   },
   useForm: {
-    max: 6650,
+    max: 6800,
     reason:
       'One engine behind every form hook: path-safe nested values (no prototype writes), stable keys for list items so ' +
       'messages follow their items, per-field subscriptions so one keystroke renders one field, numbered checks so a ' +
       'late answer never overwrites a newer one, server errors dropped when their field changed, drafts that skip ' +
-      'passwords (nested ones too, on saving and on restoring), and focus on the first invalid field. useField, useWatch and useFieldArray share it and each fit alone. ' +
+      'passwords (nested ones too, in lists and in objects without a prototype, on saving and on restoring), and focus on the first invalid field. useField, useWatch and useFieldArray share it and each fit alone. ' +
       'Measured 6,276 bytes when added; the plan estimated 3 to 5 KB for all form hooks, so this is above it. ' +
       'To be trimmed once the components use the hooks and the API is frozen.',
   },

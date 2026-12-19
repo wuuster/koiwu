@@ -2,6 +2,8 @@
 
 ## 0.1.0
 
+Fifth review round (HL-129): the written summary of a histogram of large whole numbers or decimals names its lowest and highest value exactly.
+
 Fourth review round (HL-113, HL-120, HL-121): ticks over numbers at 2^53 end (the counter that stepped through them stopped changing),
 a time axis over numbers too far from zero for its step to change them ends, a value axis whose rounded end would pass the largest number
 stays on the data's own end, and histogram edges that are different numbers but rounded (whole numbers past 2^53) are named by the engine's exact digits.

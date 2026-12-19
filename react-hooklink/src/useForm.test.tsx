@@ -893,3 +893,73 @@ describe('useForm: drafts, round 4 (HL-114 to HL-116)', () => {
     expect(sessionStorage.getItem('j')).toBe('{"name":"B"}');
   });
 });
+
+describe('useForm: drafts, round 5 (HL-123 to HL-126)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    sessionStorage.clear();
+  });
+  const tick = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+  it('HL-123: an object made without a prototype is looked inside too, on saving and on restoring', async () => {
+    vi.useFakeTimers();
+    const { result } = make({ initialValues: { profile: { name: '', password: '' } }, draft: { key: 'n', include: ['profile'], delay: 10 } });
+    act(() => result.current.setValue('profile', Object.assign(Object.create(null) as object, { name: 'Ada', password: 'fake-secret' })));
+    await tick(50);
+    expect(sessionStorage.getItem('n')).toContain('Ada');
+    expect(sessionStorage.getItem('n')).not.toContain('fake-secret');
+  });
+
+  it('HL-124: a draft whose rows were reordered gives no row another row\'s password', () => {
+    sessionStorage.setItem('o', JSON.stringify({ users: [{ id: 2, name: 'B' }, { id: 1, name: 'A' }] }));
+    const { result } = make({
+      initialValues: { users: [{ id: 1, name: 'A', password: 'A-secret' }, { id: 2, name: 'B', password: 'B-secret' }] },
+      draft: { key: 'o', include: ['users'] },
+    });
+    const users = result.current.getValues().users;
+    expect(users.map((u) => u.id)).toEqual([2, 1]);
+    expect(JSON.stringify(users)).not.toContain('secret');
+  });
+
+  it('HL-124: a row that is the same as the one the form holds keeps its own password', () => {
+    sessionStorage.setItem('s', JSON.stringify({ users: [{ id: 1, name: 'A' }, { id: 2, name: 'B' }] }));
+    const { result } = make({
+      initialValues: { users: [{ id: 1, name: 'A', password: 'A-secret' }, { id: 2, name: 'B', password: 'B-secret' }] },
+      draft: { key: 's', include: ['users'] },
+    });
+    expect(result.current.getValues().users.map((u) => u.password)).toEqual(['A-secret', 'B-secret']);
+  });
+
+  it('HL-125: a new delay does not put the stored draft back over newer text', async () => {
+    vi.useFakeTimers();
+    const h = renderHook((delay: number) => useForm({ initialValues: { title: '' }, draft: { key: 'd', include: ['title'], delay } }), { initialProps: 10 });
+    act(() => h.result.current.setValue('title', 'first'));
+    await tick(50);
+    act(() => h.result.current.setValue('title', 'second'));
+    h.rerender(20);
+    await tick(50);
+    expect(h.result.current.getValue('title')).toBe('second');
+    expect(JSON.parse(sessionStorage.getItem('d')!)).toEqual({ title: 'second' });
+  });
+
+  it('HL-126: a submit that began under one draft key does not clear the draft of the key in use when it ends', async () => {
+    vi.useFakeTimers();
+    let release!: () => void;
+    const wait = new Promise<void>((r) => (release = r));
+    const h = renderHook((key: string) => useForm({ initialValues: { name: '' }, draft: { key, include: ['name'], delay: 10 }, onSubmit: () => wait }), { initialProps: 'A' });
+    act(() => h.result.current.setValue('name', 'old'));
+    await tick(50);
+    let done!: Promise<boolean>;
+    await act(async () => {
+      done = h.result.current.submit();
+    });
+    sessionStorage.setItem('B', JSON.stringify({ name: 'old' }));
+    h.rerender('B');
+    await act(async () => {
+      release();
+      await done;
+    });
+    expect(sessionStorage.getItem('B')).toBeTruthy();
+    expect(sessionStorage.getItem('A')).toBeNull();
+  });
+});

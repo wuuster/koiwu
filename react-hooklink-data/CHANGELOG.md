@@ -2,6 +2,9 @@
 
 ## 0.1.0
 
+Fifth review round (HL-129, HL-130): a histogram of whole numbers or decimals gives its lowest and highest value as exact text (`extent`), and
+the grouped sum and mean of plain numbers use the same compensated, overflow-safe sum as `stats`, so both give one answer.
+
 Fourth review round (HL-122): the sum and mean of a plain-number column, and of one in `aggregate`, are right when a running total passes the
 largest number on the way (1e308 + 1e308 − 1e308 is 1e308, not `NaN`), and are `null`, not `Infinity`, when the answer itself is past it.
 A histogram of whole numbers or decimals says it is exact (`exact: true`), so a chart can name edges by their digits.

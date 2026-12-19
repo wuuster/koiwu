@@ -194,7 +194,7 @@ export function gridHistogram(units: ArrayLike<number | bigint | null>, bins: nu
     missing,
     min: Number(loN) / div,
     max: Number(hiN) / div,
-    ...(exact ? { exact, bounds: Array.from({ length: n + 1 }, (_, b) => formatScaled(b === n && each && !half ? hiN : at(b), scale)) } : {}),
+    ...(exact ? { exact, extent: [formatScaled(loN, scale), formatScaled(hiN, scale)], bounds: Array.from({ length: n + 1 }, (_, b) => formatScaled(b === n && each && !half ? hiN : at(b), scale)) } : {}),
     ...(half ? { lastClosed: false } : {}),
   };
 }
