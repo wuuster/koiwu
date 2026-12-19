@@ -963,3 +963,93 @@ describe('useForm: drafts, round 5 (HL-123 to HL-126)', () => {
     expect(sessionStorage.getItem('A')).toBeNull();
   });
 });
+
+describe('useForm: drafts, round 6 (HL-131 to HL-134)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    sessionStorage.clear();
+  });
+  const tick = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+  it('HL-131: a row listed on its own that is another row now gets no password of the one the form holds', () => {
+    sessionStorage.setItem('x', JSON.stringify({ 'users.0': { id: 2, name: 'B' } }));
+    const { result } = make({
+      initialValues: { users: [{ id: 1, name: 'A', password: 'A-secret' }] },
+      draft: { key: 'x', include: ['users.0'] },
+    });
+    const row = result.current.getValues().users[0]!;
+    expect(row.id).toBe(2);
+    expect(JSON.stringify(row)).not.toContain('secret');
+  });
+
+  it('HL-131: a row listed on its own that is the same as the form holds keeps its password', () => {
+    sessionStorage.setItem('y', JSON.stringify({ 'users.0': { id: 1, name: 'A' } }));
+    const { result } = make({
+      initialValues: { users: [{ id: 1, name: 'A', password: 'A-secret' }] },
+      draft: { key: 'y', include: ['users.0'] },
+    });
+    expect(result.current.getValues().users[0]!.password).toBe('A-secret');
+  });
+
+  it('HL-132: an object made by a class is looked inside too, on saving', async () => {
+    vi.useFakeTimers();
+    class Profile {
+      constructor(
+        public name: string,
+        public password: string,
+      ) {}
+    }
+    const { result } = make({ initialValues: { profile: new Profile('', '') }, draft: { key: 'c', include: ['profile'], delay: 10 } });
+    act(() => result.current.setValue('profile', new Profile('Ada', 'fake-secret')));
+    await tick(50);
+    expect(sessionStorage.getItem('c')).toContain('Ada');
+    expect(sessionStorage.getItem('c')).not.toContain('fake-secret');
+  });
+
+  it('HL-133: more fields listed does not put the stored draft back over newer text, and the newer text is still saved', async () => {
+    vi.useFakeTimers();
+    const h = renderHook(
+      (more: boolean) => useForm({ initialValues: { title: '', other: '' }, draft: { key: 'm', include: more ? ['title', 'other'] : ['title'], delay: 10 } }),
+      { initialProps: false },
+    );
+    act(() => h.result.current.setValue('title', 'old'));
+    await tick(50);
+    act(() => h.result.current.setValue('title', 'new'));
+    h.rerender(true);
+    await tick(50);
+    expect(h.result.current.getValue('title')).toBe('new');
+    expect(JSON.parse(sessionStorage.getItem('m')!).title).toBe('new');
+  });
+
+  it.each(['joined', 'off'])('HL-134: a submit that did not start the send cannot clear the draft of the key in use (%s)', async (mode) => {
+    let release!: () => void;
+    const wait = new Promise<void>((r) => (release = r));
+    const sent: string[] = [];
+    const h = renderHook(
+      (key: string) =>
+        useForm({
+          initialValues: { name: 'same' },
+          ...(key ? { draft: { key, include: ['name'] as const } } : {}),
+          onSubmit: async (v) => {
+            sent.push(v.name);
+            await wait;
+          },
+        }),
+      { initialProps: mode === 'joined' ? 'A' : '' },
+    );
+    let a!: Promise<boolean>;
+    let b: Promise<boolean> | undefined;
+    await act(async () => {
+      a = h.result.current.submit();
+    });
+    sessionStorage.setItem('B', JSON.stringify({ name: 'same' }));
+    h.rerender('B');
+    await act(async () => {
+      if (mode === 'joined') b = h.result.current.submit();
+      release();
+      await Promise.all([a, b]);
+    });
+    expect(sent).toEqual(['same']);
+    expect(sessionStorage.getItem('B')).toBeTruthy();
+  });
+});

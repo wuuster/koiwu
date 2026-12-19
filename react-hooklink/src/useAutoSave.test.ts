@@ -382,3 +382,33 @@ describe('useAutoSave, round 5 (HL-127, HL-128)', () => {
     expect(save.mock.calls[0]![0]).toBe('b');
   });
 });
+
+describe('useAutoSave, round 6 (HL-135)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it.each([true, false])('HL-135: a flush waiting behind a save does not send again after unmount (saveOnUnmount %s)', async (saveOnUnmount) => {
+    const wait = later();
+    const sent: string[] = [];
+    const hook = renderHook(
+      (v: string) =>
+        useAutoSave(
+          v,
+          async (s) => {
+            sent.push(s);
+            if (s === 'B') await wait.promise;
+          },
+          { saveOnUnmount, delay: 10 },
+        ),
+      { initialProps: 'A' },
+    );
+    hook.rerender('B');
+    await tick(50);
+    hook.rerender('C');
+    const done = hook.result.current.flush();
+    hook.unmount();
+    wait.resolve();
+    await done;
+    expect(sent).toEqual(saveOnUnmount ? ['B', 'C'] : ['B']);
+  });
+});
