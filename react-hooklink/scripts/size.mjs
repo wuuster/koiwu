@@ -70,13 +70,13 @@ const exceptions = {
       'Measured 1,048 bytes, 24 over, with room kept so a fix of a few bytes does not need the limit moved again; the 1,021 byte version before the fourth review could not hold them.',
   },
   useForm: {
-    max: 6900,
+    max: 6100,
     reason:
       'One engine behind every form hook: path-safe nested values (no prototype writes), stable keys for list items so ' +
       'messages follow their items, per-field subscriptions so one keystroke renders one field, numbered checks so a ' +
-      'late answer never overwrites a newer one, server errors dropped when their field changed, drafts that skip ' +
-      'passwords (nested ones too, in lists and in objects of any kind, on saving and on restoring; a row listed on its own included), a list of fields that changes without losing what was typed, a submit that clears only the draft it started under, and focus on the first invalid field. useField, useWatch and useFieldArray share it and each fit alone. ' +
-      'Measured 6,276 bytes when added and 6,818 after the sixth review; the plan estimated 3 to 5 KB for all form hooks, so this is above it. ' +
+      'late answer never overwrites a newer one, server errors dropped when their field changed, and focus on the ' +
+      'first invalid field. useField, useWatch and useFieldArray share it and each fit alone. ' +
+      'Measured 5,956 bytes; the plan estimated 3 to 5 KB for all form hooks, so this is above it. ' +
       'To be trimmed once the components use the hooks and the API is frozen.',
   },
 };

@@ -80,7 +80,7 @@ export function requirePath(path: string): string[] {
   return segments;
 }
 
-export const isPlain = (value: object) => {
+const isPlain = (value: object) => {
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 };

@@ -26,7 +26,6 @@ export { useFocusVisible } from './useFocusVisible';
 export {
   useForm,
   FormPathError,
-  type DraftOptions,
   type ErrorProps,
   type FieldOptions,
   type FieldProps,
