@@ -27,10 +27,10 @@ value changed after the check started, nor lets a whole-form check wipe a messag
 
 Headless form hooks and four standalone hooks. No existing hook changes.
 
-- `useForm`: form state outside React, so typing in one field renders only the component that reads it. Typed paths, `validateOn` (`blur`, `change` or `submit`), a Standard Schema (Zod, Valibot, ArkType) or checks per field, `onSubmit` that receives the schema output, focus on the first invalid field, resets, and opt-in drafts.
+- `useForm`: form state outside React, so typing in one field renders only the component that reads it. Typed paths, `validateOn` (`blur`, `change` or `submit`), a Standard Schema (Zod, Valibot, ArkType) or checks per field, `onSubmit` that receives the schema output, focus on the first invalid field, and resets.
 - `useField`, `useFieldArray`, `useWatch`: one field, a list whose items keep their keys and messages when reordered, and a value or the whole form to read.
 - `useValidation`, `useDirtyState`, `useAutoSave`, `useMultiStepForm`: work without a form.
-- Paths refuse `__proto__`, `constructor`, `prototype`, empty segments and very long or deep paths. A check that throws or rejects is a failure. Server errors are dropped when their field changed after the submit. A draft never keeps a password input.
+- Paths refuse `__proto__`, `constructor`, `prototype`, empty segments and very long or deep paths. A check that throws or rejects is a failure. Server errors are dropped when their field changed after the submit.
 - Errors and values are never sent to the inspector; only counts are.
 - Fixed after an independent review: `useAutoSave` no longer loses a change back to the saved value made during a save (HL-80), and a save callback that throws before it returns no longer blocks later saves (HL-83); `useForm` matches server messages to the values that were checked and sent, not to what was typed while an async check ran (HL-84).
 - Saving a draft of a form in storage was taken out before this release. It returns later as its own hook, with its privacy rules decided up front.
