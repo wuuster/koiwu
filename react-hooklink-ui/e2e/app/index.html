@@ -10,6 +10,10 @@
       button:not([data-hl-part]):not([data-hl]) {
         min-height: 2.75rem;
         padding: 0 1rem;
+        /* explicit colours: a native button's own dark colours are left to the system, and WebKit on Linux picks a low-contrast pair */
+        color: CanvasText;
+        background: Canvas;
+        border: 1px solid CanvasText;
       }
       section[aria-label="Display components"] {
         display: grid;
