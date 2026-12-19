@@ -378,9 +378,10 @@ describe('scrolling through rows', () => {
     expect(rowsOf().length).toBeLessThan(40);
     expect(screen.queryByLabelText('Rows per page')).toBeNull();
     const table = screen.getByRole('table');
-    expect(table.getAttribute('aria-rowcount')).toBe('5001');
+    // the first rows are shown before the whole file has been counted
+    await waitFor(() => expect(table.getAttribute('aria-rowcount')).toBe('5001'), { timeout: 5000 });
     expect(rowsOf()[0]!.getAttribute('aria-rowindex')).toBe('2');
-    expect((document.querySelector('[data-hl-part="spacer"]') as HTMLElement).style.height).toBe(`${5000 * 40 + 0}px`);
+    await waitFor(() => expect((document.querySelector('[data-hl-part="spacer"]') as HTMLElement).style.height).toBe(`${5000 * 40 + 0}px`));
   });
 
   it('draws the rows where it has been scrolled to, with their true row numbers', async () => {
