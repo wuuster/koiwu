@@ -188,4 +188,55 @@ describe('useAutoSave', () => {
     expect(() => unmount()).not.toThrow();
     expect(save).toHaveBeenCalledTimes(1);
   });
+
+  it('HL-101: a value that failed is not sent again by itself, however the failure came about', async () => {
+    // a save of "b" is in flight; "c" is waiting behind it. "b" saves, then "c" is sent at once and fails.
+    const first = later();
+    const save = vi.fn().mockReturnValueOnce(first.promise).mockRejectedValue(new Error('no'));
+    const { result, rerender } = renderHook(({ v }) => useAutoSave(v, save, { delay: 100 }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    await tick(100);
+    rerender({ v: 'c' });
+    await tick(100); // "c" is due but "b" is still being saved
+    expect(save).toHaveBeenCalledTimes(1);
+    await act(async () => first.resolve());
+    await tick(0);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith('c', expect.any(AbortSignal));
+    expect(result.current.status).toBe('error');
+    await tick(5000);
+    expect(save, 'no second try of the value that failed').toHaveBeenCalledTimes(2);
+    // a change tries again, and so does asking for it
+    rerender({ v: 'd' });
+    await tick(100);
+    expect(save).toHaveBeenCalledTimes(3);
+    await act(async () => void (await result.current.flush().catch(() => undefined)));
+    expect(save).toHaveBeenCalledTimes(4);
+  });
+
+  it('HL-101: turning saving off and on, or changing the delay, does not send a value that failed', async () => {
+    const save = vi.fn().mockRejectedValue(new Error('no'));
+    const { rerender } = renderHook(({ v, enabled, delay }) => useAutoSave(v, save, { delay, enabled }), { initialProps: { v: 'a', enabled: true, delay: 100 } });
+    rerender({ v: 'b', enabled: true, delay: 100 });
+    await tick(100);
+    expect(save).toHaveBeenCalledTimes(1);
+    rerender({ v: 'b', enabled: false, delay: 100 });
+    rerender({ v: 'b', enabled: true, delay: 100 });
+    rerender({ v: 'b', enabled: true, delay: 300 });
+    await tick(5000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('HL-101: a value changed back to the one that failed is a change, and is tried', async () => {
+    const save = vi.fn().mockRejectedValueOnce(new Error('no')).mockResolvedValue(undefined);
+    const { result, rerender } = renderHook(({ v }) => useAutoSave(v, save, { delay: 100 }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    await tick(100);
+    expect(result.current.status).toBe('error');
+    rerender({ v: 'c' });
+    rerender({ v: 'b' }); // before "c" was sent
+    await tick(100);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(result.current.status).toBe('saved');
+  });
 });

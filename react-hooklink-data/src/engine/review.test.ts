@@ -146,3 +146,165 @@ describe('HL-90: candles carry real instants', () => {
     expect(result.candles[0]).toMatchObject({ from: Date.UTC(2026, 5, 1, 14, 0), to: Date.UTC(2026, 5, 2, 14, 0) });
   });
 });
+
+// HL-99: a bin's count and the rows its filter selects must be the same rows, for every kind of number column.
+describe('HL-99: histogram bins agree with the filters that choose them', () => {
+  type Hist = Extract<Awaited<ReturnType<Engine['chart']>>, { kind: 'histogram' }>;
+  const filterFor = (column: string, h: Hist, i: number) => {
+    const last = i === h.counts.length - 1 && h.lastClosed !== false;
+    const from = h.bounds![i]!;
+    const to = h.bounds![i + 1]!;
+    return last
+      ? [{ column, op: 'between' as const, value: from, value2: to }]
+      : [{ column, op: 'gte' as const, value: from }, { column, op: 'lt' as const, value: to }];
+  };
+  const agree = async (engine: Engine, column: string, bins: number) => {
+    const h = (await engine.chart({ kind: 'histogram', column, bins }, {})) as Hist;
+    expect(h.bounds, 'the engine says what text each edge is').toHaveLength(h.edges.length);
+    const selected: number[] = [];
+    for (let i = 0; i < h.counts.length; i++) selected.push((await engine.getRows({ filters: filterFor(column, h, i) }, { offset: 0, limit: 1 })).total);
+    expect(selected).toEqual(h.counts);
+    return h;
+  };
+
+  it('decimals on every hundredth, in ten bins (0.3 is the start of a bin, not the end of the one before)', async () => {
+    const engine = await open(`v\n${Array.from({ length: 101 }, (_, i) => (i / 100).toFixed(2)).join('\n')}\n`, { columns: { v: { type: 'decimal', scale: 2 } } });
+    const h = await agree(engine, 'v', 10);
+    expect(h.counts).toEqual([10, 10, 10, 10, 10, 10, 10, 10, 10, 11]);
+    expect(h.bounds).toEqual(['0.00', '0.10', '0.20', '0.30', '0.40', '0.50', '0.60', '0.70', '0.80', '0.90', '1.00']);
+  });
+
+  it('random decimals of different scales and sizes, and random numbers of bins', async () => {
+    const random = rng(99);
+    for (let round = 0; round < 30; round++) {
+      const scale = Math.floor(random() * 5);
+      const size = 10 ** Math.floor(random() * 7);
+      const rows = 20 + Math.floor(random() * 200);
+      const lines = Array.from({ length: rows }, () => {
+        const sign = random() < 0.3 ? '-' : '';
+        return `${sign}${(random() * size).toFixed(scale)}`;
+      });
+      const engine = await open(`v\n${lines.join('\n')}\n`, { columns: { v: { type: 'decimal', scale } } });
+      await agree(engine, 'v', 1 + Math.floor(random() * 40));
+    }
+  });
+
+  it('whole numbers, including bins narrower than one and negative numbers', async () => {
+    const random = rng(100);
+    for (let round = 0; round < 30; round++) {
+      const rows = 5 + Math.floor(random() * 100);
+      const spread = 1 + Math.floor(random() * 10 ** Math.floor(random() * 6));
+      const lines = Array.from({ length: rows }, () => String(Math.floor(random() * spread) - Math.floor(spread / 3)));
+      const engine = await open(`v\n${lines.join('\n')}\n`, { columns: { v: 'integer' } });
+      await agree(engine, 'v', 1 + Math.floor(random() * 30));
+    }
+  });
+
+  it('plain numbers with fractions that are not exact in binary', async () => {
+    const random = rng(101);
+    for (let round = 0; round < 30; round++) {
+      const rows = 20 + Math.floor(random() * 200);
+      const lines = Array.from({ length: rows }, () => String(Math.round(random() * 1000) / 100));
+      const engine = await open(`v\n${lines.join('\n')}\n`, { columns: { v: 'number' } });
+      await agree(engine, 'v', 1 + Math.floor(random() * 25));
+    }
+  });
+
+  it('a column of one value is one bin that selects it', async () => {
+    for (const [type, text] of [['integer', '7'], ['decimal', '7.50'], ['number', '7.5']] as const) {
+      const engine = await open(`v\n${text}\n${text}\n${text}\n`, { columns: { v: type === 'decimal' ? { type, scale: 2 } : type } });
+      const h = await agree(engine, 'v', 10);
+      expect(h.counts).toEqual([3]);
+    }
+  });
+});
+
+// HL-100: candles around clock changes. The answer is checked against rules that need no knowledge of how candles are built:
+// every row is inside its candle's real interval, the intervals do not overlap and are never empty, and everything in one
+// candle read the same on the wall clock.
+describe('HL-100: candles around daylight saving changes', () => {
+  const label = (t: number, zone: string, unit: 'minute' | 'hour' | 'day') => {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-CA', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t)).map((p) => [p.type, p.value]),
+    );
+    const day = `${parts['year']}-${parts['month']}-${parts['day']}`;
+    return unit === 'day' ? day : unit === 'hour' ? `${day} ${parts['hour']}` : `${day} ${parts['hour']}:${parts['minute']}`;
+  };
+  const offsetOf = (t: number, zone: string) => {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(t)).map((p) => [p.type, p.value]));
+    return Date.UTC(+parts['year']!, +parts['month']! - 1, +parts['day']!, +parts['hour']!, +parts['minute']!, +parts['second']!) - Math.floor(t / 1000) * 1000;
+  };
+  /** The instant the clock changes, found by looking every 15 minutes in the days around an approximate date. */
+  const changeNear = (iso: string, zone: string) => {
+    const start = Date.parse(iso) - 4 * 86_400_000;
+    let before = offsetOf(start, zone);
+    for (let t = start; t < start + 8 * 86_400_000; t += 900_000) {
+      const now = offsetOf(t, zone);
+      if (now !== before) return t;
+      before = now;
+    }
+    throw new Error(`no clock change near ${iso} in ${zone}`);
+  };
+  const changes: Array<[string, string]> = [
+    ['America/New_York', '2026-03-08T07:00:00Z'], ['America/New_York', '2026-11-01T06:00:00Z'],
+    ['Europe/London', '2026-03-29T01:00:00Z'], ['Europe/London', '2026-10-25T01:00:00Z'],
+    ['Australia/Lord_Howe', '2026-04-04T15:00:00Z'], ['Australia/Lord_Howe', '2026-10-03T15:30:00Z'],
+    ['America/St_Johns', '2026-03-08T05:30:00Z'], ['America/St_Johns', '2026-11-01T04:30:00Z'],
+    ['Australia/Adelaide', '2026-04-04T16:30:00Z'], ['Australia/Adelaide', '2026-10-03T16:30:00Z'],
+    ['Pacific/Chatham', '2026-04-04T14:45:00Z'], ['Pacific/Chatham', '2026-09-26T14:45:00Z'],
+    ['America/Havana', '2026-03-08T05:00:00Z'], ['Asia/Beirut', '2026-03-28T22:00:00Z'], ['Asia/Beirut', '2026-10-24T21:00:00Z'],
+  ];
+
+  for (const unit of ['minute', 'hour', 'day'] as const) {
+    it(`${unit} candles keep every row in a real, non-empty, non-overlapping interval, read alike on the wall clock`, () => {
+      for (const [zone, approx] of changes) {
+        const x = changeNear(approx, zone);
+        const step = unit === 'day' ? 1_800_000 * 4 : unit === 'hour' ? 600_000 : 60_000;
+        const times: number[] = [];
+        for (let t = x - 4 * 3_600_000; t <= x + 4 * 3_600_000; t += step) times.push(t);
+        if (unit === 'day') for (let t = x - 3 * 86_400_000; t <= x + 3 * 86_400_000; t += 3 * 3_600_000) times.push(t);
+        const ones = times.map(() => 1);
+        const result = candles({ time: times, open: ones, high: ones, low: ones, close: ones }, unit, zone);
+        const where = `${zone} ${new Date(x).toISOString()} by ${unit}`;
+        expect(result.candles.reduce((sum, c) => sum + c.count, 0), where).toBe(times.length);
+        let previousTo = -Infinity;
+        for (const c of result.candles) {
+          expect(c.to, `${where}: an empty candle ${new Date(c.from).toISOString()}`).toBeGreaterThan(c.from);
+          expect(c.from, `${where}: overlapping candles`).toBeGreaterThanOrEqual(previousTo);
+          previousTo = c.to;
+          const inside = times.filter((t) => t >= c.from && t < c.to);
+          expect(inside.length, `${where}: ${new Date(c.from).toISOString()} to ${new Date(c.to).toISOString()} holds ${inside.length} rows but counts ${c.count}`).toBe(c.count);
+          expect(new Set(inside.map((t) => label(t, zone, unit))).size, `${where}: one candle with two readings of the clock`).toBe(1);
+          const size = unit === 'day' ? 25 * 3_600_000 : unit === 'hour' ? 3_600_000 : 60_000;
+          expect(c.to - c.from, `${where}: a candle longer than it can be`).toBeLessThanOrEqual(size);
+        }
+        // a bucket that was lived twice is two candles: the same reading of the clock at two different times
+        if (unit === 'hour' && ['America/New_York', 'Europe/London'].includes(zone) && offsetOf(x - 1, zone) > offsetOf(x, zone)) {
+          const labels = result.candles.map((c) => label(c.from, zone, 'hour'));
+          expect(labels.length - new Set(labels).size, `${where}: the repeated hour is two candles`).toBe(1);
+        }
+      }
+    });
+  }
+
+  it('New York on the night the clocks go back: the 1 o\'clock hour is two candles, each an hour long', () => {
+    const hour = 3_600_000;
+    const start = Date.parse('2026-11-01T04:00:00Z'); // midnight EDT
+    const times = Array.from({ length: 6 }, (_, i) => start + i * hour + 10 * 60_000);
+    const ones = times.map(() => 1);
+    const { candles: out } = candles({ time: times, open: ones, high: ones, low: ones, close: ones }, 'hour', 'America/New_York');
+    expect(out.map((c) => [new Date(c.from).toISOString(), new Date(c.to).toISOString(), c.count])).toEqual(
+      Array.from({ length: 6 }, (_, i) => [new Date(start + i * hour).toISOString(), new Date(start + (i + 1) * hour).toISOString(), 1]),
+    );
+  });
+
+  it('New York on the night the clocks go forward: no 2 o\'clock hour, and the hours around it are an hour long', () => {
+    const hour = 3_600_000;
+    const start = Date.parse('2026-03-08T05:00:00Z'); // midnight EST
+    const times = [0, 1, 2, 3, 4].map((i) => start + i * hour + 5 * 60_000);
+    const ones = times.map(() => 1);
+    const { candles: out } = candles({ time: times, open: ones, high: ones, low: ones, close: ones }, 'hour', 'America/New_York');
+    expect(out.map((c) => c.to - c.from)).toEqual([hour, hour, hour, hour, hour]);
+    expect(out.map((c) => new Date(c.from).toISOString())).toEqual(times.map((t) => new Date(t - 5 * 60_000).toISOString()));
+  });
+});

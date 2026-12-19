@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bucketStart, candles, downsample, histogram, sample, zoneOffset } from './chart';
+import { bucketStart, candles, downsample, gridHistogram, histogram, sample, zoneOffset } from './chart';
 import { Engine } from './engine';
 
 const nan = NaN;
@@ -71,7 +71,38 @@ describe('histogram', () => {
   it('counts missing values apart, copes with one value, and with none', () => {
     expect(histogram([1, nan, 3], 2)).toMatchObject({ counts: [1, 1], missing: 1 });
     expect(histogram([4, 4, 4], 3)).toMatchObject({ edges: [4, 5], counts: [3], min: 4, max: 4 });
-    expect(histogram([nan], 3)).toEqual({ edges: [], counts: [], missing: 1, min: null, max: null });
+    expect(histogram([nan], 3)).toEqual({ edges: [], counts: [], missing: 1, min: null, max: null, bounds: [] });
+  });
+});
+
+describe('gridHistogram', () => {
+  it('bins whole units: wide bins end on the highest value, and few values get a bin each', () => {
+    // 0.00 to 1.00 by hundredths, as hundredths: ten bins of ten, the last holds 1.00 too
+    const hundredths = Array.from({ length: 101 }, (_, i) => i);
+    const wide = gridHistogram(hundredths, 10, 2, true);
+    expect(wide.counts).toEqual([10, 10, 10, 10, 10, 10, 10, 10, 10, 11]);
+    expect(wide.bounds).toEqual(['0.00', '0.10', '0.20', '0.30', '0.40', '0.50', '0.60', '0.70', '0.80', '0.90', '1.00']);
+    expect(wide.lastClosed).toBeUndefined();
+    // 1 to 5 in twenty bins: one bin for each of the five values, and every bin is half-open
+    const few = gridHistogram([1, 2, 2, 5, nan], 20, 0, true);
+    expect(few).toMatchObject({ counts: [1, 2, 0, 0, 1], bounds: ['1', '2', '3', '4', '5', '6'], lastClosed: false, missing: 1, min: 1, max: 5 });
+    // one value, and none
+    expect(gridHistogram([7, 7], 5, 1, true)).toMatchObject({ counts: [2], bounds: ['0.7', '0.8'], lastClosed: false });
+    expect(gridHistogram([nan], 5, 0, true)).toEqual({ edges: [], counts: [], missing: 1, min: null, max: null, bounds: [] });
+  });
+
+  it('is exact past 2^52 wide, where plain arithmetic cannot tell neighbours apart', () => {
+    const lo = -(2 ** 52) - 8;
+    const hi = 2 ** 52 + 6;
+    const result = gridHistogram([lo, lo + 1, hi, hi - 1, 0], 4, 0, true);
+    expect(result.counts.reduce((a, b) => a + b, 0)).toBe(5);
+    expect(result.counts).toEqual([2, 0, 1, 2]);
+  });
+
+  it('writes no bounds for dates, whose edges are whole milliseconds', () => {
+    const result = gridHistogram([0, 1000, 5000], 5, 0, false);
+    expect(result.bounds).toBeUndefined();
+    expect(result.edges).toEqual([0, 1000, 2000, 3000, 4000, 5000]);
   });
 });
 

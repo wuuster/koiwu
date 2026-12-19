@@ -219,3 +219,86 @@ describe('server messages and the values that were sent', () => {
     expect(result.current.droppedErrors).toBe(1);
   });
 });
+
+describe('an answer about an old value is not shown on the new one (HL-102)', () => {
+  const deferred = () => {
+    const waiting: Array<(message: string | undefined) => void> = [];
+    return { check: () => new Promise<string | undefined>((resolve) => waiting.push(resolve)), waiting };
+  };
+
+  it('a field checked on blur and then corrected is not given the old answer', async () => {
+    const slow = deferred();
+    const { result } = make<{ name: string }>({ initialValues: { name: '' }, fields: { name: { validateAsync: slow.check } } });
+    act(() => result.current.setValue('name', 'ada'));
+    act(() => result.current.field('name').onBlur()); // checked: the answer is on its way
+    act(() => result.current.setValue('name', 'grace')); // corrected before it came (nothing was wrong yet, so nothing checks again)
+    await act(async () => slow.waiting[0]!('Taken')); // the answer, about "ada"
+    expect(result.current.errors).toEqual({});
+    act(() => result.current.field('name').onBlur());
+    await act(async () => slow.waiting[1]!(undefined));
+    expect(result.current.errors).toEqual({});
+  });
+
+  it('the same value changed and changed back is still the value that was checked', async () => {
+    const slow = deferred();
+    const { result } = make<{ name: string }>({ initialValues: { name: '' }, fields: { name: { validateAsync: slow.check } } });
+    act(() => result.current.setValue('name', 'ada'));
+    act(() => result.current.field('name').onBlur());
+    act(() => result.current.setValue('name', 'grace'));
+    act(() => result.current.setValue('name', 'ada'));
+    await act(async () => slow.waiting[0]!('Taken'));
+    expect(result.current.errors).toEqual({ name: 'Taken' });
+  });
+
+  it('a whole-form check that finds an old answer for a field typed in meanwhile does not show it', async () => {
+    const slow = deferred();
+    const { result } = make<{ name: string; email: string }>({
+      initialValues: { name: 'ada', email: '' },
+      fields: { name: { validateAsync: slow.check }, email: { validate: (v) => (v ? undefined : 'Email needed') } },
+    });
+    let done!: Promise<boolean>;
+    act(() => void (done = result.current.validate()));
+    act(() => result.current.setValue('name', 'grace'));
+    await act(async () => slow.waiting[0]!('Taken'));
+    await act(async () => void (await done));
+    expect(result.current.errors).toEqual({ email: 'Email needed' }); // not "name: Taken"
+  });
+
+  it('asked for some fields, an answer for a field that changed is not shown either', async () => {
+    const slow = deferred();
+    const { result } = make<{ name: string }>({ initialValues: { name: 'ada' }, fields: { name: { validateAsync: slow.check } } });
+    let done!: Promise<boolean>;
+    act(() => void (done = result.current.validate(['name'])));
+    act(() => result.current.setValue('name', 'grace'));
+    await act(async () => slow.waiting[0]!('Taken'));
+    await act(async () => void (await done));
+    expect(result.current.errors).toEqual({});
+  });
+
+  it('a whole-form check does not wipe the message a change made while it ran', async () => {
+    const slow = deferred();
+    const { result } = make<{ name: string }>({
+      initialValues: { name: 'ada' },
+      validateOn: 'change',
+      fields: { name: { validate: (v) => ((v as string).includes('!') ? 'No symbols' : undefined), validateAsync: slow.check } },
+    });
+    let done!: Promise<boolean>;
+    act(() => void (done = result.current.validate()));
+    act(() => result.current.setValue('name', 'ada!')); // checked on change: refused at once
+    expect(result.current.errors).toEqual({ name: 'No symbols' });
+    await act(async () => slow.waiting[0]!(undefined)); // the whole-form check found "ada" fine
+    await act(async () => void (await done));
+    expect(result.current.errors).toEqual({ name: 'No symbols' });
+  });
+
+  it('a field that did not change still gets its answer, and a field that was removed is left alone', async () => {
+    const slow = deferred();
+    const { result } = make<{ name: string; other: string }>({ initialValues: { name: 'ada', other: 'x' }, fields: { name: { validateAsync: slow.check } } });
+    let done!: Promise<boolean>;
+    act(() => void (done = result.current.validate()));
+    act(() => result.current.setValue('other', 'y')); // another field
+    await act(async () => slow.waiting[0]!('Taken'));
+    await act(async () => void (await done));
+    expect(result.current.errors).toEqual({ name: 'Taken' });
+  });
+});

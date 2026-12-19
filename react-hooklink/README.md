@@ -1124,7 +1124,7 @@ Call `markClean()` yourself rather than passing it straight to `onClick`, which 
 
 ### useAutoSave
 
-Saves a value a moment after it stops changing (`delay`, 1,000 ms by default). Saves never overlap: a change during a save is sent once, after it, with the latest value. A failed save is not retried; the next change tries again. It does not save on the first render. When the component unmounts, a save in flight is aborted and nothing more is sent, unless you ask for `saveOnUnmount: true`, whose last save is never aborted.
+Saves a value a moment after it stops changing (`delay`, 1,000 ms by default). Saves never overlap: a change during a save is sent once, after it, with the latest value. A failed save is not retried: the value that failed is sent again only when it changes (the next change tries again) or when you call `flush()`, never by turning `enabled` off and on, a new `delay` or a render. It does not save on the first render. When the component unmounts, a save in flight is aborted and nothing more is sent, unless you ask for `saveOnUnmount: true`, whose last save is never aborted.
 
 ```tsx
 import { useState } from 'react';

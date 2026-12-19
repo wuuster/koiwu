@@ -229,3 +229,31 @@ test('forced colors: a selected row and an edited cell can still be told apart',
   const outline = await page.locator('tbody tr').first().locator('td').nth(1).evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(outline).toBe('solid');
 });
+
+test('HL-97: an edit that was refused does not follow the table to another file, and cannot change it', async ({ page }) => {
+  await open(page, 'rows=100&editable');
+  await page.locator('[data-cell="0:2"]').dblclick();
+  await page.getByRole('textbox').fill('2.333');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-hl-part="editor-error"]')).toBeVisible();
+  const other = ['id,name,amount,active,city', '1,Other file,2.00,true,Oslo', '2,Second,3.00,false,Lima', ''].join('\n');
+  await page.setInputFiles('#picker', { name: 'other.csv', mimeType: 'text/csv', buffer: Buffer.from(other) });
+  await expect(page.locator('[data-cell="0:1"]')).toHaveText('Other file');
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(page.locator('[data-hl-part="editor-error"]')).toHaveCount(0);
+  await expect(page.locator('[data-cell="0:2"]')).toHaveText('2.00');
+  await expect(page.locator('[data-edited]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+});
+
+test('HL-97: an edit that was refused is dropped when the rows are sorted, so it is not on another row', async ({ page }) => {
+  await open(page, 'rows=100&editable');
+  await page.locator('[data-cell="0:2"]').dblclick();
+  await page.getByRole('textbox').fill('2.333');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-hl-part="editor-error"]')).toBeVisible();
+  await page.getByRole('button', { name: /amount/ }).click();
+  await expect(page.getByRole('columnheader', { name: /amount/ })).toHaveAttribute('aria-sort', 'ascending');
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(page.locator('[data-edited]')).toHaveCount(0);
+});

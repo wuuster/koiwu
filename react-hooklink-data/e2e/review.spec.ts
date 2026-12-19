@@ -96,3 +96,51 @@ test('HL-91: an export started with a signal that is already cancelled never rea
   });
   expect(result).toBe('AbortError');
 });
+
+test('HL-99: every decimal bin selects exactly the rows it counted', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const h = window.harness;
+    const lines = ['v'];
+    for (let i = 0; i <= 100; i++) lines.push((i / 100).toFixed(2));
+    const file = h.makeFile('d.csv', [lines.join('\n') + '\n']);
+    const id = h.open([file.id], { columns: { v: { type: 'decimal', scale: 2 } } });
+    await h.waitFor(id);
+    const source = h.get(id);
+    const chart = await source.chart!({ kind: 'histogram', column: 'v', bins: 10 }, {});
+    if (chart.kind !== 'histogram') throw new Error('not a histogram');
+    const selected: number[] = [];
+    for (let i = 0; i < chart.counts.length; i++) {
+      const last = i === chart.counts.length - 1;
+      const filters = last
+        ? [{ column: 'v', op: 'between' as const, value: chart.bounds![i]!, value2: chart.bounds![i + 1]! }]
+        : [{ column: 'v', op: 'gte' as const, value: chart.bounds![i]! }, { column: 'v', op: 'lt' as const, value: chart.bounds![i + 1]! }];
+      selected.push((await source.getRows({ filters }, { offset: 0, limit: 1 })).total);
+    }
+    return { counts: chart.counts, selected, bounds: chart.bounds };
+  });
+  expect(result.counts).toEqual([10, 10, 10, 10, 10, 10, 10, 10, 10, 11]);
+  expect(result.selected).toEqual(result.counts);
+  expect(result.bounds![3]).toBe('0.30');
+});
+
+test('HL-100: in New York the 1 o\'clock hour of the night the clocks go back is two candles, each an hour long', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const h = window.harness;
+    const lines = ['ts,o,h,l,c'];
+    for (let i = 0; i < 6; i++) lines.push(`${new Date(Date.UTC(2026, 10, 1, 4) + i * 3_600_000 + 600_000).toISOString()},1,2,0,1`);
+    const file = h.makeFile('f.csv', [lines.join('\n') + '\n']);
+    const id = h.open([file.id], { columns: { ts: 'date', o: 'number', h: 'number', l: 'number', c: 'number' } });
+    await h.waitFor(id);
+    const chart = await h.get(id).chart!({ kind: 'ohlc', time: 'ts', open: 'o', high: 'h', low: 'l', close: 'c', bucket: 'hour', timeZone: 'America/New_York' }, {});
+    if (chart.kind !== 'ohlc') throw new Error('not candles');
+    return chart.candles.map((c) => [new Date(c.from).toISOString(), (c.to - c.from) / 3_600_000, c.count]);
+  });
+  expect(result).toEqual([
+    ['2026-11-01T04:00:00.000Z', 1, 1],
+    ['2026-11-01T05:00:00.000Z', 1, 1],
+    ['2026-11-01T06:00:00.000Z', 1, 1], // the second 1 o'clock
+    ['2026-11-01T07:00:00.000Z', 1, 1],
+    ['2026-11-01T08:00:00.000Z', 1, 1],
+    ['2026-11-01T09:00:00.000Z', 1, 1],
+  ]);
+});

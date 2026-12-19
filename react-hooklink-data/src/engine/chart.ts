@@ -1,6 +1,7 @@
 // The numbers behind the charts. Each function takes plain arrays and returns what a chart draws, so each can be tested
 // without an engine. None of them sorts the rows: a pass over them, with a fixed amount of memory, is enough.
 import type { ChartBucket, ChartResult } from '../types';
+import { formatScaled } from './decimal';
 import { DataError } from './errors';
 
 export const MAX_BUCKETS = 5000;
@@ -80,8 +81,14 @@ export function downsample(xs: ArrayLike<number>, ys: ArrayLike<number>, buckets
   return { points, buckets: out, rows, skipped };
 }
 
-/** Equal-width bins from the lowest to the highest value; the last bin includes its upper edge. */
-export function histogram(values: ArrayLike<number>, bins: number): Omit<Extract<ChartResult, { kind: 'histogram' }>, 'kind' | 'revision' | 'invalid'> {
+type Histogram = Omit<Extract<ChartResult, { kind: 'histogram' }>, 'kind' | 'revision' | 'invalid'>;
+
+/**
+ * Equal-width bins from the lowest to the highest value, for numbers that are not exact (a `number` column). A bin holds its lower
+ * edge and not its upper one, except the last bin, which holds both. Values are counted by comparing them with the edges, the same
+ * comparison the filter that chooses a bin makes, so the count and the rows chosen cannot differ by a rounding error.
+ */
+export function histogram(values: ArrayLike<number>, bins: number): Histogram {
   const count = Math.max(1, Math.min(MAX_BINS, Math.floor(bins)));
   let lo = Infinity;
   let hi = -Infinity;
@@ -95,20 +102,84 @@ export function histogram(values: ArrayLike<number>, bins: number): Omit<Extract
     if (v < lo) lo = v;
     if (v > hi) hi = v;
   }
-  if (lo === Infinity) return { edges: [], counts: [], missing, min: null, max: null };
+  if (lo === Infinity) return { edges: [], counts: [], missing, min: null, max: null, bounds: [] };
   // Values that are all the same are one bin: equal-width bins of nothing would put the last edge before the others.
-  if (hi === lo) return { edges: [lo, lo + 1], counts: [values.length - missing], missing, min: lo, max: hi };
+  if (hi === lo) return { edges: [lo, lo + 1], counts: [values.length - missing], missing, min: lo, max: hi, bounds: [String(lo), String(lo)] };
   const width = (hi - lo) / count;
+  const edges = Array.from({ length: count + 1 }, (_, b) => (b === count ? hi : lo + b * width));
   const counts = new Array<number>(count).fill(0);
   for (let i = 0; i < values.length; i++) {
     const v = values[i]!;
     if (v !== v) continue;
-    let b = Math.floor((v - lo) / width);
-    if (b >= count) b = count - 1;
-    counts[b]!++;
+    // the last edge that is not above the value (a binary search, so that 500 bins stay cheap)
+    let a = 0;
+    let z = count - 1;
+    while (a < z) {
+      const mid = (a + z + 1) >> 1;
+      if (edges[mid]! <= v) a = mid;
+      else z = mid - 1;
+    }
+    counts[a]!++;
   }
-  const edges = Array.from({ length: count + 1 }, (_, b) => (b === count ? hi : lo + b * width));
-  return { edges, counts, missing, min: lo, max: hi };
+  return { edges, counts, missing, min: lo, max: hi, bounds: edges.map(String) };
+}
+
+/**
+ * The same bins for whole numbers and decimals (and dates), counted as whole units of the column's last place, so a bin's edges are
+ * values the column can have and the count is exact. `units` are whole numbers (a decimal of scale 2 is its hundredths), NaN where
+ * missing. When there are no more possible values between the lowest and the highest than bins, each bin is one value (and every
+ * bin, the last too, is half-open). Otherwise bins are `ceil((highest - lowest) / bins)` units wide, so there can be fewer than asked
+ * for, and the last is closed. `exact` writes each edge as the text a filter reads (not for dates).
+ */
+export function gridHistogram(units: ArrayLike<number>, bins: number, scale: number, exact: boolean): Histogram {
+  const count = Math.max(1, Math.min(MAX_BINS, Math.floor(bins)));
+  const div = 10 ** scale;
+  let lo = Infinity;
+  let hi = -Infinity;
+  let missing = 0;
+  for (let i = 0; i < units.length; i++) {
+    const v = units[i]!;
+    if (v !== v) {
+      missing++;
+      continue;
+    }
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  if (lo === Infinity) return { edges: [], counts: [], missing, min: null, max: null, ...(exact ? { bounds: [] } : {}) };
+  const loN = BigInt(lo);
+  const hiN = BigInt(hi);
+  const distance = hiN - loN;
+  const each = distance + 1n <= BigInt(count); // one bin for each value the column could have
+  const per = each ? 1n : (distance + BigInt(count) - 1n) / BigInt(count);
+  const n = each ? Number(distance) + 1 : Number((distance + per - 1n) / per);
+  const counts = new Array<number>(n).fill(0);
+  if (distance <= 2n ** 52n) {
+    const width = Number(per);
+    for (let i = 0; i < units.length; i++) {
+      const v = units[i]!;
+      if (v !== v) continue;
+      counts[Math.min(n - 1, Math.floor((v - lo) / width))]!++;
+    }
+  } else {
+    for (let i = 0; i < units.length; i++) {
+      const v = units[i]!;
+      if (v !== v) continue;
+      counts[Math.min(n - 1, Number((BigInt(v) - loN) / per))]!++;
+    }
+  }
+  // the edges: lowest + k widths; then the last, which is the highest (closed), or one past it (every bin half-open)
+  const at = (b: number) => (b < n ? loN + BigInt(b) * per : each ? hiN + 1n : hiN);
+  const edges = Array.from({ length: n + 1 }, (_, b) => Number(at(b)) / div);
+  return {
+    edges,
+    counts,
+    missing,
+    min: lo / div,
+    max: hi / div,
+    ...(exact ? { bounds: Array.from({ length: n + 1 }, (_, b) => formatScaled(at(b), scale)) } : {}),
+    ...(each ? { lastClosed: false } : {}),
+  };
 }
 
 /**
@@ -183,11 +254,92 @@ export function nextBucket(start: number, unit: Unit): number {
   }
 }
 
-/** The instant at which the clock in `timeZone` reads this wall-clock time (the first instant after a skipped hour). */
+const DAY = 86_400_000;
+/** Offsets are looked up a window at a time: the clock is read every two days, and a change found between two readings is located to the second. */
+const WINDOW = 32 * DAY;
+const PROBE = 2 * DAY;
+
+/**
+ * What the clock in a time zone reads at any instant, found exactly: where it changes (a daylight saving change, in whole seconds)
+ * and what it changes to. Looked up a month at a time and kept, so a million rows cost a few hundred readings of the zone.
+ * Assumes the clock changes at most once in two days, which is true of every zone in the time zone database.
+ */
+export class ZoneClock {
+  private readonly windows = new Map<number, { base: number; changes: Array<[number, number]> }>();
+  constructor(readonly timeZone: string) {}
+
+  private window(index: number) {
+    let w = this.windows.get(index);
+    if (w) return w;
+    const start = index * WINDOW;
+    let known = zoneOffset(start, this.timeZone);
+    w = { base: known, changes: [] };
+    for (let at = start + PROBE; at <= start + WINDOW; at += PROBE) {
+      const now = zoneOffset(at, this.timeZone);
+      if (now === known) continue;
+      // the change is in (at - PROBE, at]: the first whole second that reads differently
+      let lo = Math.floor((at - PROBE) / 1000);
+      let hi = Math.floor(at / 1000);
+      while (hi - lo > 1) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (zoneOffset(mid * 1000, this.timeZone) === known) lo = mid;
+        else hi = mid;
+      }
+      w.changes.push([hi * 1000, now]);
+      known = now;
+    }
+    this.windows.set(index, w);
+    return w;
+  }
+
+  /** Milliseconds to add to this UTC time to read the clock. */
+  offset(utc: number): number {
+    const w = this.window(Math.floor(utc / WINDOW));
+    let offset = w.base;
+    for (const [at, to] of w.changes) if (utc >= at) offset = to;
+    return offset;
+  }
+
+  /** The first instant after `after`, up to `until`, at which the clock changes; null if it does not. */
+  changeIn(after: number, until: number): number | null {
+    const was = this.offset(after);
+    if (this.offset(until) === was) return null;
+    let lo = Math.floor(after / 1000);
+    let hi = Math.floor(until / 1000);
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (this.offset(mid * 1000) === was) lo = mid;
+      else hi = mid;
+    }
+    return hi * 1000;
+  }
+
+  /**
+   * The instant the clock first reads this wall-clock time. An hour that is lived twice (the clocks go back) is read at its first time;
+   * a time that is skipped (the clocks go forward) is the instant the clocks jump over it.
+   */
+  toInstant(wall: number): number {
+    if (this.timeZone === 'UTC') return wall;
+    const found: number[] = [];
+    for (const offset of new Set([this.offset(wall - 2 * DAY), this.offset(wall + 2 * DAY)])) {
+      const instant = wall - offset;
+      if (instant + this.offset(instant) === wall) found.push(instant);
+    }
+    if (found.length > 0) return Math.min(...found);
+    let lo = wall - 2 * DAY - 15 * 3_600_000; // the clock reads less than `wall` here
+    let hi = wall + 2 * DAY + 15 * 3_600_000; // and at least `wall` here
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (mid + this.offset(mid) >= wall) hi = mid;
+      else lo = mid;
+    }
+    return hi;
+  }
+}
+
+/** The instant at which the clock in `timeZone` reads this wall-clock time (the first instant after a skipped hour; the first of an hour lived twice). */
 export function wallToInstant(wall: number, timeZone: string): number {
-  if (timeZone === 'UTC') return wall;
-  const guess = wall - zoneOffset(wall, timeZone);
-  return wall - zoneOffset(guess, timeZone);
+  return new ZoneClock(timeZone).toInstant(wall);
 }
 
 /** The start of the calendar bucket that holds this wall-clock time, as a wall-clock time. */
@@ -239,8 +391,14 @@ export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC'): Omit<Ex
     hasVolume: boolean;
     count: number;
   }
-  const by = new Map<number, Acc>();
-  const offsets = new Map<number, number>();
+  // Minutes and hours are kept by the instant they began, so an hour the clocks lived twice is two candles, each an hour long. Days and
+  // longer are kept by the date on the wall clock, which is one unbroken stretch of time whatever the clocks do inside it.
+  const size = unit === 'minute' ? 60_000 : unit === 'hour' ? 3_600_000 : 0;
+  const clock = timeZone === 'UTC' ? null : new ZoneClock(timeZone);
+  type Held = Acc & { key: number; label: number; at: number };
+  const by = new Map<number, Held>();
+  // Where the clock changes by less than an hour, two different readings of the clock can begin at the same instant; the second is kept apart.
+  const apart = new Map<string, Held>();
   let missing = 0;
   let invalid = 0;
   const n = input.time.length;
@@ -255,23 +413,30 @@ export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC'): Omit<Ex
       invalid++;
       continue;
     }
-    let offset = 0;
-    if (timeZone !== 'UTC') {
-      const hour = Math.floor(t / 3_600_000);
-      let known = offsets.get(hour);
-      if (known === undefined) {
-        known = zoneOffset(hour * 3_600_000, timeZone);
-        offsets.set(hour, known);
-      }
-      offset = known;
+    const wall = t + (clock ? clock.offset(t) : 0);
+    let key: number;
+    let label: number;
+    if (size > 0) {
+      const into = ((wall % size) + size) % size;
+      key = t - into;
+      label = wall - into;
+    } else {
+      label = bucketStart(wall, unit);
+      key = label;
     }
-    const start = bucketStart(t + offset, unit);
     const v = input.volume ? input.volume[i]! : NaN;
-    let a = by.get(start);
-    if (!a) {
-      if (by.size >= MAX_CANDLES) throw new DataError('limit-groups', `more than ${MAX_CANDLES.toLocaleString('en-US')} candles; choose a larger bucket or filter to a shorter time`);
-      a = { open: o, openAt: t, close: c, closeAt: t, high: h, low: l, volume: 0, hasVolume: false, count: 0 };
-      by.set(start, a);
+    let a = by.get(key);
+    if (a && a.label !== label) {
+      const name = `${key}|${label}`;
+      a = apart.get(name);
+      if (!a) {
+        a = { open: o, openAt: t, close: c, closeAt: t, high: h, low: l, volume: 0, hasVolume: false, count: 0, key, label, at: t };
+        apart.set(name, a);
+      }
+    } else if (!a) {
+      if (by.size + apart.size >= MAX_CANDLES) throw new DataError('limit-groups', `more than ${MAX_CANDLES.toLocaleString('en-US')} candles; choose a larger bucket or filter to a shorter time`);
+      a = { open: o, openAt: t, close: c, closeAt: t, high: h, low: l, volume: 0, hasVolume: false, count: 0, key, label, at: t };
+      by.set(key, a);
     }
     a.count++;
     if (t < a.openAt) {
@@ -289,18 +454,25 @@ export function candles(input: OhlcInput, unit: Unit, timeZone = 'UTC'): Omit<Ex
       a.hasVolume = true;
     }
   }
-  const out = [...by.entries()]
-    .sort((p, q) => p[0] - q[0])
-    .map(([start, a]) => ({
-      start,
-      from: wallToInstant(start, timeZone),
-      to: wallToInstant(nextBucket(start, unit), timeZone),
-      open: a.open,
-      high: a.high,
-      low: a.low,
-      close: a.close,
-      volume: a.hasVolume ? a.volume : null,
-      count: a.count,
-    }));
+  const out = [...by.values(), ...apart.values()]
+    .map((a) => {
+      const key = a.key;
+      let from: number;
+      let to: number;
+      if (size > 0) {
+        // the instants the clock read this hour or minute; if the clock changed part of the way through, the candle starts or stops there
+        from = key;
+        to = key + size;
+        if (clock) {
+          from = clock.changeIn(key, a.at) ?? from;
+          to = clock.changeIn(a.at, key + size - 1) ?? to;
+        }
+      } else {
+        from = clock ? clock.toInstant(a.label) : a.label;
+        to = clock ? clock.toInstant(nextBucket(a.label, unit)) : nextBucket(a.label, unit);
+      }
+      return { start: a.label, from, to, open: a.open, high: a.high, low: a.low, close: a.close, volume: a.hasVolume ? a.volume : null, count: a.count };
+    })
+    .sort((p, q) => p.from - q.from || p.to - q.to);
   return { candles: out, timeZone, missing, invalid };
 }

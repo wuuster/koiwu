@@ -21,17 +21,26 @@ export function useAnchor<T>(data: UseDataSource, spec: unknown, query: unknown)
 
 export const isDate = (data: UseDataSource, key: string): boolean => columnOf(data, key)?.type === 'date';
 
-/** An x value as the text a filter on its column reads. Whole-number and decimal columns round inward, so a range keeps only what is inside it. */
+/**
+ * An x value as the text a filter on its column reads. Whole-number and decimal columns round inward, so a range keeps only what is
+ * inside it; but a value that is already one of the column's values (a point that was clicked) is itself, however large it is: the
+ * product of a value and a power of ten is off by a few units in the last place, which is not a reason to round past a row.
+ */
 export function valueText(column: Column | undefined, v: number, end: 'from' | 'to'): string {
   const type = column?.type;
   if (type === 'date') return timeText(Math.round(v));
-  if (type === 'integer') return String(end === 'from' ? Math.ceil(v - 1e-9) : Math.floor(v + 1e-9));
+  if (type === 'integer') return String(Math.abs(v - Math.round(v)) <= Math.abs(v) * 4.5e-16 + 1e-9 ? Math.round(v) : end === 'from' ? Math.ceil(v) : Math.floor(v));
   if (type === 'decimal') {
     const scale = column?.scale ?? 2;
     const f = 10 ** scale;
-    return ((end === 'from' ? Math.ceil(v * f - 1e-6) : Math.floor(v * f + 1e-6)) / f).toFixed(scale);
+    const scaled = v * f;
+    const near = Math.round(scaled);
+    const units = Math.abs(scaled - near) <= Math.abs(scaled) * 4.5e-16 + 1e-9 ? near : end === 'from' ? Math.ceil(scaled) : Math.floor(scaled);
+    return (units / f).toFixed(scale);
   }
-  return String(Number(v.toPrecision(12)));
+  // twelve digits are easy to read; if they would leave the value itself out of the range, all of them are written
+  const short = Number(v.toPrecision(12));
+  return String(end === 'from' ? (short <= v ? short : v) : short >= v ? short : v);
 }
 
 /** Gridlines and labels for a vertical axis of values. */

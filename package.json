@@ -6,5 +6,9 @@
   "workspaces": [
     "react-hooklink",
     "react-hooklink-*"
-  ]
+  ],
+  "scripts": {
+    "test:scripts": "node --test scripts/release-check.test.mjs",
+    "check:release": "node scripts/release-check.mjs --all"
+  }
 }

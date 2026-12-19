@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased (0.1.0)
+## 0.1.0
+
+Second review round (HL-97 to HL-102): an edit open in the table is bound to its file, row and column and is dropped when
+any of them, or the question, changes (HL-97); the table forgets its place and chosen rows when another file is opened;
+histogram bins choose exactly the rows they counted (HL-99); a value taken from a chart is never rounded past itself.
 
 Fixed after an independent review (HL-79 to HL-96): choosing a histogram bin selects exactly the rows it counted (a bin
 holds its lower edge, not its upper; the last holds both); a range chosen on candles uses their real instants in the

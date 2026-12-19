@@ -473,6 +473,12 @@ Add your own rule with `validate`. Edits go through the engine's history, so **U
 Command with Z, and Shift with Z or Y) work, an edited cell is marked, and a cell somebody else changed first is not
 overwritten. Edits stay in the page; the file on disk is not touched, and **Export CSV** saves the current rows.
 
+An open edit belongs to its file, its question, its row and its column. Open another file, sort, filter, search, turn a page
+or hide the column it is in, and the edit is dropped (it is never shown on, or saved to, another row or file). When another
+file is opened the table also forgets its place in the grid, its chosen rows, its page and its scroll; the sort, filters and
+search of a table that keeps its own state start again. If you pass your own `state`, the table clears the chosen rows but
+the sort, filters and search are yours: call `state.reset()` when you open another file.
+
 ### Empty, loading and error states
 
 The table says in words what is going on: no file chosen, the file being read (with a progress bar and a note while
@@ -537,7 +543,7 @@ export function Sales({ files }: { files: File[] }) {
 | `BarChart` | one bar per value of a column: a count, sum, mean, minimum or maximum; grouped or `stacked` | the value (click, or Enter on the focused bar; Shift or Ctrl adds more) |
 | `DonutChart` | shares of a whole; the smallest are put together as "Other" | the value |
 | `LineChart`, `AreaChart` | one to eight series over a date, time or number | a range of x |
-| `Histogram` | how many rows fall in each bin | a bin, or a range of values |
+| `Histogram` | how many rows fall in each bin | a bin (exactly the rows it counted), or a range of values |
 | `ScatterChart` | one dot per row, up to a limit | a range of x |
 | `CandlestickChart` | open, high, low, close and volume per minute, hour, day, week, month or year, in the time zone you name | a range of time |
 | `Sparkline`, `StatCard` | a small trend; one exact number | (display only) |

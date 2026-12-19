@@ -418,8 +418,11 @@ export function createFormStore<Values extends object>(initialValues: Values) {
       text = failure();
     }
     // Only the newest check for a field writes, and not after the form was reset or the item was removed.
-    if (runs.get(id) !== run || epoch !== startEpoch || pathOf(id) === undefined) return;
+    const now = pathOf(id);
+    if (runs.get(id) !== run || epoch !== startEpoch || now === undefined) return;
     controllers.delete(id);
+    // An answer is about the value that was checked: if the field has another value now, nothing was found out about it.
+    if (!Object.is(value, getIn(values, parsePath(now) ?? segments))) return;
     setError(id, text);
   }
 
@@ -430,7 +433,9 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     controllers.clear();
     // Lists get their keys now, so what is found below is matched to items, not to positions.
     const snapshot = values;
+    const snapshotAt = new Map<string, unknown>();
     const walk = (node: unknown, id: string) => {
+      snapshotAt.set(id, node);
       if (Array.isArray(node)) {
         const keys = keysFor(id, node.length);
         node.forEach((item, index) => walk(item, `${id}[${keys[index]}]`));
@@ -485,10 +490,18 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     }
 
     if (epoch !== startEpoch) return { ok: false, output, snapshot, keysSnapshot };
+    // What was found is about the values that were checked. A field that has another value now is left as a newer check or the change made it.
+    const unchanged = (id: string) => {
+      const now = pathOf(id);
+      return now !== undefined && snapshotAt.has(id) && Object.is(snapshotAt.get(id), getIn(values, parsePath(now) ?? []));
+    };
     if (wantedIds) {
-      for (const id of wantedIds) setError(id, found.get(id));
+      for (const id of wantedIds) if (unchanged(id)) setError(id, found.get(id));
     } else {
-      errors = new Map(found);
+      const next = new Map<string, string>();
+      for (const [id, text] of found) if (unchanged(id)) next.set(id, text);
+      for (const [id, text] of errors) if (!unchanged(id)) next.set(id, text);
+      errors = next;
       errorsVersion++;
       structure++; // every field may have gained or lost its error
     }

@@ -6,7 +6,7 @@ import { Slicer } from './bytes';
 import { ColumnCache } from './columns';
 import { EditLog, type Change } from './edits';
 import { AbortError, DataError, MemoryBudgetError, toErrorInfo } from './errors';
-import { MAX_BINS, MAX_BUCKETS, MAX_SCATTER, candles, downsample, histogram, sample } from './chart';
+import { MAX_BINS, MAX_BUCKETS, MAX_SCATTER, candles, downsample, gridHistogram, histogram, sample } from './chart';
 import { isValidTimeZone } from './dates';
 import { csvLine, jsonValue } from './export';
 import { formatScaled, meanScaled } from './decimal';
@@ -774,8 +774,8 @@ export class Engine implements DataSource {
     return { revision: this.revision, groups: rows, truncated };
   }
 
-  /** One column's values as numbers, in the order of the rows a query matches (NaN where missing or not a number). */
-  private async numbers(name: string, view: Uint32Array | null, signal?: AbortSignal): Promise<Float64Array> {
+  /** One column's values as numbers, in the order of the rows a query matches (NaN where missing or not a number). With `whole`, a decimal is its whole units of the last place, not divided by its scale. */
+  private async numbers(name: string, view: Uint32Array | null, signal?: AbortSignal, whole = false): Promise<Float64Array> {
     const c = this.colIndex(name);
     const type = this.cols[c]!.spec.type;
     if (type === 'text') throw new DataError('invalid-query', `the column "${name}" is text; a chart needs numbers, dates or true and false`, { column: name });
@@ -783,7 +783,7 @@ export class Engine implements DataSource {
     const n = view ? view.length : this.totalRows;
     const out = new Float64Array(n);
     const slicer = new Slicer(signal);
-    const div = type === 'decimal' ? 10 ** this.cols[c]!.spec.scale : 1;
+    const div = type === 'decimal' && !whole ? 10 ** this.cols[c]!.spec.scale : 1;
     for (let i = 0; i < n; i++) {
       const row = view ? view[i]! : i;
       if (!isPresent(data, row)) out[i] = NaN;
@@ -832,10 +832,18 @@ export class Engine implements DataSource {
           return { kind: 'series', revision, ...downsample(x, y, Math.min(spec.buckets ?? 600, MAX_BUCKETS)) };
         }
         case 'histogram': {
-          const values = await this.numbers(spec.column, view, options.signal);
-          const data = await this.columnData(this.colIndex(spec.column), options.signal);
+          const c = this.colIndex(spec.column);
+          const column = this.cols[c]!.spec;
+          const data = await this.columnData(c, options.signal);
+          const bins = Math.min(spec.bins ?? 20, MAX_BINS);
+          // Whole numbers and decimals are binned as whole units of their last place, so a bin's edges are values the column can have
+          // and the filter that chooses it selects exactly the rows counted. (Values past 2^53 units are not exact, and use the general path.)
+          const onGrid = column.type === 'date' || ((column.type === 'integer' || column.type === 'decimal') && data.kind === 'num');
+          const binned = onGrid
+            ? gridHistogram(await this.numbers(spec.column, view, options.signal, true), bins, column.type === 'decimal' ? column.scale : 0, column.type !== 'date')
+            : histogram(await this.numbers(spec.column, view, options.signal), bins);
           // missing and invalid are counted among the rows the query matches, and each value is counted once
-          return { kind: 'histogram', revision, ...histogram(values, Math.min(spec.bins ?? 20, MAX_BINS)), ...this.countStates(data, view) };
+          return { kind: 'histogram', revision, ...binned, ...this.countStates(data, view) };
         }
         case 'scatter': {
           const [x, y] = [await this.numbers(spec.x, view, options.signal), await this.numbers(spec.y, view, options.signal)];
