@@ -98,8 +98,6 @@ export function createFormStore<Values extends object>(initialValues: Values) {
   let meta: FormMeta = { submitting: false, submitCount: 0, submitted: false, formError: undefined, droppedErrors: 0, submitError: undefined };
   let config: StoreConfig = { validateOn: 'blur', messages: undefined };
   let submitting: Promise<boolean> | undefined;
-  /** The values the last submit that passed its checks sent: a caller that joined it only has these to go by, not what it saw when it asked. */
-  let lastSent: unknown;
   let submitController: AbortController | undefined;
 
   // ---- identities: a field is known by the keys of the list items on its way, not by their positions ----
@@ -600,7 +598,6 @@ export function createFormStore<Values extends object>(initialValues: Values) {
         focusFirstInvalid();
         return false;
       }
-      lastSent = snapshot;
       const result = (await config.onSubmit?.(output as never, { signal: controller.signal })) as SubmitResult | undefined | void;
       if (controller.signal.aborted) return false;
       const received = result && typeof result === 'object' ? result : undefined;
@@ -680,7 +677,6 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     focusFirstInvalid,
     focusField,
     isSubmitting: () => submitting !== undefined,
-    sent: () => lastSent,
     abortSubmit() {
       submitController?.abort();
       controllers.forEach((c) => c.abort());

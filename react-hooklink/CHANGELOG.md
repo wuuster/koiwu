@@ -4,23 +4,12 @@ Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breakin
 
 ## 1.2.0
 
-Sixth review round (HL-131 to HL-135): the rule that a row keeps its own left-out fields only when the rest of it is what the form holds
-also applies to a row listed on its own (`include: ['users.0']`) and to anything inside a list (HL-131). The privacy filter looks inside
-every object JSON writes as one, objects made by a class included (HL-132). Listing more fields for the same draft keeps what was typed:
-it neither restores the stored draft over it nor drops the save that was waiting (HL-133). Only the submit that started a send clears the
-draft it started under: one that joined a send going, or began with no draft, clears none (HL-134). A `flush()` waiting behind a save does
-not send again once the component has unmounted (HL-135).
+Sixth review round (HL-135): a `flush()` waiting behind a save does not send again once the component has unmounted.
 
-Fifth review round (HL-123 to HL-128): the draft's privacy filter also looks inside objects made without a prototype (HL-123), and
-a restored list gives a row its own left-out fields only when the rest of that row is what the form holds, so a reordered list never gives
-a row another row's password (HL-124). A new draft `delay` no longer restores the stored draft over newer text (HL-125), and a submit that
-began under one draft key clears that key's draft, not the key in use when it ends (HL-126). `flush()` followed at once by unmount
-sends once (HL-127). An explicit `flush()` saves even while `enabled` is off, and nothing else does (HL-128).
+Fifth review round (HL-127, HL-128): `flush()` followed at once by unmount sends once (HL-127). An explicit `flush()` saves even while
+`enabled` is off, and nothing else does (HL-128).
 
-Fourth review round (HL-114 to HL-119): a form draft no longer keeps or restores a password, token or similar field that sits inside
-a listed parent (`include: ['profile']`), at any depth (HL-114). A draft write still waiting is cancelled when a submit clears the draft (HL-115),
-and a second `submit()` that joins one already going no longer clears a draft of what was typed after the first (HL-116). `useAutoSave`
-with `saveOnUnmount` no longer saves when the option is turned off while the component stays (HL-117), and a failure that arrives
+Fourth review round (HL-117 to HL-119): `useAutoSave` with `saveOnUnmount` no longer saves when the option is turned off while the component stays (HL-117), and a failure that arrives
 after the value changed no longer stops the newer value being saved on unmount (HL-118). `useMultiStepForm`: going back while a step is
 being checked stops the checks of the steps after it (HL-119). `useAutoSave` is now 1,035 bytes gzipped, with a written exception.
 
@@ -29,7 +18,7 @@ by a save that was waiting behind it, does not run a queued save or the save on 
 a custom `equal` with nothing (HL-109). `useForm` shows a required-field message for a field the values do not have yet, and a
 message set with `setError` while a check was running is kept, for a single field and for the whole form (HL-110). In
 `useMultiStepForm`, going back while a check runs ends the check, so a late "yes" cannot move the form forward again (HL-111).
-A `useForm` draft keeps what was typed while the form was being sent. A message set by hand that stands on a checked field
+A message set by hand that stands on a checked field
 makes that check (and a submit) fail, and `saveOnUnmount` does not resend a value that already failed.
 
 Second review round (HL-97 to HL-102): `useAutoSave` no longer sends a value that failed again by itself (HL-101: a value
@@ -42,8 +31,9 @@ Headless form hooks and four standalone hooks. No existing hook changes.
 - `useField`, `useFieldArray`, `useWatch`: one field, a list whose items keep their keys and messages when reordered, and a value or the whole form to read.
 - `useValidation`, `useDirtyState`, `useAutoSave`, `useMultiStepForm`: work without a form.
 - Paths refuse `__proto__`, `constructor`, `prototype`, empty segments and very long or deep paths. A check that throws or rejects is a failure. Server errors are dropped when their field changed after the submit. A draft never keeps a password input.
-- Errors, values and drafts are never sent to the inspector; only counts are.
+- Errors and values are never sent to the inspector; only counts are.
 - Fixed after an independent review: `useAutoSave` no longer loses a change back to the saved value made during a save (HL-80), and a save callback that throws before it returns no longer blocks later saves (HL-83); `useForm` matches server messages to the values that were checked and sent, not to what was typed while an async check ran (HL-84).
+- Saving a draft of a form in storage was taken out before this release. It returns later as its own hook, with its privacy rules decided up front.
 - `useForm` is larger than the 1,024 byte limit (6,276 bytes gzipped when added), a third documented exception. The other form hooks fit.
 
 ## 1.1.0

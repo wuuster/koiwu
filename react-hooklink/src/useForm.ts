@@ -9,25 +9,13 @@ import {
   type FormEvent,
 } from 'react';
 import { createFormStore, type FieldRules, type FormMessages, type FormStore, type StandardSchema, type SubmitResult, type ValidateOn } from './formStore';
-import { getIn, isEqual, parsePath, type Path, type PathValue } from './formPath';
+import { type Path, type PathValue } from './formPath';
 import { useInspectable } from './inspect';
-import { useEventCallback } from './useEventCallback';
 import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
 
 export type { FieldRules, FormMessages, StandardSchema, SubmitResult, ValidateOn } from './formStore';
 export type { Path, PathValue } from './formPath';
 export { FormPathError } from './formPath';
-
-export interface DraftOptions<Input> {
-  /** Where the draft is kept. Use a name that is yours alone. */
-  key: string;
-  /** The only fields that are saved. Nothing is saved that is not listed here. */
-  include: readonly Path<Input>[];
-  /** `'session'` (default) forgets the draft when the tab closes; `'local'` keeps it. */
-  storage?: 'session' | 'local';
-  /** Milliseconds to wait after the last change before saving. Default 400. */
-  delay?: number;
-}
 
 export interface FormOptions<Input extends object, Output = Input> {
   initialValues: Input;
@@ -43,8 +31,6 @@ export interface FormOptions<Input extends object, Output = Input> {
   onSubmit?: (values: Output, context: { signal: AbortSignal }) => void | SubmitResult | Promise<void | SubmitResult>;
   /** Take new `initialValues` in when they change, keeping fields that were edited. Default: ignore them. */
   reinitialize?: boolean;
-  /** Keep a draft of listed fields in storage. Off by default. Fields named like passwords are never saved. */
-  draft?: DraftOptions<Input>;
   messages?: FormMessages;
   /** A name for this form in developer tools. Only counts are reported, never values or messages. */
   label?: string;
@@ -116,8 +102,6 @@ export interface Form<Input extends object> {
   /** @internal */
   readonly idBase: string;
 }
-
-const SECRET_NAME = /pass(?:word|wd|code)|secret|token|cvv|cvc|\bpin\b|card.?number|ssn/i;
 
 export const fieldId = (idBase: string, path: string) => `${idBase}-${path}`;
 export const errorId = (idBase: string, path: string) => `${idBase}-${path}-error`;
@@ -195,55 +179,6 @@ function createReadTracker() {
   };
 }
 
-function readDraft(options: DraftOptions<never>): Record<string, unknown> | undefined {
-  try {
-    const raw = (options.storage === 'local' ? window.localStorage : window.sessionStorage).getItem(options.key);
-    const parsed: unknown = raw ? JSON.parse(raw) : undefined;
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function writeDraft(options: DraftOptions<never>, record: Record<string, unknown> | undefined) {
-  try {
-    const storage = options.storage === 'local' ? window.localStorage : window.sessionStorage;
-    if (record) storage.setItem(options.key, JSON.stringify(record));
-    else storage.removeItem(options.key);
-  } catch {
-    // Storage can be full, blocked or off. A draft is a convenience, never a requirement.
-  }
-}
-
-/** Whether a field may be kept in a draft. Passwords and similar are never kept. */
-function savable<Input extends object>(store: FormStore<Input>, path: string) {
-  if (SECRET_NAME.test(path)) return false;
-  const element = store.elementOf(path);
-  return !(element instanceof HTMLInputElement && element.type === 'password');
-}
-
-// what JSON writes as an object, whatever made it (no prototype, a class): all of it is looked inside. A date and the like write themselves.
-const plain = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as { toJSON?: unknown }).toJSON !== 'function';
-// a path inside a list: kept values are put back by position there
-const LISTED = /\.\d+(\.|$)/;
-
-/**
- * A value with every field inside it that may not be kept taken out, however deep: a listed parent holds its children's passwords too.
- * With `now` (what the form holds), the fields taken out keep their current values instead, for putting a kept draft back.
- */
-function scrub<Input extends object>(store: FormStore<Input>, path: string, value: unknown, held?: unknown): unknown {
-  // Kept values are put back by position, so a list that was reordered would give a row another row's password, listed as a whole or
-  // on its own: a row takes the current values of its fields that were left out only when everything else in it is what the form holds now.
-  const now = held !== undefined && LISTED.test(path) && !isEqual(scrub(store, path, value), scrub(store, path, held)) ? undefined : held;
-  const at = (key: string | number) => (now as Record<string, unknown> | undefined)?.[key];
-  if (Array.isArray(value)) return value.map((item, i) => scrub(store, `${path}.${i}`, item, at(i)));
-  if (!plain(value)) return value;
-  const out: Record<string, unknown> = { ...(plain(now) ? now : undefined) };
-  for (const key of Object.keys(value)) if (savable(store, `${path}.${key}`)) out[key] = scrub(store, `${path}.${key}`, value[key], at(key));
-  return out;
-}
-
 /**
  * Form state outside React: only the components that read a field render when it changes.
  * Fields are checked when they lose focus, then on every change while they show a message.
@@ -282,84 +217,8 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
 
   useEffect(() => () => store.abortSubmit(), [store]);
 
-  // Drafts: restored after the first render so server and client agree, saved a moment after changes.
-  const draft = options.draft as DraftOptions<never> | undefined;
-  const draftKey = draft?.key;
-  const draftStorage = draft?.storage;
-  const draftDelay = draft?.delay ?? 400;
-  // read when a change is saved, not a reason to restore again: a new delay must not put the stored draft back over newer text
-  const delayNow = useEventCallback(() => draftDelay);
-  const draftInclude = draft?.include.join('\n');
-  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // a save is waiting, and the draft last put back: another list of fields for the same draft keeps both
-  const queued = useRef(false);
-  const restored = useRef<string>(undefined);
-  useEffect(() => {
-    if (draftKey === undefined || draftInclude === undefined) return;
-    const settings: DraftOptions<never> = { key: draftKey, include: draftInclude.split('\n') as never, storage: draftStorage };
-    const paths = settings.include.map(String).filter((path) => parsePath(path));
-    const draftId = `${draftStorage}:${draftKey}`;
-    const saved = restored.current === draftId ? undefined : readDraft(settings);
-    queued.current &&= restored.current === draftId;
-    restored.current = draftId;
-    if (saved) {
-      for (const path of paths) {
-        if (savable(store, path) && Object.hasOwn(saved, path)) store.setValue(path, scrub(store, path, saved[path], store.getValue(path)), false);
-      }
-    }
-    let last = store.getValues();
-    const queue = () => {
-      queued.current = true;
-      clearTimeout(pending.current);
-      pending.current = setTimeout(() => {
-        queued.current = false;
-        const record: Record<string, unknown> = {};
-        for (const path of paths) if (savable(store, path)) record[path] = scrub(store, path, getIn(last, path.split('.')));
-        // Nothing listed and allowed to be kept, or nothing changed: leave no draft behind.
-        writeDraft(settings, store.isDirty() && Object.keys(record).length > 0 ? record : undefined);
-      }, delayNow());
-    };
-    // what was typed before the list changed is still to be saved, with the new list
-    if (queued.current) queue();
-    const unsubscribe = store.subscribe(() => {
-      if (Object.is(last, store.getValues())) return;
-      last = store.getValues();
-      queue();
-    });
-    return () => {
-      clearTimeout(pending.current);
-      unsubscribe();
-    };
-  }, [store, draftKey, draftStorage, draftInclude, delayNow]);
-
-  // `target` is the draft a submit started with: if the key changed since, that one is cleared and the one now in use is left alone
-  const clearDraft = (target: typeof draft) => {
-    if (!target) return;
-    // a save still waiting would put the draft back
-    if (target === draft || (target.key === draftKey && target.storage === draftStorage)) {
-      clearTimeout(pending.current);
-      queued.current = false;
-    }
-    writeDraft(target, undefined);
-  };
-
-  // The newest `draft`, for functions that outlive a render.
-  const clearDraftRef = useRef(clearDraft);
-  const draftRef = useRef(draft);
-  useInsertionEffect(() => {
-    clearDraftRef.current = clearDraft;
-    draftRef.current = draft;
-  });
-
   const [api] = useState(() => {
-    const submit = async () => {
-      // only the call that starts a send clears the draft it started under: one that joins a send going, or began with no draft, clears none
-      const started = store.isSubmitting() ? undefined : draftRef.current;
-      const ok = await store.submit();
-      // Only what was sent is done with. Anything typed since is still unsent, and its draft stays.
-      if (ok && store.getValues() === store.sent()) clearDraftRef.current(started);
-      return ok;
-    };
+    const submit = () => store.submit();
     return {
       formProps: {
         onSubmit: (event?: FormEvent) => {
@@ -380,7 +239,6 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
       },
       submit,
       reset: (values?: Input) => {
-        clearDraftRef.current(draftRef.current);
         store.reset(values);
       },
       resetField: (path: string) => store.resetField(path),
