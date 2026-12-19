@@ -43,20 +43,20 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
     chooseRange(state, column, r, true);
     announce(r ? text.rangeSet(r.from, r.to) : text.rangeCleared);
   };
+  // The text of a bin's edge as a filter reads it: the engine writes it exactly (a bin's count and the rows its filter chooses are then the same
+  // rows); only a date column's edges are made here, and they are whole milliseconds.
+  const bound = (i: number, end: 'from' | 'to') => raw?.bounds?.[i] ?? valueText(col, raw!.edges[i]!, end);
+  // A bin holds its lower edge and not its upper one, except the last bin, which also holds its upper edge unless the engine says it does not.
+  const closedLast = raw?.lastClosed !== false;
   const pick = (i: number, additive: boolean) => {
     if (!state || !h) return;
-    const lo = h.edges[i]!;
-    const hi = h.edges[i + 1]!;
-    const last = i === h.counts.length - 1;
+    const last = i === h.counts.length - 1 && closedLast;
     const cur = chosenRange(state, column);
-    const from = additive && cur ? cur.from : valueText(col, lo, 'from');
-    // A bin holds its lower edge and not its upper one, except the last bin, which holds both. So a bin is asked for as from-and-up
-    // to-but-not-including its upper edge (rounded up to a value the column can have), and only the last is closed.
-    if (last) apply({ from, to: valueText(col, hi, 'to') });
+    const from = additive && cur ? cur.from : bound(i, 'from');
+    if (last) apply({ from, to: bound(i + 1, 'to') });
     else {
-      if (!state) return;
-      chooseRange(state, column, { from, to: valueText(col, hi, 'from') }, false);
-      announce(text.rangeSet(edge(lo), edge(hi)));
+      chooseRange(state, column, { from, to: bound(i + 1, 'from') }, false);
+      announce(text.rangeSet(edge(h.edges[i]!), edge(h.edges[i + 1]!)));
     }
   };
   return (
@@ -83,9 +83,9 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
         // but not including its upper, except the last, which holds both), so the bin next to the chosen one is not marked as chosen too.
         const isInside = (i: number) => {
           if (!range) return true;
-          const lastBin = i === n - 1;
-          const bl = at(valueText(col, h!.edges[i]!, 'from'));
-          const bu = at(valueText(col, h!.edges[i + 1]!, lastBin ? 'to' : 'from'));
+          const lastBin = i === n - 1 && closedLast;
+          const bl = at(bound(i, 'from'));
+          const bu = at(bound(i + 1, lastBin ? 'to' : 'from'));
           return Number.isFinite(lo) && (range.open ? bl < hi : bl <= hi) && (lastBin ? bu >= lo : bu > lo);
         };
         return {

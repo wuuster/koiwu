@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased (0.1.0)
+## 0.1.0
+
+Second review round (HL-97 to HL-102): histogram bins of whole numbers and decimals are whole numbers of units of the last
+place, counted exactly, and every result carries `bounds`, the exact text of each edge, so a bin and the filter that
+chooses it are the same rows (HL-99); candles in a time zone are kept by the instant they began, so an hour the clocks live
+twice is two candles and none is empty or overlapping, and zones that change by 30 or 45 minutes are right (HL-100).
 
 Fixed after an independent review (HL-79 to HL-96): sums of whole numbers and decimals are exact past 2^53 (`stats` and
 `aggregate`); edits are applied one at a time, and two made at the same revision cannot both succeed; the edits replayed

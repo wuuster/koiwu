@@ -3,9 +3,9 @@ name: react-hooklink checks
 on:
   push:
     branches: [master]
-    paths: ['react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/react-hooklink-*.yml']
+    paths: ['react-hooklink*/**', 'scripts/**', 'package.json', 'package-lock.json', '.github/workflows/react-hooklink-*.yml']
   pull_request:
-    paths: ['react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/react-hooklink-*.yml']
+    paths: ['react-hooklink*/**', 'scripts/**', 'package.json', 'package-lock.json', '.github/workflows/react-hooklink-*.yml']
   # The release workflow runs these checks first.
   workflow_call:
 
@@ -13,6 +13,20 @@ permissions:
   contents: read
 
 jobs:
+  # Every run checks that each package's version has an entry in its changelog and a tag that would pass the release check,
+  # and tests the check itself, so a heading left as a draft is found when it is written, not on the day of a release.
+  release:
+    name: Release check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm run test:scripts
+      - run: npm run check:release
+
   check:
     name: React ${{ matrix.react }}
     runs-on: ubuntu-latest

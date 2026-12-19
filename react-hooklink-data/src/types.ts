@@ -273,7 +273,26 @@ export type ChartResult =
       rows: number;
       skipped: number;
     }
-  | { kind: 'histogram'; revision: number; edges: number[]; counts: number[]; missing: number; invalid: number; min: number | null; max: number | null }
+  | {
+      kind: 'histogram';
+      revision: number;
+      /** The bin edges, for drawing: bin `i` runs from `edges[i]` to `edges[i + 1]`. */
+      edges: number[];
+      counts: number[];
+      missing: number;
+      invalid: number;
+      min: number | null;
+      max: number | null;
+      /**
+       * The same edges as the text a filter on the column reads, exact (a decimal column's edges are decimals with its scale; a whole-number
+       * column's are whole numbers). A bin holds its lower edge and not its upper one, except the last bin (unless `lastClosed` is false), which holds
+       * both, so choosing bin `i` is `gte bounds[i]` and `lt bounds[i + 1]` (the last: `between`) and selects exactly the `counts[i]` rows counted. Absent for dates,
+       * whose edges are whole milliseconds, and for whole numbers and decimals past 9,007,199,254,740,991 in their last place, which are approximate.
+       */
+      bounds?: string[];
+      /** False when the last bin does not hold its upper edge either (a whole-number or decimal column with a bin for each possible value). Otherwise the last bin holds both. */
+      lastClosed?: boolean;
+    }
   | { kind: 'scatter'; revision: number; points: Array<[number, number]>; rows: number; /** True when only some rows are drawn. */ sampled: boolean; skipped: number }
   | {
       kind: 'ohlc';

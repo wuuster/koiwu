@@ -1,10 +1,14 @@
 name: react-hooklink release
 
-# Pushing a tag such as react-hooklink-v0.2.0 runs the checks, then stages the
-# package on npm. It goes live only when a maintainer approves it on npmjs.com.
+# Pushing a tag stages one package on npm after the checks pass. It goes live only when a maintainer approves it on npmjs.com.
+# A tag is the package's folder, "-v" and its version, and it has to match that package's package.json and CHANGELOG.md:
+#   react-hooklink-v1.2.0         @koiwu/react-hooklink
+#   react-hooklink-data-v0.1.0    @koiwu/react-hooklink-data
+#   react-hooklink-ui-v0.1.0      @koiwu/react-hooklink-ui
+# The components list the other two as peer dependencies, so release the core package and the data package first.
 on:
   push:
-    tags: ['react-hooklink-v*']
+    tags: ['react-hooklink-v*', 'react-hooklink-data-v*', 'react-hooklink-ui-v*']
 
 permissions:
   contents: read
@@ -13,16 +17,32 @@ jobs:
   checks:
     uses: ./.github/workflows/react-hooklink-ci.yml
 
+  prepare:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    outputs:
+      dir: ${{ steps.tag.outputs.dir }}
+      name: ${{ steps.tag.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: The tag, package.json and CHANGELOG.md agree
+        id: tag
+        run: node scripts/release-check.mjs "$GITHUB_REF_NAME"
+
   stage:
-    name: Stage on npm
-    needs: checks
+    name: Stage ${{ needs.prepare.outputs.name }} on npm
+    needs: [checks, prepare]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write # npm verifies this workflow with it, so no token is stored
     defaults:
       run:
-        working-directory: react-hooklink
+        working-directory: ${{ needs.prepare.outputs.dir }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -30,24 +50,33 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Check the tag and changelog
-        run: node scripts/release-check.mjs "$GITHUB_REF_NAME"
       - run: npm ci
         working-directory: .
+      # The components and the table import the other packages, so they are built from this commit first.
+      - name: Build the packages this one imports
+        if: needs.prepare.outputs.dir != 'react-hooklink'
+        working-directory: .
+        run: |
+          npm run build --workspace react-hooklink
+          npm run build --workspace react-hooklink-data
       - run: npm run build
       - run: npm stage publish
 
   github-release:
     name: Draft the GitHub release
-    needs: stage
+    needs: [prepare, stage]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Create a draft release from the changelog
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          node react-hooklink/scripts/release-check.mjs "$GITHUB_REF_NAME" --notes > notes.md
+          node scripts/release-check.mjs "$GITHUB_REF_NAME" --notes > notes.md
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md

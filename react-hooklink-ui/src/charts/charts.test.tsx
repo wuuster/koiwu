@@ -270,7 +270,7 @@ describe('linking helpers', () => {
 });
 
 
-function Custom({ text, columns: cols, children }: { text: string; columns: Record<string, string>; children: (data: UseDataSource, state: ReturnType<typeof useDataViewState>) => ReactNode }) {
+function Custom({ text, columns: cols, children }: { text: string; columns: Record<string, unknown>; children: (data: UseDataSource, state: ReturnType<typeof useDataViewState>) => ReactNode }) {
   const files = useMemo(() => [new NodeFile([text], 'd.csv') as unknown as File], [text]);
   const data = useDataSource(files, { create: createInlineSource, columns: cols as never });
   const state = useDataViewState({ pageSize: 10 });
@@ -284,11 +284,11 @@ const matching = async () => {
 
 describe('review findings', () => {
   it('HL-87: choosing a bin selects the rows that bin counted, for whole numbers and for numbers on an edge', async () => {
-    // volume is 10 to 14, sixteen rows each; three bins have edges 10, 11.33, 12.67, 14
-    const first = render(<Custom text={csv(80)} columns={{ ...columns }}>{(data, state) => <Histogram data={data} state={state} label="Whole" column="volume" bins={3} />}</Custom>);
+    // volume is 10 to 14, sixteen rows each. Four bins are one value wide: 10, 11, 12 and the last, which holds 13 and 14.
+    const first = render(<Custom text={csv(80)} columns={{ ...columns }}>{(data, state) => <Histogram data={data} state={state} label="Whole" column="volume" bins={4} />}</Custom>);
     const plot = await plotOf('Whole');
-    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="hit"]')).toHaveLength(3));
-    const counts = [32, 16, 32];
+    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="hit"]')).toHaveLength(4));
+    const counts = [16, 16, 16, 32];
     for (const [i, expected] of counts.entries()) {
       fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[i]!);
       await waitFor(async () => expect(await matching()).toBe(expected));
@@ -296,6 +296,14 @@ describe('review findings', () => {
       await waitFor(() => expect([...plot.querySelectorAll('[data-hl-part="mark"]')].map((m) => !m.hasAttribute('data-dim'))).toEqual(counts.map((_, k) => k === i)));
     }
     first.unmount();
+    // five bins for five values: a bin for each, every one half-open, so the last is `10 <= v < 15` and holds 14
+    const each = render(<Custom text={csv(80)} columns={{ ...columns }}>{(data, state) => <Histogram data={data} state={state} label="Each" column="volume" bins={5} />}</Custom>);
+    const every = await plotOf('Each');
+    await waitFor(() => expect(every.querySelectorAll('[data-hl-part="hit"]')).toHaveLength(5));
+    fireEvent.click(every.querySelectorAll('[data-hl-part="hit"]')[4]!);
+    await waitFor(async () => expect(await matching()).toBe(16));
+    expect(stateNow().filters.map((f) => `${f.op} ${f.value}`)).toEqual(['gte 14', 'lt 15']);
+    each.unmount();
     // 0 to 10, two bins: [0, 5) holds 5 rows and [5, 10] holds 6; the value 5 belongs to the second
     render(<Custom text={'v\n' + Array.from({ length: 11 }, (_, i) => i).join('\n') + '\n'} columns={{ v: 'number' }}>{(data, state) => <Histogram data={data} state={state} label="Edge" column="v" bins={2} />}</Custom>);
     const edge = await plotOf('Edge');
@@ -304,6 +312,20 @@ describe('review findings', () => {
     await waitFor(async () => expect(await matching()).toBe(5));
     fireEvent.click(edge.querySelectorAll('[data-hl-part="hit"]')[1]!);
     await waitFor(async () => expect(await matching()).toBe(6));
+  });
+
+  it('HL-99: decimal bins pick the rows they counted, on edges that floating point would get wrong', async () => {
+    const hundredths = 'v\n' + Array.from({ length: 101 }, (_, i) => (i / 100).toFixed(2)).join('\n') + '\n';
+    render(<Custom text={hundredths} columns={{ v: { type: 'decimal', scale: 2 } }}>{(data, state) => <Histogram data={data} state={state} label="Money" column="v" bins={10} />}</Custom>);
+    const plot = await plotOf('Money');
+    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="hit"]')).toHaveLength(10));
+    const counts = [10, 10, 10, 10, 10, 10, 10, 10, 10, 11];
+    for (const [i, expected] of counts.entries()) {
+      fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[i]!);
+      await waitFor(async () => expect(await matching()).toBe(expected));
+    }
+    fireEvent.click(plot.querySelectorAll('[data-hl-part="hit"]')[3]!);
+    await waitFor(() => expect(stateNow().filters.map((f) => `${f.op} ${f.value}`)).toEqual(['gte 0.30', 'lt 0.40']));
   });
 
   const hours = (from: string, days: number) => {

@@ -526,3 +526,106 @@ describe('more of the keyboard and the mouse', () => {
     expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull();
   });
 });
+
+describe('an edit belongs to the row, the column and the file it was started on (HL-97)', () => {
+  const cell = (row: number, col: number) => document.querySelector<HTMLElement>(`[data-cell="${row}:${col}"]`)!;
+  const first = 'id,name,amount,active\n1,Ann,2.00,true\n2,Bob,5.00,false\n3,Cy,7.00,true\n';
+  const second = 'id,name,amount,active\n1,Dee,2.00,true\n2,Eli,9.00,false\n3,Flo,4.00,true\n';
+  const startBadEdit = async (row: number, col: number, value = '2.333') => {
+    fireEvent.doubleClick(cell(row, col));
+    const editor = await screen.findByRole('textbox');
+    fireEvent.change(editor, { target: { value } });
+    fireEvent.keyDown(editor, { key: 'Enter' });
+    await editorError();
+    return editor;
+  };
+
+  it('is dropped when another file is opened, so it cannot change that file', async () => {
+    const { rerender } = render(<Harness editable csv={first} fileName="a.csv" />);
+    await ready();
+    await startBadEdit(0, 2);
+    rerender(<Harness editable csv={second} fileName="b.csv" />);
+    await screen.findByText('Dee');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(part('editor-error')).toBeNull();
+    expect(cell(0, 2).textContent).toBe('2.00');
+    expect(cell(0, 2).hasAttribute('data-edited')).toBe(false);
+    expect(document.querySelector('[data-editing]')).toBeNull();
+  });
+
+  it('is dropped when the rows are sorted, so it is not shown on another row', async () => {
+    render(<Harness editable csv={first} />);
+    await ready();
+    await startBadEdit(0, 2);
+    const amount = screen.getByRole('button', { name: /amount/ });
+    fireEvent.click(amount);
+    fireEvent.click(amount); // descending: 7.00, 5.00, 2.00
+    await waitFor(() => expect(cell(0, 2).textContent).toBe('7.00'));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(document.querySelector('[data-editing]')).toBeNull();
+  });
+
+  it('is dropped when the page changes', async () => {
+    render(<Harness editable />);
+    await ready();
+    await startBadEdit(0, 2);
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+    await screen.findByRole('cell', { name: '51' });
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Page 1' }));
+    await ready();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('stays on its own column when another column is hidden', async () => {
+    render(<Harness editable csv={first} />);
+    await ready();
+    await startBadEdit(0, 2);
+    fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Show name/ }));
+    await waitFor(() => expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['id', 'amount', 'active']));
+    const editors = screen.queryAllByRole('textbox');
+    expect(editors.every((e) => /Edit amount/.test(e.getAttribute('aria-label') ?? ''))).toBe(true);
+    expect(editors).toHaveLength(1);
+  });
+
+  it('is dropped when its own column is hidden', async () => {
+    render(<Harness editable csv={first} />);
+    await ready();
+    await startBadEdit(0, 2);
+    fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Show amount/ }));
+    await waitFor(() => expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['id', 'name', 'active']));
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('a save that finishes after the file changed does not close an edit in the new file', async () => {
+    const { rerender } = render(<Harness editable csv={first} fileName="a.csv" />);
+    await ready();
+    fireEvent.doubleClick(cell(0, 1));
+    const editor = await screen.findByRole('textbox');
+    fireEvent.change(editor, { target: { value: 'Anna' } });
+    fireEvent.keyDown(editor, { key: 'Enter' });
+    rerender(<Harness editable csv={second} fileName="b.csv" />);
+    await screen.findByText('Dee');
+    fireEvent.doubleClick(cell(1, 1));
+    const again = await screen.findByRole('textbox');
+    expect((again as HTMLInputElement).value).toBe('Eli');
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(screen.getByRole('textbox')).toBe(again);
+  });
+
+  it('the rows chosen in one file are not chosen in another, and the new file starts on its first page', async () => {
+    const { rerender } = render(<Harness selectable csv={makeCsv(120)} fileName="a.csv" />);
+    await ready();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select row 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+    await screen.findByRole('cell', { name: '51' });
+    rerender(<Harness selectable csv={makeCsv(130)} fileName="b.csv" />);
+    await waitFor(() => expect(countText()).toBe('130 rows'));
+    await ready();
+    expect(part('selection')).toBeNull();
+    expect(rowsOf()).toHaveLength(50);
+    expect(cellsOf(rowsOf()[0]!)[1]).toBe('1'); // the first cell is the check box
+  });
+});

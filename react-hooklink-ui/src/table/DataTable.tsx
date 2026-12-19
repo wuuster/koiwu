@@ -74,10 +74,16 @@ export interface DataTableProps {
 }
 
 interface Editing {
+  /** Tells this edit from the one before it: an answer that comes back late is ignored if it is not for the edit now open. */
+  id: number;
+  /** The file and the question this edit was started in. It is dropped when either changes, so it cannot change another file or another row. */
+  source: UseDataSource['source'];
+  query: UseDataViewState['query'];
   row: DataRow;
-  /** Position in the table, counting from the first row. */
+  /** Position in the table, counting from the first row (to put focus back there). */
   index: number;
-  col: number;
+  /** The column's key, not its place, which moves when columns are hidden or pinned. */
+  key: string;
   draft: string;
   original: string;
   error?: string | undefined;
@@ -179,6 +185,8 @@ export function DataTable({
   // ---- grid position, editing, focus ----
   const [active, setActive] = useState<{ row: number; col: number } | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const editingRef = useRef<Editing | null>(null);
+  const editSerial = useRef(0);
   const wanted = useRef<{ row: number; col: number } | null>(null);
   const grid = editable;
   const firstCol = selectable ? -1 : 0;
@@ -251,6 +259,24 @@ export function DataTable({
     if (bodyRef.current) bodyRef.current.style.transform = shift > 0 ? `translateY(${-shift}px)` : '';
   });
 
+  // Another file was opened: what belonged to the old one (the place in the grid, the chosen rows, the page, the scroll) is forgotten.
+  // The view's own state starts again; state an app passed in keeps its filters and sort (the app owns them) but loses the chosen rows,
+  // whose ids mean rows of the old file.
+  const lastSource = useRef(data.source);
+  useIsomorphicLayoutEffect(() => {
+    const before = lastSource.current;
+    lastSource.current = data.source;
+    if (!before || before === data.source) return;
+    setActive(null);
+    setEditing(null);
+    setKnown(0);
+    setScrollTop(0);
+    wanted.current = null;
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+    if (given) given.clearSelection();
+    else own.reset();
+  }, [data.source]);
+
   // The query changed: back to the top.
   const queryKey = JSON.stringify(state.query);
   const lastQuery = useRef(queryKey);
@@ -320,34 +346,53 @@ export function DataTable({
   };
 
   // ---- editing ----
+  // An edit belongs to the file, the question, the row and the column it began in. If the file or the question changes it is
+  // not shown (and is dropped just below); it is found again by the row's identity and the column's key, never by position.
+  const live = editing && editing.source === data.source && editing.query === state.query ? editing : null;
+  const editColumn = (edit: Editing) => shown.findIndex((c) => c.column.key === edit.key);
+  useIsomorphicLayoutEffect(() => {
+    editingRef.current = editing;
+    if (!editing) return;
+    const rowsKnown = view.result && !view.loading && !view.stale;
+    const gone =
+      editing.source !== data.source ||
+      editing.query !== state.query ||
+      editColumn(editing) < 0 ||
+      (rowsKnown && !editing.saving && !items.some((item) => item.row?.id === editing.row.id));
+    if (gone) setEditing(null);
+  });
   const columnEditable = (c: ShownColumn) => editable && c.config.editable !== false;
   const startEdit = (item: { index: number; row: DataRow | undefined }, col: number) => {
     const c = shown[col];
-    if (!c || !item.row || !columnEditable(c) || editing?.saving) return;
-    if (editing && editing.index === item.index && editing.col === col) return;
+    if (!c || !item.row || !columnEditable(c) || live?.saving) return;
+    if (live && live.row.id === item.row.id && live.key === c.column.key) return;
     const original = item.row.cells[at.get(c.column.key) ?? -1] ?? '';
     setActive({ row: item.index, col });
-    setEditing({ row: item.row, index: item.index, col, draft: original, original });
+    setEditing({ id: ++editSerial.current, source: data.source, query: state.query, row: item.row, index: item.index, key: c.column.key, draft: original, original });
   };
   const stopEdit = (refocus: boolean) => {
-    if (editing && refocus) wanted.current = { row: editing.index, col: editing.col };
+    if (live && refocus) wanted.current = { row: live.index, col: editColumn(live) };
     setEditing(null);
   };
   const commit = async (edit: Editing) => {
-    const c = shown[edit.col]!;
+    const col = editColumn(edit);
+    const c = shown[col];
+    const here = (now: Editing | null) => now?.id === edit.id;
+    if (!c || edit.source !== data.source || edit.query !== state.query) return setEditing((now) => (here(now) ? null : now));
     if (edit.draft === edit.original) return stopEdit(true);
     const problem = checkValue(c.column, edit.draft) ?? c.config.validate?.(edit.draft, edit.row);
-    if (problem) return setEditing({ ...edit, error: problem });
+    if (problem) return setEditing((now) => (here(now) ? { ...edit, error: problem } : now));
     setEditing({ ...edit, saving: true, error: undefined });
     try {
       await history.apply([{ row: edit.row.row, column: c.column.key, value: edit.draft, expected: edit.original }]);
       announce(`${text.edit(c.header)}: ${edit.draft === '' ? '' : edit.draft}`);
-      setEditing(null);
-      wanted.current = { row: edit.index, col: edit.col };
+      // the file or the question may have changed while it saved: then this is not the edit that is open, and it is left alone
+      if (here(editingRef.current)) wanted.current = { row: edit.index, col };
+      setEditing((now) => (here(now) ? null : now));
     } catch (error) {
       const code = (error as { code?: string }).code;
       const message = (error as Error).message;
-      setEditing({ ...edit, saving: false, error: code === 'stale' ? `${message}` : message });
+      setEditing((now) => (here(now) ? { ...edit, saving: false, error: code === 'stale' ? `${message}` : message } : now));
     }
   };
 
@@ -465,7 +510,7 @@ export function DataTable({
         {shown.map((c, col) => {
           const cellText = row ? (row.cells[at.get(c.column.key) ?? -1] ?? '') : '';
           const edited = row?.edited?.includes(at.get(c.column.key) ?? -1);
-          const editingHere = editing && editing.index === item.index && editing.col === col;
+          const editingHere = live && row && live.row.id === row.id && live.key === c.column.key ? live : null;
           return (
             <td
               key={c.column.key}
@@ -482,10 +527,10 @@ export function DataTable({
             >
               {editingHere ? (
                 <CellEditor
-                  edit={editing}
+                  edit={editingHere}
                   label={`${text.edit(c.header)}, ${text.selectRow(rowNumber).replace(/^\D+/, 'row ')}`}
-                  onChange={(draft) => setEditing({ ...editing, draft, error: undefined })}
-                  onCommit={() => void commit(editing)}
+                  onChange={(draft) => setEditing({ ...editingHere, draft, error: undefined })}
+                  onCommit={() => void commit(editingHere)}
                   onCancel={() => stopEdit(true)}
                 />
               ) : row ? (

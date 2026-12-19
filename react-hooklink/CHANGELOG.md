@@ -2,7 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
 
-## Unreleased (1.2.0)
+## 1.2.0
+
+Second review round (HL-97 to HL-102): `useAutoSave` no longer sends a value that failed again by itself (HL-101: a value
+queued behind a save, a changed `enabled` or `delay`), and `useForm` no longer shows an asynchronous answer on a field whose
+value changed after the check started, nor lets a whole-form check wipe a message that a change made meanwhile (HL-102).
 
 Headless form hooks and four standalone hooks. No existing hook changes.
 
