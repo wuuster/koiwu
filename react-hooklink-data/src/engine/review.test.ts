@@ -520,3 +520,29 @@ describe('HL-122: sums and means of plain numbers whose middle passes the larges
     expect((await sumAndMean([5e-324, 5e-324])).stats.sum).toBe('1e-323');
   });
 });
+
+describe('HL-130: a grouped sum is as exact as the sum of the whole column', () => {
+  it('values that cancel after passing the largest number give the same answer both ways', async () => {
+    const engine = await open('g,v\na,1e308\na,1e308\na,1\na,-1e308\na,-1e308\n', { columns: { v: 'number' } });
+    const stats = await engine.stats('v', {});
+    expect([stats.sum, stats.mean]).toEqual(['1', '0.2']);
+    const grouped = await engine.aggregate({ groupBy: 'g', measures: [{ column: 'v', fn: 'sum' }, { column: 'v', fn: 'mean' }] }, {});
+    expect(grouped.groups[0]!.values).toEqual([stats.sum, stats.mean]);
+  });
+  it('small values next to large ones are not lost to rounding, grouped', async () => {
+    const rows = ['g,v', 'a,1e16', ...Array.from({ length: 10 }, () => 'a,1'), 'a,-1e16'];
+    const engine = await open(rows.join('\n') + '\n', { columns: { v: 'number' } });
+    const stats = await engine.stats('v', {});
+    const grouped = await engine.aggregate({ groupBy: 'g', measures: [{ column: 'v', fn: 'sum' }] }, {});
+    expect(stats.sum).toBe('10');
+    expect(grouped.groups[0]!.values[0]).toBe('10');
+  });
+});
+
+describe('HL-129: a whole-number or decimal histogram carries its lowest and highest as exact text', () => {
+  it('extent is exact where min and max are rounded doubles', async () => {
+    const engine = await open('v\n9007199254740993\n9007199254741001\n', { columns: { v: 'integer' } });
+    const chart = (await engine.chart({ kind: 'histogram', column: 'v', bins: 4 }, {})) as { extent?: [string, string] };
+    expect(chart.extent).toEqual(['9007199254740993', '9007199254741001']);
+  });
+});

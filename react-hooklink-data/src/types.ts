@@ -293,6 +293,8 @@ export type ChartResult =
       bounds?: string[];
       /** True when `bounds` are exact digits (whole-number and decimal columns) and `edges` may be rounded copies of them. */
       exact?: boolean;
+      /** The lowest and the highest value as exact text, when `exact` (the numbers in `min` and `max` may be rounded copies). */
+      extent?: [string, string];
       /** False when the last bin does not hold its upper edge either (a whole-number or decimal column with a bin for each possible value). Otherwise the last bin holds both. */
       lastClosed?: boolean;
     }

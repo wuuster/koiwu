@@ -407,6 +407,14 @@ describe('review findings', () => {
     expect(cells.every((c) => /^\d{16}$/.test(c))).toBe(true);
   });
 
+  it('HL-129: the written summary of a histogram names its lowest and highest value exactly', async () => {
+    const values = ['9007199254740993', '9007199254741013', '9007199254741033'];
+    render(<Custom text={`v\n${values.join('\n')}\n`} columns={{ v: 'integer' }}>{(data, state) => <Histogram data={data} state={state} label="Sum" column="v" bins={4} />}</Custom>);
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Sum' }).querySelectorAll('[data-hl-part="mark"]').length).toBeGreaterThan(0));
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('from 9007199254740993 to 9007199254741033.');
+  });
+
   it('HL-99: decimal bins pick the rows they counted, on edges that floating point would get wrong', async () => {
     const hundredths = 'v\n' + Array.from({ length: 101 }, (_, i) => (i / 100).toFixed(2)).join('\n') + '\n';
     render(<Custom text={hundredths} columns={{ v: { type: 'decimal', scale: 2 } }}>{(data, state) => <Histogram data={data} state={state} label="Money" column="v" bins={10} />}</Custom>);

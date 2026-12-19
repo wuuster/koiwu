@@ -720,7 +720,7 @@ export class Engine implements DataSource {
     interface Group {
       first: number;
       count: number;
-      sums: Array<{ small: number; big: bigint; float: number; shrunk: number; n: number }>;
+      sums: Array<{ small: number; big: bigint; float: number[]; shrunk: number[]; n: number }>;
       min: number[];
       max: number[];
     }
@@ -733,7 +733,7 @@ export class Engine implements DataSource {
       let group = groups.get(key);
       if (!group) {
         if (groups.size >= MAX_GROUPS) throw new DataError('limit-groups', `more than ${MAX_GROUPS} groups; group by a column with fewer distinct values`, { column: spec.groupBy });
-        group = { first: row, count: 0, sums: measures.map(() => ({ small: 0, big: 0n, float: 0, shrunk: 0, n: 0 })), min: measures.map(() => -1), max: measures.map(() => -1) };
+        group = { first: row, count: 0, sums: measures.map(() => ({ small: 0, big: 0n, float: [0, 0], shrunk: [0, 0], n: 0 })), min: measures.map(() => -1), max: measures.map(() => -1) };
         groups.set(key, group);
       }
       group.count++;
@@ -746,8 +746,8 @@ export class Engine implements DataSource {
         if (typeof value === 'bigint') sum.big += value;
         else if (data.kind === 'num') {
           if (this.cols[mCols[k]!]!.spec.type === 'number') {
-            sum.float += value;
-            sum.shrunk += value * SHRINK;
+            addTo(sum.float, value);
+            addTo(sum.shrunk, value * SHRINK);
           }
           else {
             const next = sum.small + value;
@@ -778,7 +778,7 @@ export class Engine implements DataSource {
         else if (sum.n === 0) values.push(null);
         else if (m.fn === 'min') values.push(await this.cellText(group.min[k]!, mCols[k]!));
         else if (m.fn === 'max') values.push(await this.cellText(group.max[k]!, mCols[k]!));
-        else if (colSpec.type === 'number') values.push(floatResult(sum.float, sum.shrunk, sum.n, m.fn === 'mean'));
+        else if (colSpec.type === 'number') values.push(floatResult(sum.float[0]! + sum.float[1]!, sum.shrunk[0]! + sum.shrunk[1]!, sum.n, m.fn === 'mean'));
         else if (colSpec.type === 'integer' || colSpec.type === 'decimal') {
           const total = sum.big + BigInt(sum.small);
           values.push(m.fn === 'sum' ? formatScaled(total, scale) : formatScaled(meanScaled(total, sum.n, scale, 6), 6));
