@@ -74,6 +74,20 @@ const MEMORY_NOTICE_BYTES = 256 * 1024;
 
 export type EngineFile = Blob & { name?: string };
 
+/** Sums of plain numbers are also kept shrunk by 2^-64 (exact), so a sum whose middle went past the largest number still ends right. */
+const SHRINK = 2 ** -64;
+/** Adds to a running sum kept as two numbers: the sum and what rounding lost. */
+function addTo(acc: number[], value: number): void {
+  const t = acc[0]! + value;
+  acc[1]! += Math.abs(acc[0]!) >= Math.abs(value) ? acc[0]! - t + value : value - t + acc[0]!;
+  acc[0] = t;
+}
+/** A sum or mean of plain numbers, or null when the answer is itself past the largest number. */
+function floatResult(plain: number, shrunk: number, n: number, mean: boolean): string | null {
+  const v = Number.isFinite(plain) ? (mean ? plain / n : plain) : (mean ? shrunk / n : shrunk) / SHRINK;
+  return Number.isFinite(v) ? String(v) : null;
+}
+
 export class Engine implements DataSource {
   readonly capabilities: DataSourceCapabilities = { edit: true, export: true, aggregate: true, live: false };
 
@@ -622,8 +636,8 @@ export class Engine implements DataSource {
     let invalid = 0;
     let small = 0;
     let total = 0n;
-    let floatSum = 0;
-    let compensation = 0;
+    const plain = [0, 0];
+    const shrunk = [0, 0];
     let minRow = -1;
     let maxRow = -1;
     let trueCount = 0;
@@ -657,10 +671,8 @@ export class Engine implements DataSource {
               }
             }
           } else if (float) {
-            const value = key as number;
-            const t = floatSum + value;
-            compensation += Math.abs(floatSum) >= Math.abs(value) ? floatSum - t + value : value - t + floatSum;
-            floatSum = t;
+            addTo(plain, key as number);
+            addTo(shrunk, (key as number) * SHRINK);
           }
         }
         if ((i & 0xffff) === 0xffff) await slicer.tick();
@@ -686,8 +698,8 @@ export class Engine implements DataSource {
         out.mean = formatScaled(meanScaled(sum, count, scale, meanScale), meanScale);
       }
     } else if (float) {
-      out.sum = String(floatSum + compensation);
-      if (count > 0) out.mean = String((floatSum + compensation) / count);
+      out.sum = floatResult(plain[0]! + plain[1]!, shrunk[0]! + shrunk[1]!, count, false);
+      if (count > 0) out.mean = floatResult(plain[0]! + plain[1]!, shrunk[0]! + shrunk[1]!, count, true);
     }
     if (data.kind === 'bool') out.trueCount = trueCount;
     if (unique) out.unique = unique.size;
@@ -708,7 +720,7 @@ export class Engine implements DataSource {
     interface Group {
       first: number;
       count: number;
-      sums: Array<{ small: number; big: bigint; float: number; n: number }>;
+      sums: Array<{ small: number; big: bigint; float: number; shrunk: number; n: number }>;
       min: number[];
       max: number[];
     }
@@ -721,7 +733,7 @@ export class Engine implements DataSource {
       let group = groups.get(key);
       if (!group) {
         if (groups.size >= MAX_GROUPS) throw new DataError('limit-groups', `more than ${MAX_GROUPS} groups; group by a column with fewer distinct values`, { column: spec.groupBy });
-        group = { first: row, count: 0, sums: measures.map(() => ({ small: 0, big: 0n, float: 0, n: 0 })), min: measures.map(() => -1), max: measures.map(() => -1) };
+        group = { first: row, count: 0, sums: measures.map(() => ({ small: 0, big: 0n, float: 0, shrunk: 0, n: 0 })), min: measures.map(() => -1), max: measures.map(() => -1) };
         groups.set(key, group);
       }
       group.count++;
@@ -733,7 +745,10 @@ export class Engine implements DataSource {
         sum.n++;
         if (typeof value === 'bigint') sum.big += value;
         else if (data.kind === 'num') {
-          if (this.cols[mCols[k]!]!.spec.type === 'number') sum.float += value;
+          if (this.cols[mCols[k]!]!.spec.type === 'number') {
+            sum.float += value;
+            sum.shrunk += value * SHRINK;
+          }
           else {
             const next = sum.small + value;
             if (Number.isSafeInteger(next)) sum.small = next;
@@ -763,7 +778,7 @@ export class Engine implements DataSource {
         else if (sum.n === 0) values.push(null);
         else if (m.fn === 'min') values.push(await this.cellText(group.min[k]!, mCols[k]!));
         else if (m.fn === 'max') values.push(await this.cellText(group.max[k]!, mCols[k]!));
-        else if (colSpec.type === 'number') values.push(String(m.fn === 'sum' ? sum.float : sum.float / sum.n));
+        else if (colSpec.type === 'number') values.push(floatResult(sum.float, sum.shrunk, sum.n, m.fn === 'mean'));
         else if (colSpec.type === 'integer' || colSpec.type === 'decimal') {
           const total = sum.big + BigInt(sum.small);
           values.push(m.fn === 'sum' ? formatScaled(total, scale) : formatScaled(meanScaled(total, sum.n, scale, 6), 6));

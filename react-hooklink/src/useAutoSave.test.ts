@@ -298,3 +298,55 @@ describe('useAutoSave', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useAutoSave, round 4 (HL-117, HL-118)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('HL-117: turning saveOnUnmount off while the component stays does not save', async () => {
+    const save = vi.fn();
+    const { rerender } = renderHook(({ v, exit }) => useAutoSave(v, save, { saveOnUnmount: exit, delay: 500 }), { initialProps: { v: 'A', exit: true } });
+    rerender({ v: 'B', exit: true });
+    rerender({ v: 'B', exit: false });
+    await tick(50);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('HL-117: the option as it is when the component goes decides, in both directions', () => {
+    const save = vi.fn();
+    // (tests run in StrictMode, whose simulated unmount is a real one for this hook: calls made while mounting are cleared)
+    const off = renderHook(({ exit }) => useAutoSave('B', save, { saveOnUnmount: exit, initialValue: 'A' }), { initialProps: { exit: true } });
+    save.mockClear();
+    off.rerender({ exit: false });
+    off.unmount();
+    expect(save).not.toHaveBeenCalled();
+    const on = renderHook(({ exit }) => useAutoSave('B', save, { saveOnUnmount: exit, initialValue: 'A' }), { initialProps: { exit: false } });
+    save.mockClear();
+    on.rerender({ exit: true });
+    on.unmount();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('HL-118: a failure that arrives after the value changed does not stop the newer value being saved on unmount', async () => {
+    const failure = later();
+    const sent: string[] = [];
+    const hook = renderHook(
+      (v: string) =>
+        useAutoSave(
+          v,
+          async (s) => {
+            sent.push(s);
+            if (s === 'B') await failure.promise;
+          },
+          { saveOnUnmount: true, delay: 10 },
+        ),
+      { initialProps: 'A' },
+    );
+    hook.rerender('B');
+    await tick(20);
+    hook.rerender('C');
+    await act(async () => failure.reject(new Error('late')));
+    hook.unmount();
+    expect(sent).toEqual(['B', 'C']);
+  });
+});

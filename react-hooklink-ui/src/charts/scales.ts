@@ -37,9 +37,10 @@ export function niceTicks(lo: number, hi: number, target = 5): number[] {
   const first = Math.ceil(lo / step - 1e-9);
   const last = Math.floor(hi / step + 1e-9);
   // Whole numbers are told apart up to 2^53, and decimals only up to fifteen digits (two sixteen-digit decimals can be the same double);
-  // past that a step cannot be told from the next. More than a hundred ticks is no axis.
+  // past that a step cannot be told from the next (at 2^53 itself, adding one to the counter changes nothing, and the loop below would never end).
+  // More than a hundred ticks is no axis.
   const digits = exponent >= 0 ? 2 ** 53 : 1e15;
-  if (!(step > 0) || !Number.isFinite(step) || Math.max(Math.abs(first), Math.abs(last)) * m > digits || last - first > 100) return [lo, hi];
+  if (!(step > 0) || !Number.isFinite(step) || Math.max(Math.abs(first), Math.abs(last)) * m >= digits || last - first > 100) return [lo, hi];
   const out: number[] = [];
   // the first and last may be a hair outside the range when the step is not exactly representable (the smallest numbers): those are dropped
   const slack = (hi - lo) * 1e-9;
@@ -61,7 +62,8 @@ export function niceDomain(lo: number, hi: number, zero: boolean, target = 5): [
   const ticks = niceTicks(lo, hi, target);
   const step = ticks.length > 1 ? ticks[1]! - ticks[0]! : 1;
   if (!(step > 0) || !Number.isFinite(step)) return [lo, hi];
-  return [Math.floor(lo / step) * step, Math.ceil(hi / step) * step];
+  // Rounding outward can leave the numbers (the biggest double rounded up): the ends stay on them, which is the data's own end there.
+  return [Math.max(Math.floor(lo / step) * step, -Number.MAX_VALUE), Math.min(Math.ceil(hi / step) * step, Number.MAX_VALUE)];
 }
 
 const MINUTE = 60_000;
@@ -91,7 +93,8 @@ export function timeTicks(lo: number, hi: number, target = 5): number[] {
     }
     return out;
   }
-  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) out.push(t);
+  // stops when a step no longer changes the number (a range too far from zero for it): there the loop would never end
+  for (let t = Math.ceil(lo / step) * step; t <= hi && !(t <= out[out.length - 1]!); t += step) out.push(t);
   return out;
 }
 

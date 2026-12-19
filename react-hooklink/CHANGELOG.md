@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breakin
 
 ## 1.2.0
 
+Fourth review round (HL-114 to HL-119): a form draft no longer keeps or restores a password, token or similar field that sits inside
+a listed parent (`include: ['profile']`), at any depth (HL-114). A draft write still waiting is cancelled when a submit clears the draft (HL-115),
+and a second `submit()` that joins one already going no longer clears a draft of what was typed after the first (HL-116). `useAutoSave`
+with `saveOnUnmount` no longer saves when the option is turned off while the component stays (HL-117), and a failure that arrives
+after the value changed no longer stops the newer value being saved on unmount (HL-118). `useMultiStepForm`: going back while a step is
+being checked stops the checks of the steps after it (HL-119). `useAutoSave` is now 1,035 bytes gzipped, with a written exception.
+
 Third review round (HL-109 to HL-111, and what was found beside them): `useAutoSave` no longer lets a value that failed be resent
 by a save that was waiting behind it, does not run a queued save or the save on unmount once `enabled` is off, and does not call
 a custom `equal` with nothing (HL-109). `useForm` shows a required-field message for a field the values do not have yet, and a

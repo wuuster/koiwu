@@ -281,7 +281,7 @@ export function Total({ files }: { files: File[] }) {
 ```
 
 `stats` gives count, missing, invalid, min, max, sum and mean as text, a distinct count when asked (`{ unique: true }`)
-and a true count for booleans. The sum is exact for integers and decimals; the mean is rounded. Pass the query to summarise only the rows it
+and a true count for booleans. The sum is exact for integers and decimals; the mean is rounded. For plain numbers a sum or mean is right even when a running total passes the largest number on the way (1e308 + 1e308 − 1e308), and is empty (`null`) when the answer itself is past it. Pass the query to summarise only the rows it
 matches. `source.aggregate({ groupBy, measures })` groups and sums, with at most 1,000 groups unless you raise `limit`.
 
 ## Editing

@@ -221,6 +221,22 @@ function savable<Input extends object>(store: FormStore<Input>, path: string) {
   return !(element instanceof HTMLInputElement && element.type === 'password');
 }
 
+const plain = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype;
+
+/**
+ * A value with every field inside it that may not be kept taken out, however deep: a listed parent holds its children's passwords too.
+ * With `now` (what the form holds), the fields taken out keep their current values instead, for putting a kept draft back.
+ */
+function scrub<Input extends object>(store: FormStore<Input>, path: string, value: unknown, now?: unknown): unknown {
+  const at = (key: string | number) => (now as Record<string, unknown> | undefined)?.[key];
+  if (Array.isArray(value)) return value.map((item, i) => scrub(store, `${path}.${i}`, item, at(i)));
+  if (!plain(value)) return value;
+  const out: Record<string, unknown> = { ...(plain(now) ? now : undefined) };
+  for (const key of Object.keys(value)) if (savable(store, `${path}.${key}`)) out[key] = scrub(store, `${path}.${key}`, value[key], at(key));
+  return out;
+}
+
 /**
  * Form state outside React: only the components that read a field render when it changes.
  * Fields are checked when they lose focus, then on every change while they show a message.
@@ -265,6 +281,7 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
   const draftStorage = draft?.storage;
   const draftDelay = draft?.delay ?? 400;
   const draftInclude = draft?.include.join('\n');
+  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     if (draftKey === undefined || draftInclude === undefined) return;
     const settings: DraftOptions<never> = { key: draftKey, include: draftInclude.split('\n') as never, storage: draftStorage };
@@ -272,29 +289,30 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
     const saved = readDraft(settings);
     if (saved) {
       for (const path of paths) {
-        if (savable(store, path) && Object.hasOwn(saved, path)) store.setValue(path, saved[path], false);
+        if (savable(store, path) && Object.hasOwn(saved, path)) store.setValue(path, scrub(store, path, saved[path], store.getValue(path)), false);
       }
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let last = store.getValues();
     const unsubscribe = store.subscribe(() => {
       if (Object.is(last, store.getValues())) return;
       last = store.getValues();
-      clearTimeout(timer);
-      timer = setTimeout(() => {
+      clearTimeout(pending.current);
+      pending.current = setTimeout(() => {
         const record: Record<string, unknown> = {};
-        for (const path of paths) if (savable(store, path)) record[path] = getIn(last, path.split('.'));
+        for (const path of paths) if (savable(store, path)) record[path] = scrub(store, path, getIn(last, path.split('.')));
         // Nothing listed and allowed to be kept, or nothing changed: leave no draft behind.
         writeDraft(settings, store.isDirty() && Object.keys(record).length > 0 ? record : undefined);
       }, draftDelay);
     });
     return () => {
-      clearTimeout(timer);
+      clearTimeout(pending.current);
       unsubscribe();
     };
   }, [store, draftKey, draftStorage, draftInclude, draftDelay]);
 
   const clearDraft = () => {
+    // a save still waiting would put the draft back
+    clearTimeout(pending.current);
     if (draft) writeDraft(draft, undefined);
   };
 
@@ -306,10 +324,10 @@ export function useForm<Input extends object, Output = Input>(options: FormOptio
 
   const [api] = useState(() => {
     const submit = async () => {
-      const sent = store.getValues();
       const ok = await store.submit();
-      // Only what was sent is done with: anything typed while it was going is still unsent, and its draft stays.
-      if (ok && store.getValues() === sent) clearDraftRef.current();
+      // Only what was sent is done with, and a caller that joined a send already going cannot say what it asked with: the store knows.
+      // Anything typed since is still unsent, and its draft stays.
+      if (ok && store.getValues() === store.sent()) clearDraftRef.current();
       return ok;
     };
     return {

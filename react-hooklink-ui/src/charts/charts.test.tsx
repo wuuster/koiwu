@@ -393,6 +393,20 @@ describe('review findings', () => {
     await waitFor(() => expect(big().querySelectorAll('[data-hl-part="mark"]:not([data-dim])')).toHaveLength(1));
   });
 
+  it('HL-120: bins with different edges that a double still rounds are named by their exact text, not by the rounded number', async () => {
+    const base = 9007199254740993n;
+    const values = [0n, 7n, 14n, 21n, 28n, 35n, 40n].map((d) => String(base + d));
+    render(<Custom text={`v\n${values.join('\n')}\n`} columns={{ v: 'integer' }}>{(data, state) => <Histogram data={data} state={state} label="Wide" column="v" bins={4} />}</Custom>);
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Wide' }).querySelectorAll('[data-hl-part="mark"]').length).toBeGreaterThan(0));
+    fireEvent.click(screen.getByRole('button', { name: 'View as table' }));
+    const table = await screen.findByRole('table', { name: 'Wide: data' });
+    const cells = [...within(table).getAllByRole('row')].slice(1).flatMap((r) => [...r.querySelectorAll('td, th')].slice(0, 2).map((c) => c.textContent ?? ''));
+    // no cell is written with the separators of a rounded double, and the first edge is the lowest value as it was written
+    expect(cells.every((c) => !c.includes(','))).toBe(true);
+    expect(cells[0]).toBe(values[0]);
+    expect(cells.every((c) => /^\d{16}$/.test(c))).toBe(true);
+  });
+
   it('HL-99: decimal bins pick the rows they counted, on edges that floating point would get wrong', async () => {
     const hundredths = 'v\n' + Array.from({ length: 101 }, (_, i) => (i / 100).toFixed(2)).join('\n') + '\n';
     render(<Custom text={hundredths} columns={{ v: { type: 'decimal', scale: 2 } }}>{(data, state) => <Histogram data={data} state={state} label="Money" column="v" bins={10} />}</Custom>);

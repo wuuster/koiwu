@@ -2,6 +2,10 @@
 
 ## 0.1.0
 
+Fourth review round (HL-122): the sum and mean of a plain-number column, and of one in `aggregate`, are right when a running total passes the
+largest number on the way (1e308 + 1e308 − 1e308 is 1e308, not `NaN`), and are `null`, not `Infinity`, when the answer itself is past it.
+A histogram of whole numbers or decimals says it is exact (`exact: true`), so a chart can name edges by their digits.
+
 Third review round (HL-104, HL-106 to HL-108): a histogram of whole numbers or decimals past 2^53 is exact (HL-104); a histogram
 and a line over the largest and smallest numbers have finite, increasing edges and lose no rows (HL-106); a day, week, month or
 year that the clocks go back across the end of is two candles, so a candle's `from` and `to` hold exactly the rows it counts

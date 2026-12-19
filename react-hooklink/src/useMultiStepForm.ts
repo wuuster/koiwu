@@ -66,7 +66,9 @@ export function useMultiStepForm<const Step extends string>(
     let at = index;
     try {
       while (at < Math.min(to, steps.length)) {
-        if ((await check(steps[at] as Step, at)) !== true) break;
+        const answer = await check(steps[at] as Step, at);
+        // The user went back while this step was being checked: the later steps are not asked about.
+        if (turn.current !== mine || answer !== true) break;
         passed.push(steps[at] as Step);
         at++;
       }
