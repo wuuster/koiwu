@@ -795,6 +795,19 @@ export class Engine implements DataSource {
     return out;
   }
 
+  /** The whole units of a column kept as BigInts, for the rows a query matches (`null` where there is no value). */
+  private async bigUnits(data: Extract<ColumnData, { kind: 'big' }>, view: Uint32Array | null, signal?: AbortSignal): Promise<Array<bigint | null>> {
+    const n = view ? view.length : this.totalRows;
+    const out = new Array<bigint | null>(n);
+    const slicer = new Slicer(signal);
+    for (let i = 0; i < n; i++) {
+      const row = view ? view[i]! : i;
+      out[i] = isPresent(data, row) ? data.keys[row]! : null;
+      if ((i & 0x3ffff) === 0x3ffff) await slicer.tick();
+    }
+    return out;
+  }
+
   /** Counts the missing and the invalid values among the rows a query matches. */
   private countStates(data: ColumnData, view: Uint32Array | null): { missing: number; invalid: number } {
     const n = view ? view.length : this.totalRows;
@@ -837,11 +850,16 @@ export class Engine implements DataSource {
           const data = await this.columnData(c, options.signal);
           const bins = Math.min(spec.bins ?? 20, MAX_BINS);
           // Whole numbers and decimals are binned as whole units of their last place, so a bin's edges are values the column can have
-          // and the filter that chooses it selects exactly the rows counted. (Values past 2^53 units are not exact, and use the general path.)
-          const onGrid = column.type === 'date' || ((column.type === 'integer' || column.type === 'decimal') && data.kind === 'num');
-          const binned = onGrid
-            ? gridHistogram(await this.numbers(spec.column, view, options.signal, true), bins, column.type === 'decimal' ? column.scale : 0, column.type !== 'date')
-            : histogram(await this.numbers(spec.column, view, options.signal), bins);
+          // and the filter that chooses it selects exactly the rows counted. A column whose values pass what a double holds (kept as BigInts)
+          // is binned on the BigInts themselves.
+          const whole = column.type === 'integer' || column.type === 'decimal';
+          const scale = column.type === 'decimal' ? column.scale : 0;
+          const binned =
+            whole && data.kind === 'big'
+              ? gridHistogram(await this.bigUnits(data, view, options.signal), bins, scale, true)
+              : column.type === 'date' || (whole && data.kind === 'num')
+                ? gridHistogram(await this.numbers(spec.column, view, options.signal, true), bins, scale, column.type !== 'date')
+                : histogram(await this.numbers(spec.column, view, options.signal), bins);
           // missing and invalid are counted among the rows the query matches, and each value is counted once
           return { kind: 'histogram', revision, ...binned, ...this.countStates(data, view) };
         }

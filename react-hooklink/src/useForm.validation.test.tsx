@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { StandardIssue, StandardSchema } from './formStore';
 import { useFieldArray } from './useFieldArray';
 import { useForm, type FormOptions } from './useForm';
@@ -300,5 +300,66 @@ describe('an answer about an old value is not shown on the new one (HL-102)', ()
     await act(async () => slow.waiting[0]!('Taken'));
     await act(async () => void (await done));
     expect(result.current.errors).toEqual({ name: 'Taken' });
+  });
+});
+
+describe('what a check finds is shown, unless something newer was said (HL-110)', () => {
+  const deferred = () => {
+    const waiting: Array<(message: string | undefined) => void> = [];
+    return { check: () => new Promise<string | undefined>((resolve) => waiting.push(resolve)), waiting };
+  };
+
+  it('a field that has no key in the values still gets its message', async () => {
+    const { result } = make<{ name?: string; age?: number }>({
+      initialValues: {},
+      fields: { name: { validate: (v) => (v ? undefined : 'Name needed') }, age: { validate: (v) => (v === undefined ? 'Age needed' : undefined) } },
+    });
+    let ok: boolean | undefined;
+    await act(async () => void (ok = await result.current.validate()));
+    expect(ok).toBe(false);
+    expect(result.current.errors).toEqual({ name: 'Name needed', age: 'Age needed' });
+  });
+
+  it('the same inside an object, in a list item, for some fields only, and on submit', async () => {
+    type Values = { user: { email?: string }; rows: Array<{ sku?: string }> };
+    const onSubmit = vi.fn();
+    const { result } = make<Values>({
+      initialValues: { user: {}, rows: [{}, { sku: 'x' }] },
+      fields: { 'user.email': { validate: (v) => (v ? undefined : 'Email needed') }, 'rows.*.sku': { validate: (v) => (v ? undefined : 'Sku needed') } },
+      onSubmit,
+    });
+    await act(async () => void (await result.current.validate(['user.email'])));
+    expect(result.current.errors).toEqual({ 'user.email': 'Email needed' });
+    await act(async () => void (await result.current.submit()));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(result.current.errors).toEqual({ 'user.email': 'Email needed', 'rows.0.sku': 'Sku needed' });
+  });
+
+  it('a message set by hand while a whole-form check ran is kept, on any field', async () => {
+    const slow = deferred();
+    const { result } = make<{ name: string; email: string }>({ initialValues: { name: 'ada', email: 'a@b.c' }, fields: { name: { validateAsync: slow.check } } });
+    let done!: Promise<boolean>;
+    act(() => void (done = result.current.validate()));
+    act(() => result.current.setError('email', 'Already registered')); // another field
+    act(() => result.current.setError('name', 'The server says no')); // the field being checked
+    await act(async () => slow.waiting[0]!('Taken'));
+    await act(async () => void (await done));
+    expect(result.current.errors).toEqual({ email: 'Already registered', name: 'The server says no' });
+  });
+
+  it('a message set by hand while one field was checked is kept', async () => {
+    const slow = deferred();
+    const { result } = make<{ name: string }>({ initialValues: { name: 'ada' }, fields: { name: { validateAsync: slow.check } } });
+    act(() => result.current.field('name').onBlur());
+    act(() => result.current.setError('name', 'The server says no'));
+    await act(async () => slow.waiting[0]!(undefined));
+    expect(result.current.errors).toEqual({ name: 'The server says no' });
+  });
+
+  it('a message that was there before the check is replaced by what the check finds', async () => {
+    const { result } = make<{ name: string }>({ initialValues: { name: 'ada' }, fields: { name: { validate: () => undefined } } });
+    act(() => result.current.setError('name', 'Old'));
+    await act(async () => void (await result.current.validate()));
+    expect(result.current.errors).toEqual({});
   });
 });

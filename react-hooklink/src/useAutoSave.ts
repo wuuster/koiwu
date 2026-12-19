@@ -28,11 +28,12 @@ export interface AutoSave {
 
 interface Engine<T> {
   saved: T;
-  tried: T | undefined;
-  inFlight: Promise<void> | undefined;
-  again: boolean;
-  timer: ReturnType<typeof setTimeout> | undefined;
-  controller: AbortController | undefined;
+  /** The value whose save failed last: it is not sent again until it changes (or `flush` asks). */
+  failed?: { value: T; error: unknown };
+  inFlight?: Promise<void>;
+  again?: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+  controller?: AbortController;
 }
 
 /**
@@ -50,33 +51,30 @@ export function useAutoSave<T>(
   const { delay = 1000, enabled = true, saveOnUnmount = false } = options;
   const same = useEventCallback(options.isEqual ?? sameData);
   const send = useEventCallback(save);
-  const [state, setState] = useState<{ saved: T; saving: boolean; failed: boolean; error: unknown; savedAt: number | undefined }>(() => ({
+  const [state, setState] = useState<{ saved: T; saving: boolean; failed?: Engine<T>['failed']; savedAt?: number }>(() => ({
     saved: 'initialValue' in options ? (options.initialValue as T) : value,
     saving: false,
-    failed: false,
-    error: undefined,
-    savedAt: undefined,
   }));
 
   const engine = useRef<Engine<T> | null>(null);
-  engine.current ??= { saved: state.saved, tried: undefined, inFlight: undefined, again: false, timer: undefined, controller: undefined };
-  const latest = useRef(value);
+  engine.current ??= { saved: state.saved };
+  const live = useRef({ value, enabled });
   useIsomorphicLayoutEffect(() => {
-    latest.current = value;
+    live.current = { value, enabled };
   });
 
   // `force` is asking for a save (`flush`). Without it, the value that was last tried and failed is not tried again: only a change does.
-  const run = useEventCallback((force?: boolean): Promise<void> => {
+  const run = useEventCallback(async (force?: boolean): Promise<void> => {
     const e = engine.current as Engine<T>;
-    const toSave = latest.current;
-    if (same(toSave, e.saved) || (!force && state.failed && same(toSave, e.tried as T))) return Promise.resolve();
+    const toSave = live.current.value;
+    if (same(toSave, e.saved) || (!force && e.failed && same(toSave, e.failed.value))) return;
     if (e.inFlight) {
       e.again = true;
       return e.inFlight;
     }
     const controller = new AbortController();
     e.controller = controller;
-    e.tried = toSave;
+    e.again = false;
     setState((s) => ({ ...s, saving: true }));
     const task = (async () => {
       try {
@@ -86,16 +84,17 @@ export function useAutoSave<T>(
         await send(toSave, controller.signal);
         if (controller.signal.aborted) return;
         e.saved = toSave;
-        setState({ saved: toSave, saving: false, failed: false, error: undefined, savedAt: Date.now() });
+        e.failed = undefined;
+        setState({ saved: toSave, saving: false, savedAt: Date.now() });
       } catch (error) {
-        if (!controller.signal.aborted) setState((s) => ({ ...s, saving: false, failed: true, error }));
+        if (!controller.signal.aborted) {
+          e.failed = { value: toSave, error };
+          setState((s) => ({ ...s, saving: false, failed: e.failed }));
+        }
       } finally {
         e.inFlight = undefined;
-        // One more save for what changed during this one; never a retry of the same value.
-        if (!controller.signal.aborted && e.again) {
-          e.again = false;
-          await run();
-        }
+        // One more save for what changed during this one, if saving is still on; never a retry of the value that failed.
+        if (!controller.signal.aborted && e.again && live.current.enabled) await run();
       }
     })();
     e.inFlight = task;
@@ -107,7 +106,7 @@ export function useAutoSave<T>(
   useEffect(() => {
     const e = engine.current as Engine<T>;
     // a changed value is a new one to try, even if it was changed back to the one that failed
-    if (!same(value, e.tried as T)) e.tried = undefined;
+    if (e.failed && !same(value, e.failed.value)) e.failed = undefined;
     if (!enabled || same(value, e.saved)) return;
     e.timer = setTimeout(() => void run(), delay);
     return () => clearTimeout(e.timer);
@@ -118,7 +117,7 @@ export function useAutoSave<T>(
     return () => {
       e.controller?.abort();
       // an async wrapper, so that a callback that throws before it returns cannot break unmounting
-      if (saveOnUnmount && !same(latest.current, e.saved)) void (async () => send(latest.current, new AbortController().signal))().catch(() => {});
+      if (saveOnUnmount && live.current.enabled && !same(live.current.value, e.saved)) void (async () => send(live.current.value, new AbortController().signal))().catch(() => {});
     };
   }, [saveOnUnmount, same, send]);
 
@@ -131,5 +130,5 @@ export function useAutoSave<T>(
 
   const waiting = !same(value, state.saved);
   const status = state.saving ? 'saving' : state.failed ? 'error' : waiting ? 'waiting' : state.savedAt === undefined ? 'idle' : 'saved';
-  return { status, error: state.error, savedAt: state.savedAt, flush };
+  return { status, error: state.failed?.error, savedAt: state.savedAt, flush };
 }

@@ -75,12 +75,18 @@ export class WorkerSource implements DataSource {
   private readonly cancelGraceMs: number;
   private readonly maxRestarts: number;
 
+  /** What was opened, as it was when it was opened: a replacement worker opens this, not whatever the caller has changed since. */
+  private readonly files: File[];
+  private readonly options: OpenOptions;
+
   constructor(
-    private readonly files: File[],
-    private readonly options: OpenOptions,
+    files: File[],
+    options: OpenOptions,
     private readonly factory: TransportFactory,
     source: SourceOptions = {},
   ) {
+    this.files = [...files];
+    this.options = structuredClone(options);
     this.cancelGraceMs = source.cancelGraceMs ?? 2000;
     this.maxRestarts = source.maxRestarts ?? 2;
     this.transport = this.spawn();
@@ -316,7 +322,7 @@ export class WorkerSource implements DataSource {
   };
 
   async setColumnType(column: string, spec: ColumnSpec | ColumnType): Promise<void> {
-    const copy = typeof spec === 'string' ? spec : { ...spec };
+    const copy = typeof spec === 'string' ? spec : structuredClone(spec);
     await this.request('setColumnType', [column, copy]);
     this.remember({ kind: 'type', column, spec: copy });
   }

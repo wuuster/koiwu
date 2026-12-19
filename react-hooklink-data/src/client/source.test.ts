@@ -147,6 +147,36 @@ describe('a worker that fails', () => {
     source.dispose();
   });
 
+  it('HL-108: the replacement worker opens what was opened, not what the caller changed since', async () => {
+    const files = [file(numbers(5))];
+    const options = { columns: { n: { type: 'decimal' as const, scale: 2, trueValues: ['yes'] } }, limits: { maxRecordBytes: 1_000_000 } };
+    const { source, made } = start(files, options);
+    await ready(source);
+    options.columns.n.scale = 6;
+    options.columns.n.trueValues.push('changed later');
+    options.limits.maxRecordBytes = 5;
+    files.push(file('x'));
+    made[0]!.crash();
+    await ready(source);
+    const again = made[1]!.sent.find((m) => m.t === 'open') as unknown as { files: unknown[]; options: OpenOptions };
+    expect(again.options).toEqual({ columns: { n: { type: 'decimal', scale: 2, trueValues: ['yes'] } }, limits: { maxRecordBytes: 1_000_000 } });
+    expect(again.files).toHaveLength(1);
+    source.dispose();
+  });
+
+  it('HL-108: a column type that was set comes back as it was set, nested lists included', async () => {
+    const { source, made } = start([file(numbers(5))], { columns: { n: 'integer' } });
+    await ready(source);
+    const spec = { type: 'boolean' as const, trueValues: ['t0'], falseValues: ['t1'] };
+    await source.setColumnType!('t', spec);
+    spec.trueValues.push('t1', 't2');
+    made[0]!.crash();
+    await ready(source);
+    const replayed = made[1]!.sent.find((m) => m.t === 'call' && (m as unknown as { method: string }).method === 'setColumnType') as unknown as { args: [string, { trueValues: string[] }] };
+    expect(replayed.args[1].trueValues).toEqual(['t0']);
+    source.dispose();
+  });
+
   it('rejects what was waiting with a worker-terminated error', async () => {
     const { source, made } = start([file(numbers(100_000))], { columns: { n: 'integer' } });
     await ready(source);

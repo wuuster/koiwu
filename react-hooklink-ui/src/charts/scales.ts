@@ -13,19 +13,44 @@ export function linear(d0: number, d1: number, r0: number, r1: number): Scale {
   return scale;
 }
 
-/** Round tick values covering a range: steps of 1, 2 or 5 times a power of ten. */
+/**
+ * Round tick values covering a range: steps of 1, 2 or 5 times a power of ten. Each tick is written as the decimal it stands for
+ * (`k` times `m` times ten to a power), so there is no float noise (0.1 + 0.2) and no loop that adds a step to a number too big for the
+ * step to change it. When there is no step the numbers can tell apart (huge numbers close together, or a range so wide it overflows),
+ * the two ends are the ticks. Numbers that are not finite have none.
+ */
 export function niceTicks(lo: number, hi: number, target = 5): number[] {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [];
   if (!(hi > lo)) return [lo];
   const raw = (hi - lo) / Math.max(1, target);
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const step = ([1, 2, 5, 10].find((m) => m * power >= raw) ?? 10) * power;
+  if (!Number.isFinite(raw) || !(raw > 0)) return [lo, hi];
+  let exponent = Math.floor(Math.log10(raw));
+  const power = 10 ** exponent;
+  let m = [1, 2, 5, 10].find((x) => x * power >= raw) ?? 10;
+  if (m === 10) {
+    m = 1;
+    exponent++;
+  }
+  const step = m * 10 ** exponent;
+  const first = Math.ceil(lo / step - 1e-9);
+  const last = Math.floor(hi / step + 1e-9);
+  // Whole numbers are told apart up to 2^53, and decimals only up to fifteen digits (two sixteen-digit decimals can be the same double);
+  // past that a step cannot be told from the next. More than a hundred ticks is no axis.
+  const digits = exponent >= 0 ? 2 ** 53 : 1e15;
+  if (!(step > 0) || !Number.isFinite(step) || Math.max(Math.abs(first), Math.abs(last)) * m > digits || last - first > 100) return [lo, hi];
   const out: number[] = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : Number(v.toPrecision(12)));
+  // the first and last may be a hair outside the range when the step is not exactly representable (the smallest numbers): those are dropped
+  const slack = (hi - lo) * 1e-9;
+  for (let k = first; k <= last; k++) {
+    const tick = Number(`${k * m}e${exponent}`);
+    if (tick >= lo - slack && tick <= hi + slack && tick > (out[out.length - 1] ?? -Infinity)) out.push(tick);
+  }
   return out;
 }
 
 /** A value axis that starts at zero when the data are all of one sign (bars and areas must), and is rounded outward. */
 export function niceDomain(lo: number, hi: number, zero: boolean, target = 5): [number, number] {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [0, 1];
   if (zero) {
     lo = Math.min(0, lo);
     hi = Math.max(0, hi);
@@ -33,6 +58,7 @@ export function niceDomain(lo: number, hi: number, zero: boolean, target = 5): [
   if (!(hi > lo)) return [lo - 1, hi + 1];
   const ticks = niceTicks(lo, hi, target);
   const step = ticks.length > 1 ? ticks[1]! - ticks[0]! : 1;
+  if (!(step > 0) || !Number.isFinite(step)) return [lo, hi];
   return [Math.floor(lo / step) * step, Math.ceil(hi / step) * step];
 }
 
@@ -43,6 +69,7 @@ const STEPS = [MINUTE, 5 * MINUTE, 15 * MINUTE, 30 * MINUTE, HOUR, 3 * HOUR, 6 *
 
 /** Ticks on a time axis (milliseconds), at steps from a minute to years, aligned to the calendar in UTC. */
 export function timeTicks(lo: number, hi: number, target = 5): number[] {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [];
   if (!(hi > lo)) return [lo];
   const raw = (hi - lo) / Math.max(1, target);
   const step = STEPS.find((s) => s >= raw) ?? STEPS[STEPS.length - 1]!;

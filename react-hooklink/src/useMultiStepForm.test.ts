@@ -105,4 +105,54 @@ describe('useMultiStepForm', () => {
     await pending;
     expect(moved).toBe(false);
   });
+
+  it('HL-111: going back while a step is being checked is not undone when the check ends', async () => {
+    let finish!: (ok: boolean) => void;
+    const validateStep = vi.fn(() => new Promise<boolean>((resolve) => (finish = resolve)));
+    const { result } = renderHook(() => useMultiStepForm(steps, { initialStep: 'payment', validateStep }));
+    let pending!: Promise<boolean>;
+    act(() => void (pending = result.current.next()));
+    expect(result.current.checking).toBe(true);
+    act(() => result.current.back());
+    expect(result.current).toMatchObject({ step: 'account', checking: false });
+    let moved: boolean | undefined;
+    await act(async () => {
+      finish(true);
+      moved = await pending;
+    });
+    expect(moved).toBe(false);
+    expect(result.current).toMatchObject({ step: 'account', checking: false, completed: [] });
+  });
+
+  it('HL-111: the same for goTo backwards, and the new request is not blocked by the old check', async () => {
+    const finishes: Array<(ok: boolean) => void> = [];
+    const validateStep = vi.fn(() => new Promise<boolean>((resolve) => finishes.push(resolve)));
+    const { result } = renderHook(() => useMultiStepForm(steps, { initialStep: 'payment', validateStep }));
+    let first!: Promise<boolean>;
+    act(() => void (first = result.current.next()));
+    await act(async () => void (await result.current.goTo('account')));
+    expect(result.current.step).toBe('account');
+    let second!: Promise<boolean>;
+    act(() => void (second = result.current.next())); // a new request starts at once
+    expect(validateStep).toHaveBeenCalledTimes(2);
+    await act(async () => finishes[0]!(true)); // the old check ends: nothing happens
+    expect(result.current.step).toBe('account');
+    expect(result.current.checking).toBe(true); // the new check is still going
+    await act(async () => finishes[1]!(true));
+    expect(await first).toBe(false);
+    expect(await second).toBe(true);
+    expect(result.current).toMatchObject({ step: 'payment', completed: ['account'] });
+  });
+
+  it('HL-111: asking for the step it is on, or going back from the first step, does not cancel a check', async () => {
+    let finish!: (ok: boolean) => void;
+    const validateStep = vi.fn(() => new Promise<boolean>((resolve) => (finish = resolve)));
+    const { result } = renderHook(() => useMultiStepForm(steps, { validateStep }));
+    act(() => void result.current.next());
+    act(() => result.current.back()); // already the first
+    await act(async () => void (await result.current.goTo('account'))); // the step it is on
+    expect(result.current.checking).toBe(true);
+    await act(async () => finish(true));
+    expect(result.current.step).toBe('payment');
+  });
 });

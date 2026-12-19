@@ -239,4 +239,51 @@ describe('useAutoSave', () => {
     expect(save).toHaveBeenCalledTimes(2);
     expect(result.current.status).toBe('saved');
   });
+
+  it('HL-109: a comparator that reads its arguments is never called with nothing', async () => {
+    const isEqual = vi.fn((a: { id: number }, b: { id: number }) => a.id === b.id);
+    const save = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = renderHook(({ v }) => useAutoSave(v, save, { delay: 100, isEqual }), { initialProps: { v: { id: 1 } } });
+    rerender({ v: { id: 2 } });
+    await tick(100);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(isEqual.mock.calls.every(([a, b]) => a !== undefined && b !== undefined)).toBe(true);
+  });
+
+  it('HL-109: a change queued behind a save is not sent if saving was turned off meanwhile', async () => {
+    const first = later();
+    const save = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(undefined);
+    const { rerender } = renderHook(({ v, enabled }) => useAutoSave(v, save, { delay: 100, enabled }), { initialProps: { v: 'a', enabled: true } });
+    rerender({ v: 'b', enabled: true });
+    await tick(100); // "b" is in flight
+    rerender({ v: 'c', enabled: true });
+    await tick(100); // "c" is due and waits for "b"
+    rerender({ v: 'c', enabled: false });
+    await act(async () => first.resolve());
+    await tick(5000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('HL-109: a value that was due again during its own save is not sent again when that save fails', async () => {
+    const first = later();
+    const save = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(undefined);
+    const { rerender, result } = renderHook(({ v, delay }) => useAutoSave(v, save, { delay }), { initialProps: { v: 'a', delay: 100 } });
+    rerender({ v: 'b', delay: 100 });
+    await tick(100); // "b" is in flight
+    rerender({ v: 'b', delay: 200 }); // the timer is set again, and falls due while "b" is still being saved
+    await tick(200);
+    await act(async () => first.reject(new Error('no')));
+    await tick(5000);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe('error');
+  });
+
+  it('HL-109: nothing is saved on unmount while saving is off', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const { rerender, unmount } = renderHook(({ v }) => useAutoSave(v, save, { delay: 100, enabled: false, saveOnUnmount: true }), { initialProps: { v: 'a' } });
+    rerender({ v: 'b' });
+    unmount();
+    await tick(100);
+    expect(save).not.toHaveBeenCalled();
+  });
 });

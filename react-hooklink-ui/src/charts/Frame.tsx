@@ -31,6 +31,8 @@ export interface Mark {
 
 export interface FrameContext {
   width: number;
+  /** The height of the picture, the one the frame gave its svg: charts draw to this and never to a default of their own. */
+  height: number;
   active: number | null;
   hover(index: number | null): void;
   select(index: number, additive: boolean): void;
@@ -107,6 +109,7 @@ export function ChartFrame({ kind, label, height = 280, labels, className, class
 
   const context: FrameContext = {
     width: width || 600,
+    height,
     active: current,
     hover: (index) => setActive(index),
     select: (index, additive) => {

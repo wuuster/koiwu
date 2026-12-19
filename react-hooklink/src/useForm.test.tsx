@@ -685,6 +685,25 @@ describe('useForm: drafts', () => {
     vi.useRealTimers();
   });
 
+  it('a draft keeps what was typed while the form was being sent (sibling of HL-111)', async () => {
+    vi.useFakeTimers();
+    sessionStorage.clear();
+    let finish!: () => void;
+    const { result } = renderHook(() => useForm(options({ onSubmit: () => new Promise<void>((resolve) => (finish = resolve)) })));
+    let sent!: Promise<boolean>;
+    act(() => void (sent = result.current.submit()));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0))); // the check is done and onSubmit is called
+    act(() => result.current.setValue('name', 'Typed meanwhile'));
+    act(() => void vi.advanceTimersByTime(50));
+    expect(JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')).toEqual({ name: 'Typed meanwhile' });
+    await act(async () => {
+      finish();
+      await sent;
+    });
+    expect(JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')).toEqual({ name: 'Typed meanwhile' });
+    vi.useRealTimers();
+  });
+
   it('survives broken or blocked storage and malformed drafts', () => {
     sessionStorage.setItem(draftKey, 'not json');
     expect(() => make(options())).not.toThrow();

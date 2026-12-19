@@ -19,7 +19,7 @@ export interface MultiStepForm<Step extends string> {
   isLast: boolean;
   /** Steps that passed `validateStep` and were left behind, in order. */
   completed: readonly Step[];
-  /** A step is being checked. Further `next` and `goTo` calls are ignored until it finishes. */
+  /** A step is being checked. Further `next` and `goTo` forwards are ignored until it finishes; going back ends the check, and its answer is ignored. */
   checking: boolean;
   /** Checks this step, then moves on. Resolves to whether it moved. On the last step it checks and stays. */
   next: () => Promise<boolean>;
@@ -41,6 +41,8 @@ export function useMultiStepForm<const Step extends string>(
   const [completed, setCompleted] = useState<readonly Step[]>([]);
   const [checking, setChecking] = useState(false);
   const busy = useRef(false);
+  // Counts the checks started and the times the user has left a step, so a check that ends after the user went elsewhere is ignored.
+  const turn = useRef(0);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -59,6 +61,7 @@ export function useMultiStepForm<const Step extends string>(
     if (busy.current) return false;
     busy.current = true;
     setChecking(true);
+    const mine = ++turn.current;
     const passed: Step[] = [];
     let at = index;
     try {
@@ -69,10 +72,10 @@ export function useMultiStepForm<const Step extends string>(
       }
     } catch {
       // A check that throws counts as a no.
-    } finally {
-      busy.current = false;
     }
-    if (!alive.current) return false;
+    // The user went back while it ran (that already ended the check): what it found is not acted on, and a newer check is not disturbed.
+    if (turn.current !== mine || !alive.current) return false;
+    busy.current = false;
     setChecking(false);
     if (passed.length > 0) setCompleted((done) => [...done, ...passed.filter((name) => !done.includes(name))]);
     const arrived = Math.min(at, steps.length - 1);
@@ -82,14 +85,20 @@ export function useMultiStepForm<const Step extends string>(
 
   const next = useEventCallback(() => walk(index + 1));
 
+  // Going back ends a check that is running: it no longer decides where the user is.
+  const leave = (to: number) => {
+    turn.current++;
+    busy.current = false;
+    setChecking(false);
+    setPosition(to);
+  };
+
   const goTo = useEventCallback(async (target: Step): Promise<boolean> => {
     const to = steps.indexOf(target);
     if (to < 0) return false;
-    if (to <= index) {
-      setPosition(to);
-      return true;
-    }
-    return walk(to);
+    if (to < index) leave(to);
+    else if (to > index) return walk(to);
+    return true;
   });
 
   return {
@@ -101,7 +110,7 @@ export function useMultiStepForm<const Step extends string>(
     completed,
     checking,
     next,
-    back: () => setPosition(Math.max(0, index - 1)),
+    back: () => (index > 0 ? leave(index - 1) : undefined),
     goTo,
   };
 }

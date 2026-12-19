@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breakin
 
 ## 1.2.0
 
+Third review round (HL-109 to HL-111, and what was found beside them): `useAutoSave` no longer lets a value that failed be resent
+by a save that was waiting behind it, does not run a queued save or the save on unmount once `enabled` is off, and does not call
+a custom `equal` with nothing (HL-109). `useForm` shows a required-field message for a field the values do not have yet, and a
+message set with `setError` while a check was running is kept, for a single field and for the whole form (HL-110). In
+`useMultiStepForm`, going back while a check runs ends the check, so a late "yes" cannot move the form forward again (HL-111).
+A `useForm` draft keeps what was typed while the form was being sent.
+
 Second review round (HL-97 to HL-102): `useAutoSave` no longer sends a value that failed again by itself (HL-101: a value
 queued behind a save, a changed `enabled` or `delay`), and `useForm` no longer shows an asynchronous answer on a field whose
 value changed after the check started, nor lets a whole-form check wipe a message that a change made meanwhile (HL-102).

@@ -2,6 +2,12 @@
 
 ## 0.1.0
 
+Third review round (HL-104, HL-106 to HL-108): a histogram of whole numbers or decimals past 2^53 is exact (HL-104); a histogram
+and a line over the largest and smallest numbers have finite, increasing edges and lose no rows (HL-106); a day, week, month or
+year that the clocks go back across the end of is two candles, so a candle's `from` and `to` hold exactly the rows it counts
+(HL-107); a worker that restarts opens what was opened, not what the caller has changed since (HL-108). The worker budget is
+25 KB gzipped (it was 24 KB) for the extra code.
+
 Second review round (HL-97 to HL-102): histogram bins of whole numbers and decimals are whole numbers of units of the last
 place, counted exactly, and every result carries `bounds`, the exact text of each edge, so a bin and the filter that
 chooses it are the same rows (HL-99); candles in a time zone are kept by the instant they began, so an hour the clocks live
