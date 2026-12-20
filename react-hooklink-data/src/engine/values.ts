@@ -10,7 +10,10 @@ export type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' |
 
 export interface ColumnSpec {
   type?: ColumnType;
-  /** Decimal places of a `decimal` column. Values with more places are invalid. Default 2. */
+  /**
+   * Decimal places of a `decimal` column. Values with more places are invalid. When left out, the most places in the first rows
+   * (`sampleRows`), and never fewer than 2.
+   */
   scale?: number;
   /** For dates without an offset: flag times that do not exist (clocks going forward) or happen twice. */
   timeZone?: string;
@@ -22,6 +25,8 @@ export interface ColumnSpec {
 export interface ResolvedSpec {
   type: ColumnType;
   scale: number;
+  /** No scale was given, so a decimal column takes it from its first rows (2 until then). */
+  scaleFromData?: true;
   timeZone?: string;
   trueSet: Set<string>;
   falseSet: Set<string>;
@@ -34,6 +39,7 @@ export function resolveSpec(spec?: ColumnSpec | ColumnType): ResolvedSpec {
   return {
     type: given.type ?? 'text',
     scale,
+    ...(given.scale === undefined ? { scaleFromData: true as const } : {}),
     ...(given.timeZone ? { timeZone: given.timeZone } : {}),
     trueSet: new Set((given.trueValues ?? ['true', 'yes', '1']).map((v) => v.toLowerCase())),
     falseSet: new Set((given.falseValues ?? ['false', 'no', '0']).map((v) => v.toLowerCase())),
@@ -393,6 +399,17 @@ export interface Suggestion {
   /** For decimals: the most places seen. */
   scale?: number;
   reason: string;
+}
+
+/** The most decimal places among the values that are decimals (`12.3456` has 4), at most 30; 0 when none has any. */
+export function decimalPlaces(samples: readonly string[]): number {
+  let most = 0;
+  for (const sample of samples) {
+    const v = trimSpaces(sample);
+    if (!/^[+-]?(?:[0-9]+\.[0-9]+|\.[0-9]+)$/.test(v)) continue;
+    most = Math.max(most, v.length - v.indexOf('.') - 1);
+  }
+  return Math.min(most, 30);
 }
 
 /**

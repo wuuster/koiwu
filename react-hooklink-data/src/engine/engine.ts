@@ -19,6 +19,7 @@ import { slicedSort } from './sort';
 import {
   comparator,
   createBuilder,
+  decimalPlaces,
   isPresent,
   patchColumn,
   resolveSpec,
@@ -295,11 +296,26 @@ export class Engine implements DataSource {
       let bytes = 0;
       for (const s of samples) bytes += s.length;
       col.textBytes = Math.max(16, Math.ceil((bytes / samples.length) * 2) + 24);
+      if (col.spec.type === 'decimal') this.fitScale(col, samples);
       const suggestion = suggestType(samples);
       if (suggestion.type !== col.spec.type) {
         col.column.suggestion = { type: suggestion.type, ...(suggestion.scale === undefined ? {} : { scale: suggestion.scale }), reason: suggestion.reason };
       }
     });
+  }
+
+  /**
+   * A decimal column given no scale takes the most places in its first rows, and never fewer than 2, so values that would have
+   * been valid at the old default of 2 still are. A column given a scale keeps it, and is offered a larger one when its first rows need it.
+   */
+  private fitScale(col: ColState, samples: readonly string[]) {
+    const places = decimalPlaces(samples);
+    if (col.spec.scaleFromData) {
+      col.spec = { ...col.spec, scale: Math.max(col.spec.scale, places) };
+      col.column = { ...col.column, scale: col.spec.scale };
+    } else if (places > col.spec.scale) {
+      col.column.suggestion = { type: 'decimal', scale: places, reason: `some values have ${places} decimal places, more than the ${col.spec.scale} declared, so they are invalid` };
+    }
   }
 
   private async checkIds(signal: AbortSignal) {
@@ -907,11 +923,15 @@ export class Engine implements DataSource {
     const c = this.colIndex(column);
     const col = this.cols[c]!;
     const resolved = resolveSpec(spec);
+    // Read before anything changes, so no query in between sees the column half changed.
+    const n = resolved.type === 'decimal' && resolved.scaleFromData ? Math.min(this.options.sampleRows ?? 1000, this.totalRows) : 0;
+    const samples = n > 0 ? (await this.readCells(Array.from({ length: n }, (_, i) => i), [c])).map((row) => row[0]!) : [];
     col.spec = resolved;
     col.column = { ...col.column, type: resolved.type };
     delete col.column.scale;
     delete col.column.timeZone;
     if (resolved.type === 'decimal') col.column.scale = resolved.scale;
+    if (resolved.type === 'decimal') this.fitScale(col, samples);
     if (resolved.timeZone) col.column.timeZone = resolved.timeZone;
     col.version++;
     this.cache.drop(c);

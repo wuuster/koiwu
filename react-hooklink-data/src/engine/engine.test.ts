@@ -355,6 +355,38 @@ describe('exact numbers', () => {
     engine.dispose();
   });
 
+  it('a decimal declared without a scale takes the most places in its first rows, and never fewer than 2', async () => {
+    const amounts = ['12.3456', '0.0001', '7', '-3.5', '100.1200'];
+    const engine = await open('amount\n' + amounts.join('\n') + '\n', { columns: { amount: 'decimal' } });
+    expect(engine.getSnapshot().columns[0]).toMatchObject({ type: 'decimal', scale: 4 });
+    expect(await engine.stats('amount', {})).toMatchObject({ count: 5, invalid: 0, sum: '115.9657' });
+    const short = await open('amount\n1.5\n2\n', { columns: { amount: { type: 'decimal' } } });
+    expect(short.getSnapshot().columns[0]).toMatchObject({ type: 'decimal', scale: 2 }); // as before: values that were valid stay valid
+    expect(await short.stats('amount', {})).toMatchObject({ invalid: 0, sum: '3.50' });
+    engine.dispose();
+    short.dispose();
+  });
+
+  it('a decimal set without a scale after opening also takes its scale from the first rows', async () => {
+    const engine = await open('amount\n1.125\n2.5\n');
+    await engine.setColumnType('amount', 'decimal');
+    expect(engine.getSnapshot().columns[0]).toMatchObject({ type: 'decimal', scale: 3 });
+    expect(await engine.stats('amount', {})).toMatchObject({ invalid: 0, sum: '3.625' });
+    engine.dispose();
+  });
+
+  it('a declared scale is kept, and a larger one is suggested when the first rows have more places', async () => {
+    const engine = await open('amount\n12.3456\n1.25\n', { columns: { amount: { type: 'decimal', scale: 2 } } });
+    const column = engine.getSnapshot().columns[0]!;
+    expect(column).toMatchObject({ type: 'decimal', scale: 2 });
+    expect(column.suggestion).toMatchObject({ type: 'decimal', scale: 4 });
+    expect(await engine.stats('amount', {})).toMatchObject({ count: 1, invalid: 1 }); // a declared scale is still a rule
+    const fits = await open('amount\n12.34\n1.2\n', { columns: { amount: { type: 'decimal', scale: 2 } } });
+    expect(fits.getSnapshot().columns[0]!.suggestion).toBeUndefined();
+    engine.dispose();
+    fits.dispose();
+  });
+
   it('sums integers beyond 2^53 exactly, and averages with rounding half away from zero', async () => {
     const engine = await open('n\n9007199254740993\n1\n1\n', { columns: { n: 'integer' } });
     expect(await engine.stats('n', {})).toMatchObject({ sum: '9007199254740995', min: '1', max: '9007199254740993' });

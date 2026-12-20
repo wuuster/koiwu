@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1
+
+A `decimal` column declared without a `scale` takes its scale from the data: the most decimal places in the first rows
+(`sampleRows`, default 1,000), and never fewer than 2. Before, it was always 2, so a file of values with 4 places came back with
+almost every value invalid and a sum that looked plausible but left them out. Values that were valid at the old default of 2
+still are. The same applies to `setColumnType(column, 'decimal')`.
+
+A column declared with a `scale` keeps it, since a declared scale is still a rule. When its first rows have more places than
+that, the column now carries a `suggestion` of a decimal with the larger scale and says why, where before it offered nothing.
+
 ## 0.1.0
 
 Fifth review round (HL-129, HL-130): a histogram of whole numbers or decimals gives its lowest and highest value as exact text (`extent`), and
