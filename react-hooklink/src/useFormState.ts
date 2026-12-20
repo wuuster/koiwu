@@ -17,6 +17,8 @@ export interface FormState {
  * changes, and not when a value changes.
  *
  * const { submitting } = useFormState(form);
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useFormState.md
  */
 export function useFormState<Input extends object>(form: Form<Input>): FormState {
   const { store } = form;

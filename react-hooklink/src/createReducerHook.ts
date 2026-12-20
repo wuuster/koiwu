@@ -21,6 +21,8 @@ export type ReducerActions<H> = {
  * });
  * const [count, actions] = useCounter();
  * actions.add(5);
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/createReducerHook.md
  */
 export function createReducerHook<S, H extends Handlers<S>>(initialState: S, handlers: H) {
   return function useCreatedReducer(

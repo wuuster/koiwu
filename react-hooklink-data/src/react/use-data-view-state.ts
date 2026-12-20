@@ -142,6 +142,8 @@ const initial = (options: DataViewStateOptions): State => ({
  * The state of a table or chart view: page, sort, filters, search and selection, as plain data to hand to
  * `useDataView`. Changing the filters or search returns to the first page and clears the selection; changing
  * the sort returns to the first page and keeps it.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/queries.md
  */
 export function useDataViewState(options: DataViewStateOptions = {}): UseDataViewState {
   const [state, dispatch] = useReducer(reduce, options, initial);

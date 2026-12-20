@@ -2,7 +2,11 @@ import { useCallback, useState, type SetStateAction } from 'react';
 import { useInspectable } from './inspect';
 import type { HookOptions } from './options';
 
-/** Like `useState`, plus a function that restores the initial value. */
+/**
+ * Like `useState`, plus a function that restores the initial value.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useResettableState.md
+ */
 export function useResettableState<T>(
   initialValue: T | (() => T),
   options?: HookOptions,

@@ -1,5 +1,7 @@
 # @koiwu/react-hooklink-ui
 
+> **Coding agents:** read [AGENTS.md](AGENTS.md) in this package first (`node_modules/@koiwu/react-hooklink-ui/AGENTS.md`). The full docs are beside it in `docs/`, and match the installed version.
+
 Accessible form components for React, made to work with the form hooks in
 [`@koiwu/react-hooklink`](https://www.npmjs.com/package/@koiwu/react-hooklink), and a data table for big files that
 uses [`@koiwu/react-hooklink-data`](../react-hooklink-data/README.md). Plain HTML elements, one stylesheet you can
@@ -572,7 +574,15 @@ animation, no live data feed, and no more than eight series in one chart. `useCh
 
 ## Styling
 
-Import the stylesheet once: `import '@koiwu/react-hooklink-ui/forms.css'`. It styles every component and is about 5 KB gzipped; it is one file, so it is the same size whichever components you use.
+Each entry has its own stylesheet. Import the ones for the entries you use, once, for example in your app's root component. Without them the components still work, but they are unstyled.
+
+| You import from | Also import |
+|---|---|
+| `@koiwu/react-hooklink-ui/forms` | `@koiwu/react-hooklink-ui/forms.css` |
+| `@koiwu/react-hooklink-ui/table` | `@koiwu/react-hooklink-ui/forms.css` and `@koiwu/react-hooklink-ui/table.css` (the table uses the form controls) |
+| `@koiwu/react-hooklink-ui/charts` | `@koiwu/react-hooklink-ui/charts.css` |
+
+`forms.css` styles every form component and is about 5 KB gzipped; it is one file, so it is the same size whichever components you use.
 
 ### Variables
 

@@ -90,6 +90,8 @@ function SliderView<T extends object>({ props, field }: { props: SliderProps<T>;
  * Home and End, and the reverse direction in right-to-left pages). Bound to a form it holds a number.
  *
  * <Slider form={form} name="volume" label="Volume" min={0} max={10} />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/slider.md
  */
 export function Slider<T extends object>(props: SliderProps<T>) {
   return withBinding({ form: props.form, name: props.name } as Binding<T>, undefined, (field) => <SliderView props={props} field={field} />);

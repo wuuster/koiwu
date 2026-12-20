@@ -7,6 +7,8 @@ import type { Size } from './useWindowSize';
  * the first measurement.
  *
  * const { ref, width, height } = useElementSize<HTMLDivElement>();
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useElementSize.md
  */
 export function useElementSize<T extends Element = HTMLElement>(): Size & {
   ref: (node: T | null) => void;

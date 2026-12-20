@@ -105,6 +105,8 @@ function sortWords(state: UseDataViewState, headers: Map<string, string>, labels
  *
  * const data = useDataSource(files);
  * <DataTable data={data} label="Orders" editable selectable />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/table.md
  */
 export function DataTable({
   data,

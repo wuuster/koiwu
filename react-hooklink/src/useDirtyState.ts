@@ -28,6 +28,8 @@ export interface DirtyState<T> {
  * Whether a value has changed since it was last saved.
  *
  * const { dirty, markClean } = useDirtyState(draft, { warnOnLeave: true });
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useDirtyState.md
  */
 export function useDirtyState<T>(value: T, options: DirtyStateOptions<T> = {}): DirtyState<T> {
   const [baseline, setBaseline] = useState<T>(() => ('initialValue' in options ? (options.initialValue as T) : value));

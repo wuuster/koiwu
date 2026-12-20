@@ -32,6 +32,8 @@ export interface MultiStepForm<Step extends string> {
  * The position in a form that has steps, with a check before each step is left.
  *
  * const wizard = useMultiStepForm(['account', 'payment', 'review'] as const, { validateStep });
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useMultiStepForm.md
  */
 export function useMultiStepForm<const Step extends string>(
   steps: readonly Step[],

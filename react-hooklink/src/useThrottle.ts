@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
  * Follows `value`, but changes at most once every `interval` milliseconds. The
  * latest value is never lost: it arrives when the interval ends.
  * Pass a primitive or memoized value.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useThrottle.md
  */
 export function useThrottle<T>(value: T, interval: number): T {
   const [throttled, setThrottled] = useState(() => value);

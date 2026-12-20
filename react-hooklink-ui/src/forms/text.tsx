@@ -65,6 +65,8 @@ function NativeInput<T extends object>(props: NativeInputProps<T>) {
  * field of a `useForm` form, and renders again only when that field changes.
  *
  * <TextField form={form} name="email" label="Email" type="email" />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
  */
 export function TextField<T extends object>({ type = 'text', ...props }: TextFieldProps<T>) {
   return <NativeInput {...props} type={type} />;
@@ -84,6 +86,8 @@ export type DateFieldProps<T extends object> = Omit<TextFieldProps<T>, 'type' | 
  * `Date`, so a time zone cannot move it a day.
  *
  * <DateField form={form} name="start" label="Start date" min="2026-01-01" />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
  */
 export function DateField<T extends object>({ type = 'date', ...props }: DateFieldProps<T>) {
   return <NativeInput {...(props as NativeInputProps<T>)} type={type} />;
@@ -94,7 +98,11 @@ export type PasswordFieldProps<T extends object> = Omit<TextFieldProps<T>, 'type
   showLabel?: string;
 };
 
-/** A password input with a button to show what was typed. */
+/**
+ * A password input with a button to show what was typed.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
+ */
 export function PasswordField<T extends object>({ showLabel = 'Show password', classNames, ...props }: PasswordFieldProps<T>) {
   const [visible, setVisible] = useState(false);
   const { form, name, label, hint, error, className, ...input } = props;
@@ -136,7 +144,11 @@ export type TextAreaProps<T extends object> = FieldChrome &
     classNames?: ClassNames<FieldPart | 'textarea'>;
   };
 
-/** A multi-line text input with its label, hint and message. */
+/**
+ * A multi-line text input with its label, hint and message.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
+ */
 export function TextArea<T extends object>(props: TextAreaProps<T>) {
   const { form, name, label, hint, error, className, classNames, ...input } = props;
   return withBinding({ form, name }, undefined, (field) => (

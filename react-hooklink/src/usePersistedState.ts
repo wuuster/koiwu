@@ -13,6 +13,8 @@ export interface PersistedStateOptions {
  * Like `useLocalStorage`, with a storage provider of your choice. Components
  * using the same provider and `key` stay in step. Changes made to a custom
  * provider by other code are not noticed.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/usePersistedState.md
  */
 export function usePersistedState<T>(
   key: string,

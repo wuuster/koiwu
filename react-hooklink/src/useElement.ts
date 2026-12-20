@@ -6,6 +6,8 @@ import { useState } from 'react';
  *
  * const [element, ref] = useElement<HTMLDivElement>();
  * return <div ref={ref} />;
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useElement.md
  */
 export function useElement<T extends Element = HTMLElement>(): readonly [
   T | null,

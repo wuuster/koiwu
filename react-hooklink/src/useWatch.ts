@@ -7,6 +7,8 @@ import type { Form } from './useForm';
  * field, and it renders again for that field alone; give it nothing to watch every value.
  *
  * const country = useWatch(form, 'address.country');
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useWatch.md
  */
 export function useWatch<Input extends object>(form: Form<Input>): Input;
 export function useWatch<Input extends object, P extends Path<Input>>(form: Form<Input>, path: P): PathValue<Input, P>;

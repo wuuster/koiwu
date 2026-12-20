@@ -54,6 +54,8 @@ function isTypingTarget(target: EventTarget | null): boolean {
 /**
  * Calls `handler` when a key or combination is pressed, such as `'Escape'`,
  * `'ctrl+k'` or `['mod+s', '?']`. `mod` means Ctrl or Cmd.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useKeyStroke.md
  */
 export function useKeyStroke(
   keys: string | readonly string[],

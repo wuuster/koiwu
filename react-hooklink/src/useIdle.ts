@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 
 const activity = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
 
-/** `true` once the user has done nothing for `timeout` milliseconds. */
+/**
+ * `true` once the user has done nothing for `timeout` milliseconds.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useIdle.md
+ */
 export function useIdle(timeout = 60_000): boolean {
   const [idle, setIdle] = useState(false);
 

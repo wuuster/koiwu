@@ -36,6 +36,8 @@ const sameDeps = (a: DependencyList, b: DependencyList) =>
  * and kept during `reload`. `deps` must be primitives or memoized values.
  *
  * const { data, loading } = useAsync((signal) => fetchUser(id, signal), [id]);
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useAsync.md
  */
 export function useAsync<T>(
   task: (signal: AbortSignal) => Promise<T>,

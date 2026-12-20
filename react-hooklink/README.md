@@ -1,5 +1,7 @@
 # @koiwu/react-hooklink
 
+> **Coding agents:** read [AGENTS.md](AGENTS.md) in this package first (`node_modules/@koiwu/react-hooklink/AGENTS.md`). The full docs are beside it in `docs/`, and match the installed version.
+
 Small, typed React hooks and helpers for state, timers, browser APIs, async work and context.
 
 Live examples and API reference: https://wuuster.github.io/hooklink-demo/
@@ -10,6 +12,8 @@ Live examples and API reference: https://wuuster.github.io/hooklink-demo/
 - No dependencies besides React
 - Safe to render on the server
 - Unused hooks are left out of your bundle
+
+Two packages build on it: [`@koiwu/react-hooklink-ui`](https://www.npmjs.com/package/@koiwu/react-hooklink-ui), accessible form components, a data table and charts, and [`@koiwu/react-hooklink-data`](https://www.npmjs.com/package/@koiwu/react-hooklink-data), an engine that opens CSV and JSON files of 100 MB or more in the browser.
 
 ## Install
 
@@ -1360,7 +1364,7 @@ export function Menu() {
 
 ## Server rendering
 
-Everything renders on the server, where browser values get a stand-in: `useMediaQuery` returns its second argument, `useCookie` its second argument, `useOnlineStatus` and `usePageVisibility` their argument (`true` by default), `useScroll`, `useWindowSize` and `useElementSize` zero, `useElement` `null`, and `useIdle` and `useIntersectionObserver` `false`. Saved, shared and URL state start from the initial value. `useAsync` reports `loading`. `useReducedMotion` returns its argument (`true` by default), `useFocusVisible` returns `false`, and `useRovingTabIndex` starts from `initialIndex`. The other accessibility hooks only act once the page has loaded, and `useAnnouncer`'s function does nothing on the server. Forms render their initial values on the server; a draft is read only after the page has loaded.
+Everything renders on the server, where browser values get a stand-in: `useMediaQuery` returns its second argument, `useCookie` its second argument, `useOnlineStatus` and `usePageVisibility` their argument (`true` by default), `useScroll`, `useWindowSize` and `useElementSize` zero, `useElement` `null`, and `useIdle` and `useIntersectionObserver` `false`. Saved, shared and URL state start from the initial value. `useAsync` reports `loading`. `useReducedMotion` returns its argument (`true` by default), `useFocusVisible` returns `false`, and `useRovingTabIndex` starts from `initialIndex`. The other accessibility hooks only act once the page has loaded, and `useAnnouncer`'s function does nothing on the server. Forms render their initial values on the server.
 
 ## Development
 

@@ -29,6 +29,8 @@ export interface Page {
  * One page of rows for a query. Changing the query or page cancels the earlier request, so an old answer never
  * replaces a newer one; the rows on screen stay until the new ones arrive. Editing, undoing or changing a
  * column type reloads the page.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/queries.md
  */
 export function useDataView(data: UseDataSource, query: Query, page: Page): UseDataView {
   const { source, snapshot } = data;
@@ -55,7 +57,11 @@ export interface UseDataSummary {
   error: Error | null;
 }
 
-/** Count, missing, invalid, min, max and exact sums for one column of the rows a query matches. */
+/**
+ * Count, missing, invalid, min, max and exact sums for one column of the rows a query matches.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/queries.md
+ */
 export function useDataSummary(data: UseDataSource, column: string | null, query: Query = {}, options: { unique?: boolean } = {}): UseDataSummary {
   const { source, snapshot } = data;
   const enabled = canRead(source, snapshot) && snapshot.status === 'ready' && column !== null && !!source?.stats;
@@ -77,6 +83,8 @@ export interface UseChartData {
  * The numbers a chart draws, reduced by the engine: a downsampled line, histogram bins, a scatter sample or candles. The
  * source is asked again when the spec, the query or the data changes, and an old answer never replaces a newer one. Pass
  * `null` for a spec to wait.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/queries.md
  */
 export function useChartData(data: UseDataSource, spec: ChartSpec | null, query: Query = {}): UseChartData {
   const { source, snapshot } = data;
@@ -94,10 +102,18 @@ export interface UseDataSummaries {
   error: Error | null;
 }
 
-/** Most columns summarized at once when none are named: a very wide file does not start hundreds of passes. */
+/**
+ * Most columns summarized at once when none are named: a very wide file does not start hundreds of passes.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/queries.md
+ */
 export const MAX_SUMMARY_COLUMNS = 100;
 
-/** `useDataSummary` for several columns at once (all of them, up to 100, when none are named). */
+/**
+ * `useDataSummary` for several columns at once (all of them, up to 100, when none are named).
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/queries.md
+ */
 export function useDataSummaries(data: UseDataSource, columns?: string[], query: Query = {}, options: { unique?: boolean } = {}): UseDataSummaries {
   const { source, snapshot } = data;
   const names = columns ?? snapshot.columns.slice(0, MAX_SUMMARY_COLUMNS).map((c) => c.key);
@@ -118,7 +134,11 @@ export interface UseChartDataSet {
   error: Error | null;
 }
 
-/** `useChartData` for several specs at once (the lines of one chart), sharing a query. At most 12. */
+/**
+ * `useChartData` for several specs at once (the lines of one chart), sharing a query. At most 12.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/queries.md
+ */
 export function useChartDataSet(data: UseDataSource, specs: ChartSpec[], query: Query = {}): UseChartDataSet {
   const { source, snapshot } = data;
   const list = specs.slice(0, 12);
@@ -137,7 +157,11 @@ export interface UseDataGroups {
   error: Error | null;
 }
 
-/** Counts, sums, means, minimums and maximums for each value of a column, for the rows a query matches (a bar chart or a donut). */
+/**
+ * Counts, sums, means, minimums and maximums for each value of a column, for the rows a query matches (a bar chart or a donut).
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/queries.md
+ */
 export function useDataGroups(data: UseDataSource, spec: AggregateSpec | null, query: Query = {}): UseDataGroups {
   const { source, snapshot } = data;
   const enabled = canRead(source, snapshot) && snapshot.status === 'ready' && spec !== null && !!source?.aggregate;

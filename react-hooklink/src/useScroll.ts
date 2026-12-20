@@ -16,6 +16,8 @@ const serverPosition = () => '0,0';
 /**
  * The scroll position of the page, or of an element from `useElement`.
  * Updates at most once every `throttleMs` milliseconds while scrolling.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useScroll.md
  */
 export function useScroll(target?: Element | null, throttleMs = 100): ScrollPosition {
   const subscribe = useCallback(

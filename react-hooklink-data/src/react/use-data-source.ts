@@ -49,6 +49,8 @@ const noop = () => () => {};
  * - When the files change, the new source opens while the old one stays on screen; the old one is closed
  *   when the new one is ready (or has failed, so the failure is shown rather than hidden).
  * - Sources are made in effects, never during render, so StrictMode and concurrent rendering are safe.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/data-engine.md
  */
 export function useDataSource(files: File[] | null | undefined, options: DataSourceOptions = {}): UseDataSource {
   const { create, ...open } = options;

@@ -2,7 +2,11 @@ import { useCallback, useState } from 'react';
 import { useInspectable } from './inspect';
 import type { HookOptions } from './options';
 
-/** A true/false value with helpers to set or flip it. */
+/**
+ * A true/false value with helpers to set or flip it.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useBoolean.md
+ */
 export function useBoolean(
   initialValue: boolean | (() => boolean) = false,
   options?: HookOptions,

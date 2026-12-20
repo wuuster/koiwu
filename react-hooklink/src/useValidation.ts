@@ -32,6 +32,8 @@ const clean = (text: unknown) => (typeof text === 'string' && text !== '' ? text
  * value is never shown for a newer one. Pass primitives, or memoize an object value.
  *
  * const { error, validating } = useValidation(name, { validateAsync: (name, signal) => isTaken(name, signal) });
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useValidation.md
  */
 export function useValidation<T>(value: T, options: ValidationOptions<T> = {}): Validation {
   const { enabled = true, debounce = 300, failureMessage = 'This could not be checked. Please try again.' } = options;

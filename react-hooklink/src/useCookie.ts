@@ -87,6 +87,8 @@ function write(name: string, value: string, options: CookieOptions) {
  *
  * Pass `serverValue` when server rendering, using the cookie from the request.
  * To remove a cookie, give the same `path` and `domain` it was set with.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useCookie.md
  */
 export function useCookie(
   name: string,

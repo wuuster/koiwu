@@ -1,5 +1,7 @@
 # @koiwu/react-hooklink-data
 
+> **Coding agents:** read [AGENTS.md](AGENTS.md) in this package first (`node_modules/@koiwu/react-hooklink-data/AGENTS.md`). The full docs are beside it in `docs/`, and match the installed version.
+
 Open CSV, TSV, NDJSON and JSON files of 100 MB or more in the browser, then sort, filter, summarise, edit and export
 them without freezing the page. The work happens in a Web Worker; React hooks give you one page of rows at a time.
 Made to sit under the table and charts in the Hooklink 1.2 components, and useful without them.
@@ -21,7 +23,7 @@ npm install @koiwu/react-hooklink-data
 
 The page starts the worker with `new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })`, so it needs a
 bundler that understands that form. It is tested with Vite, built and previewed, in Chromium, Firefox and WebKit.
-Other bundlers that support the form (webpack 5, Next.js) have not been tried here yet.
+Other bundlers that support the form (webpack 5, Next.js) have not been tried here yet. [docs/worker-setup.md](docs/worker-setup.md) has the setup for Vite, tests and server rendering.
 
 ## Quick start
 

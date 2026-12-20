@@ -66,7 +66,11 @@ const defaultStorage = (): ViewStorage | null => {
 
 const text = (v: unknown): v is string => typeof v === 'string';
 
-/** What a stored string is worth: only what we could have written, and only for the columns allowed. Never throws. */
+/**
+ * What a stored string is worth: only what we could have written, and only for the columns allowed. Never throws.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/chart-data.md
+ */
 export function readSavedView(raw: string | null, allowed: ReadonlySet<string>): SavedView | null {
   if (!raw) return null;
   let parsed: unknown;
@@ -127,6 +131,8 @@ export function readSavedView(raw: string | null, allowed: ReadonlySet<string>):
  * them back when asked. Nothing is read or written until you call `save` or `restore` (or turn on `autoSave`), so a
  * server-rendered page and its first client render match; call `restore()` in an effect or an event handler. What is
  * read back is checked, since storage can hold anything: a value that is not what was written is ignored.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/chart-data.md
  */
 export function useSavedView(state: UseDataViewState, options: SavedViewOptions): UseSavedView {
   const { key, filterColumns = [], search = false, autoSave = false } = options;

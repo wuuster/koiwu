@@ -57,7 +57,11 @@ const toGroups = (rows: AggregateRow[], sort: 'value' | 'key' | 'none', empty: s
   return list;
 };
 
-/** Horizontal bars, one per value of a column, from a count, sum, mean, minimum or maximum. Choosing a bar filters the shared view. */
+/**
+ * Horizontal bars, one per value of a column, from a count, sum, mean, minimum or maximum. Choosing a bar filters the shared view.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
+ */
 export function BarChart({ data, state, groupBy, measures, stacked = false, limit = 20, sort = 'value', ...base }: BarChartProps) {
   const text = words(base.labels);
   const announce = useAnnouncer();
@@ -147,7 +151,11 @@ export interface DonutChartProps extends LinkedProps {
   slices?: number;
 }
 
-/** A ring of shares: the biggest values of a column, and the rest together. Choosing a slice filters the shared view. */
+/**
+ * A ring of shares: the biggest values of a column, and the rest together. Choosing a slice filters the shared view.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
+ */
 export function DonutChart({ data, state, groupBy, measure, slices = 6, ...base }: DonutChartProps) {
   const text = words(base.labels);
   const announce = useAnnouncer();
@@ -250,7 +258,11 @@ function nearest(points: Series['points'], x: number): number {
   return Math.abs(points[lo]!.x - x) <= Math.abs(points[hi]!.x - x) ? lo : hi;
 }
 
-/** Lines over a date, time or number. Big data is reduced in the worker so every spike and dip is kept. Choosing two points on the line, or typing two values, filters the shared view to that range. */
+/**
+ * Lines over a date, time or number. Big data is reduced in the worker so every spike and dip is kept. Choosing two points on the line, or typing two values, filters the shared view to that range.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
+ */
 export function LineChart({ data, state, x, y, buckets = 600, area = false, ...base }: LineChartProps) {
   const text = words(base.labels);
   const announce = useAnnouncer();
@@ -354,7 +366,11 @@ export function LineChart({ data, state, x, y, buckets = 600, area = false, ...b
   );
 }
 
-/** `LineChart` with the area under each line filled. */
+/**
+ * `LineChart` with the area under each line filled.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
+ */
 export function AreaChart(props: Omit<LineChartProps, 'area'>) {
   return <LineChart {...props} area />;
 }

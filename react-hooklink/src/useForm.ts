@@ -182,6 +182,8 @@ function createReadTracker() {
 /**
  * Form state outside React: only the components that read a field render when it changes.
  * Fields are checked when they lose focus, then on every change while they show a message.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useForm.md
  */
 export function useForm<Input extends object, Output = Input>(options: FormOptions<Input, Output>): Form<Input> {
   const [store] = useState(() => createFormStore<Input>(options.initialValues));

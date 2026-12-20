@@ -44,6 +44,8 @@ interface Engine<T> {
  * retried; the next change tries again. Nothing is saved when the component first renders.
  *
  * const { status } = useAutoSave(draft, (draft, signal) => api.save(draft, signal));
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useAutoSave.md
  */
 export function useAutoSave<T>(
   value: T,

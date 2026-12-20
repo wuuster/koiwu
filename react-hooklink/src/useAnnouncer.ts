@@ -26,6 +26,8 @@ export interface AnnouncerOptions {
  *
  * const announce = useAnnouncer();
  * announce('3 results');
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useAnnouncer.md
  */
 export function useAnnouncer({ container }: AnnouncerOptions = {}): (
   message: string,

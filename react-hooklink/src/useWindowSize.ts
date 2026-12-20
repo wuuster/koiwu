@@ -14,7 +14,11 @@ function subscribe(onChange: () => void) {
 const read = () => `${window.innerWidth},${window.innerHeight}`;
 const readOnServer = () => '0,0';
 
-/** The size of the window in pixels. Zero during server rendering. */
+/**
+ * The size of the window in pixels. Zero during server rendering.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useWindowSize.md
+ */
 export function useWindowSize(): Size {
   const size = useSyncExternalStore(subscribe, read, readOnServer);
 

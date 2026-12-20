@@ -1,0 +1,90 @@
+<!-- Generated from README.md by scripts/agent-docs.mjs. Edit the README, then run `npm run docs`. -->
+
+# Getting started
+
+Open CSV, TSV, NDJSON and JSON files of 100 MB or more in the browser, then sort, filter, summarise, edit and export
+them without freezing the page. The work happens in a Web Worker; React hooks give you one page of rows at a time.
+Made to sit under the table and charts in the Hooklink 1.2 components, and useful without them.
+
+- **Big files stay on disk.** The worker reads the file in pieces and keeps only where each record starts. It decodes
+  the rows you ask for, and builds a typed column (to sort, filter or sum) only when something needs it.
+- **Nothing is rounded.** Every cell is the text that was in the file. A `decimal` column sorts, filters and sums
+  exactly, up to 38 digits, so `9007199254740993.0001` stays `9007199254740993.0001`.
+- **Your file is never changed.** Edits are an overlay with undo and redo. Export writes a new file, streamed.
+- **Refuses instead of crashing.** Everything the engine builds is counted against a memory budget, and a request that
+  would go over it is refused with an error before anything is allocated.
+- **No dependencies.** React is an optional peer (18 or 19); the engine does not use it. ES modules only.
+
+## Install
+
+```bash
+npm install @koiwu/react-hooklink-data
+```
+
+The page starts the worker with `new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })`, so it needs a
+bundler that understands that form. It is tested with Vite, built and previewed, in Chromium, Firefox and WebKit.
+Other bundlers that support the form (webpack 5, Next.js) have not been tried here yet. [docs/worker-setup.md](worker-setup.md) has the setup for Vite, tests and server rendering.
+
+## Quick start
+
+```tsx
+import { useState } from 'react';
+import { useDataSource, useDataView, useDataViewState } from '@koiwu/react-hooklink-data/react';
+
+export function FileTable() {
+  const [files, setFiles] = useState<File[]>([]);
+  const data = useDataSource(files);
+  const state = useDataViewState({ pageSize: 50 });
+  const view = useDataView(data, state.query, { offset: state.offset, limit: state.pageSize });
+  const { status, progress, error } = data.snapshot;
+
+  return (
+    <div>
+      <input
+        type="file"
+        multiple
+        accept=".csv,.tsv,.json,.ndjson,.jsonl"
+        aria-label="Choose files"
+        onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
+      />
+      {status === 'opening' && <p role="status">Reading {Math.round(progress * 100)}%</p>}
+      {status === 'error' && <p role="alert">{error?.message}</p>}
+      <table>
+        <thead>
+          <tr>
+            {view.columns.map((key) => (
+              <th key={key}>
+                <button type="button" onClick={() => state.toggleSort(key)}>
+                  {key}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {view.rows.map((row) => (
+            <tr key={row.id}>
+              {row.cells.map((cell, index) => (
+                <td key={index}>{cell}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <button type="button" disabled={state.page === 0} onClick={() => state.setPage(state.page - 1)}>
+        Previous
+      </button>
+      <button type="button" disabled={state.page + 1 >= state.pageCount(view.total)} onClick={() => state.setPage(state.page + 1)}>
+        Next
+      </button>
+      <p>{view.total.toLocaleString()} rows</p>
+    </div>
+  );
+}
+```
+
+While the file is still being read, `view.partial` is true and the rows come from the start of the file, so the first
+page appears at once. When indexing finishes the rows are asked for again.
+
+Pass the same `File` objects on each render (keep them in state, as above). A new array holding the same files does not
+reopen anything, but a freshly made `File` does.

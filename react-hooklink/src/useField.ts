@@ -25,6 +25,8 @@ export interface UseField<Value> {
  *
  * const email = useField(form, 'email');
  * <input type="email" {...email.props} />
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useField.md
  */
 export function useField<Input extends object, P extends Path<Input>>(
   form: Form<Input>,
