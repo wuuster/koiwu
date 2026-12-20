@@ -19,7 +19,7 @@ import { slicedSort } from './sort';
 import {
   comparator,
   createBuilder,
-  decimalPlaces,
+  fittingScale,
   isPresent,
   patchColumn,
   resolveSpec,
@@ -296,26 +296,38 @@ export class Engine implements DataSource {
       let bytes = 0;
       for (const s of samples) bytes += s.length;
       col.textBytes = Math.max(16, Math.ceil((bytes / samples.length) * 2) + 24);
-      if (col.spec.type === 'decimal') this.fitScale(col, samples);
-      const suggestion = suggestType(samples);
-      if (suggestion.type !== col.spec.type) {
-        col.column.suggestion = { type: suggestion.type, ...(suggestion.scale === undefined ? {} : { scale: suggestion.scale }), reason: suggestion.reason };
-      }
+      this.fitColumn(col, samples);
     });
+  }
+
+  /** Sets a decimal column's scale and the column's suggestion from its first rows, replacing whatever was there. */
+  private fitColumn(col: ColState, samples: readonly string[]) {
+    col.column = { ...col.column };
+    delete col.column.suggestion;
+    if (samples.length === 0) return;
+    const scaleSuggestion = col.spec.type === 'decimal' ? this.fitScale(col, samples) : undefined;
+    const suggestion = suggestType(samples);
+    // A larger scale for a declared decimal column is more useful than "this looks like text", so it keeps its place.
+    if (scaleSuggestion) col.column.suggestion = scaleSuggestion;
+    else if (suggestion.type !== col.spec.type) {
+      col.column.suggestion = { type: suggestion.type, ...(suggestion.scale === undefined ? {} : { scale: suggestion.scale }), reason: suggestion.reason };
+    }
   }
 
   /**
    * A decimal column given no scale takes the most places in its first rows, and never fewer than 2, so values that would have
    * been valid at the old default of 2 still are. A column given a scale keeps it, and is offered a larger one when its first rows need it.
    */
-  private fitScale(col: ColState, samples: readonly string[]) {
-    const places = decimalPlaces(samples);
+  private fitScale(col: ColState, samples: readonly string[]): Column['suggestion'] | undefined {
+    const places = fittingScale(samples, col.spec.scale);
     if (col.spec.scaleFromData) {
-      col.spec = { ...col.spec, scale: Math.max(col.spec.scale, places) };
-      col.column = { ...col.column, scale: col.spec.scale };
-    } else if (places > col.spec.scale) {
-      col.column.suggestion = { type: 'decimal', scale: places, reason: `some values have ${places} decimal places, more than the ${col.spec.scale} declared, so they are invalid` };
+      col.spec = { ...col.spec, scale: places };
+      col.column = { ...col.column, scale: places };
+      return undefined;
     }
+    return places > col.spec.scale
+      ? { type: 'decimal', scale: places, reason: `some values have ${places} decimal places, more than the ${col.spec.scale} declared, so they are invalid` }
+      : undefined;
   }
 
   private async checkIds(signal: AbortSignal) {
@@ -918,20 +930,38 @@ export class Engine implements DataSource {
 
   // ---- types ------------------------------------------------------------------------------------------------
 
-  async setColumnType(column: string, spec: ColumnSpec | ColumnType): Promise<void> {
+  private typeQueue: Promise<unknown> = Promise.resolve();
+  private typesPending = 0;
+
+  /**
+   * Changes made together finish in the order they were asked for. A lone change starts at once, as it always did, so an edit
+   * being read at the time still sees the type change and is refused.
+   */
+  setColumnType(column: string, spec: ColumnSpec | ColumnType): Promise<void> {
+    const run = () => this.changeColumnType(column, spec);
+    const started = this.typesPending++ === 0 ? run() : this.typeQueue.then(run);
+    const done = started.finally(() => {
+      this.typesPending--;
+    });
+    this.typeQueue = done.catch(() => undefined);
+    return done;
+  }
+
+  private async changeColumnType(column: string, spec: ColumnSpec | ColumnType): Promise<void> {
     this.ready();
     const c = this.colIndex(column);
     const col = this.cols[c]!;
     const resolved = resolveSpec(spec);
-    // Read before anything changes, so no query in between sees the column half changed.
-    const n = resolved.type === 'decimal' && resolved.scaleFromData ? Math.min(this.options.sampleRows ?? 1000, this.totalRows) : 0;
+    // Read before anything changes, so no query in between sees the column half changed. Only a decimal needs its first rows.
+    const n = resolved.type === 'decimal' ? Math.min(this.options.sampleRows ?? 1000, this.totalRows) : 0;
     const samples = n > 0 ? (await this.readCells(Array.from({ length: n }, (_, i) => i), [c])).map((row) => row[0]!) : [];
     col.spec = resolved;
     col.column = { ...col.column, type: resolved.type };
     delete col.column.scale;
     delete col.column.timeZone;
     if (resolved.type === 'decimal') col.column.scale = resolved.scale;
-    if (resolved.type === 'decimal') this.fitScale(col, samples);
+    if (resolved.type === 'decimal') this.fitColumn(col, samples);
+    else if (col.column.suggestion?.type === resolved.type) delete col.column.suggestion; // taken, so no longer a suggestion
     if (resolved.timeZone) col.column.timeZone = resolved.timeZone;
     col.version++;
     this.cache.drop(c);

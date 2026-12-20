@@ -5,6 +5,7 @@ import { parseDecimalBig, parseDecimalFast, trimSpaces } from './decimal';
 import { parseDate, wallClockState } from './dates';
 import { NumberList } from './bytes';
 import { DataError } from './errors';
+import { DECIMAL_DIGITS } from './limits';
 
 export type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' | 'date';
 
@@ -401,15 +402,22 @@ export interface Suggestion {
   reason: string;
 }
 
-/** The most decimal places among the values that are decimals (`12.3456` has 4), at most 30; 0 when none has any. */
-export function decimalPlaces(samples: readonly string[]): number {
-  let most = 0;
+/**
+ * The scale a decimal column can take from its first rows: the most places among the values (`12.3456` has 4), but never so many
+ * that a value with a long whole part stops fitting in 38 digits, and at most 30. Never below `floor`, since values that fit
+ * at the floor must still fit. 0 when no value has a fraction.
+ */
+export function fittingScale(samples: readonly string[], floor = 0): number {
+  let places = 0;
+  let whole = 0;
   for (const sample of samples) {
     const v = trimSpaces(sample);
-    if (!/^[+-]?(?:[0-9]+\.[0-9]+|\.[0-9]+)$/.test(v)) continue;
-    most = Math.max(most, v.length - v.indexOf('.') - 1);
+    const m = /^[+-]?([0-9]*)(?:\.([0-9]+))?$/.exec(v);
+    if (!m || (m[1] === '' && m[2] === undefined)) continue;
+    whole = Math.max(whole, m[1]!.replace(/^0+/, '').length);
+    places = Math.max(places, m[2]?.length ?? 0);
   }
-  return Math.min(most, 30);
+  return Math.max(floor, Math.min(places, 30, DECIMAL_DIGITS - whole));
 }
 
 /**
@@ -425,7 +433,8 @@ export function suggestType(samples: readonly string[]): Suggestion {
   if (all((v) => INTEGER.test(v))) return { type: 'integer', reason: 'every value is a whole number' };
   if (all((v) => /^[+-]?(?:[0-9]+\.[0-9]+|\.[0-9]+)$/.test(v) || INTEGER.test(v))) {
     const places = Math.max(...values.map((v) => v.split('.')[1]?.length ?? 0));
-    return { type: 'decimal', scale: places, reason: `every value is a decimal with up to ${places} places` };
+    // A decimal holds 30 places and 38 digits in all; values beyond that are better read as numbers.
+    if (fittingScale(values) === places) return { type: 'decimal', scale: places, reason: `every value is a decimal with up to ${places} places` };
   }
   if (all((v) => NUMBER.test(v))) return { type: 'number', reason: 'every value is a number' };
   if (all((v) => parseDate(v) !== null)) return { type: 'date', reason: 'every value is an ISO date or time' };
