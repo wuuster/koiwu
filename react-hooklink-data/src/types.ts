@@ -330,7 +330,7 @@ export interface OpenOptions {
   /** Derived data above this many bytes is refused, not allocated. Default 256 MB. */
   memoryBudget?: number;
   limits?: Partial<Limits>;
-  /** For `suggestion`s: how many rows to look at. Default 1,000. */
+  /** For `suggestion`s, and the scale of a `decimal` column declared without one: how many rows to look at. Default 1,000. */
   sampleRows?: number;
   /** Most edits kept for undo, in bytes. Default 32 MB. */
   historyBytes?: number;
