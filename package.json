@@ -8,7 +8,7 @@
     "react-hooklink-*"
   ],
   "scripts": {
-    "test:scripts": "node --test scripts/release-check.test.mjs scripts/agent-docs.test.mjs",
+    "test:scripts": "node --test scripts/release-check.test.mjs scripts/agent-docs.test.mjs evals/lib/agents.test.mjs",
     "check:release": "node scripts/release-check.mjs --all",
     "docs": "node scripts/agent-docs.mjs",
     "check:docs": "node scripts/agent-docs.mjs --check",

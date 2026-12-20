@@ -6,8 +6,10 @@
 // The spread is the lowest and highest pass rate of a single repeat (one run of every task).
 // The bar (from the 1.3 plan): on each agent, Bundled is at least 15 points above Baseline. It is judged on the
 // tasks that were not held out; the held-out tasks are reported apart and run once at the end.
+// Runs that never started, or whose tools all failed, are left out of every rate and listed at the end.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { invalidReason, isDocsPath } from './lib/agents.mjs';
 import { ARMS, parseArgs } from './lib/common.mjs';
 
 const BAR = 15;
@@ -18,14 +20,21 @@ if (folders.length === 0) {
   process.exit(2);
 }
 
-const records = [];
+const all = [];
 const metas = [];
 for (const folder of folders) {
   const file = join(folder, 'results.jsonl');
   if (!existsSync(file)) continue;
   metas.push(JSON.parse(readFileSync(join(folder, 'meta.json'), 'utf8')));
-  for (const line of readFileSync(file, 'utf8').split('\n')) if (line.trim()) records.push(JSON.parse(line));
+  for (const line of readFileSync(file, 'utf8').split('\n')) if (line.trim()) all.push(JSON.parse(line));
 }
+// Older results lack these fields: work them out the same way run.mjs now does.
+for (const r of all) {
+  if (!('invalid' in r)) r.invalid = invalidReason(r);
+  r.docsOpened = [...(r.opened ?? []), ...(r.seen ?? [])].some(isDocsPath);
+}
+const records = all.filter((r) => !r.invalid);
+const leftOut = all.filter((r) => r.invalid);
 
 const pct = (n, d) => (d === 0 ? null : (100 * n) / d);
 const fmt = (v) => (v === null || v === undefined ? '–' : `${v.toFixed(1)}`);
@@ -53,12 +62,12 @@ function summarise(rows) {
   };
 }
 
-const agentsSeen = [...new Set(records.map((r) => r.agent))];
+const agentsSeen = [...new Set(all.map((r) => r.agent))];
 const lines = ['# HookLink agent evals', ''];
-lines.push(`Runs: ${records.length}. Agents: ${agentsSeen.join(', ') || 'none'}.`, '');
+lines.push(`Runs counted: ${records.length}. Left out: ${leftOut.length} (listed at the end). Agents: ${agentsSeen.join(', ') || 'none'}.`, '');
 for (const meta of metas) {
   const pkgs = meta.install.installed.map((p) => `${p.name}@${p.version}${p.agentsMd ? ' (with docs)' : ''}`).join(', ');
-  lines.push(`- ${meta.agent} ${meta.agentVersion}${meta.model ? `, model ${meta.model}` : ''}, arm ${meta.arm}: ${pkgs}, ${meta.repeats} repeats, started ${meta.started}`);
+  lines.push(`- ${meta.agent} ${meta.agentVersion}${meta.model ? `, model ${meta.model}` : ''}${meta.codexSandbox ? `, sandbox ${meta.codexSandbox}` : ''}, arm ${meta.arm}: ${pkgs}, ${meta.repeats} repeats, started ${meta.started}`);
 }
 lines.push('');
 
@@ -124,6 +133,13 @@ for (const v of verdicts.filter((v) => v.worse)) lines.push(`- ${v.agent}: ${v.w
 const realAgents = agentsSeen.filter((a) => !['reference', 'noop'].includes(a));
 if (bars.length && realAgents.length < 2) lines.push(`- The plan asks for the bar on Claude Code and on Codex CLI; these results hold ${realAgents.join(', ') || 'neither'}.`);
 lines.push('');
+
+if (leftOut.length) {
+  lines.push('## Left out', '', 'These runs say nothing about the docs, so no rate above counts them. Fix the cause and run them again.', '');
+  lines.push('| Agent | Arm | Task | Repeat | Why |', '|---|---|---|---:|---|');
+  for (const r of leftOut) lines.push(`| ${r.agent} | ${r.arm} | ${r.task} | ${r.repeat} | ${String(r.invalid).replace(/\|/g, '/').replace(/\s+/g, ' ')} |`);
+  lines.push('');
+}
 
 const text = lines.join('\n');
 if (args.out) writeFileSync(String(args.out), text);

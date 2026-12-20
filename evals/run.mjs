@@ -6,16 +6,21 @@
 //   node evals/run.mjs --agent noop --arm baseline --repeats 1          checks the grader fails a wrong answer
 //
 // Options: --tasks dev|heldout|all|<id,id> (default dev), --repeats N (5), --concurrency N (2), --model <name>,
-// --timeout <minutes> (15), --out <folder> (evals/results/<agent>-<arm>-<time>), --keep (leave the apps on disk).
+// --timeout <minutes> (15), --out <folder> (evals/results/<agent>-<arm>-<time>), --keep (leave the apps on disk),
+// --codex-sandbox workspace-write|none (Codex only; `none` where Codex's own sandbox cannot start, on an isolated machine).
 // Results go to <out>/results.jsonl, one line per run, and <out>/meta.json. Summarise with evals/report.mjs.
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { agents } from './lib/agents.mjs';
+import { agents, invalidReason, isDocsPath } from './lib/agents.mjs';
 import { ARMS, EVALS, POINTER, WORK, parseArgs, pickTasks, sh, tarballArm } from './lib/common.mjs';
 import { grade } from './lib/grade.mjs';
 
-const args = parseArgs(process.argv.slice(2), { tasks: 'dev', repeats: '5', concurrency: '2', timeout: '15' });
+const args = parseArgs(process.argv.slice(2), { tasks: 'dev', repeats: '5', concurrency: '2', timeout: '15', 'codex-sandbox': 'workspace-write' });
+if (!['workspace-write', 'none'].includes(String(args['codex-sandbox']))) {
+  console.error('--codex-sandbox is workspace-write or none');
+  process.exit(2);
+}
 const agent = agents[args.agent];
 if (!agent) {
   console.error(`Give --agent ${Object.keys(agents).join('|')}`);
@@ -46,6 +51,7 @@ writeFileSync(
       agent: args.agent,
       agentVersion: version,
       model: args.model ?? null,
+      codexSandbox: args.agent === 'codex' ? String(args['codex-sandbox']) : undefined,
       arm: args.arm,
       install: JSON.parse(readFileSync(join(base, 'arm.json'), 'utf8')),
       tasks: tasks.map((t) => t.id),
@@ -76,14 +82,21 @@ async function one({ task, repeat }) {
   sh('git', ['add', '-A'], { cwd: appDir });
   sh('git', ['-c', 'user.email=eval@example.invalid', '-c', 'user.name=eval', 'commit', '-qm', 'start'], { cwd: appDir });
 
-  const ran = await agent.run({ appDir, task, prompt: task.prompt, model: args.model, timeoutMs: Number(args.timeout) * 60_000 });
+  const ran = await agent.run({
+    appDir,
+    task,
+    prompt: task.prompt,
+    model: args.model,
+    timeoutMs: Number(args.timeout) * 60_000,
+    codexSandbox: String(args['codex-sandbox']),
+  });
   const changed = sh('git', ['status', '--porcelain'], { cwd: appDir })
     .stdout.split('\n')
     .filter(Boolean)
     .map((l) => l.slice(3));
   const graded = await grade(appDir, task);
   writeFileSync(join(out, 'logs', `${id}.log`), String(ran.log ?? '').slice(-2_000_000));
-  const docsOpened = ran.opened.some((p) => /\/(AGENTS\.md|docs\/)/.test(p));
+  const docsOpened = [...ran.opened, ...(ran.seen ?? [])].some(isDocsPath);
   const record = {
     id,
     task: task.id,
@@ -105,12 +118,18 @@ async function one({ task, repeat }) {
     turns: ran.turns,
     model: ran.model ?? args.model ?? null,
     opened: ran.opened,
+    seen: ran.seen ?? [],
     docsOpened,
+    toolCalls: ran.toolCalls ?? null,
+    toolErrors: ran.toolErrors ?? null,
+    sandboxBlocked: !!ran.sandboxBlocked,
     changed,
   };
+  record.invalid = invalidReason(record);
   appendFileSync(join(out, 'results.jsonl'), `${JSON.stringify(record)}\n`);
   if (!args.keep) rmSync(appDir, { recursive: true, force: true });
-  console.log(`${graded.pass ? 'pass' : 'FAIL'}  ${task.id} #${repeat}  ${(ran.ms / 1000).toFixed(0)}s${docsOpened ? '  (read the docs)' : ''}`);
+  const mark = record.invalid ? 'LEFT OUT' : graded.pass ? 'pass' : 'FAIL';
+  console.log(`${mark}  ${task.id} #${repeat}  ${(ran.ms / 1000).toFixed(0)}s${docsOpened ? '  (read the docs)' : ''}${record.invalid ? `  (${record.invalid})` : ''}`);
   return record;
 }
 

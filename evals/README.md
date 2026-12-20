@@ -36,7 +36,9 @@ A run passes when all three hold:
 2. **Tests:** the hidden tests pass, with the grader's own Vitest config, in jsdom (or Node for server rendering). The data tasks run the engine in the test's thread, keeping the options the app passed.
 3. **Imports:** `src/` imports the HookLink API the task is about (and its stylesheet, where the task needs one), so a hand-rolled answer that happens to pass the tests still fails.
 
-The headline number is the pass rate in percent per agent and arm. Each task runs 5 times per agent and arm, and the report shows the spread between repeats. Each run also records its time, tokens, cost where the CLI reports it, and which files under `node_modules/@koiwu` the agent read, which shows whether it found the docs.
+The headline number is the pass rate in percent per agent and arm. Each task runs 5 times per agent and arm, and the report shows the spread between repeats. Each run also records its time, tokens, cost where the CLI reports it, and the paths under `node_modules/@koiwu` that its tool calls named or their results returned. A run "read the docs" when any of them is an `AGENTS.md` or in a `docs/` folder.
+
+A run that never started (a failed sign-in, a CLI that could not start: no tokens used) or whose every tool call failed (a sandbox that could not start) says nothing about the docs. The report leaves those runs out of every rate and lists them under "Left out", with the reason, so they can be run again.
 
 ## Running them
 
@@ -71,6 +73,8 @@ done
 # 5. The report, with the verdict on the 15-point bar.
 node evals/report.mjs evals/results/* --out evals/results/report.md
 ```
+
+Codex runs in its own `workspace-write` sandbox by default. That sandbox cannot start inside another one (a container, or a tool that is itself sandboxed), and every command then fails with `sandbox-exec: sandbox_apply: Operation not permitted`. On a machine that is already isolated, such as a VM or a container, pass `--codex-sandbox none` to run Codex without its own sandbox; its commands then also have the network. Codex also needs to write its own state folder (`~/.codex`, or `CODEX_HOME`).
 
 `run.mjs` takes `--concurrency` (2 by default), `--timeout` in minutes per run (15), `--tasks` (`dev`, `heldout`, `all`, or task ids) and `--keep` to leave each app on disk for a look. Results land in `<out>/results.jsonl`, one line per run, with `meta.json` (CLI version, model, the exact package versions installed) and each run's log in `<out>/logs/`.
 
