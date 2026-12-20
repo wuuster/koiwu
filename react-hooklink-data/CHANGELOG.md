@@ -10,6 +10,12 @@ still are. The same applies to `setColumnType(column, 'decimal')`.
 A column declared with a `scale` keeps it, since a declared scale is still a rule. When its first rows have more places than
 that, the column now carries a `suggestion` of a decimal with the larger scale and says why, where before it offered nothing.
 
+The inferred scale also leaves room for the whole part: a decimal holds 38 digits in all, so a long fraction in the first rows
+can no longer make a value such as `123456789.12` invalid. A column whose values are beyond 30 places, or beyond the digit
+limit, is suggested as a number. Column type changes made together finish in the order they were asked for, and a
+column's `suggestion` is worked out again after each change, so a larger-scale suggestion is not lost to a "text" one or left
+behind once it has been taken.
+
 ## 0.1.0
 
 Fifth review round (HL-129, HL-130): a histogram of whole numbers or decimals gives its lowest and highest value as exact text (`extent`), and

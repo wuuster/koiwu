@@ -387,6 +387,44 @@ describe('exact numbers', () => {
     fits.dispose();
   });
 
+  it('a deep fraction never makes a value that fits at 2 places stop fitting', async () => {
+    // 38 digits in all: 9 whole digits leave room for 29 places, so a scale of 30 would make 123456789.12 invalid.
+    const engine = await open('amount\n123456789.12\n5.50\n0.' + '1'.repeat(31) + '\n');
+    await engine.setColumnType('amount', 'decimal');
+    expect(engine.getSnapshot().columns[0]).toMatchObject({ type: 'decimal', scale: 29 });
+    expect(await engine.stats('amount', {})).toMatchObject({ count: 2, invalid: 1, sum: '123456794.62' + '0'.repeat(27) }); // 29 places
+    const opened = await open('amount\n123456789.12\n5.50\n0.' + '1'.repeat(31) + '\n', { columns: { amount: 'decimal' } });
+    expect(opened.getSnapshot().columns[0]).toMatchObject({ scale: 29 });
+    expect(await opened.stats('amount', {})).toMatchObject({ count: 2, sum: '123456794.62' + '0'.repeat(27) });
+    engine.dispose();
+    opened.dispose();
+  });
+
+  it('a column of values beyond 30 places is suggested as a number, not as a decimal that cannot hold them', async () => {
+    const engine = await open('amount\n0.' + '1'.repeat(31) + '\n0.5\n');
+    expect(engine.getSnapshot().columns[0]!.suggestion).toMatchObject({ type: 'number' });
+    engine.dispose();
+  });
+
+  it('column type changes made together finish in the order they were asked for', async () => {
+    const engine = await open('a\n1.5\n2.25\n3\n');
+    await Promise.all([engine.setColumnType('a', 'decimal'), engine.setColumnType('a', 'text')]);
+    expect(engine.getSnapshot().columns[0]).toMatchObject({ type: 'text' });
+    await Promise.all([engine.setColumnType('a', 'text'), engine.setColumnType('a', 'decimal')]);
+    expect(engine.getSnapshot().columns[0]).toMatchObject({ type: 'decimal', scale: 2 });
+    engine.dispose();
+  });
+
+  it('a larger scale stays suggested when the rest of the column looks like text, and goes once it is taken', async () => {
+    const engine = await open('amount\n12.3456\n1.25\nn/a\n', { columns: { amount: { type: 'decimal', scale: 2 } } });
+    expect(engine.getSnapshot().columns[0]!.suggestion).toMatchObject({ type: 'decimal', scale: 4 }); // not "text"
+    await engine.setColumnType('amount', { type: 'decimal', scale: 4 });
+    expect(engine.getSnapshot().columns[0]!.suggestion).not.toMatchObject({ type: 'decimal' }); // no longer stale
+    await engine.setColumnType('amount', { type: 'decimal', scale: 2 });
+    expect(engine.getSnapshot().columns[0]!.suggestion).toMatchObject({ type: 'decimal', scale: 4 }); // back again
+    engine.dispose();
+  });
+
   it('sums integers beyond 2^53 exactly, and averages with rounding half away from zero', async () => {
     const engine = await open('n\n9007199254740993\n1\n1\n', { columns: { n: 'integer' } });
     expect(await engine.stats('n', {})).toMatchObject({ sum: '9007199254740995', min: '1', max: '9007199254740993' });
