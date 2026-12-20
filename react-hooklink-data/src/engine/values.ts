@@ -13,7 +13,7 @@ export interface ColumnSpec {
   type?: ColumnType;
   /**
    * Decimal places of a `decimal` column. Values with more places are invalid. When left out, the most places in the first rows
-   * (`sampleRows`), and never fewer than 2.
+   * (`sampleRows`), never fewer than 2 and never more than 20, which leaves room for 18 whole digits in later rows.
    */
   scale?: number;
   /** For dates without an offset: flag times that do not exist (clocks going forward) or happen twice. */
@@ -402,12 +402,16 @@ export interface Suggestion {
   reason: string;
 }
 
+/** Most places a scale taken from the data can have. A decimal holds 38 digits, so this leaves 18 whole digits (a 64-bit integer) for rows not yet seen. */
+export const INFERRED_MAX_SCALE = 20;
+
 /**
  * The scale a decimal column can take from its first rows: the most places among the values (`12.3456` has 4), but never so many
- * that a value with a long whole part stops fitting in 38 digits, and at most 30. Never below `floor`, since values that fit
- * at the floor must still fit. 0 when no value has a fraction.
+ * that a value with a long whole part stops fitting in 38 digits, and at most `INFERRED_MAX_SCALE`. Never below `floor`, since values
+ * that fit at the floor must still fit. `complete` is false when that is fewer places than some value has, so no scale taken
+ * from these rows makes every one of them valid.
  */
-export function fittingScale(samples: readonly string[], floor = 0): number {
+export function fittingScale(samples: readonly string[], floor = 0): { scale: number; complete: boolean } {
   let places = 0;
   let whole = 0;
   for (const sample of samples) {
@@ -417,7 +421,8 @@ export function fittingScale(samples: readonly string[], floor = 0): number {
     whole = Math.max(whole, m[1]!.replace(/^0+/, '').length);
     places = Math.max(places, m[2]?.length ?? 0);
   }
-  return Math.max(floor, Math.min(places, 30, DECIMAL_DIGITS - whole));
+  const scale = Math.max(floor, Math.min(places, INFERRED_MAX_SCALE, DECIMAL_DIGITS - whole));
+  return { scale, complete: scale >= places };
 }
 
 /**
@@ -433,8 +438,8 @@ export function suggestType(samples: readonly string[]): Suggestion {
   if (all((v) => INTEGER.test(v))) return { type: 'integer', reason: 'every value is a whole number' };
   if (all((v) => /^[+-]?(?:[0-9]+\.[0-9]+|\.[0-9]+)$/.test(v) || INTEGER.test(v))) {
     const places = Math.max(...values.map((v) => v.split('.')[1]?.length ?? 0));
-    // A decimal holds 30 places and 38 digits in all; values beyond that are better read as numbers.
-    if (fittingScale(values) === places) return { type: 'decimal', scale: places, reason: `every value is a decimal with up to ${places} places` };
+    // A decimal holds few places beside a long whole part; values beyond what a scale can hold are better read as numbers.
+    if (fittingScale(values).complete) return { type: 'decimal', scale: places, reason: `every value is a decimal with up to ${places} places` };
   }
   if (all((v) => NUMBER.test(v))) return { type: 'number', reason: 'every value is a number' };
   if (all((v) => parseDate(v) !== null)) return { type: 'date', reason: 'every value is an ISO date or time' };
