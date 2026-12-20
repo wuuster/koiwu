@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
 
+## 1.3.0
+
+Docs for coding agents now ship inside the package, so an agent working in your project can use the hooks correctly from `node_modules` alone. No hook changes.
+
+- `AGENTS.md`: a short guide for agents: which package to use for what, imports, which hook fits which job, the rules that prevent wrong results, and how to check the work.
+- `docs/`: `index.md` lists every page with one line each. There is a page per hook (`docs/hooks/useDebounce.md` and so on), made from this README so the two always agree, and pages on choosing a hook, recipes, gotchas, forms, accessibility and server rendering. Every code example in them type checks against the package.
+- Each hook's doc comment links to its page, so an agent or editor reading the type declarations finds it.
+- The docs add about 86 KB to the unpacked package and nothing to your bundle, since nothing imports them.
+- The README opens with a line that points agents to `AGENTS.md`, names the form components and data packages, and no longer mentions a form draft on the server (saving drafts was taken out before 1.2.0).
+
 ## 1.2.0
 
 Sixth review round (HL-135): a `flush()` waiting behind a save does not send again once the component has unmounted.

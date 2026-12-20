@@ -1,6 +1,6 @@
 {
   "name": "@koiwu/react-hooklink-ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Accessible React form components and a data table and charts for very large files, with plain, editable CSS, built on @koiwu/react-hooklink and @koiwu/react-hooklink-data.",
   "keywords": [
     "a11y",
@@ -67,6 +67,8 @@
   },
   "files": [
     "dist",
+    "AGENTS.md",
+    "docs",
     "CHANGELOG.md"
   ],
   "scripts": {
@@ -87,7 +89,7 @@
   "peerDependencies": {
     "@koiwu/react-hooklink": "^1.2.0",
     "react": "^18.0.0 || ^19.0.0",
-    "@koiwu/react-hooklink-data": "^0.1.0"
+    "@koiwu/react-hooklink-data": "^0.1.0 || ^0.2.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
