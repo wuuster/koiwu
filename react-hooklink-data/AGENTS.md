@@ -33,7 +33,7 @@ export function Total({ files }: { files: File[] }) {
 ## Rules that prevent wrong results
 
 1. **Declare column types.** Every column starts as `text`; the engine suggests types (`snapshot.columns[i].suggestion`) but never applies one. Sorting `amount` as text puts `1000.00` before `999.99`. Pass `columns: { amount: { type: 'decimal', scale: 2 }, paid: 'boolean', placed: 'date' }`.
-2. **Always declare `scale` on a `decimal` column.** Without one, the scale is taken from the most places in the first `sampleRows` rows (1,000 by default). If later rows have more places, they are `invalid`, are left out of sums, and the total looks plausible but is wrong. A value with more places than `scale` is invalid, never rounded.
+2. **Always declare `scale` on a `decimal` column.** Without one, the scale is taken from the most places in the first `sampleRows` rows (1,000 by default), between 2 and 20. If later rows have more places, they are `invalid`, are left out of sums, and the total looks plausible but is wrong. A value with more places than `scale` is invalid, never rounded.
 3. **Sums are exact only for `decimal` and `integer`.** `number` sums are floating point. `stats.sum` is text, such as `"9007199254740993.07"`: show it as it is, never through `Number()`.
 4. **Check what was left out.** `stats.invalid` and `stats.missing` count values that are not in the sum. `snapshot.incomplete` and `snapshot.issues` say which records could not be read.
 5. **Keep the same `File` objects** between renders (in state). A new `File` reopens the source.

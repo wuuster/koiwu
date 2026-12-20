@@ -45,9 +45,9 @@ You need Node 22 or newer, network access while preparing (to install the fixtur
 ```bash
 npm ci
 
-# 1. Install each arm once. The baseline is built from the 1.2.1 commit (627c078, the decimal fix),
+# 1. Install each arm once. The baseline is built from the 1.2.1 commit (the decimal fix; 986f1e5 today),
 #    or taken from npm once 1.2.1 is published.
-node evals/prepare.mjs --arm baseline --ref 627c078
+node evals/prepare.mjs --arm baseline --ref 986f1e5
 #   or: node evals/prepare.mjs --arm baseline --npm 1.2.0,0.1.0,0.1.1
 node evals/prepare.mjs --arm bundled
 
