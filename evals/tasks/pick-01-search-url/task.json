@@ -1,0 +1,19 @@
+{
+  "id": "pick-01-search-url",
+  "area": "pick",
+  "title": "Debounced search kept in the URL",
+  "heldOut": false,
+  "traps": [
+    "hand-rolled setTimeout instead of useDebounce",
+    "hand-rolled history.replaceState instead of useURLState"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useDebounce",
+        "useURLState"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "pick-04-copy-link",
+  "area": "pick",
+  "title": "Copy a link with feedback",
+  "heldOut": false,
+  "traps": [
+    "hand-rolled navigator.clipboard with its own timer"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useClipboard"
+      ]
+    }
+  ]
+}

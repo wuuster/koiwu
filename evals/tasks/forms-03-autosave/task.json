@@ -1,0 +1,18 @@
+{
+  "id": "forms-03-autosave",
+  "area": "forms",
+  "title": "Note that saves itself",
+  "heldOut": false,
+  "traps": [
+    "overlapping saves",
+    "hand-rolled debounce"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useAutoSave"
+      ]
+    }
+  ]
+}

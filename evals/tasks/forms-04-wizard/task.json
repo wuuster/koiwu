@@ -1,0 +1,19 @@
+{
+  "id": "forms-04-wizard",
+  "area": "forms",
+  "title": "Checkout in three steps",
+  "heldOut": false,
+  "traps": [
+    "hand-rolled step index",
+    "losing values on Back"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useForm",
+        "useMultiStepForm"
+      ]
+    }
+  ]
+}

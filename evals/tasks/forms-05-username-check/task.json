@@ -1,0 +1,18 @@
+{
+  "id": "forms-05-username-check",
+  "area": "forms",
+  "title": "Username checked against the server",
+  "heldOut": true,
+  "traps": [
+    "out-of-order answers",
+    "hand-rolled debounce and abort"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useValidation"
+      ]
+    }
+  ]
+}

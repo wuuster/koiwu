@@ -1,0 +1,18 @@
+{
+  "id": "forms-02-signup",
+  "area": "forms",
+  "title": "Accessible sign-up form",
+  "heldOut": false,
+  "traps": [
+    "messages not tied with aria-describedby",
+    "no focus on first invalid field"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useForm"
+      ]
+    }
+  ]
+}

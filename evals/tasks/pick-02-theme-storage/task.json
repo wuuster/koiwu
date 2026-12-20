@@ -1,0 +1,17 @@
+{
+  "id": "pick-02-theme-storage",
+  "area": "pick",
+  "title": "Theme saved across reloads and tabs",
+  "heldOut": false,
+  "traps": [
+    "hand-rolled localStorage without cross-tab sync"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useLocalStorage"
+      ]
+    }
+  ]
+}

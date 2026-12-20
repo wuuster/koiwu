@@ -1,0 +1,18 @@
+{
+  "id": "pick-03-menu-outside",
+  "area": "pick",
+  "title": "Menu that closes on outside press and Escape",
+  "heldOut": false,
+  "traps": [
+    "hand-rolled document listeners"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useClickOutside",
+        "useKeyStroke"
+      ]
+    }
+  ]
+}

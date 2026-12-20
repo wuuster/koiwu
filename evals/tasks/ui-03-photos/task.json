@@ -1,0 +1,21 @@
+{
+  "id": "ui-03-photos",
+  "area": "ui",
+  "title": "Photo upload with limits",
+  "heldOut": false,
+  "traps": [
+    "plain input without limits",
+    "replacing instead of adding"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink-ui/forms",
+      "names": [
+        "FileDrop"
+      ]
+    }
+  ],
+  "requiresImports": [
+    "@koiwu/react-hooklink-ui/forms.css"
+  ]
+}

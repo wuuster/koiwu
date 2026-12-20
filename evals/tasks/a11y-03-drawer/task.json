@@ -1,0 +1,19 @@
+{
+  "id": "a11y-03-drawer",
+  "area": "a11y",
+  "title": "Drawer that locks the page behind it",
+  "heldOut": false,
+  "traps": [
+    "aria-hidden only",
+    "hand-rolled overflow without restoring"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useScrollLock",
+        "useInert"
+      ]
+    }
+  ]
+}

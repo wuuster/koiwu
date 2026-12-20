@@ -1,0 +1,20 @@
+{
+  "id": "ui-04-country",
+  "area": "ui",
+  "title": "Country picker that narrows as you type",
+  "heldOut": true,
+  "traps": [
+    "datalist or hand-made listbox without the pattern"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink-ui/forms",
+      "names": [
+        "Combobox"
+      ]
+    }
+  ],
+  "requiresImports": [
+    "@koiwu/react-hooklink-ui/forms.css"
+  ]
+}

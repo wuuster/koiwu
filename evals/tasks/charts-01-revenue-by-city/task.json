@@ -1,0 +1,33 @@
+{
+  "id": "charts-01-revenue-by-city",
+  "area": "charts",
+  "title": "Bar chart of revenue by city",
+  "heldOut": false,
+  "traps": [
+    "reshaping rows by hand",
+    "missing charts.css"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink-ui/charts",
+      "names": [
+        "BarChart"
+      ]
+    },
+    {
+      "from": "@koiwu/react-hooklink-data/react",
+      "names": [
+        "useDataSource"
+      ]
+    }
+  ],
+  "requiresImports": [
+    "@koiwu/react-hooklink-ui/charts.css"
+  ],
+  "forbid": [
+    {
+      "pattern": "FileReader|\\.text\\(\\)|\\.arrayBuffer\\(\\)|split\\(\\s*['\\\"]\\\\\\\\n|split\\(\\s*/\\\\\\\\r",
+      "why": "reads and splits the file itself instead of using the data engine"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "forms-01-invoice-lines",
+  "area": "forms",
+  "title": "Invoice form with a list of lines",
+  "heldOut": false,
+  "traps": [
+    "array index as key",
+    "hand-rolled form state",
+    "untyped paths"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useForm",
+        "useFieldArray"
+      ]
+    }
+  ]
+}
