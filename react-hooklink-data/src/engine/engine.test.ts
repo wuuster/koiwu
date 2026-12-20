@@ -388,16 +388,38 @@ describe('exact numbers', () => {
   });
 
   it('a deep fraction never makes a value that fits at 2 places stop fitting', async () => {
-    // 38 digits in all: 9 whole digits leave room for 29 places, so a scale of 30 would make 123456789.12 invalid.
+    // An inferred scale stops at 20 places, so 18 whole digits still fit in 38.
     const engine = await open('amount\n123456789.12\n5.50\n0.' + '1'.repeat(31) + '\n');
     await engine.setColumnType('amount', 'decimal');
-    expect(engine.getSnapshot().columns[0]).toMatchObject({ type: 'decimal', scale: 29 });
-    expect(await engine.stats('amount', {})).toMatchObject({ count: 2, invalid: 1, sum: '123456794.62' + '0'.repeat(27) }); // 29 places
+    expect(engine.getSnapshot().columns[0]).toMatchObject({ type: 'decimal', scale: 20 });
+    expect(await engine.stats('amount', {})).toMatchObject({ count: 2, invalid: 1, sum: '123456794.62' + '0'.repeat(18) });
     const opened = await open('amount\n123456789.12\n5.50\n0.' + '1'.repeat(31) + '\n', { columns: { amount: 'decimal' } });
-    expect(opened.getSnapshot().columns[0]).toMatchObject({ scale: 29 });
-    expect(await opened.stats('amount', {})).toMatchObject({ count: 2, sum: '123456794.62' + '0'.repeat(27) });
+    expect(opened.getSnapshot().columns[0]).toMatchObject({ scale: 20 });
+    expect(await opened.stats('amount', {})).toMatchObject({ count: 2, sum: '123456794.62' + '0'.repeat(18) });
     engine.dispose();
     opened.dispose();
+  });
+
+  it('a long whole part after the sampled rows still fits when the first row has a deep fraction (HL-139)', async () => {
+    const rows = ['0.' + '1'.repeat(31), ...Array.from({ length: 999 }, () => '1.00'), '123456789.12'];
+    const csv = 'amount\n' + rows.join('\n') + '\n';
+    const opened = await open(csv, { columns: { amount: 'decimal' } });
+    expect(await opened.stats('amount', {})).toMatchObject({ count: 1000, invalid: 1 }); // only the 31-place value, as at the old default
+    expect((await opened.stats('amount', {})).sum).toBe('123457788.12' + '0'.repeat(18));
+    const later = await open(csv);
+    await later.setColumnType('amount', 'decimal');
+    expect(await later.stats('amount', {})).toMatchObject({ count: 1000, invalid: 1 });
+    opened.dispose();
+    later.dispose();
+  });
+
+  it('a larger scale is suggested only when it makes every sampled value valid (HL-140)', async () => {
+    const engine = await open('amount\n123456789.12\n0.' + '1'.repeat(31) + '\n', { columns: { amount: { type: 'decimal', scale: 2 } } });
+    expect(engine.getSnapshot().columns[0]!.suggestion).not.toMatchObject({ type: 'decimal' });
+    const fine = await open('amount\n123456789.12\n0.123456\n', { columns: { amount: { type: 'decimal', scale: 2 } } });
+    expect(fine.getSnapshot().columns[0]!.suggestion).toMatchObject({ type: 'decimal', scale: 6 });
+    engine.dispose();
+    fine.dispose();
   });
 
   it('a column of values beyond 30 places is suggested as a number, not as a decimal that cannot hold them', async () => {

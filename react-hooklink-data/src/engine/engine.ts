@@ -302,8 +302,7 @@ export class Engine implements DataSource {
 
   /** Sets a decimal column's scale and the column's suggestion from its first rows, replacing whatever was there. */
   private fitColumn(col: ColState, samples: readonly string[]) {
-    col.column = { ...col.column };
-    delete col.column.suggestion;
+    delete col.column.suggestion; // the column object is already this column's own, as the open or the type change made it
     if (samples.length === 0) return;
     const scaleSuggestion = col.spec.type === 'decimal' ? this.fitScale(col, samples) : undefined;
     const suggestion = suggestType(samples);
@@ -319,14 +318,15 @@ export class Engine implements DataSource {
    * been valid at the old default of 2 still are. A column given a scale keeps it, and is offered a larger one when its first rows need it.
    */
   private fitScale(col: ColState, samples: readonly string[]): Column['suggestion'] | undefined {
-    const places = fittingScale(samples, col.spec.scale);
+    const { scale, complete } = fittingScale(samples, col.spec.scale);
     if (col.spec.scaleFromData) {
-      col.spec = { ...col.spec, scale: places };
-      col.column = { ...col.column, scale: places };
+      col.spec = { ...col.spec, scale };
+      col.column = { ...col.column, scale };
       return undefined;
     }
-    return places > col.spec.scale
-      ? { type: 'decimal', scale: places, reason: `some values have ${places} decimal places, more than the ${col.spec.scale} declared, so they are invalid` }
+    // Offered only when taking it makes every value in these rows valid.
+    return complete && scale > col.spec.scale
+      ? { type: 'decimal', scale, reason: `values have up to ${scale} places, more than the ${col.spec.scale} declared` }
       : undefined;
   }
 

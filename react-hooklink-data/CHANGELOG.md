@@ -8,10 +8,12 @@ almost every value invalid and a sum that looked plausible but left them out. Va
 still are. The same applies to `setColumnType(column, 'decimal')`.
 
 A column declared with a `scale` keeps it, since a declared scale is still a rule. When its first rows have more places than
-that, the column now carries a `suggestion` of a decimal with the larger scale and says why, where before it offered nothing.
+that, and a larger scale would make those values valid, the column now carries a `suggestion` of a decimal with that scale and says why,
+where before it offered nothing.
 
-The inferred scale also leaves room for the whole part: a decimal holds 38 digits in all, so a long fraction in the first rows
-can no longer make a value such as `123456789.12` invalid. A column whose values are beyond 30 places, or beyond the digit
+The inferred scale also leaves room for the whole part: a decimal holds 38 digits in all, so it stops at 20 places (leaving 18
+whole digits for rows not yet read), and a long fraction in the first rows can no longer make a value such as `123456789.12`
+invalid, in the first rows or after them. Declare a `scale` for data with more. A column whose values are beyond 30 places, or beyond the digit
 limit, is suggested as a number. Column type changes made together finish in the order they were asked for, and a
 column's `suggestion` is worked out again after each change, so a larger-scale suggestion is not lost to a "text" one or left
 behind once it has been taken.
