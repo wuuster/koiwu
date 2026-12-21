@@ -94,7 +94,8 @@ function Catalog() {
 }
 
 const noSubscription = () => () => {};
-const emailAddress = () => ['koiwu.beyan', 'gmail.com'].join('@');
+// Stored backwards: the build joins plain pieces back into one string that address harvesters can read.
+const emailAddress = () => [...'moc.liamg@nayeb.uwiok'].reverse().join('');
 
 /**
  * The way to reach the developer. The address is put together in the browser, so it is not
