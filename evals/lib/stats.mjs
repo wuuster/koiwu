@@ -46,3 +46,32 @@ export function pairedChange(pairs, { draws = 4000, seed = 1 } = {}) {
   changes.sort((a, b) => a - b);
   return { tasks: usable.length, change: change(usable), low: percentile(changes, 0.025), high: percentile(changes, 0.975) };
 }
+
+/**
+ * The paired difference in a rate, such as pass rate: for each task, the arm's share minus Baseline's, averaged over
+ * tasks, with the same bootstrap. pairs as for pairedChange, with values of 0 or 1 (or any number). Returns
+ * { tasks, difference, low, high } as fractions (0.1 is 10 points), or null when no task has runs on both sides.
+ */
+export function pairedDifference(pairs, { draws = 4000, seed = 1 } = {}) {
+  const usable = pairs.filter((p) => p.arm.length && p.base.length);
+  if (!usable.length) return null;
+  const difference = (set) => mean(set.map((p) => mean(p.arm) - mean(p.base)));
+  const random = seeded(seed);
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const resample = (list) => list.map(() => pick(list));
+  const differences = [];
+  for (let i = 0; i < draws; i++) differences.push(difference(resample(usable).map((p) => ({ arm: resample(p.arm), base: resample(p.base) }))));
+  differences.sort((a, b) => a - b);
+  return { tasks: usable.length, difference: difference(usable), low: percentile(differences, 0.025), high: percentile(differences, 0.975) };
+}
+
+/**
+ * How a change reads: 'better' or 'worse' when its whole 95% interval is on one side of zero, 'no change' when every
+ * draw was zero, and 'within noise' otherwise. higherIsBetter is true for pass rate and false for cost, turns and time.
+ */
+export function reading({ low, high }, higherIsBetter) {
+  if (low === 0 && high === 0) return 'no change';
+  if (low > 0) return higherIsBetter ? 'better' : 'worse';
+  if (high < 0) return higherIsBetter ? 'worse' : 'better';
+  return 'within noise';
+}

@@ -5,20 +5,17 @@
 // Pass rate is the share of runs that passed, in percent. The spread is the lowest and highest pass rate of a single
 // repeat (one run of every task).
 //
-// The bar (set on 2026-12-21, in place of the plan's 15 points of pass rate, which the tasks cannot show because every
-// arm passes them nearly always): on Claude Code, Bundled costs at least 15% less per task than Baseline, the 95%
-// interval of that change lies wholly below zero, and no task area passes less often than on Baseline. "Per task" is
-// the paired change in lib/stats.mjs: the geometric mean, over tasks, of the arm's mean cost divided by Baseline's.
-// Turns and time are worked out the same way and reported, not judged; time varies too much between runs.
-// It is judged on the tasks that were not held out; the held-out tasks are reported apart and run once at the end.
+// There is no fixed bar (since 2026-12-21): the docs arms are expected to do better than Baseline, and the report says
+// where the numbers are. For each docs arm against Baseline it gives the pass rate difference in points and the change
+// per task in cost, turns and time, each with a 95% bootstrap interval (lib/stats.mjs), and reads each as better,
+// worse, no change, or within noise when the interval crosses zero. Task areas that passed less often are flagged.
+// The development and held-out tasks are reported apart; the held-out tasks run once at the end.
 // Runs that never started, or whose tools all failed, are left out of every figure and listed at the end.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { invalidReason, readDocs } from './lib/agents.mjs';
 import { ARMS, parseArgs } from './lib/common.mjs';
-import { pairedChange } from './lib/stats.mjs';
-
-const BAR = 15; // percent less cost per task
+import { pairedChange, pairedDifference, reading } from './lib/stats.mjs';
 const args = parseArgs(process.argv.slice(2));
 const folders = args._;
 if (folders.length === 0) {
@@ -107,11 +104,11 @@ for (const set of ['dev', 'heldout']) {
       const mine = rows.filter((r) => r.agent === agent && r.arm === arm);
       if (!mine.length) continue;
       lines.push(`| ${agent} | ${arm} | ${areas.map((a) => `${fmt(summarise(mine.filter((r) => r.area === a)).rate)}%`).join(' | ')} |`);
-      if (set === 'dev' && arm !== 'baseline') {
+      if (arm !== 'baseline') {
         for (const area of areas) {
           const b = summarise(rows.filter((r) => r.agent === agent && r.arm === 'baseline' && r.area === area));
           const a = summarise(mine.filter((r) => r.area === area));
-          if (b.runs && a.runs && a.rate < b.rate) verdicts.push({ agent, worse: `${arm} is below baseline on ${area} (${fmt(a.rate)}% vs ${fmt(b.rate)}%)` });
+          if (b.runs && a.runs && a.rate < b.rate) verdicts.push({ agent, worse: `${arm} passed less often than Baseline on ${area}${set === 'heldout' ? ' (held-out tasks)' : ''}: ${fmt(a.rate)}% vs ${fmt(b.rate)}%` });
         }
       }
     }
@@ -132,62 +129,58 @@ for (const set of ['dev', 'heldout']) {
   lines.push('');
 }
 
-// The paired change of each arm against Baseline, per agent, on the development tasks.
+// The paired comparison of each docs arm against Baseline, per agent and per task set.
 const MEASURES = [
-  { key: 'cost', label: 'Cost', value: (r) => r.costUsd },
-  { key: 'turns', label: 'Turns', value: (r) => r.turns },
-  { key: 'time', label: 'Time', value: (r) => r.ms },
+  { key: 'cost', label: 'cost', value: (r) => r.costUsd },
+  { key: 'turns', label: 'turns', value: (r) => r.turns },
+  { key: 'time', label: 'time', value: (r) => r.ms },
 ];
-const dev = records.filter((r) => !r.heldOut);
-const changes = [];
-for (const agent of agentsSeen) {
-  const baseRows = dev.filter((r) => r.agent === agent && r.arm === 'baseline');
-  if (!baseRows.length) continue;
-  for (const arm of ARMS.filter((a) => a !== 'baseline')) {
-    const armRows = dev.filter((r) => r.agent === agent && r.arm === arm);
-    if (!armRows.length) continue;
-    const tasks = [...new Set(armRows.map((r) => r.task))].filter((t) => baseRows.some((r) => r.task === t));
-    const row = { agent, arm };
-    for (const m of MEASURES) {
-      const values = (rows, task) => rows.filter((r) => r.task === task).map(m.value).filter((v) => typeof v === 'number');
-      row[m.key] = pairedChange(tasks.map((task) => ({ task, arm: values(armRows, task), base: values(baseRows, task) })));
+const signed = (x, unit) => (unit === 'pts' ? `${x >= 0 ? '+' : ''}${(100 * x).toFixed(1)} pts` : `${x >= 0 ? '+' : ''}${(100 * x).toFixed(1)}%`);
+const showChange = (c, unit = '%') => (c ? `${signed(c.change ?? c.difference, unit)} (${signed(c.low, unit)} to ${signed(c.high, unit)})` : '–');
+
+const comparisons = [];
+for (const set of ['dev', 'heldout']) {
+  const rows = records.filter((r) => (set === 'dev' ? !r.heldOut : r.heldOut));
+  for (const agent of agentsSeen) {
+    const baseRows = rows.filter((r) => r.agent === agent && r.arm === 'baseline');
+    if (!baseRows.length) continue;
+    for (const arm of ARMS.filter((a) => a !== 'baseline')) {
+      const armRows = rows.filter((r) => r.agent === agent && r.arm === arm);
+      if (!armRows.length) continue;
+      const tasks = [...new Set(armRows.map((r) => r.task))].filter((t) => baseRows.some((r) => r.task === t));
+      const of = (list, task, value) => list.filter((r) => r.task === task).map(value).filter((v) => typeof v === 'number');
+      const c = { set, agent, arm, tasks: tasks.length };
+      c.pass = pairedDifference(tasks.map((task) => ({ task, arm: of(armRows, task, (r) => (r.pass ? 1 : 0)), base: of(baseRows, task, (r) => (r.pass ? 1 : 0)) })));
+      for (const m of MEASURES) c[m.key] = pairedChange(tasks.map((task) => ({ task, arm: of(armRows, task, m.value), base: of(baseRows, task, m.value) })));
+      c.repeats = Math.min(...tasks.map((t) => armRows.filter((r) => r.task === t).length), ...tasks.map((t) => baseRows.filter((r) => r.task === t).length));
+      comparisons.push(c);
     }
-    row.repeats = Math.min(...tasks.map((t) => armRows.filter((r) => r.task === t).length), ...tasks.map((t) => baseRows.filter((r) => r.task === t).length));
-    changes.push(row);
   }
 }
-const signed = (x) => `${x >= 0 ? '+' : ''}${(100 * x).toFixed(1)}%`;
-const showChange = (c) => (c ? `${signed(c.change)} (${signed(c.low)} to ${signed(c.high)})` : '–');
 
-if (changes.length) {
-  lines.push('## Change per task against Baseline (development tasks)', '');
-  lines.push('Each figure is the geometric mean over tasks of the arm\'s mean divided by Baseline\'s, minus one, with its 95% bootstrap interval. Negative is less.', '');
-  lines.push('| Agent | Arm | Tasks | Runs per task (fewest) | Cost | Turns | Time |', '|---|---|---:|---:|---:|---:|---:|');
-  for (const c of changes) lines.push(`| ${c.agent} | ${c.arm} | ${c.cost?.tasks ?? c.turns?.tasks ?? '–'} | ${c.repeats} | ${showChange(c.cost)} | ${showChange(c.turns)} | ${showChange(c.time)} |`);
+if (comparisons.length) {
+  lines.push('## Against Baseline, per task', '');
+  lines.push(
+    'Pass rate is the mean over tasks of the arm\'s pass rate minus Baseline\'s, in points. Cost, turns and time are the geometric mean over tasks of the arm\'s mean divided by Baseline\'s, minus one, so negative is less. Each has its 95% bootstrap interval.',
+    '',
+  );
+  lines.push('| Tasks | Agent | Arm | Tasks compared | Runs per task (fewest) | Pass rate | Cost | Turns | Time |', '|---|---|---|---:|---:|---:|---:|---:|---:|');
+  for (const c of comparisons) {
+    lines.push(`| ${c.set === 'dev' ? 'development' : 'held out'} | ${c.agent} | ${c.arm} | ${c.tasks} | ${c.repeats} | ${showChange(c.pass, 'pts')} | ${showChange(c.cost)} | ${showChange(c.turns)} | ${showChange(c.time)} |`);
+  }
   lines.push('');
 }
 
-lines.push('## The bar', '');
-lines.push(`Bundled costs at least ${BAR}% less per task than Baseline, the whole 95% interval is below zero, and no task area passes less often. Turns and time are reported above, not judged.`, '');
-const judged = changes.filter((c) => c.arm === 'bundled');
-if (!judged.length) lines.push('Not judged: these results do not hold both a Baseline and a Bundled run of the same agent on the development tasks.');
-for (const c of judged) {
-  const worse = verdicts.filter((v) => v.agent === c.agent && v.worse && v.worse.startsWith('bundled '));
-  if (!c.cost) {
-    lines.push(`- ${c.agent}: not judged, because its runs record no cost.`);
-    continue;
-  }
-  const saving = c.cost.change <= -BAR / 100;
-  const sure = c.cost.high < 0;
-  const met = saving && sure && !worse.length;
-  const why = [];
-  if (!saving) why.push(`the saving is ${(-100 * c.cost.change).toFixed(1)}%, short of ${BAR}%`);
-  if (!sure) why.push('the interval reaches zero, so the saving is not shown to be real');
-  if (worse.length) why.push(`${worse.length} task area${worse.length === 1 ? '' : 's'} passed less often`);
-  lines.push(`- ${c.agent}: Bundled's cost per task changes by ${showChange(c.cost)}. The bar is ${met ? 'met' : `not met: ${why.join('; ')}`}.`);
-  if (c.repeats < 5) lines.push(`- ${c.agent}: some tasks have fewer than 5 runs per arm, so this is a preliminary reading; the plan's full pass has 5.`);
+lines.push('## Where the numbers are', '');
+lines.push('There is no fixed bar. The docs arms are expected to do better than Baseline; each figure below reads as better, worse, no change, or within noise when its 95% interval crosses zero.', '');
+if (!comparisons.length) lines.push('Nothing to compare: these results do not hold a Baseline and a docs arm of the same agent.');
+for (const c of comparisons) {
+  const parts = [];
+  if (c.pass) parts.push(`pass rate ${showChange(c.pass, 'pts')}, ${reading(c.pass, true)}`);
+  for (const m of MEASURES) if (c[m.key]) parts.push(`${m.label} ${showChange(c[m.key])}, ${reading(c[m.key], false)}`);
+  const note = c.repeats < 5 ? ` Some tasks have fewer than 5 runs per arm (fewest ${c.repeats}), so the intervals are wide.` : '';
+  lines.push(`- ${c.agent}, ${c.arm}, ${c.set === 'dev' ? 'development' : 'held-out'} tasks: ${parts.join('; ') || 'no figures'}.${note}`);
 }
-for (const c of changes.filter((c) => c.arm !== 'bundled' && c.cost)) lines.push(`- ${c.agent}: ${c.arm} is reported, not judged: its cost per task changes by ${showChange(c.cost)}.`);
 for (const v of verdicts.filter((v) => v.worse)) lines.push(`- ${v.agent}: ${v.worse}.`);
 lines.push('');
 

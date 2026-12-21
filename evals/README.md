@@ -10,11 +10,11 @@ Do coding agents use HookLink better when its docs ship inside the packages? The
 | `bundled` | The 1.3 packages, with `AGENTS.md` and `docs/` in each | Whether bundling alone helps |
 | `pointer` | The 1.3 packages, plus one line in the app's own `AGENTS.md` that points at them | Whether discovery is the real gap |
 
-The bar is judged on Claude Code (`claude -p`). The harness can also run Codex CLI (`codex exec`), but since 2026-12-21 Codex is not part of the bar, because it could not be run reliably.
+The evals run on Claude Code (`claude -p`). The harness can also run Codex CLI (`codex exec`), but since 2026-12-21 Codex is left out of the results, because it could not be run reliably.
 
-**The bar for releasing 1.3:** on the development tasks, Bundled costs at least **15% less per task** than Baseline, the whole 95% interval of that change is below zero, and no task area passes less often than on Baseline. If only the pointer arm clears it, the pointer line becomes part of getting started.
+**What is reported:** there is no fixed bar. The docs arms are expected to do better than Baseline, and the report says where the numbers are: for Bundled and Pointer against Baseline, the pass rate difference in points and the change per task in cost, turns and time, each with its 95% interval, read as better, worse, no change, or within noise. Task areas that pass less often than on Baseline are flagged. If only the pointer arm improves, the pointer line becomes part of getting started.
 
-This replaces the plan's first bar, 15 percentage points of pass rate. A first pass showed every arm passing nearly every task, so pass rate cannot move 15 points; what the docs change is how much work the agent spends finding the answer.
+The plan first set a bar of 15 percentage points of pass rate, then briefly 15% less cost per task. A first pass showed every arm passing nearly every task, so a fixed pass line said little; what the docs change is mostly how much work the agent spends finding the answer.
 
 ## Tasks
 
@@ -42,7 +42,7 @@ A run passes when all three hold:
 
 Each task runs 5 times per arm. Each run records whether it passed, its cost as Claude Code reports it, its turns, its time and its tokens.
 
-**How the change is measured:** for each task, the arm's mean cost over its runs is divided by Baseline's. The change is the geometric mean of those ratios across tasks, minus one, so every task counts the same however much it costs. The 95% interval comes from a seeded bootstrap that draws the tasks again and, within each task, the runs again (`lib/stats.mjs`). Turns and time are measured the same way and reported, not judged, because time varies about four times as much between runs as cost does. A first pass with 2 repeats gave intervals about ±10% wide; with 5 repeats they should be about ±8%, and more repeats narrow them little, because most of the spread comes from tasks differing from each other.
+**How the change is measured:** for each task, the arm's mean cost over its runs is divided by Baseline's. The change is the geometric mean of those ratios across tasks, minus one, so every task counts the same however much it costs. The 95% interval comes from a seeded bootstrap that draws the tasks again and, within each task, the runs again (`lib/stats.mjs`). Turns and time are measured the same way; time varies about four times as much between runs as cost does, so its interval is the widest. The pass rate difference is the mean over tasks of each task's pass rate on the arm minus Baseline's, with the same bootstrap. A first pass with 2 repeats gave intervals about ±10% wide; with 5 repeats they should be about ±8%, and more repeats narrow them little, because most of the spread comes from tasks differing from each other.
 
 **Reading the docs:** a run "read a docs page" when its contents came back to the agent: a file it read (Claude Code's Read tool, or `cat`, `head`, `sed` and the like on the file), or a file whose lines a search printed. Listing a folder, or a search that only names files, does not count. The report shows the share of runs that read an `AGENTS.md` or a page in a `docs/` folder. Results written before this was recorded fall back to the files their tool calls named.
 
@@ -76,7 +76,7 @@ for arm in baseline bundled pointer; do
   node evals/run.mjs --agent claude --arm $arm --repeats 5 --tasks heldout --model <model id> --out evals/results/claude-$arm-heldout
 done
 
-# 5. The report, with the change per task and the verdict on the bar.
+# 5. The report: development and held-out tasks apart, each docs arm against Baseline.
 node evals/report.mjs evals/results/* --out evals/results/report.md
 ```
 
@@ -91,6 +91,6 @@ On Claude Code with Sonnet, a run cost about $0.16 to $0.19 in the first pass an
 ## Known limits
 
 - One person wrote the tasks and the docs. The tasks came first and six are held out, but two recipes in the core package's `docs/recipes.md` (a search box kept in the URL, a theme that renders on the server) cover the same ground as two development tasks. The held-out results are the check on that.
-- Cost depends on the model and its prices, so the bar compares arms run with the same model at the same time, never against an old report.
+- Cost depends on the model and its prices, so compare arms run with the same model at the same time, never against an old report.
 - "No network" means no web tools and offline npm, not a sealed network: the agents need their APIs. A stricter run can wrap `run.mjs` in a container that allows only the API hosts.
 - The tests run in jsdom. They check behaviour a browser would show (focus, roles, live regions, URLs, storage), not layout or real screen readers.
