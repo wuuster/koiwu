@@ -10,12 +10,13 @@
 // per task in cost, turns and time, each with a 95% bootstrap interval (lib/stats.mjs), and reads each as better,
 // worse, no change, or within noise when the interval crosses zero. Task areas that passed less often are flagged.
 // The development and held-out tasks are reported apart; the held-out tasks run once at the end.
-// Runs that never started, or whose tools all failed, are left out of every figure and listed at the end.
+// Runs that never started, or whose tools all failed, are left out of every figure and listed at the end, unless the same
+// agent, arm, task and repeat was run again and counted.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { invalidReason, readDocs } from './lib/agents.mjs';
 import { ARMS, parseArgs } from './lib/common.mjs';
-import { pairedChange, pairedDifference, reading } from './lib/stats.mjs';
+import { pairedChange, pairedDifference, reading, stillLeftOut } from './lib/stats.mjs';
 const args = parseArgs(process.argv.slice(2));
 const folders = args._;
 if (folders.length === 0) {
@@ -37,7 +38,10 @@ for (const r of all) {
   r.docsRead = readDocs(r);
 }
 const records = all.filter((r) => !r.invalid);
-const leftOut = all.filter((r) => r.invalid);
+const leftOut = stillLeftOut(
+  all.filter((r) => r.invalid),
+  records,
+);
 
 const pct = (n, d) => (d === 0 ? null : (100 * n) / d);
 const fmt = (v) => (v === null || v === undefined ? '–' : `${v.toFixed(1)}`);

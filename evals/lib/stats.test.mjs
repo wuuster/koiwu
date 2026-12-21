@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pairedChange, pairedDifference, reading } from './stats.mjs';
+import { pairedChange, pairedDifference, reading, stillLeftOut } from './stats.mjs';
 
 test('a steady 20% saving on every task gives -20% with a tight interval', () => {
   const pairs = Array.from({ length: 12 }, (_, i) => ({ task: `t${i}`, base: [1 + i, 1 + i, 1 + i], arm: [0.8 * (1 + i), 0.8 * (1 + i), 0.8 * (1 + i)] }));
@@ -41,4 +41,13 @@ test('pass rates are compared task by task, in points, and read against noise', 
   assert.equal(reading({ low: -0.2, high: -0.05 }, false), 'better');
   assert.equal(reading({ low: 0.02, high: 0.3 }, false), 'worse');
   assert.equal(reading({ low: -0.1, high: 0.05 }, false), 'within noise');
+});
+
+test('a left-out run that was run again later is no longer listed', () => {
+  const a = { agent: 'claude', arm: 'bundled', task: 't1', repeat: 3 };
+  const b = { agent: 'claude', arm: 'bundled', task: 't1', repeat: 4 };
+  const rerun = { ...a, pass: true };
+  const otherArm = { ...a, arm: 'pointer', pass: true };
+  assert.deepEqual(stillLeftOut([a, b], [rerun, otherArm]), [b]);
+  assert.deepEqual(stillLeftOut([a], []), [a]);
 });

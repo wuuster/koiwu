@@ -75,3 +75,13 @@ export function reading({ low, high }, higherIsBetter) {
   if (high < 0) return higherIsBetter ? 'worse' : 'better';
   return 'within noise';
 }
+
+/**
+ * The left-out runs that were not run again later: a run counts as rerun when a counted record has the same agent, arm,
+ * task and repeat number, as happens when a pass stopped by a usage limit is repeated with --first-repeat.
+ */
+export function stillLeftOut(leftOut, records) {
+  const key = (r) => `${r.agent}|${r.arm}|${r.task}|${r.repeat}`;
+  const done = new Set(records.map(key));
+  return leftOut.filter((r) => !done.has(key(r)));
+}
