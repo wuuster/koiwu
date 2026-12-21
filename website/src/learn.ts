@@ -1,0 +1,142 @@
+import type { Guide } from './guides';
+import sizes from '../.generated/size.json';
+
+const starter = `import { useBoolean } from '@koiwu/react-hooklink';
+
+export default function Details() {
+  const { value: open, toggle } = useBoolean();
+  return (
+    <>
+      <button aria-expanded={open} onClick={toggle}>
+        {open ? 'Hide details' : 'Show details'}
+      </button>
+      {open && <p>Built with Hooklink 1.2</p>}
+    </>
+  );
+}`;
+const filter = `import { useState } from 'react';
+import { useDebounce, useBoolean } from '@koiwu/react-hooklink';
+
+export default function Directory() {
+  const [text, setText] = useState('');
+  const query = useDebounce(text, 300);
+  const { value: active, toggle } = useBoolean();
+  const people = ['Kai', 'Ana', 'Rosa', 'Alex'];
+  const matches = people.filter(name =>
+    (!active || name !== 'Alex') &&
+    name.toLowerCase().includes(query.toLowerCase())
+  );
+  return <>
+    <input type="search" aria-label="Filter names"
+      value={text} onChange={e => setText(e.target.value)} />
+    <button aria-pressed={active} onClick={toggle}>Active only</button>
+    <p aria-live="polite">{matches.join(', ') || 'No matches'}</p>
+  </>;
+}`;
+const save = `import { useForm, useWatch, useAutoSave } from '@koiwu/react-hooklink';
+
+export default function Preferences() {
+  const form = useForm({ initialValues: { city: 'Oakland' } });
+  const city = useWatch(form, 'city');
+  const { status, flush } = useAutoSave(city, async (value, signal) => {
+    // Simulate a request. Replace with your API call and pass signal.
+    await new Promise(resolve => setTimeout(resolve, 500));
+    if (signal.aborted) return;
+    console.log('Saved city', value);
+  }, { delay: 700 });
+  return <>
+    <label>City <input {...form.field('city')} /></label>
+    <button onClick={() => void flush()}>Save now</button>
+    <p role="status">{status}</p>
+  </>;
+}`;
+const menu = `import { useBoolean, useClickOutside, useKeyStroke } from '@koiwu/react-hooklink';
+
+export default function Filters() {
+  const open = useBoolean();
+  const ref = useClickOutside<HTMLDivElement>(open.setFalse);
+  useKeyStroke('esc', open.setFalse);
+  return <div ref={ref}>
+    <button aria-expanded={open.value} onClick={open.toggle}>Filters</button>
+    {open.value && <label><input type="checkbox" /> In stock</label>}
+  </div>;
+}`;
+
+export const learn = {
+  'getting-started': {
+    title: 'Getting started', category: 'Quick start', does: 'your first React hook',
+    description: 'Install Hooklink in an existing React 18 or 19 project. Run your first TypeScript example, then choose the right package for forms, tables or charts.',
+    lead: 'Start with one toggle in a React 18 or 19 app. Try the example here before adding it to your project.',
+    blocks: [
+      {type:'h',text:'1. Install the core package'},
+      {type:'command',code:'npm install @koiwu/react-hooklink@1.2.0'},
+      {type:'h',text:'2. Add a toggle'},
+      {type:'p',text:'Save this as `Details.tsx` and render `<Details />` in your app. In a React Server Components project, add `"use client"` above the imports.'},
+      {type:'example',name:'Details',code:starter},
+      {type:'h',text:'3. Choose the next step'},
+      {type:'p',text:'Use Core for your own markup. Add UI to use ready-made controls. Add Data to query files locally, with or without UI.'},
+      {type:'links',pages:['recipes','compare','components','data-table','charts','data-engine']},
+    ],
+  },
+  recipes: {
+    title:'Recipes',category:'Patterns',does:'combine React hooks in TypeScript',
+    description:'Combine Hooklink hooks for a filtered directory, a settings form with automatic and manual saves, and a disclosure that closes on Escape or an outside click.',
+    lead:'Three editable examples for common interactions. Each one uses the core package alone.',
+    blocks:[
+      {type:'h',text:'Filter a directory'},
+      {type:'p',text:'Update the text immediately and debounce only the filter. Type “a”, then toggle Active only to hide Alex.'},
+      {type:'example',name:'Directory',code:filter},
+      {type:'h',text:'Save one setting'},
+      {type:'p',text:'Watch the city field and send only its value. This example simulates saving in memory. A manual flush still runs with automatic saves disabled.'},
+      {type:'example',name:'Preferences',code:save},
+      {type:'h',text:'Dismiss a filter panel'},
+      {type:'p',text:'Keep the trigger and panel inside the same outside-click boundary. Press Escape to close the panel.'},
+      {type:'example',name:'Filters',code:menu},
+    ],
+  },
+  compare: {
+    title:'Choosing a hook', category:'Reference', does:'compare React patterns',
+    description:'Compare debounce and throttle, form subscriptions, context helpers, storage choices and focus management. Pick a Hooklink API for the behavior you need.',
+    lead:'Start with the behavior you need. Follow a hook name to test it with a live example.',
+    blocks:[
+      {type:'table',head:['When you need to…','Choose','The difference'],rows:[
+        ['Wait for typing to stop','useDebounce','Only the settled value moves forward. Useful for search.'],
+        ['Sample continuous motion','useThrottle','Get periodic updates while scroll or pointer events keep arriving.'],
+        ['Display a form value','useWatch','Subscribe to a value without binding an input.'],
+        ['Bind an input and its error','useField','Read one field and get the props that connect it to a control.'],
+        ['Detect unsaved edits','useDirtyState','Compare against a saved baseline. This does not send changes.'],
+        ['Schedule a save','useAutoSave','Provide your own save function and use flush for an explicit save.'],
+        ['Keep a setting across visits','useLocalStorage','Persists locally until removed. Avoid storing sensitive values.'],
+        ['Keep a setting in one tab','useSessionStorage','The session lasts across reloads within the tab.'],
+        ['Catch a missing provider','createStrictContext','Report a configuration error when the provider is absent.'],
+        ['Subscribe to part of a shared value','createSelectableContext','Select a stable slice so unrelated context updates can skip the consumer.'],
+        ['Keep Tab inside a custom modal','useFocusTrap','Contain keyboard focus. Prefer a native modal dialog when practical.'],
+        ['Return focus to the opener','useRestoreFocus','Restore focus when the panel closes. Pair with containment for custom modals.'],
+      ]},
+      {type:'links',pages:['recipes','benchmarks']},
+    ],
+  },
+  benchmarks: {
+    title:'Benchmarks',category:'Performance',does:'bundle sizes and browser tests',
+    description:'See measured gzip sizes for selected Hooklink exports, compare React render counts and time a local CSV import and sort in your browser.',
+    lead:'Measure rendering and file processing on this device. Compare those results with build-time bundle sizes.',
+    blocks:[
+      {type:'h',text:'JavaScript per import'},
+      {type:'p',text:'Each row is a separate production Vite build with React external, minification enabled and gzip level 9. Each includes a small assignment to keep the import. Shared helpers make these numbers non-additive.'},
+      {type:'table',head:['Core export','Gzipped JavaScript'],rows:Object.entries(sizes).map(([name,n]) => [name === 'all' ? 'All core exports' : name, n.toLocaleString('en-US')+' B'])},
+    ],
+  },
+  versions: {
+    title:'Versions & migration',category:'Releases',does:'upgrade Hooklink to 1.2',
+    description:'Download versioned Hooklink API documentation and follow the upgrade path from 1.0 or 1.1 to 1.2. Check package versions and form behavior.',
+    lead:'The live examples use core 1.2.0. Download a tagged README to check the API your project uses.',
+    blocks:[
+      {type:'h',text:'Upgrade from 1.0 or 1.1'},
+      {type:'command',code:'npm install @koiwu/react-hooklink@1.2.0'},
+      {type:'list',items:['Keep your current named imports. Core 1.1 added accessibility hooks and 1.2 added form hooks. Both support React 18 and 19.',
+        'If you tested an early form preview, remove the `draft` option. Released `useForm` holds values in memory. Choose the fields and storage destination yourself if using `useAutoSave`.',
+        'UI and Data are optional packages at 0.1.0. Pin those versions if you need the APIs shown here. Recheck imports, styles and bundler support for the worker before upgrading.']},
+      {type:'links',pages:['whats-new','changelog','recipes']},
+    ],
+  },
+} satisfies Record<string,Guide>;

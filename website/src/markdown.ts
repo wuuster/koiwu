@@ -1,0 +1,48 @@
+import { isHookName, names } from './catalog';
+import { componentDocs, componentNames, importPaths, isComponentName } from './components';
+import { guides, guideNames, isGuideName } from './guides';
+import { notes } from './hookNotes';
+import { descriptionOf, signatureOf, typesFor } from './library';
+import { samples } from './samples';
+import { samples as labs } from './showcase/samples';
+import { SITE_URL, type Route } from './seo';
+
+const quote = String.fromCharCode(96).repeat(3);
+const code = (s:string, lang='tsx') => s.trim() ? [quote+lang,s.trim(),quote].join('\n') : '';
+const bullets = (a:string[]) => a.map(s=>'- '+s).join('\n');
+const table = (head:string[], rows:string[][]) => [head, head.map(()=> '---'), ...rows]
+  .map(row=>'| '+row.map(cell=>cell.replaceAll('|','\\|').replaceAll('\n',' ')).join(' | ')+' |').join('\n');
+const links = (a:string[]) => bullets(a.map(s=>'['+(isGuideName(s)?guides[s].title:s)+']('+SITE_URL+s+'/)'));
+
+export function markdownFor(route: Route) {
+  const title = isGuideName(route) ? guides[route].title : route || 'Hooklink';
+  const out = ['# '+title,'[Hooklink 1.2.0]('+SITE_URL+(route ? route+'/' : '')+')'];
+  if (isHookName(route)) {
+    const n = notes[route];
+    out.push(n.when, 'Since '+n.since, ...descriptionOf(route), '## API',code(signatureOf(route),'ts'),
+      code(typesFor(route),'ts'), '## Example', code(samples[route]!),bullets(n.notes),links(n.related));
+  } else if (isComponentName(route)) {
+    const d = componentDocs[route], path = importPaths[d.entry];
+    out.push(d.lead,'Import from '+path.from+(path.css ? ' with '+path.css : ''),code(labs['c-'+route]!),
+      table(['Name','Type','Description'],d.props),bullets(d.notes),links(d.related));
+  } else if (isGuideName(route)) {
+    out.push(guides[route].lead);
+    if (route==='versions') out.push(bullets(['1.2.0','1.1.0','1.0.1','1.0.0'].map(v=>'['+v+']('+SITE_URL+'versions/'+v+'.md)')));
+    for (const b of guides[route].blocks) {
+      switch (b.type) {
+        case 'p': out.push(b.text); break;
+        case 'h': out.push('## '+b.text); break;
+        case 'example': out.push('### '+b.name,code(b.code)); break;
+        case 'command': out.push(code(b.code,'sh')); break;
+        case 'code': out.push(code(b.code)); break;
+        case 'links': out.push(links(b.pages)); break;
+        case 'list': out.push(bullets(b.items)); break;
+        case 'table': out.push(table(b.head,b.rows)); break;
+      }
+    }
+  } else {
+    out.push('Typed React hooks, form controls, charts and browser data tools.',code('npm install @koiwu/react-hooklink','sh'),
+      '## Guides',links(guideNames),'## Core',links(names),'## UI and data',links(componentNames));
+  }
+  return out.filter(Boolean).join('\n\n')+'\n';
+}
