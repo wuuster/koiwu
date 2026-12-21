@@ -1,0 +1,165 @@
+/** Whether the two packages that arrived with 1.2 can be installed from npm yet. The pages say so only while it is true. */
+export const published = { ui: true, data: true };
+
+export interface Release {
+  version: string;
+  /** Day of the release. */
+  date: string;
+  headline: string;
+  summary: string;
+  sections: { heading: string; items: string[] }[];
+}
+
+/** The history of `@koiwu/react-hooklink`, newest first, written for people choosing a version to upgrade to. */
+export const releases: Release[] = [
+  {
+    version: '1.2.0',
+    date: '2026-12-19',
+    headline: 'Forms, a data table, charts and a data engine',
+    summary:
+      'Hooklink 1.2 is one launch of three packages. The core package gains headless form hooks; two new packages bring form components, a table that opens very large files, and charts.',
+    sections: [
+      {
+        heading: 'Form hooks in `@koiwu/react-hooklink` 1.2.0',
+        items: [
+          '`useForm` stores form state outside React. Read individual fields with `useField` to limit re-renders. Typed paths, a Standard Schema (Zod, Valibot, ArkType) or checks per field, `validateOn`, focus on the first invalid field, and resets.',
+          '`useField`, `useFieldArray`, `useWatch` and `useFormState`: one field, a list whose items keep their keys and messages when reordered, and a value or the form-wide state to read.',
+          '`useValidation`, `useDirtyState`, `useAutoSave` and `useMultiStepForm` work without a form.',
+          '`FormPathError`: paths that are empty, too long or too deep, or that name `__proto__`, `constructor` or `prototype`, are refused instead of written.',
+          'Nothing about a value or a message is ever sent to the inspector; only counts are.',
+          'No existing hook changes. React 18 and 19.',
+        ],
+      },
+      {
+        heading: 'New: `@koiwu/react-hooklink-ui` 0.1.0',
+        items: [
+          '24 accessible form components, bound to a form or used on their own: text, password, number, currency and date fields, select, combobox, checkboxes, radios, switches, a slider, file drop, steps, progress, pagination, skeletons and tooltips.',
+          '`DataTable`: pages or scrolling through large files, sorting, filtering, search, hidden, resized and pinned columns, chosen rows, editing with undo and redo, copy and export.',
+          'Charts: bar, donut, line, area, histogram, scatter, candlestick, sparkline and a stat card, linked to the table and to each other.',
+          'Styled by one stylesheet in `@layer hooklink` that your CSS overrides without `!important`.',
+        ],
+      },
+      {
+        heading: 'New: `@koiwu/react-hooklink-data` 0.1.0',
+        items: [
+          'Opens CSV, TSV, NDJSON and JSON files of 100 MB or more in a Web Worker, for the table and charts and for use on its own.',
+          'Sorts, filters and sums exactly, including whole numbers and decimals up to 38 digits.',
+          'Edits as an overlay with undo and redo; the file is never changed. Streams CSV or JSON export.',
+          'One memory budget, with a clear error before anything is allocated when a request would pass it.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-12-15',
+    headline: 'Eight accessibility hooks',
+    summary: 'Hooks for the parts of an interface that keyboards and screen readers depend on. No existing hook changes.',
+    sections: [
+      {
+        heading: 'Added',
+        items: [
+          '`useReducedMotion`: whether the user asked for less motion. It is `true` on the server, so a page starts calm.',
+          '`useScrollLock`: stop the page scrolling behind a modal, without a sideways jump. Locks can overlap.',
+          '`useRestoreFocus`: give focus back to where it was when something opened.',
+          '`useFocusTrap`: keep Tab inside an element, with nested traps, radio groups and recovery when the focused element is removed.',
+          '`useInert`: make everything outside an element unreachable, using the `inert` attribute, including what is added later.',
+          '`useAnnouncer`: tell screen readers about a change, politely or assertively, with a `container` option for use inside a modal.',
+          '`useRovingTabIndex`: one Tab stop for a group, with arrow keys, Home and End, and a choice about disabled items.',
+          '`useFocusVisible`: whether the browser would show a focus indicator on an element.',
+        ],
+      },
+      {
+        heading: 'Good to know',
+        items: [
+          '`useFocusTrap` and `useRovingTabIndex` are larger than the 1,024 byte limit the other hooks keep to: each handles cases that a smaller version gets wrong.',
+          'They add no ARIA of their own, so a custom modal is still yours to label. Prefer a native `<dialog>` where you can.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '1.0.1',
+    date: '2026-12-15',
+    headline: 'Easier to find',
+    summary: 'No code changes. The package page and the repository are easier to find and say who made it.',
+    sections: [
+      {
+        heading: 'Changed',
+        items: [
+          'More keywords, and the live docs site as the package homepage.',
+          'The README links to the live examples and names its author.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-12-15',
+    headline: 'A stable API, and 15 more hooks',
+    summary: 'From 1.0.0 a breaking change comes only with a new major version.',
+    sections: [
+      {
+        heading: 'Added',
+        items: [
+          '`useClipboard`, `useDerivedState`, `useElementSize`, `useIdle`, `useIntersectionObserver`, `useOnlineStatus`, `usePageVisibility`, `usePersistedState`, `usePrevious`, `useResettableState`, `useSessionStorage`, `useStateMachine`, `useThrottle`, `useURLState` and `useWindowSize`.',
+          'A written rule for what hooks return, and the docs site with a live demo for every hook.',
+          'Experimental groundwork for developer tools: `inspector`, and a `label` option on hooks that hold a value.',
+        ],
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          '`createSelectableContext`: a component no longer shows a value from a transition that has not finished.',
+          '`useGlobalState` and `useLocalStorage`: a new key gets its own initial value, not the previous key\'s.',
+          '`useLocalStorage`: a save from another tab is picked up after the browser refused to save, and a refused removal no longer brings the old value back.',
+          '`useCookie`: no longer throws where cookies are blocked, and refuses a name, path, domain or `sameSite` that would add its own attributes.',
+          '`useEventListener`: the `signal` option is no longer ignored.',
+          '`useAsync`: going back to earlier dependencies no longer shows their old data while loading.',
+        ],
+      },
+      {
+        heading: 'Upgrading from 0.x',
+        items: [
+          'No existing hook changes what it takes or returns. `useCookie` now throws for a name, path, domain or `sameSite` that contains `;` or a control character, or a `maxAge` that cannot be written as whole seconds.',
+          'Set the dependency to `^1.0.0`: a range such as `^0.2.0` never moves to 1.0.0 by itself. TypeScript users need TypeScript 5 or newer.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '0.2.0',
+    date: '2026-12-14',
+    headline: 'Leaner bundles and checked releases',
+    summary: 'No hook behaves differently.',
+    sections: [
+      {
+        heading: 'Changed',
+        items: [
+          'Apps that do not use `useCookie`, `useGlobalState` or `useLocalStorage` no longer include leftover code from them.',
+          'Every change is checked on React 18 and 19, with limits on test coverage and size.',
+          'Releases are built on GitHub and go live only after a maintainer approves them on npm.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '0.1.0',
+    date: '2026-12-14',
+    headline: 'The first release',
+    summary: '22 hooks and helpers for state, storage, timers, the browser, async work and context.',
+    sections: [
+      {
+        heading: 'Included',
+        items: [
+          'State: `useBoolean`, `useObjectState`, `useArray`, `useStateRef`, `useGlobalState`.',
+          'Saved state: `useLocalStorage`, `useCookie`.',
+          'Timing and callbacks: `useDebounce`, `useTimeout`, `useInterval`, `useEventCallback`.',
+          'Browser and DOM: `useElement`, `useEventListener`, `useClickOutside`, `useKeyStroke`, `useScroll`, `useMediaQuery`.',
+          'Async and reducers: `useAsync`, `useAsyncReducer`, `createReducerHook`.',
+          'Context: `createStrictContext`, `createSelectableContext`.',
+        ],
+      },
+    ],
+  },
+];

@@ -1,0 +1,128 @@
+import site from '../site.json';
+import { useEffect, useRef } from 'react';
+import {
+  useAnnouncer,
+  useBoolean,
+  useEventListener,
+  useFocusTrap,
+  useInert,
+  useKeyStroke,
+  useMediaQuery,
+  useRestoreFocus,
+  useScrollLock,
+} from '@koiwu/react-hooklink';
+import { Appearance } from './Appearance';
+import { catalog, isHookName, names } from './catalog';
+import { ComponentPage } from './ComponentPage';
+import { isComponentName } from './components';
+import { Copy, Icon } from './Controls';
+import { GuidePage } from './GuidePage';
+import { isGuideName } from './guides';
+import { Home, NotFound } from './Home';
+import { HookPage } from './HookPage';
+import { version } from './library';
+import { go, Link, openOldLink, useRoute } from './router';
+import { metaFor, NPM_URL, PACKAGE, REPOSITORY, showMeta, type Route } from './seo';
+import { Search } from './Search';
+import { Sidebar } from './Sidebar';
+
+/** `route` is the page to draw on a server, which has no address to read it from. */
+export function App({ route: onServer }: { route?: Route }) {
+  const route = useRoute(onServer);
+  const menu = useBoolean();
+  const search = useBoolean();
+  const current = isHookName(route) ? route : undefined;
+
+  const announce = useAnnouncer();
+  const mainRef = useRef<HTMLElement>(null);
+  const first = useRef(true);
+
+  // The page changes without a reload, so say so: announce the new page and move focus to its heading.
+  useEffect(() => {
+    showMeta(route);
+    menu.setFalse();
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    announce(metaFor(route).title.split(' | ')[0]!);
+    mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setFalse and announce never change meaning
+  }, [route]);
+
+  // On a phone the hook list is a drawer: it traps focus, hides the page behind it, stops the page scrolling and gives focus back.
+  const narrow = useMediaQuery('(max-width: 860px)');
+  const drawer = narrow && menu.value;
+  const trapRef = useFocusTrap<HTMLElement>(drawer);
+  const inertRef = useInert<HTMLElement>(drawer);
+  useScrollLock(drawer);
+  useRestoreFocus(drawer);
+  const drawerRef = (node: HTMLElement | null) => {
+    trapRef(node);
+    inertRef(node);
+  };
+  useEffect(openOldLink, []);
+  useEventListener('hashchange', openOldLink);
+  useKeyStroke('esc', menu.setFalse);
+
+  // Left and right move between hooks, unless something else wants the keys.
+  useEventListener('keydown', (e) => {
+    if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return;
+    // An open modal owns the keyboard: its own arrow and Escape keys must not move the page.
+    if ((e.target as HTMLElement).closest('dialog, [aria-modal="true"], #hooks, .appearance')) return;
+    if ((e.target as HTMLElement).closest('input,textarea,select,[contenteditable=true],pre')) {
+      if (e.key === 'Escape') (e.target as HTMLElement).blur();
+      return;
+    }
+    if (current && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      const step = e.key === 'ArrowRight' ? 1 : -1;
+      go(names[(names.indexOf(current) + step + names.length) % names.length]!);
+    }
+  });
+
+  return (
+    <>
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); mainRef.current?.querySelector<HTMLElement>('h1')?.focus(); }}>Skip to content</a>
+      <header>
+        <div className="header-inner">
+          <button className="menu-button" aria-expanded={menu.value} aria-controls="hooks" onClick={menu.toggle}>
+            <Icon id="menu" />
+            <span className="sr">Documentation menu</span>
+          </button>
+          <Link className="brand" to="" aria-label={`Hooklink ${version} home`}><Icon id="link" /><span>Hooklink <sup>{version}</sup></span></Link>
+          <Copy label={`npm i ${PACKAGE}`} value={`npm i ${PACKAGE}`} />
+          <a className="link" href={REPOSITORY}>GitHub</a>
+          <a className="link" href={NPM_URL}>npm</a>
+          <button className="mobile-find" aria-label="Search documentation" onClick={search.setTrue}><Icon id="search" /></button>
+          <Appearance />
+        </div>
+      </header>
+      <Search open={search.value} onOpen={() => { menu.setFalse(); search.setTrue(); }} onClose={search.setFalse} />
+      <div className="layout">
+        <Sidebar find={() => { menu.setFalse(); search.setTrue(); }} route={route} open={menu.value} asideRef={drawerRef} onClose={menu.setFalse} />
+        <main id="main" ref={mainRef}>
+          {current ? (
+            <HookPage key={current} name={current} group={catalog[current].group} />
+          ) : isComponentName(route) ? (
+            <ComponentPage key={route} name={route} />
+          ) : isGuideName(route) ? (
+            <GuidePage key={route} name={route} />
+          ) : route === '404' ? (
+            <NotFound />
+          ) : (
+            <Home />
+          )}
+          <footer className="docs-footer">
+            {route !== '404' && <a href={import.meta.env.BASE_URL + (route || 'index') + '.md'} download>Download Markdown</a>}
+            <a href={import.meta.env.BASE_URL + 'llms.txt'}>llms.txt</a>
+            <Link to="versions">Versions</Link>
+            <a href={'https://github.com/wuuster/koiwu/' + (site.discussions ? 'discussions' : 'issues')}>
+              {site.discussions ? 'GitHub Discussions' : 'GitHub feedback'}
+            </a>
+          </footer>
+        </main>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,82 @@
+// Turns the built app into one HTML file per page, with its own title, description and content,
+// plus the sitemap and robots.txt. Run by `npm run build`, after the client and server builds.
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const dist = 'dist';
+const { render, routes, site, markdownFor } = await import(pathToFileURL(path.resolve('dist-server/entry-server.js')).href);
+const template = fs.readFileSync(`${dist}/index.html`, 'utf8');
+
+for (const marker of ['<!--seo-->', '<div id="root"></div>', '<title>']) {
+  if (!template.includes(marker)) throw new Error(`dist/index.html lacks ${marker}`);
+}
+
+const problems = [];
+const index = ['# Hooklink 1.2.0', '', '> React and TypeScript hooks, forms, charts and data tools.', '', '## Documentation', ''];
+const chapters = [];
+const seen = { title: new Map(), description: new Map() };
+
+for (const route of routes) {
+  const { title, description, head, body } = render(route);
+  const where = route || 'home';
+  if (route !== '404') {
+    const fileName = (route || 'index') + '.md';
+    const chapter = markdownFor(route);
+    fs.writeFileSync(path.join(dist, fileName), chapter);
+    chapters.push(chapter);
+    index.push('- [' + chapter.split('\n')[0].slice(2) + '](' + site + fileName + '): ' + description);
+  }
+
+  const html = template
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title}</title>`)
+    .replace('<!--seo-->', () => head)
+    .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
+
+  // The checks a search engine would make, so a bad page fails the build instead of the ranking.
+  if (body.includes('<!--$!-->')) problems.push(where + ': incomplete server-rendered demo boundary');
+  const h1s = html.match(/<h1[\s>]/g)?.length ?? 0;
+  if (h1s !== 1) problems.push(`${where}: ${h1s} <h1> elements, expected 1`);
+  if (route !== '404') {
+    if (!html.includes(`<link data-hooklink-meta rel="canonical" href="${site}${route ? route + '/' : ''}">`)) problems.push(`${where}: canonical link missing or wrong`);
+    if (title.length > 70) problems.push(`${where}: title is ${title.length} characters, over 70`);
+    if (description.length < 100 || description.length > 160) problems.push(`${where}: description is ${description.length} characters, outside 100-160`);
+    for (const [kind, value] of [['title', title], ['description', description]]) {
+      if (seen[kind].has(value)) problems.push(`${where}: same ${kind} as ${seen[kind].get(value)}`);
+      seen[kind].set(value, where);
+    }
+  }
+  const schemas = Array.from(head.matchAll(/<script [^>]*type="application\/ld\+json">(.+?)<\/script>/g), m => JSON.parse(m[1]));
+  if (route === '404') {
+    if (schemas.length || head.includes('rel="canonical"') || !head.includes('content="noindex"')) problems.push('404: invalid indexing tags');
+  } else if (route) {
+    const article = schemas.find(x => x['@type'] === 'TechArticle');
+    const crumbs = schemas.find(x => x['@type'] === 'BreadcrumbList');
+    if (article?.url !== site + route + '/' || crumbs?.itemListElement.at(-1)?.item !== article.url) problems.push(where + ': invalid structured data');
+  }
+  if (!html.includes('og:image')) problems.push(`${where}: no share image`);
+  // The developer's email address is added in the browser, so it must not be in any page.
+  if (/@gmail\.com|koiwu\.beyan/i.test(html)) problems.push(`${where}: contains the developer's email address`);
+
+  const file = route === '404' ? `${dist}/404.html` : route ? `${dist}/${route}/index.html` : `${dist}/index.html`;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, html);
+}
+
+if (problems.length) {
+  console.error(problems.join('\n'));
+  process.exit(1);
+}
+
+fs.writeFileSync(path.join(dist, 'llms.txt'), index.join('\n') + '\n');
+fs.writeFileSync(path.join(dist, 'llms-full.txt'), chapters.join('\n'));
+const urls = routes.filter((route) => route !== '404').map((route) => `${site}${route ? route + '/' : ''}`);
+fs.writeFileSync(
+  `${dist}/sitemap.xml`,
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+    .map((url) => `  <url><loc>${url}</loc></url>`)
+    .join('\n')}\n</urlset>\n`,
+);
+fs.writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`);
+
+console.log(`Drew ${routes.length} pages, a sitemap of ${urls.length} addresses and robots.txt.`);

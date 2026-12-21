@@ -1,0 +1,30 @@
+import {useAnnouncer, useClipboard} from '@koiwu/react-hooklink';
+const paths = {
+  search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
+  down:'M6 9l6 6 6-6',
+  expand:'M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6',
+  close:'M6 6l12 12M18 6 6 18',
+  edit:'m4 16 12-12 4 4-12 12-5 1zM14 6l4 4',
+  minus:'M5 12h14',
+  plus:'M5 12h14M12 5v14',
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5',
+  moon:'M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z',
+  menu:'M4 6h16M4 12h16M4 18h16',
+  link:'M9 15l6-6 M10 6l2-2a5.66 5.66 0 0 1 8 8l-3 3 M14 18l-2 2a5.66 5.66 0 0 1-8-8l3-3',
+  arrow:'M4 12h16m-7-7 7 7-7 7',
+  code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  reset:'M4 5v6h6M4 11a8 8 0 1 1 2 7',
+  copy:'M9 9h11v12H9zM15 6V3H4v12h2',
+  check:'m4 12 5 5L20 6'
+};
+export function Icon({id}:{id:keyof typeof paths}){
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[id]}/></svg>
+}
+export function Copy({value, label, description}:{value:string;label:string;description?:string}){
+  const {copy, copied}=useClipboard(1800);
+  const announce=useAnnouncer();
+  return <button className="copy" title={description ?? "Copy to clipboard"} aria-label={description} onClick={async()=>{
+    if (await copy(value)) announce('Copied to the clipboard');
+    else window.prompt('Copy this text',value);
+  }}>{copied?'Copied':label}<Icon id={copied?'check':'copy'}/></button>
+}
