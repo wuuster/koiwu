@@ -1,7 +1,9 @@
 // How each agent is started on one task, and what is read back from its output.
-// Every adapter returns { exitCode, timedOut, ms, tokens, costUsd, turns, error, model, opened, seen, toolCalls, toolErrors, sandboxBlocked, log }.
+// Every adapter returns { exitCode, timedOut, ms, tokens, costUsd, turns, error, model, opened, seen, read, toolCalls, toolErrors, sandboxBlocked, log }.
 // `opened` lists the paths under node_modules/@koiwu that the agent's tool calls named (files read, folders searched or listed),
-// and `seen` the paths that came back in tool results (a search that found a docs page). Together they show whether it found the docs.
+// and `seen` the paths that came back in tool results. `read` lists only the files whose contents came back: a file the
+// agent read (a Read tool call, or cat, head, sed and the like), or a file whose lines a search printed. A folder listing
+// or a list of file names does not count, so `read` is what says whether the agent read the docs.
 import { cpSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { run, sh } from './common.mjs';
@@ -14,8 +16,17 @@ export function koiwuPaths(text) {
   return [...new Set((String(text).match(KOIWU) ?? []).map((p) => p.replace(/[.,:;)\\]+$/, '')))];
 }
 
-/** Whether a path is a package's AGENTS.md or anything in, or the folder of, its docs. */
-export const isDocsPath = (path) => /\/(AGENTS\.md|docs)(\/|$)/.test(path);
+/** Whether a path is a file that holds docs: a package's AGENTS.md or a page in its docs folder. */
+export const isDocsPage = (path) => /\/(AGENTS\.md|docs\/.+\.md)$/.test(path);
+
+/** Whether a run read a docs page. Results written before `read` was recorded fall back to the files its tool calls named. */
+export const readDocs = (record) => (record.read ?? (record.opened ?? []).filter((p) => /\.\w+$/.test(p))).some(isDocsPage);
+
+// Commands that print a file's contents, and the "path:" or "path-12-" a search prints before each line it found.
+const READ_COMMAND = /(^|[\s;&|("'`])(cat|head|tail|sed|less|more|bat|nl|awk)\s/;
+const CONTENT_LINE = /(node_modules\/@koiwu\/[\w.-]+\/[\w./-]*\.\w+)(?::|-\d+-)/g;
+const isFile = (path) => /\.\w+$/.test(path);
+const contentLines = (text) => [...String(text).matchAll(CONTENT_LINE)].map((m) => m[1]);
 
 const jsonLines = (text) =>
   String(text)
@@ -35,6 +46,8 @@ export function parseClaude(stdout) {
   const events = jsonLines(stdout);
   const opened = new Set();
   const seen = new Set();
+  const read = new Set();
+  const reading = new Map(); // tool_use id → the files that call reads, counted once its result comes back without an error
   let toolCalls = 0;
   let toolErrors = 0;
   let sandboxBlocked = false;
@@ -43,12 +56,18 @@ export function parseClaude(stdout) {
       if (event.type === 'assistant' && part.type === 'tool_use') {
         toolCalls++;
         for (const p of koiwuPaths(JSON.stringify(part.input))) opened.add(p);
+        if (part.name === 'Read') reading.set(part.id, koiwuPaths(part.input?.file_path ?? ''));
+        else if (part.name === 'Bash' && READ_COMMAND.test(part.input?.command ?? '')) reading.set(part.id, koiwuPaths(part.input.command).filter(isFile));
       }
       if (event.type === 'user' && part.type === 'tool_result') {
         const text = typeof part.content === 'string' ? part.content : JSON.stringify(part.content ?? '');
         if (part.is_error) toolErrors++;
         if (SANDBOX_BLOCKED.test(text)) sandboxBlocked = true;
         for (const p of koiwuPaths(text)) seen.add(p);
+        if (!part.is_error) {
+          for (const p of reading.get(part.tool_use_id) ?? []) read.add(p);
+          for (const p of contentLines(text)) read.add(p);
+        }
       }
     }
   }
@@ -65,6 +84,7 @@ export function parseClaude(stdout) {
     model: Object.keys(final.modelUsage ?? {})[0] ?? null,
     opened: [...opened],
     seen: [...seen],
+    read: [...read],
     toolCalls,
     toolErrors,
     sandboxBlocked,
@@ -75,6 +95,7 @@ export function parseClaude(stdout) {
 export function parseCodex(stdout) {
   const opened = new Set();
   const seen = new Set();
+  const read = new Set();
   let input = 0;
   let output = 0;
   let turns = 0;
@@ -99,8 +120,13 @@ export function parseCodex(stdout) {
     if (SANDBOX_BLOCKED.test(result) || SANDBOX_BLOCKED.test(String(item.error ?? ''))) sandboxBlocked = true;
     for (const p of koiwuPaths(JSON.stringify({ ...item, aggregated_output: undefined, output: undefined, result: undefined }))) opened.add(p);
     for (const p of koiwuPaths(result)) seen.add(p);
+    if (!failed) {
+      const command = Array.isArray(item.command) ? item.command.join(' ') : String(item.command ?? '');
+      if (item.type === 'command_execution' && READ_COMMAND.test(command)) for (const p of koiwuPaths(command).filter(isFile)) read.add(p);
+      for (const p of contentLines(result)) read.add(p);
+    }
   }
-  return { tokens: { input, output }, costUsd: null, turns, error, model: null, opened: [...opened], seen: [...seen], toolCalls, toolErrors, sandboxBlocked };
+  return { tokens: { input, output }, costUsd: null, turns, error, model: null, opened: [...opened], seen: [...seen], read: [...read], toolCalls, toolErrors, sandboxBlocked };
 }
 
 /**
@@ -187,7 +213,7 @@ export const agents = {
     async run({ appDir, task }) {
       const started = Date.now();
       cpSync(join(task.dir, 'reference'), appDir, { recursive: true });
-      return { exitCode: 0, timedOut: false, ms: Date.now() - started, tokens: null, costUsd: null, turns: 0, opened: [], seen: [], toolCalls: 0, toolErrors: 0, sandboxBlocked: false, log: '' };
+      return { exitCode: 0, timedOut: false, ms: Date.now() - started, tokens: null, costUsd: null, turns: 0, opened: [], seen: [], read: [], toolCalls: 0, toolErrors: 0, sandboxBlocked: false, log: '' };
     },
   },
 
@@ -197,7 +223,7 @@ export const agents = {
     async run({ appDir, task }) {
       const started = Date.now();
       if (existsSync(join(task.dir, 'wrong'))) cpSync(join(task.dir, 'wrong'), appDir, { recursive: true });
-      return { exitCode: 0, timedOut: false, ms: Date.now() - started, tokens: null, costUsd: null, turns: 0, opened: [], seen: [], toolCalls: 0, toolErrors: 0, sandboxBlocked: false, log: '' };
+      return { exitCode: 0, timedOut: false, ms: Date.now() - started, tokens: null, costUsd: null, turns: 0, opened: [], seen: [], read: [], toolCalls: 0, toolErrors: 0, sandboxBlocked: false, log: '' };
     },
   },
 };

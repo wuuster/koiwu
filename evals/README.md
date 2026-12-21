@@ -10,7 +10,11 @@ Do coding agents use HookLink better when its docs ship inside the packages? The
 | `bundled` | The 1.3 packages, with `AGENTS.md` and `docs/` in each | Whether bundling alone helps |
 | `pointer` | The 1.3 packages, plus one line in the app's own `AGENTS.md` that points at them | Whether discovery is the real gap |
 
-The agents are Claude Code (`claude -p`) and Codex CLI (`codex exec`). The bar for releasing 1.3: on each agent, the Bundled pass rate is at least **15 percentage points** above Baseline, on the development tasks. If only the pointer arm clears it, the pointer line becomes part of getting started.
+The bar is judged on Claude Code (`claude -p`). The harness can also run Codex CLI (`codex exec`), but since 2026-12-21 Codex is not part of the bar, because it could not be run reliably.
+
+**The bar for releasing 1.3:** on the development tasks, Bundled costs at least **15% less per task** than Baseline, the whole 95% interval of that change is below zero, and no task area passes less often than on Baseline. If only the pointer arm clears it, the pointer line becomes part of getting started.
+
+This replaces the plan's first bar, 15 percentage points of pass rate. A first pass showed every arm passing nearly every task, so pass rate cannot move 15 points; what the docs change is how much work the agent spends finding the answer.
 
 ## Tasks
 
@@ -36,13 +40,17 @@ A run passes when all three hold:
 2. **Tests:** the hidden tests pass, with the grader's own Vitest config, in jsdom (or Node for server rendering). The data tasks run the engine in the test's thread, keeping the options the app passed.
 3. **Imports:** `src/` imports the HookLink API the task is about (and its stylesheet, where the task needs one), so a hand-rolled answer that happens to pass the tests still fails.
 
-The headline number is the pass rate in percent per agent and arm. Each task runs 5 times per agent and arm, and the report shows the spread between repeats. Each run also records its time, tokens, cost where the CLI reports it, and the paths under `node_modules/@koiwu` that its tool calls named or their results returned. A run "read the docs" when any of them is an `AGENTS.md` or in a `docs/` folder.
+Each task runs 5 times per arm. Each run records whether it passed, its cost as Claude Code reports it, its turns, its time and its tokens.
 
-A run that never started (a failed sign-in, a CLI that could not start: no tokens used) or whose every tool call failed (a sandbox that could not start) says nothing about the docs. The report leaves those runs out of every rate and lists them under "Left out", with the reason, so they can be run again.
+**How the change is measured:** for each task, the arm's mean cost over its runs is divided by Baseline's. The change is the geometric mean of those ratios across tasks, minus one, so every task counts the same however much it costs. The 95% interval comes from a seeded bootstrap that draws the tasks again and, within each task, the runs again (`lib/stats.mjs`). Turns and time are measured the same way and reported, not judged, because time varies about four times as much between runs as cost does. A first pass with 2 repeats gave intervals about ±10% wide; with 5 repeats they should be about ±8%, and more repeats narrow them little, because most of the spread comes from tasks differing from each other.
+
+**Reading the docs:** a run "read a docs page" when its contents came back to the agent: a file it read (Claude Code's Read tool, or `cat`, `head`, `sed` and the like on the file), or a file whose lines a search printed. Listing a folder, or a search that only names files, does not count. The report shows the share of runs that read an `AGENTS.md` or a page in a `docs/` folder. Results written before this was recorded fall back to the files their tool calls named.
+
+A run that never started (a failed sign-in, a CLI that could not start: no tokens used) or whose every tool call failed (a sandbox that could not start) says nothing about the docs. The report leaves those runs out of every figure and lists them under "Left out", with the reason, so they can be run again.
 
 ## Running them
 
-You need Node 22 or newer, network access while preparing (to install the fixture app), and the agent CLIs signed in: `claude` (Claude Code) and `codex` (Codex CLI). During a run the agent's web tools are off, npm is offline, and Codex runs in its `workspace-write` sandbox, which has no network for commands. Claude Code's `curl`, `wget` and `npm install` are refused. The agents still reach their own model APIs.
+You need Node 22 or newer, network access while preparing (to install the fixture app), and Claude Code (`claude`) signed in, plus Codex CLI (`codex`) if you also run it. During a run the agent's web tools are off, npm is offline, and Codex runs in its `workspace-write` sandbox, which has no network for commands. Claude Code's `curl`, `wget` and `npm install` are refused. The agents still reach their own model APIs.
 
 ```bash
 npm ci
@@ -56,34 +64,33 @@ node evals/prepare.mjs --arm bundled
 # 2. Check the tasks and the grader, with no agent (also run in CI).
 node evals/selftest.mjs --arm bundled
 
-# 3. The baseline first, then the docs arms, for each agent. Pin the model so runs compare.
-for agent in claude codex; do
-  for arm in baseline bundled pointer; do
-    node evals/run.mjs --agent $agent --arm $arm --repeats 5 --tasks dev --model <model id> --out evals/results/$agent-$arm
-  done
+# 3. The baseline first, then the docs arms. Pin the model so runs compare.
+for arm in baseline bundled pointer; do
+  node evals/run.mjs --agent claude --arm $arm --repeats 5 --tasks dev --model <model id> --out evals/results/claude-$arm
 done
+#   To add to an earlier pass with 2 repeats, run repeats 3 to 5 and give the report both folders:
+#   node evals/run.mjs --agent claude --arm $arm --first-repeat 3 --repeats 3 --tasks dev --model <model id> --out evals/results/claude-$arm-r3
 
 # 4. At the end, once: the held-out tasks.
-for agent in claude codex; do
-  for arm in baseline bundled pointer; do
-    node evals/run.mjs --agent $agent --arm $arm --repeats 5 --tasks heldout --model <model id> --out evals/results/$agent-$arm-heldout
-  done
+for arm in baseline bundled pointer; do
+  node evals/run.mjs --agent claude --arm $arm --repeats 5 --tasks heldout --model <model id> --out evals/results/claude-$arm-heldout
 done
 
-# 5. The report, with the verdict on the 15-point bar.
+# 5. The report, with the change per task and the verdict on the bar.
 node evals/report.mjs evals/results/* --out evals/results/report.md
 ```
 
 Codex runs in its own `workspace-write` sandbox by default. That sandbox cannot start inside another one (a container, or a tool that is itself sandboxed), and every command then fails with `sandbox-exec: sandbox_apply: Operation not permitted`. On a machine that is already isolated, such as a VM or a container, pass `--codex-sandbox none` to run Codex without its own sandbox; its commands then also have the network. Codex also needs to write its own state folder (`~/.codex`, or `CODEX_HOME`).
 
-`run.mjs` takes `--concurrency` (2 by default), `--timeout` in minutes per run (15), `--tasks` (`dev`, `heldout`, `all`, or task ids) and `--keep` to leave each app on disk for a look. Results land in `<out>/results.jsonl`, one line per run, with `meta.json` (CLI version, model, the exact package versions installed) and each run's log in `<out>/logs/`.
+`run.mjs` takes `--concurrency` (2 by default), `--timeout` in minutes per run (15), `--tasks` (`dev`, `heldout`, `all`, or task ids), `--first-repeat` (1) to number repeats from a later one, and `--keep` to leave each app on disk for a look. Use the same model and the same prepared arms for every folder you report together. Results land in `<out>/results.jsonl`, one line per run, with `meta.json` (CLI version, model, the exact package versions installed) and each run's log in `<out>/logs/`.
 
 ### Cost and time
 
-A full pass is 720 runs: 24 tasks × 3 arms × 2 agents × 5 repeats. While working on the docs, `--repeats 2` on the development tasks (216 runs) is enough to see a direction; use 5 for the numbers you publish.
+On Claude Code with Sonnet, a run cost about $0.16 to $0.19 in the first pass and took about 20 seconds plus 3 seconds of grading. The development tasks at 5 repeats are 270 runs, about $48 and 80 minutes at a concurrency of 2. Adding repeats 3 to 5 to a pass with 2 repeats is 162 runs, about $29. The held-out tasks add 90 runs, about $16. While working on the docs, `--repeats 2` on the development tasks (108 runs) is enough to see a direction; use 5 for the numbers you publish.
 
 ## Known limits
 
 - One person wrote the tasks and the docs. The tasks came first and six are held out, but two recipes in the core package's `docs/recipes.md` (a search box kept in the URL, a theme that renders on the server) cover the same ground as two development tasks. The held-out results are the check on that.
+- Cost depends on the model and its prices, so the bar compares arms run with the same model at the same time, never against an old report.
 - "No network" means no web tools and offline npm, not a sealed network: the agents need their APIs. A stricter run can wrap `run.mjs` in a container that allows only the API hosts.
 - The tests run in jsdom. They check behaviour a browser would show (focus, roles, live regions, URLs, storage), not layout or real screen readers.

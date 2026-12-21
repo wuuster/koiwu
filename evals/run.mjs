@@ -7,16 +7,22 @@
 //
 // Options: --tasks dev|heldout|all|<id,id> (default dev), --repeats N (5), --concurrency N (2), --model <name>,
 // --timeout <minutes> (15), --out <folder> (evals/results/<agent>-<arm>-<time>), --keep (leave the apps on disk),
+// --first-repeat N (1; number the repeats from N, to add repeats to an earlier pass: `--first-repeat 3 --repeats 3` runs 3 to 5),
 // --codex-sandbox workspace-write|none (Codex only; `none` where Codex's own sandbox cannot start, on an isolated machine).
 // Results go to <out>/results.jsonl, one line per run, and <out>/meta.json. Summarise with evals/report.mjs.
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { agents, invalidReason, isDocsPath } from './lib/agents.mjs';
+import { agents, invalidReason, readDocs } from './lib/agents.mjs';
 import { ARMS, EVALS, POINTER, WORK, parseArgs, pickTasks, sh, tarballArm } from './lib/common.mjs';
 import { grade } from './lib/grade.mjs';
 
-const args = parseArgs(process.argv.slice(2), { tasks: 'dev', repeats: '5', concurrency: '2', timeout: '15', 'codex-sandbox': 'workspace-write' });
+const args = parseArgs(process.argv.slice(2), { tasks: 'dev', repeats: '5', concurrency: '2', timeout: '15', 'codex-sandbox': 'workspace-write', 'first-repeat': '1' });
+const firstRepeat = Number(args['first-repeat']);
+if (!Number.isInteger(firstRepeat) || firstRepeat < 1) {
+  console.error('--first-repeat is a whole number from 1');
+  process.exit(2);
+}
 if (!['workspace-write', 'none'].includes(String(args['codex-sandbox']))) {
   console.error('--codex-sandbox is workspace-write or none');
   process.exit(2);
@@ -56,6 +62,7 @@ writeFileSync(
       install: JSON.parse(readFileSync(join(base, 'arm.json'), 'utf8')),
       tasks: tasks.map((t) => t.id),
       repeats,
+      firstRepeat,
       timeoutMinutes: Number(args.timeout),
       node: process.version,
       started: new Date().toISOString(),
@@ -64,10 +71,10 @@ writeFileSync(
     2,
   ),
 );
-console.log(`${args.agent} (${version}) on ${args.arm}: ${tasks.length} tasks × ${repeats} → ${out}`);
+console.log(`${args.agent} (${version}) on ${args.arm}: ${tasks.length} tasks × ${repeats} (repeats ${firstRepeat} to ${firstRepeat + repeats - 1}) → ${out}`);
 
 const jobs = [];
-for (let r = 1; r <= repeats; r++) for (const task of tasks) jobs.push({ task, repeat: r });
+for (let r = firstRepeat; r < firstRepeat + repeats; r++) for (const task of tasks) jobs.push({ task, repeat: r });
 
 async function one({ task, repeat }) {
   const id = `${task.id}-r${repeat}-${randomBytes(3).toString('hex')}`;
@@ -96,7 +103,6 @@ async function one({ task, repeat }) {
     .map((l) => l.slice(3));
   const graded = await grade(appDir, task);
   writeFileSync(join(out, 'logs', `${id}.log`), String(ran.log ?? '').slice(-2_000_000));
-  const docsOpened = [...ran.opened, ...(ran.seen ?? [])].some(isDocsPath);
   const record = {
     id,
     task: task.id,
@@ -119,17 +125,18 @@ async function one({ task, repeat }) {
     model: ran.model ?? args.model ?? null,
     opened: ran.opened,
     seen: ran.seen ?? [],
-    docsOpened,
+    read: ran.read ?? [],
     toolCalls: ran.toolCalls ?? null,
     toolErrors: ran.toolErrors ?? null,
     sandboxBlocked: !!ran.sandboxBlocked,
     changed,
   };
+  record.docsRead = readDocs(record);
   record.invalid = invalidReason(record);
   appendFileSync(join(out, 'results.jsonl'), `${JSON.stringify(record)}\n`);
   if (!args.keep) rmSync(appDir, { recursive: true, force: true });
   const mark = record.invalid ? 'LEFT OUT' : graded.pass ? 'pass' : 'FAIL';
-  console.log(`${mark}  ${task.id} #${repeat}  ${(ran.ms / 1000).toFixed(0)}s${docsOpened ? '  (read the docs)' : ''}${record.invalid ? `  (${record.invalid})` : ''}`);
+  console.log(`${mark}  ${task.id} #${repeat}  ${(ran.ms / 1000).toFixed(0)}s${record.docsRead ? '  (read the docs)' : ''}${record.invalid ? `  (${record.invalid})` : ''}`);
   return record;
 }
 
