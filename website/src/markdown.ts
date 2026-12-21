@@ -2,7 +2,7 @@ import { isHookName, names } from './catalog';
 import { componentDocs, componentNames, importPaths, isComponentName } from './components';
 import { guides, guideNames, isGuideName } from './guides';
 import { notes } from './hookNotes';
-import { descriptionOf, signatureOf, typesFor } from './library';
+import { descriptionOf, signatureOf, typesFor, version } from './library';
 import { samples } from './samples';
 import { samples as labs } from './showcase/samples';
 import { SITE_URL, type Route } from './seo';
@@ -16,7 +16,7 @@ const links = (a:string[]) => bullets(a.map(s=>'['+(isGuideName(s)?guides[s].tit
 
 export function markdownFor(route: Route) {
   const title = isGuideName(route) ? guides[route].title : route || 'Hooklink';
-  const out = ['# '+title,'[Hooklink 1.2.0]('+SITE_URL+(route ? route+'/' : '')+')'];
+  const out = ['# '+title,'[Hooklink '+version+']('+SITE_URL+(route ? route+'/' : '')+')'];
   if (isHookName(route)) {
     const n = notes[route];
     out.push(n.when, 'Since '+n.since, ...descriptionOf(route), '## API',code(signatureOf(route),'ts'),
@@ -35,6 +35,7 @@ export function markdownFor(route: Route) {
         case 'example': out.push('### '+b.name,code(b.code)); break;
         case 'command': out.push(code(b.code,'sh')); break;
         case 'code': out.push(code(b.code)); break;
+        case 'copy': break;
         case 'links': out.push(links(b.pages)); break;
         case 'list': out.push(bullets(b.items)); break;
         case 'table': out.push(table(b.head,b.rows)); break;

@@ -38,3 +38,13 @@ export function startAnalytics() {
   script.src = `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`;
   document.head.append(script);
 }
+
+/** Counts something a visitor did. Nothing is sent unless analytics started on this page. */
+export function track(name: 'copy' | 'share' | 'helpful', params: Record<string, string> = {}) {
+  if (typeof window === 'undefined' || !window.dataLayer) return;
+  function gtag(..._: unknown[]) {
+    // eslint-disable-next-line prefer-rest-params
+    window.dataLayer.push(arguments);
+  }
+  gtag('event', name, params);
+}

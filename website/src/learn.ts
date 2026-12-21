@@ -1,3 +1,4 @@
+import { agentLine } from './newGuides';
 import type { Guide } from './guides';
 import sizes from '../.generated/size.json';
 
@@ -73,6 +74,7 @@ export const learn = {
       {type:'h',text:'2. Add a toggle'},
       {type:'p',text:'Save this as `Details.tsx` and render `<Details />` in your app. In a React Server Components project, add `"use client"` above the imports.'},
       {type:'example',name:'Details',code:starter},
+      ...(agentLine ? [{type:'h' as const,text:'With a coding agent'},{type:'p' as const,text:'Add this line to your app’s `AGENTS.md` or `CLAUDE.md`, so the agent reads the docs that match your installed version.'},{type:'code' as const,code:agentLine},{type:'copy' as const,value:agentLine}] : []),
       {type:'h',text:'3. Choose the next step'},
       {type:'p',text:'Use Core for your own markup. Add UI to use ready-made controls. Add Data to query files locally, with or without UI.'},
       {type:'links',pages:['recipes','compare','components','data-table','charts','data-engine']},

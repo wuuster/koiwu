@@ -1,4 +1,5 @@
 import {useAnnouncer, useClipboard} from '@koiwu/react-hooklink';
+import {track} from './analytics';
 const paths = {
   search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
   down:'M6 9l6 6 6-6',
@@ -24,7 +25,7 @@ export function Copy({value, label, description}:{value:string;label:string;desc
   const {copy, copied}=useClipboard(1800);
   const announce=useAnnouncer();
   return <button className="copy" title={description ?? "Copy to clipboard"} aria-label={description} onClick={async()=>{
-    if (await copy(value)) announce('Copied to the clipboard');
+    if (await copy(value)) { announce('Copied to the clipboard'); track('copy', {kind: 'snippet'}); }
     else window.prompt('Copy this text',value);
   }}>{copied?'Copied':label}<Icon id={copied?'check':'copy'}/></button>
 }

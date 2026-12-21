@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const dist = 'dist';
-const { render, routes, site, markdownFor } = await import(pathToFileURL(path.resolve('dist-server/entry-server.js')).href);
+const { render, routes, site, markdownFor, version, updatedOn, packageOf } = await import(pathToFileURL(path.resolve('dist-server/entry-server.js')).href);
 const template = fs.readFileSync(`${dist}/index.html`, 'utf8');
 
 for (const marker of ['<!--seo-->', '<div id="root"></div>', '<title>']) {
@@ -13,8 +13,10 @@ for (const marker of ['<!--seo-->', '<div id="root"></div>', '<title>']) {
 }
 
 const problems = [];
-const index = ['# Hooklink 1.2.0', '', '> React and TypeScript hooks, forms, charts and data tools.', '', '## Documentation', ''];
+const pkg = (dir) => JSON.parse(fs.readFileSync(`../${dir}/package.json`, 'utf8')).version;
+const index = [`# Hooklink ${version} (core ${version}, UI ${pkg('react-hooklink-ui')}, data ${pkg('react-hooklink-data')})`, '', '> React and TypeScript hooks, forms, charts and data tools.', '', '## Documentation', ''];
 const chapters = [];
+const perPackage = { core: [], ui: [], data: [] };
 const seen = { title: new Map(), description: new Map() };
 
 for (const route of routes) {
@@ -25,6 +27,7 @@ for (const route of routes) {
     const chapter = markdownFor(route);
     fs.writeFileSync(path.join(dist, fileName), chapter);
     chapters.push(chapter);
+    perPackage[packageOf(route)]?.push(chapter);
     index.push('- [' + chapter.split('\n')[0].slice(2) + '](' + site + fileName + '): ' + description);
   }
 
@@ -68,13 +71,17 @@ if (problems.length) {
   process.exit(1);
 }
 
+for (const [name, pages] of Object.entries(perPackage)) {
+  fs.writeFileSync(path.join(dist, `llms-${name}.txt`), pages.join('\n'));
+}
+index.push('', '## Full text', '', ...['core', 'ui', 'data'].map((name) => `- [${name} package](${site}llms-${name}.txt)`), `- [everything](${site}llms-full.txt)`);
 fs.writeFileSync(path.join(dist, 'llms.txt'), index.join('\n') + '\n');
 fs.writeFileSync(path.join(dist, 'llms-full.txt'), chapters.join('\n'));
-const urls = routes.filter((route) => route !== '404').map((route) => `${site}${route ? route + '/' : ''}`);
+const urls = routes.filter((route) => route !== '404').map((route) => ({ url: `${site}${route ? route + '/' : ''}`, date: updatedOn(route) }));
 fs.writeFileSync(
   `${dist}/sitemap.xml`,
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map((url) => `  <url><loc>${url}</loc></url>`)
+    .map(({ url, date }) => `  <url><loc>${url}</loc>${date ? `<lastmod>${date}</lastmod>` : ''}</url>`)
     .join('\n')}\n</urlset>\n`,
 );
 fs.writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`);
