@@ -167,3 +167,12 @@ article[data-expanded],.lab[data-expanded]{position:fixed;z-index:65;inset:0;wid
 }
 .panes textarea{overflow-wrap:anywhere}
 @media(max-width:700px){.editor .editor-bar .copy{margin-left:0}}
+.page-tools{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:40px;font-size:.88rem}
+.page-tools+.docs-footer{margin-top:20px}
+.helpful,.page-actions{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.page-tools button{min-height:32px;padding:4px 12px;border:1px solid var(--edge);border-radius:99px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.page-tools a{text-underline-offset:4px}
+.share{position:relative}
+.share ul{position:absolute;bottom:calc(100% + 8px);left:0;z-index:30;min-width:11rem;margin:0;padding:8px;list-style:none;background:var(--panel);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--shadow)}
+.share li a,.share li button{display:block;width:100%;padding:6px 10px;border:0;border-radius:8px;text-align:left;text-decoration:none}
+.updated{width:100%;margin:0;opacity:.75}

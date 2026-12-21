@@ -9,13 +9,14 @@ import { NPM_URL, REPOSITORY, type Route } from './seo';
 const sections = ['Core', 'UI', 'Data'] as const;
 type Section = typeof sections[number];
 const topics: Record<Section, GuideName[]> = {
-  Core: ['getting-started', 'recipes', 'compare', 'benchmarks'],
-  UI: ['components', 'data-table', 'charts', 'dashboard'],
-  Data: ['data-engine', 'dashboard', 'benchmarks'],
+  Core: ['getting-started', 'recipes', 'debounce-search-input', 'validate-form-zod', 'compare', 'vs-react-hook-form', 'benchmarks', 'inspector', 'contribute'],
+  UI: ['components', 'data-table', 'vs-tanstack-table', 'charts', 'dashboard'],
+  Data: ['data-engine', 'open-large-csv', 'vs-tanstack-table', 'dashboard', 'benchmarks'],
 };
 function packageFor(route: Route): Section {
   if (isComponentName(route)) return componentDocs[route].entry === 'data' ? 'Data' : 'UI';
   if (route === 'data-engine') return 'Data';
+  if (route === 'open-large-csv' || route === 'vs-tanstack-table') return 'Data';
   return ['components', 'charts', 'dashboard', 'data-table'].includes(route) ? 'UI' : 'Core';
 }
 function category(route: Route) {
@@ -37,6 +38,9 @@ interface Props {
 }
 export function Sidebar({ route, open, asideRef, onClose, find }: Props) {
   const [tab, setTab] = useState(() => packageFor(route));
+  // The server cannot know the keyboard, so the Mac sign is drawn first and corrected in the browser.
+  const [modifier, setModifier] = useState('⌘');
+  useEffect(() => { if (!/Mac|iPhone|iPad/.test(navigator.platform)) setModifier('Ctrl'); }, []);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   useEffect(() => {
     setTab(packageFor(route));
@@ -55,7 +59,7 @@ export function Sidebar({ route, open, asideRef, onClose, find }: Props) {
     <aside id="hooks" ref={asideRef} className={open ? 'open' : undefined}>
       <div className="search-panel">
         <button className="close-menu" onClick={onClose}>Close menu</button>
-        <button className="find-doc" onClick={find} aria-haspopup="dialog"><Icon id="search"/>Search docs <kbd>⌘ K</kbd></button>
+        <button className="find-doc" onClick={find} aria-haspopup="dialog"><Icon id="search"/>Search docs <kbd>{modifier} K</kbd></button>
         <div className="package-tabs" role="group" aria-label="Package">
           {sections.map(item => <button key={item} aria-pressed={tab === item} onClick={e => {
             setTab(item);
@@ -77,7 +81,7 @@ export function Sidebar({ route, open, asideRef, onClose, find }: Props) {
             return (
               <div className="nav-section" key={group}>
                 <button aria-expanded={showing} aria-controls={id} onClick={() => setExpanded(prev => ({...prev, [group]: !showing}))}>
-                  <Icon id="down"/>{group}<span>{items.length}</span>
+                  <Icon id="down"/>{group}<span>{items.filter(name => name !== 'FormPathError').length}</span>
                 </button>
                 <div hidden={!showing} id={id}>{items.map(name => link(name, name))}</div>
               </div>

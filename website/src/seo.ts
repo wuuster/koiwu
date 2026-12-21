@@ -1,3 +1,5 @@
+import { version } from './library';
+import { updatedOn } from './updated';
 import site from '../site.json';
 import { type HookName, hookCount, names } from './catalog';
 import { type ComponentName, componentDocs, isComponentName } from './components';
@@ -331,7 +333,8 @@ export function metaFor(route: Route) {
 }
 
 export const urlFor = (route: Route) => SITE_URL + (route && route !== '404' ? route + '/' : '');
-export const shareImageUrl = SITE_URL + SHARE_IMAGE.path;
+/** Every page has a picture of its own, drawn at build time by scripts/og.mjs. */
+export const shareImageFor = (route: Route) => SITE_URL + (route && route !== '404' ? `og/${route}.png` : SHARE_IMAGE.path);
 
 export const escapeHtml = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -380,7 +383,9 @@ function structuredData(route: Route): object[] {
       description,
       url: urlFor(route),
       mainEntityOfPage: urlFor(route),
-      image: shareImageUrl,
+      image: shareImageFor(route),
+      ...(updatedOn(route) ? { dateModified: updatedOn(route) } : {}),
+      version,
       inLanguage: 'en',
       about: entry
         ? { '@type': 'SoftwareSourceCode', name: PACKAGE + (entry === 'data' ? '-data' : '-ui'), programmingLanguage: 'TypeScript' }
@@ -415,15 +420,15 @@ export function headTags(route: Route) {
     `<meta property="og:title" content="${escapeHtml(title)}">`,
     `<meta property="og:description" content="${escapeHtml(description)}">`,
     `<meta property="og:url" content="${url}">`,
-    `<meta property="og:image" content="${shareImageUrl}">`,
+    `<meta property="og:image" content="${shareImageFor(route)}">`,
     `<meta property="og:image:width" content="${SHARE_IMAGE.width}">`,
     `<meta property="og:image:height" content="${SHARE_IMAGE.height}">`,
-    `<meta property="og:image:alt" content="${escapeHtml(SHARE_IMAGE.alt)}">`,
+    `<meta property="og:image:alt" content="${escapeHtml(route && route !== '404' ? title : SHARE_IMAGE.alt)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${escapeHtml(title)}">`,
     `<meta name="twitter:description" content="${escapeHtml(description)}">`,
-    `<meta name="twitter:image" content="${shareImageUrl}">`,
-    `<meta name="twitter:image:alt" content="${escapeHtml(SHARE_IMAGE.alt)}">`,
+    `<meta name="twitter:image" content="${shareImageFor(route)}">`,
+    `<meta name="twitter:image:alt" content="${escapeHtml(route && route !== '404' ? title : SHARE_IMAGE.alt)}">`,
   ];
   for (const data of structuredData(route)) {
     // A "<" inside the data could end the script early.

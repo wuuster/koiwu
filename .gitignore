@@ -9,3 +9,4 @@ playwright-report/
 website/.generated/
 website/dist-server/
 website/.vite/
+website/dist-redirect/

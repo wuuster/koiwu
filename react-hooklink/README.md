@@ -2,7 +2,7 @@
 
 Small, typed React hooks and helpers for state, timers, browser APIs, async work and context.
 
-Live examples and API reference: https://wuuster.github.io/hooklink-demo/
+Live examples and API reference: https://wuuster.github.io/koiwu/
 
 - Works with React 18 and 19
 - Needs TypeScript 5 or newer, if you use TypeScript
@@ -1376,7 +1376,7 @@ See [RELEASING.md](RELEASING.md) to publish a version, and [CHANGELOG.md](CHANGE
 
 ## Author
 
-Made by [Koiwu Beyan](https://koiwu.com), Senior Front-End / Full-Stack Engineer. Report a bug or ask a question in [GitHub issues](https://github.com/wuuster/koiwu/issues). To get in touch with the developer, see [About the developer](https://wuuster.github.io/hooklink-demo/#about) on the docs site.
+Made by [Koiwu Beyan](https://koiwu.com), Senior Front-End / Full-Stack Engineer. Report a bug or ask a question in [GitHub issues](https://github.com/wuuster/koiwu/issues). To get in touch with the developer, see [About the developer](https://wuuster.github.io/koiwu/#about) on the docs site.
 
 ## License
 

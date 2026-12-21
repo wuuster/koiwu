@@ -44,6 +44,8 @@ function Blocks({ blocks }: { blocks: Block[] }) {
         </section>;
       case 'code':
         return <Code key={i} code={block.code} />;
+      case 'copy':
+        return <p key={i}><Copy label="Copy the line" value={block.value}/></p>;
       case 'table':
         return (
           <div key={i} className="table-wrap" tabIndex={0} role="region" aria-label="Table, scrolls sideways">

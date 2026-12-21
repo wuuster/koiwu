@@ -19,6 +19,7 @@ import { Copy, Icon } from './Controls';
 import { GuidePage } from './GuidePage';
 import { isGuideName } from './guides';
 import { Home, NotFound } from './Home';
+import { PageTools } from './PageTools';
 import { HookPage } from './HookPage';
 import { version } from './library';
 import { go, Link, openOldLink, useRoute } from './router';
@@ -113,10 +114,13 @@ export function App({ route: onServer }: { route?: Route }) {
           ) : (
             <Home />
           )}
+          {route !== '404' && <PageTools route={route} />}
           <footer className="docs-footer">
             {route !== '404' && <a href={import.meta.env.BASE_URL + (route || 'index') + '.md'} download>Download Markdown</a>}
             <a href={import.meta.env.BASE_URL + 'llms.txt'}>llms.txt</a>
             <Link to="versions">Versions</Link>
+            <Link to="contribute">Contribute</Link>
+            <a href="https://github.com/wuuster/koiwu">Star on GitHub</a>
             <a href={'https://github.com/wuuster/koiwu/' + (site.discussions ? 'discussions' : 'issues')}>
               {site.discussions ? 'GitHub Discussions' : 'GitHub feedback'}
             </a>

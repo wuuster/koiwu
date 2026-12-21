@@ -1,0 +1,14 @@
+name: Docs fix
+description: A docs page is wrong, unclear or missing something
+labels: [documentation]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page address
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would make it better
+    validations:
+      required: true

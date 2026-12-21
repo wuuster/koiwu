@@ -1,8 +1,9 @@
 import { learn } from './learn';
+import { newGuides, type NewGuideName } from './newGuides';
 /** The pages beside the hook pages: what 1.2 brought, and the two packages that arrived with it. */
-export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks' | 'versions' | 'whats-new' | 'components' | 'data-table' | 'charts' | 'dashboard' | 'data-engine' | 'changelog';
+export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks' | 'versions' | 'whats-new' | 'components' | 'data-table' | 'charts' | 'dashboard' | 'data-engine' | 'changelog' | NewGuideName;
 
-export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog'];
+export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog', 'debounce-search-input', 'validate-form-zod', 'open-large-csv', 'inspector', 'contribute', 'vs-react-hook-form', 'vs-tanstack-table'];
 
 /** The guides that open with live demos of the two packages, which are loaded on demand. */
 export const demoGuides: GuideName[] = ['components', 'data-table', 'charts', 'dashboard', 'data-engine'];
@@ -16,6 +17,7 @@ export type Block =
   | { type: 'example'; name:string; code:string }
   | { type: 'command'; code:string }
   | { type: 'code'; code: string }
+  | { type: 'copy'; value: string }
   | { type: 'table'; head: string[]; rows: string[][] };
 
 export interface Guide {
@@ -35,6 +37,7 @@ export interface Guide {
 
 export const guides: Record<GuideName, Guide> = {
   ...learn,
+  ...newGuides,
   'whats-new': {
     title: "What's new in 1.2",
     category: 'Release',

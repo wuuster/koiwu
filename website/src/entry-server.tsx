@@ -4,7 +4,7 @@ import { App } from './App';
 import { samples } from './samples';
 import { samples as labSamples } from './showcase/samples';
 import { names } from './catalog';
-import { componentNames } from './components';
+import { componentDocs, componentNames, isComponentName } from './components';
 import { guideNames } from './guides';
 import { escapeHtml, headTags, metaFor, SITE_URL, type Route } from './seo';
 
@@ -30,3 +30,20 @@ for (const name of componentNames) {
   if (!labSamples['c-' + name]?.trim()) throw new Error(`Missing component example for ${name}`);
 }
 export { markdownFor } from './markdown';
+export { version } from './library';
+export { updatedOn } from './updated';
+
+/** The words for each page's share picture. */
+export const cards = () => routes.filter((route) => route && route !== '404').map((route) => ({
+  route,
+  heading: metaFor(route).title.split(' | ')[0]!,
+  line: metaFor(route).description,
+}));
+
+/** Which package a page belongs to, for the per-package llms files. */
+export function packageOf(route: Route): 'core' | 'ui' | 'data' | '' {
+  if (isComponentName(route)) return componentDocs[route].entry === 'data' ? 'data' : 'ui';
+  if (route === 'data-engine' || route === 'open-large-csv') return 'data';
+  if (['components', 'data-table', 'charts', 'dashboard'].includes(route)) return 'ui';
+  return route ? 'core' : '';
+}

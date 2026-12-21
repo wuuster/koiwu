@@ -4,7 +4,7 @@ Documentation and interactive TypeScript examples for [Hooklink core](https://gi
 
 Press `/`, Cmd+K or Ctrl+K to search guides, APIs and examples. Choose Live or Code to explore an example, or Edit to run TSX in a sandboxed frame. The frame has restricted storage and networking. Opening a project in StackBlitz sends the edited code to that service. Use the header’s minus and plus buttons to resize text from 80% to 150%. Select the percentage to reset it. The sun and moon switch between purple and light mode. Preferences are saved locally when browser storage is available.
 
-**Live:** https://wuuster.github.io/hooklink-demo/
+**Live:** https://wuuster.github.io/koiwu/
 
 ## Phone preview
 

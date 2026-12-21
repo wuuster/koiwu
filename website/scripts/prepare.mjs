@@ -1,6 +1,7 @@
 import { build } from 'vite';
 import { gzipSync } from 'node:zlib';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,3 +45,19 @@ for (const name of ['useBoolean', 'useDebounce', 'createSelectableContext', 'use
   measurements[name] = gzipSync(code, {level: 9}).length;
 }
 writeFileSync('.generated/size.json', JSON.stringify(measurements));
+
+// When each page's sources last changed, from git, for "Last updated", structured data and the sitemap.
+// A checkout without history (or without git) simply shows no dates.
+function changed(...paths) {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cs', '--', ...paths], { encoding: 'utf8' }).trim();
+  } catch {
+    return '';
+  }
+}
+const hooks = {};
+for (const file of readdirSync('../react-hooklink/src')) {
+  const name = /^([A-Za-z]+)\.tsx?$/.exec(file)?.[1];
+  if (name) hooks[name] = changed('../react-hooklink/src/' + file);
+}
+writeFileSync('.generated/updated.json', JSON.stringify({ site: changed('.'), ui: changed('../react-hooklink-ui/src'), data: changed('../react-hooklink-data/src'), hooks }));
