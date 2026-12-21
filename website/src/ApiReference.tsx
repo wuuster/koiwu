@@ -12,9 +12,15 @@ export function ApiReference({ name }: { name: HookName }) {
   return (
     <section className="reference">
       <h2 id="api">API reference</h2>
-      {descriptionOf(name).map((paragraph) => (
-        <p key={paragraph}><Inline text={paragraph} /></p>
-      ))}
+      {descriptionOf(name).map((paragraph) =>
+        paragraph.startsWith('- ') ? (
+          <ul key={paragraph}>
+            {paragraph.slice(2).split('\n- ').map((item) => <li key={item}><Inline text={item} /></li>)}
+          </ul>
+        ) : (
+          <p key={paragraph}><Inline text={paragraph} /></p>
+        ),
+      )}
 
       {example && (
         <>
