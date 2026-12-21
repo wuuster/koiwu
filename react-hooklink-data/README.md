@@ -25,6 +25,16 @@ The page starts the worker with `new Worker(new URL('./worker.js', import.meta.u
 bundler that understands that form. It is tested with Vite, built and previewed, in Chromium, Firefox and WebKit.
 Other bundlers that support the form (webpack 5, Next.js) have not been tried here yet. [docs/worker-setup.md](docs/worker-setup.md) has the setup for Vite, tests and server rendering.
 
+### With a coding agent
+
+If a coding agent works in your app, add this line to your app's own `AGENTS.md` (or `CLAUDE.md`), so it reads HookLink's docs before it uses the packages:
+
+```markdown
+This app uses HookLink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
+```
+
+In the 1.3 evals, Claude Code with this line opened the docs more often and spent 12 to 15% less per task than without the docs. With the bundled docs alone, the saving was within noise. The numbers are in [the 1.3 eval results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md).
+
 ## Quick start
 
 ```tsx

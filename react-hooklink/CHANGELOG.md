@@ -11,6 +11,7 @@ Docs for coding agents now ship inside the package, so an agent working in your 
 - Each hook's doc comment links to its page, so an agent or editor reading the type declarations finds it.
 - The docs add about 86 KB to the unpacked package and nothing to your bundle, since nothing imports them.
 - The README opens with a line that points agents to `AGENTS.md`, names the form components and data packages, and no longer mentions a form draft on the server (saving drafts was taken out before 1.2.0).
+- Install has a new part, "With a coding agent": the one line to add to your app's own `AGENTS.md` so an agent reads these docs first. In the 1.3 evals, that line is what cut Claude Code's cost per task (12 to 15%); the bundled docs alone were within noise.
 
 ## 1.2.0
 

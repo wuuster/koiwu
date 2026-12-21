@@ -16,6 +16,16 @@ The evals run on Claude Code (`claude -p`). The harness can also run Codex CLI (
 
 The plan first set a bar of 15 percentage points of pass rate, then briefly 15% less cost per task. A first pass showed every arm passing nearly every task, so a fixed pass line said little; what the docs change is mostly how much work the agent spends finding the answer.
 
+## Results for 1.3
+
+[history/1.3.md](history/1.3.md) has the full results: 360 valid runs on Claude Code (Sonnet), 24 tasks, 3 arms, 5 repeats, run on 2026-12-21.
+
+- **Pass rate:** unchanged. Every arm passes every development task; on the held-out tasks the docs arms are 3.3 points lower, within noise, all from one task (`forms-05-username-check`, which no arm solved with `useValidation`).
+- **Pointer:** 12.1% cheaper per task on the development tasks and 15.0% cheaper on the held-out ones, both clearly outside noise. That is why each README's Install section now shows the pointer line.
+- **Bundled:** 2.4% and 3.9% cheaper, within noise. Claude opened the bundled docs in about a third of runs without the pointer line.
+
+Each later release reruns the same tasks and compares against these numbers.
+
 ## Tasks
 
 24 tasks in `tasks/`, written before the docs. Six are held out (`"heldOut": true`): they are not looked at while the docs are improved, and run once at the end.
@@ -42,7 +52,7 @@ A run passes when all three hold:
 
 Each task runs 5 times per arm. Each run records whether it passed, its cost as Claude Code reports it, its turns, its time and its tokens.
 
-**How the change is measured:** for each task, the arm's mean cost over its runs is divided by Baseline's. The change is the geometric mean of those ratios across tasks, minus one, so every task counts the same however much it costs. The 95% interval comes from a seeded bootstrap that draws the tasks again and, within each task, the runs again (`lib/stats.mjs`). Turns and time are measured the same way; time varies about four times as much between runs as cost does, so its interval is the widest. The pass rate difference is the mean over tasks of each task's pass rate on the arm minus Baseline's, with the same bootstrap. A first pass with 2 repeats gave intervals about ±10% wide; with 5 repeats they should be about ±8%, and more repeats narrow them little, because most of the spread comes from tasks differing from each other.
+**How the change is measured:** for each task, the arm's mean cost over its runs is divided by Baseline's. The change is the geometric mean of those ratios across tasks, minus one, so every task counts the same however much it costs. The 95% interval comes from a seeded bootstrap that draws the tasks again and, within each task, the runs again (`lib/stats.mjs`). Turns and time are measured the same way; time varies about four times as much between runs as cost does, so its interval is the widest. The pass rate difference is the mean over tasks of each task's pass rate on the arm minus Baseline's, with the same bootstrap. With 5 repeats the cost intervals in the 1.3 results were about ±8% on the development tasks; more repeats narrow them little, because most of the spread comes from tasks differing from each other.
 
 **Reading the docs:** a run "read a docs page" when its contents came back to the agent: a file it read (Claude Code's Read tool, or `cat`, `head`, `sed` and the like on the file), or a file whose lines a search printed. Listing a folder, or a search that only names files, does not count. The report shows the share of runs that read an `AGENTS.md` or a page in a `docs/` folder. Results written before this was recorded fall back to the files their tool calls named.
 
@@ -86,7 +96,7 @@ Codex runs in its own `workspace-write` sandbox by default. That sandbox cannot 
 
 ### Cost and time
 
-On Claude Code with Sonnet, a run cost about $0.16 to $0.19 in the first pass and took about 20 seconds plus 3 seconds of grading. The development tasks at 5 repeats are 270 runs, about $48 and 80 minutes at a concurrency of 2. Adding repeats 3 to 5 to a pass with 2 repeats is 162 runs, about $29. The held-out tasks add 90 runs, about $16. While working on the docs, `--repeats 2` on the development tasks (108 runs) is enough to see a direction; use 5 for the numbers you publish.
+On Claude Code with Sonnet, a run cost about $0.14 to $0.19 in the 1.3 results ($61.95 for all 360 runs) and took about 20 seconds plus 3 seconds of grading. The development tasks at 5 repeats are 270 runs, about $48 and 80 minutes at a concurrency of 2. Adding repeats 3 to 5 to a pass with 2 repeats is 162 runs, about $29. The held-out tasks add 90 runs, about $16. While working on the docs, `--repeats 2` on the development tasks (108 runs) is enough to see a direction; use 5 for the numbers you publish.
 
 ## Known limits
 

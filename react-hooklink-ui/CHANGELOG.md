@@ -9,6 +9,7 @@ Docs for coding agents now ship inside the package. No component changes.
 - Each component's doc comment links to its page.
 - The README's styling section starts with a table of which stylesheet each entry needs: the table needs `forms.css` as well as `table.css`.
 - The data package can be 0.1 or 0.2.
+- Install has a new part, "With a coding agent": the one line to add to your app's own `AGENTS.md` so an agent reads these docs first. In the 1.3 evals, that line is what cut Claude Code's cost per task (12 to 15%); the bundled docs alone were within noise.
 
 ## 0.1.0
 
