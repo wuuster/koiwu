@@ -1,13 +1,13 @@
 name: docs site
 
-# Builds and checks the site on pull requests. It publishes to GitHub Pages after a package release,
-# or when run by hand, and only if the versions it describes are the ones on npm.
+# Builds and checks the site on pull requests. It publishes to GitHub Pages when run by hand, or when
+# a GitHub release is published (after the package is approved on npm), and only if the versions it
+# describes are the ones on npm.
 on:
   pull_request:
     paths: ['website/**', 'react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/site.yml']
-  workflow_run:
-    workflows: ['react-hooklink release']
-    types: [completed]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       skip_version_check:
@@ -19,9 +19,36 @@ permissions:
   contents: read
 
 jobs:
+  # A release runs on its tag, which may not publish to Pages, so this starts a run on master. It does
+  # nothing while another package here is still waiting to be released, so that no run fails for it.
+  after-release:
+    name: Publish after a release
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Start the publish if npm has every version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if node website/scripts/check-version.mjs; then
+            gh workflow run site.yml --ref master
+          else
+            echo '::notice::The site was not published: a version here is not on npm yet.'
+          fi
+
   build:
     name: Build and check
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
