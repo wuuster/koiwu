@@ -110,24 +110,23 @@ const noSubscription = () => () => {};
 const emailAddress = () => [...'moc.liamg@nayeb.uwiok'].reverse().join('');
 
 /**
- * The way to reach the developer. The address is put together in the browser, so it is not
+ * The way to reach the creator. The address is put together in the browser, so it is not
  * in the HTML that scrapers read. Without JavaScript the link goes to koiwu.com instead.
  */
 function Contact() {
   const email = useSyncExternalStore(noSubscription, emailAddress, () => '');
-  return email ? <a href={'mailto:' + email}>{email}</a> : <a href="https://koiwu.com">Contact</a>;
+  return email ? <a href={'mailto:' + email}>Email</a> : <a href="https://koiwu.com">Contact</a>;
 }
 
 function About() {
   return (
     <footer className="about" id="about">
-      <h2>About the developer</h2>
-      <p>
-        <strong>Koiwu Beyan</strong>
-        Senior Full-Stack Engineer · Frontend &amp; AI Platforms
-      </p>
+      <h2>Meet the creator</h2>
+      <h3 className="creator-name">Koiwu Beyan</h3>
+      <p className="creator-credit">Creator and architect of Hooklink</p>
+      <p>Senior Full-Stack Engineer · Frontend &amp; AI Platforms</p>
       <p className="links">
-        <a href="https://koiwu.com">koiwu.com</a>
+        <a href="https://koiwu.com">Website</a>
         <a href="https://github.com/wuuster">GitHub</a>
         <a href="https://www.linkedin.com/in/koiwubeyan">LinkedIn</a>
         <Contact />

@@ -124,16 +124,17 @@ export function PageTools({ route }: { route: Route }) {
           <Icon id="edit" />Edit on GitHub
         </a>
       </div>
-      {(updated || route !== '') && <p className="updated">
-        {updated && <>Last updated <time dateTime={updated}>{updated}</time></>}
-        {route !== '' && <>
-          {updated && <span aria-hidden="true"> | </span>}
-          <span>Created and maintained by <a href="https://koiwu.com">Koiwu Beyan</a></span>
-          <span aria-hidden="true"> | </span><span>Senior Full-Stack Engineer · Frontend &amp; AI Platforms</span>
-          <span aria-hidden="true"> | </span><a href="https://github.com/wuuster">GitHub</a>
-          <span aria-hidden="true"> | </span><a href="https://www.linkedin.com/in/koiwubeyan">LinkedIn</a>
-        </>}
-      </p>}
+      {updated && <p className="updated">Last updated <time dateTime={updated}>{updated}</time></p>}
+      {route !== '' && <div className="maintainer">
+        <div>
+          <p>Created and maintained by <a className="maintainer-name" href="https://koiwu.com">Koiwu Beyan</a></p>
+          <p className="maintainer-role">Senior Full-Stack Engineer · Frontend &amp; AI Platforms</p>
+        </div>
+        <nav className="maintainer-links" aria-label="Maintainer links">
+          <a href="https://github.com/wuuster">GitHub</a>
+          <a href="https://www.linkedin.com/in/koiwubeyan">LinkedIn</a>
+        </nav>
+      </div>}
     </div>
   );
 }

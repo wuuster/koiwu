@@ -3,6 +3,7 @@ import { App } from './App';
 import { startAnalytics } from './analytics';
 import './styles.css';
 import './experience.css';
+import './typography.css';
 
 const root = document.getElementById('root')!;
 
