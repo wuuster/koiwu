@@ -344,7 +344,7 @@ function structuredData(route: Route): object[] {
   const author = {
     '@type': 'Person',
     name: 'Koiwu Beyan',
-    jobTitle: 'Senior Front-End / Full-Stack Engineer',
+    jobTitle: 'Senior Full-Stack Engineer · Frontend & AI Platforms',
     url: 'https://koiwu.com',
     sameAs: ['https://github.com/wuuster', 'https://www.linkedin.com/in/koiwubeyan'],
   };

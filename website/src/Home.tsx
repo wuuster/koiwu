@@ -124,7 +124,7 @@ function About() {
       <h2>About the developer</h2>
       <p>
         <strong>Koiwu Beyan</strong>
-        Senior Front-End / Full-Stack Engineer
+        Senior Full-Stack Engineer · Frontend &amp; AI Platforms
       </p>
       <p className="links">
         <a href="https://koiwu.com">koiwu.com</a>
