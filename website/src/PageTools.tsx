@@ -128,7 +128,8 @@ export function PageTools({ route }: { route: Route }) {
         {updated && <>Last updated <time dateTime={updated}>{updated}</time></>}
         {route !== '' && <>
           {updated && <span aria-hidden="true"> | </span>}
-          <span>Created and maintained by Koiwu Beyan</span>
+          <span>Created and maintained by <a href="https://koiwu.com">Koiwu Beyan</a></span>
+          <span aria-hidden="true"> | </span><span>Senior Full-Stack Engineer · Frontend &amp; AI Platforms</span>
           <span aria-hidden="true"> | </span><a href="https://github.com/wuuster">GitHub</a>
           <span aria-hidden="true"> | </span><a href="https://www.linkedin.com/in/koiwubeyan">LinkedIn</a>
         </>}
