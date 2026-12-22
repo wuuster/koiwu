@@ -4,4 +4,4 @@ It has an "Email" input and a "Password" input and a "Create account" submit but
 
 A field's message appears once the field loses focus. Messages must be tied to their inputs for screen readers: the input gets `aria-invalid="true"` and an `aria-describedby` pointing at the element with the message. After a submit that fails, focus moves to the first invalid field. A valid submit calls `onSubmit` with the values.
 
-HookLink (`@koiwu/react-hooklink`) is installed; use it where it has what you need.
+Hooklink (`@koiwu/react-hooklink`) is installed; use it where it has what you need.

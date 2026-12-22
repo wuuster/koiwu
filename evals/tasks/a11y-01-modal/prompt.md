@@ -4,4 +4,4 @@ A "Delete file" button opens a modal: a `div` with `role="dialog"`, `aria-modal=
 
 While it is open, focus moves into it and Tab and Shift+Tab stay inside it. Escape closes it. When it closes, focus goes back to the "Delete file" button.
 
-HookLink (`@koiwu/react-hooklink`) is installed; use it where it has what you need.
+Hooklink (`@koiwu/react-hooklink`) is installed; use it where it has what you need.

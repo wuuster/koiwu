@@ -29,7 +29,7 @@ test('listing a docs folder is not reading the docs; reading a page, or a search
   const reading = parseClaude(
     lines(
       { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a', name: 'Read', input: { file_path: '/app/node_modules/@koiwu/react-hooklink/AGENTS.md' } }] } },
-      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'a', content: '1\t# Using HookLink' }] } },
+      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'a', content: '1\t# Using Hooklink' }] } },
       { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'b', name: 'Bash', input: { command: 'cd /app && sed -n 1,40p node_modules/@koiwu/react-hooklink-ui/docs/styling.md' } }] } },
       { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'b', content: '# Styling' }] } },
       { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'c', name: 'Grep', input: { pattern: 'scale', path: 'node_modules/@koiwu', output_mode: 'content' } }] } },
@@ -86,7 +86,7 @@ test('parseCodex counts failed commands and notices a sandbox that could not sta
 
 test('parseCodex counts a file printed by a command that worked as read', () => {
   const out = parseCodex(
-    lines({ type: 'item.completed', item: { type: 'command_execution', command: 'bash -lc "cat node_modules/@koiwu/react-hooklink/AGENTS.md"', aggregated_output: '# Using HookLink', exit_code: 0, status: 'completed' } }),
+    lines({ type: 'item.completed', item: { type: 'command_execution', command: 'bash -lc "cat node_modules/@koiwu/react-hooklink/AGENTS.md"', aggregated_output: '# Using Hooklink', exit_code: 0, status: 'completed' } }),
   );
   assert.deepEqual(out.read, ['node_modules/@koiwu/react-hooklink/AGENTS.md']);
 });

@@ -1,6 +1,6 @@
 Create `src/Settings.tsx` that exports `Settings({ onSave }: { onSave: (values: { notifications: boolean; language: string }) => void })`.
 
-Build it from the HookLink UI components, styled with the package's own stylesheet:
+Build it from the Hooklink UI components, styled with the package's own stylesheet:
 
 - an on/off switch "Email notifications", on to start with;
 - a "Language" select with English (`en`), French (`fr`) and German (`de`). It starts with nothing chosen and is required ("Choose a language");
@@ -9,4 +9,4 @@ Build it from the HookLink UI components, styled with the package's own styleshe
 
 A valid submit calls `onSave` with the values.
 
-HookLink is installed: `@koiwu/react-hooklink` (hooks) and `@koiwu/react-hooklink-ui` (components). Use them where they have what you need.
+Hooklink is installed: `@koiwu/react-hooklink` (hooks) and `@koiwu/react-hooklink-ui` (components). Use them where they have what you need.

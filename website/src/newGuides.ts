@@ -61,7 +61,7 @@ export function SignUp() {
 /** The line that points a coding agent at the docs inside the packages. Those ship from 1.3. */
 const [major = 0, minor = 0] = version.split('.').map(Number);
 export const agentLine = major > 1 || minor >= 3
-  ? 'This app uses HookLink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).'
+  ? 'This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).'
   : '';
 
 export type NewGuideName = 'debounce-search-input' | 'validate-form-zod' | 'open-large-csv' | 'inspector' | 'contribute' | 'vs-react-hook-form' | 'vs-tanstack-table';

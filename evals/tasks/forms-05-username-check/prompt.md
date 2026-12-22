@@ -7,4 +7,4 @@ It has an input labelled "Username" and, under it, one message:
 
 An answer for an older name must never be shown for a newer one.
 
-HookLink (`@koiwu/react-hooklink`) is installed; use it where it has what you need.
+Hooklink (`@koiwu/react-hooklink`) is installed; use it where it has what you need.

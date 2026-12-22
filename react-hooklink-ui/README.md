@@ -7,6 +7,8 @@ Accessible form components for React, made to work with the form hooks in
 uses [`@koiwu/react-hooklink-data`](../react-hooklink-data/README.md). Plain HTML elements, one stylesheet you can
 override, no dependencies besides React and the hooks packages.
 
+Live examples and API reference: https://hooklink.github.io/
+
 - **The right elements.** Labels are `<label>`, groups are `<fieldset>`, a switch is an `<input role="switch">`,
   and a multi-state switch is a set of radio buttons. Names, descriptions and errors are tied to the control by
   `id`, so a screen reader reads them with it.
@@ -55,10 +57,10 @@ paths such as `"address.street"` and `"items.0.sku"` work.
 
 ### With a coding agent
 
-If a coding agent works in your app, add this line to your app's own `AGENTS.md` (or `CLAUDE.md`), so it reads HookLink's docs before it uses the packages:
+If a coding agent works in your app, add this line to your app's own `AGENTS.md` (or `CLAUDE.md`), so it reads Hooklink's docs before it uses the packages:
 
 ```markdown
-This app uses HookLink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
+This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
 ```
 
 In the 1.3 evals, Claude Code with this line opened the docs more often and spent 12 to 15% less per task than without the docs. With the bundled docs alone, the saving was within noise. The numbers are in [the 1.3 eval results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md).
