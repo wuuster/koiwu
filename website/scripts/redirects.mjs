@@ -1,9 +1,10 @@
-// Writes the pages that stay at the old address (wuuster.github.io/hooklink-demo/) and send visitors
-// to the same page here. Run after `npm run build`; the result is in dist-redirect/.
+// Writes the pages that stay at an old address and send visitors to the same page here. Run after
+// `npm run build`, with the old address's path (for example /koiwu/); the result is in dist-redirect/.
 import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import site from '../site.json' with { type: 'json' };
 
+const oldPath = (process.argv[2] ?? '/koiwu/').replaceAll('/', '');
 const dist = resolve('dist');
 const out = resolve('dist-redirect');
 rmSync(out, { recursive: true, force: true });
@@ -17,7 +18,7 @@ const stub = (to, keepPath = false) => `<!doctype html>
 <title>Hooklink has moved</title>
 <link rel="canonical" href="${to}">
 <script>location.replace(${keepPath
-  ? `${JSON.stringify(to)} + location.pathname.replace(/^\\/hooklink-demo\\/?/, '') + location.search + location.hash`
+  ? `${JSON.stringify(to)} + location.pathname.replace(/^\\/${oldPath}\\/?/, '') + location.search + location.hash`
   : `${JSON.stringify(to)} + location.search + location.hash`})</script>
 <meta http-equiv="refresh" content="0; url=${to}">
 </head>

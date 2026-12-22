@@ -2,7 +2,7 @@
 
 Small, typed React hooks and helpers for state, timers, browser APIs, async work and context.
 
-- **Live examples and API reference:** https://wuuster.github.io/koiwu/
+- **Live examples and API reference:** https://hooklink.github.io/
 - **npm:** [`@koiwu/react-hooklink`](https://www.npmjs.com/package/@koiwu/react-hooklink)
 - **Source and README:** [`react-hooklink/`](react-hooklink)
 
