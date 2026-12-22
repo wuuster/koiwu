@@ -1,54 +1,19 @@
 name: docs site
 
-# Builds and checks the site on pull requests. It publishes to GitHub Pages when run by hand, or when
-# a GitHub release is published (after the package is approved on npm), and only if the versions it
-# describes are the ones on npm.
+# Builds and checks the site on pull requests. The site itself is published from the
+# hooklink/hooklink.github.io repository, which builds this code. Run by hand, this workflow
+# publishes the pages that send the old wuuster.github.io/koiwu/ address there.
 on:
   pull_request:
     paths: ['website/**', 'react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/site.yml']
-  release:
-    types: [published]
   workflow_dispatch:
-    inputs:
-      skip_version_check:
-        description: Publish even though a package here is newer than on npm
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 jobs:
-  # A release runs on its tag, which may not publish to Pages, so this starts a run on master. It does
-  # nothing while another package here is still waiting to be released, so that no run fails for it.
-  after-release:
-    name: Publish after a release
-    if: github.event_name == 'release'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: master
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Start the publish if npm has every version
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if node website/scripts/check-version.mjs; then
-            gh workflow run site.yml --ref master
-          else
-            echo '::notice::The site was not published: a version here is not on npm yet.'
-          fi
-
   build:
     name: Build and check
-    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -68,12 +33,12 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build -w hooklink-site
       - run: npm run a11y -w hooklink-site
-      - if: github.event_name != 'pull_request' && !inputs.skip_version_check
-        run: npm run check-version -w hooklink-site
+      - if: github.event_name != 'pull_request'
+        run: npm run redirects -w hooklink-site -- /koiwu/
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: website/dist
+          path: website/dist-redirect
 
   deploy:
     name: Publish to Pages

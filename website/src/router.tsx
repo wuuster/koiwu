@@ -4,7 +4,7 @@ import { isComponentName } from './components';
 import { isGuideName } from './guides';
 import { metaFor, type Route } from './seo';
 
-/** Where the site lives: `/koiwu/` once published, `/` while developing, `./` in the single file. */
+/** Where the site lives: `/` once published, `/` while developing, `./` in the single file. */
 const base = import.meta.env.BASE_URL;
 
 // Without a server, as in the single-file build, there is nothing to answer other addresses, so a # does the job.

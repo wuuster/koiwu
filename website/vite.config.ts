@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import site from './site.json' with { type: 'json' };
 
-// The published site is served from the path of its address (/koiwu/ on GitHub Pages),
+// The published site is served from the path of its address (its root on GitHub Pages),
 // so every page can be opened and shared on its own. The single-file build passes --base ./ instead.
 export default defineConfig(({ command, isSsrBuild, isPreview }) => ({
   base: command === 'build' || isPreview ? new URL(site.url).pathname : '/',
