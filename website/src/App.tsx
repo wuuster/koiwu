@@ -47,7 +47,11 @@ export function App({ route: onServer }: { route?: Route }) {
       return;
     }
     announce(metaFor(route).title.split(' | ')[0]!);
-    mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+    // Let drawer cleanup remove inert and restore its opener before focusing the new page.
+    const frame = requestAnimationFrame(() => {
+      mainRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setFalse and announce never change meaning
   }, [route]);
 
@@ -101,7 +105,7 @@ export function App({ route: onServer }: { route?: Route }) {
       </header>
       <Search open={search.value} onOpen={() => { menu.setFalse(); search.setTrue(); }} onClose={search.setFalse} />
       <div className="layout">
-        <Sidebar find={() => { menu.setFalse(); search.setTrue(); }} route={route} open={menu.value} asideRef={drawerRef} onClose={menu.setFalse} />
+        <Sidebar find={() => { menu.setFalse(); search.setTrue(); }} route={route} open={menu.value} modal={drawer} asideRef={drawerRef} onClose={menu.setFalse} />
         <main id="main" ref={mainRef}>
           {current ? (
             <HookPage key={current} name={current} group={catalog[current].group} />
@@ -116,7 +120,6 @@ export function App({ route: onServer }: { route?: Route }) {
           )}
           {route !== '404' && <PageTools route={route} />}
           <footer className="docs-footer">
-            {route !== '404' && <a href={import.meta.env.BASE_URL + (route || 'index') + '.md'} download>Download Markdown</a>}
             <a href={import.meta.env.BASE_URL + 'llms.txt'}>llms.txt</a>
             <Link to="versions">Versions</Link>
             <Link to="contribute">Contribute</Link>

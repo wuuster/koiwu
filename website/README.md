@@ -1,14 +1,25 @@
 # Hooklink docs
 
-Documentation and interactive TypeScript examples for [Hooklink core](https://github.com/wuuster/koiwu/tree/master/react-hooklink) 1.2.0, UI 0.1.0 and data 0.1.0.
+Documentation and interactive TypeScript examples for [Hooklink core](https://github.com/wuuster/koiwu/tree/master/react-hooklink) and the companion UI and data packages. Versions come from the workspace package manifests.
 
 Press `/`, Cmd+K or Ctrl+K to search guides, APIs and examples. Choose Live or Code to explore an example, or Edit to run TSX in a sandboxed frame. The frame has restricted storage and networking. Opening a project in StackBlitz sends the edited code to that service. Use the header’s minus and plus buttons to resize text from 80% to 150%. Select the percentage to reset it. The sun and moon switch between purple and light mode. Preferences are saved locally when browser storage is available.
 
 **Live:** https://hooklink.github.io/
 
-## Phone preview
+## Local preview
 
-Run `npm run build` followed by `npm run phone`. Open the printed Wi-Fi URL on a device on the same network. This serves only the built files under the GitHub Pages path. Keep the terminal open and stop it with Ctrl+C. Set PORT to use another port.
+From the repository root:
+
+```sh
+npm ci
+npm run build --workspace react-hooklink
+npm run build --workspace react-hooklink-data
+npm run build --workspace react-hooklink-ui
+npm run build --workspace website
+npm run preview --workspace website -- --host 127.0.0.1
+```
+
+For a phone on the same Wi-Fi network, use `--host 0.0.0.0` and open the Network URL printed by Vite. Keep the preview terminal running.
 
 The production build writes one Markdown page per route, an index in `llms.txt`, and combined content in `llms-full.txt`. Run the production preview to check those downloads. Archived READMEs are in `public/versions`. The benchmark page measures the current browser on generated data. Build-time gzip measurements are separate from those timings.
 
@@ -19,9 +30,11 @@ Set `discussions` in `site.json` to true once GitHub Discussions is enabled for 
 Use Node 22.13+ with npm.
 
     npm ci
-    npm run dev
+    npm run dev --workspace website
 
-`npm run build` builds the site and checks it. `npm run preview` serves the result at the address it will have online. `npm run deploy` publishes it. `npm run standalone` makes a single file, `Hooklink.html`, that opens without a server.
+From `website/`, `npm run build` builds and checks the site, and `npm run preview` serves the production output. Development mode does not generate Markdown downloads; use the production preview to check them.
+
+The official source is `wuuster/koiwu`, in `website/`. The `hooklink/hooklink.github.io` repository builds and publishes that source. There is no local deploy command. Run `npm run check-version --workspace website` before publishing; it must match the versions available on npm.
 
 ## Where things come from
 
@@ -37,9 +50,15 @@ The type check validates hook and reference coverage. The production build check
 - UI and data pages use `src/components.ts` for the API, `src/showcase/docs.tsx` for runnable examples and `src/showcase/pages.tsx` for instructions.
 - Release notes and package setup live in `src/changelog.ts` and `src/guides.ts`. Core 1.2 adds nine form hooks and the `FormPathError` class. Draft persistence is outside this release.
 
+## Regression checks
+
+After a production build, run `npm run smoke --workspace website`. It checks navigation and focus, mobile text resizing, example exports, the table worker and Markdown downloads without contacting external services.
+
+Run `npm run a11y --workspace website` for desktop/dark, or `npm run a11y --workspace website -- --mobile --light` for phone/light.
+
 ## Accessibility checks
 
-The demos are meant to meet WCAG 2.2 AA, and axe-core finds only some problems, so they are also tried with a keyboard (and VoiceOver). Before a release, scan every page in the sitemap, in its demo and Code views, at a desktop and a phone width, with the WCAG 2 A, AA, 2.1 and 2.2 AA rules. `@axe-core/playwright` is not a dependency of this site: the scan can use the copy installed for `react-hooklink`'s own browser tests.
+The demos are meant to meet WCAG 2.2 AA, and axe-core finds only some problems, so they are also tried with a keyboard. Before a release, scan every page in the sitemap, in its demo and Code views, at a desktop and a phone width, with the WCAG 2 A, AA, 2.1 and 2.2 AA rules. The scan uses the site’s `@axe-core/playwright` dependency.
 
 The accessibility demos each need a keyboard run as well: open and close the dialogs, Tab through them, press Escape, and check where focus goes.
 

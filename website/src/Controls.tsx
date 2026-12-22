@@ -1,6 +1,9 @@
 import {useAnnouncer, useClipboard} from '@koiwu/react-hooklink';
 import {track} from './analytics';
 const paths = {
+  share:'M12 16V3m-5 5 5-5 5 5M5 13H3v8h18v-8h-2',
+  download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  external:'M14 3h7v7m0-7L10 14M10 3H3v18h18v-7',
   search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
   down:'M6 9l6 6 6-6',
   expand:'M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6',

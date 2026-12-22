@@ -1,4 +1,4 @@
-import { version } from './library';
+import { version, releaseLine } from './versions';
 import { updatedOn } from './updated';
 import site from '../site.json';
 import { type HookName, hookCount, names } from './catalog';
@@ -305,8 +305,8 @@ export const pages: Record<HookName, Page> = {
 const count = hookCount;
 
 const home = {
-  title: 'Hooklink 1.2 | TypeScript React Hooks, Forms, Tables and Charts',
-  description: `Try ${count} typed React hooks and helpers with live examples. Explore Hooklink 1.2 forms, accessible components, data tables and charts with TypeScript code.`,
+  title: `Hooklink ${releaseLine} | TypeScript React Hooks, Forms, Tables and Charts`,
+  description: `Try ${count} typed React hooks and helpers with live examples. Explore Hooklink ${releaseLine} forms, accessible components, data tables and charts with TypeScript code.`,
 };
 
 const missing = {

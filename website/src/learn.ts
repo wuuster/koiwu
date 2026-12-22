@@ -1,4 +1,5 @@
 import { agentLine } from './newGuides';
+import { version, releaseLine, packageVersions } from './versions';
 import type { Guide } from './guides';
 import sizes from '../.generated/size.json';
 
@@ -11,7 +12,7 @@ export default function Details() {
       <button aria-expanded={open} onClick={toggle}>
         {open ? 'Hide details' : 'Show details'}
       </button>
-      {open && <p>Built with Hooklink 1.2</p>}
+      {open && <p>Built with Hooklink ${version}</p>}
     </>
   );
 }`;
@@ -70,7 +71,7 @@ export const learn = {
     lead: 'Start with one toggle in a React 18 or 19 app. Try the example here before adding it to your project.',
     blocks: [
       {type:'h',text:'1. Install the core package'},
-      {type:'command',code:'npm install @koiwu/react-hooklink@1.2.0'},
+      {type:'command',code:`npm install @koiwu/react-hooklink@${version}`},
       {type:'h',text:'2. Add a toggle'},
       {type:'p',text:'Save this as `Details.tsx` and render `<Details />` in your app. In a React Server Components project, add `"use client"` above the imports.'},
       {type:'example',name:'Details',code:starter},
@@ -129,15 +130,15 @@ export const learn = {
     ],
   },
   versions: {
-    title:'Versions & migration',category:'Releases',does:'upgrade Hooklink to 1.2',
-    description:'Download versioned Hooklink API documentation and follow the upgrade path from 1.0 or 1.1 to 1.2. Check package versions and form behavior.',
-    lead:'The live examples use core 1.2.0. Download a tagged README to check the API your project uses.',
+    title:'Versions & migration',category:'Releases',does:`upgrade Hooklink to ${releaseLine}`,
+    description:`Download versioned Hooklink API documentation and follow the upgrade path to ${releaseLine}. Check package versions, bundled docs and form behavior.`,
+    lead:`The live examples use core ${version}, UI ${packageVersions.ui} and Data ${packageVersions.data}. Download a versioned README to check the API your project uses.`,
     blocks:[
-      {type:'h',text:'Upgrade from 1.0 or 1.1'},
-      {type:'command',code:'npm install @koiwu/react-hooklink@1.2.0'},
+      {type:'h',text:'Upgrade your packages'},
+      {type:'command',code:`npm install @koiwu/react-hooklink@${version}`},
       {type:'list',items:['Keep your current named imports. Core 1.1 added accessibility hooks and 1.2 added form hooks. Both support React 18 and 19.',
         'If you tested an early form preview, remove the `draft` option. Released `useForm` holds values in memory. Choose the fields and storage destination yourself if using `useAutoSave`.',
-        'UI and Data are optional packages at 0.1.0. Pin those versions if you need the APIs shown here. Recheck imports, styles and bundler support for the worker before upgrading.']},
+        `UI ${packageVersions.ui} and Data ${packageVersions.data} are optional. Recheck imports, styles and worker bundling when upgrading. Core 1.3 and UI/Data 0.2 add bundled documentation without changing their APIs.`]},
       {type:'links',pages:['whats-new','changelog','recipes']},
     ],
   },

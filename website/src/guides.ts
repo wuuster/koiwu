@@ -1,4 +1,5 @@
 import { learn } from './learn';
+import { version, releaseLine, packageVersions } from './versions';
 import { newGuides, type NewGuideName } from './newGuides';
 /** The pages beside the hook pages: what 1.2 brought, and the two packages that arrived with it. */
 export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks' | 'versions' | 'whats-new' | 'components' | 'data-table' | 'charts' | 'dashboard' | 'data-engine' | 'changelog' | NewGuideName;
@@ -39,24 +40,27 @@ export const guides: Record<GuideName, Guide> = {
   ...learn,
   ...newGuides,
   'whats-new': {
-    title: "What's new in 1.2",
+    title: `What's new in ${releaseLine}`,
     category: 'Release',
-    does: 'forms, a data table and charts',
+    does: 'docs for coding agents',
     description:
-      'Hooklink 1.2 adds form hooks, accessible form components, a table for files of 100 MB or more, linked charts and a data engine. See what is in each package.',
-    lead: 'Start with the core hooks for your own forms. Add UI for ready-made controls, or combine UI and data for interactive tables and charts.',
+      'Hooklink ships guides and AGENTS.md inside each package, so coding agents can read the docs beside your code. Explore the packages and upgrade instructions.',
+    lead: 'Core 1.3 and UI/Data 0.2 add documentation for coding agents. The hooks, components and data engine APIs stay the same.',
     blocks: [
       { type: 'h', text: 'The three packages' },
       {
         type: 'table',
         head: ['Package', 'Version', 'What it is for'],
         rows: [
-          ['`@koiwu/react-hooklink`', '1.2.0', 'Nine form hooks, including `useForm`, plus the `FormPathError` class.'],
-          ['`@koiwu/react-hooklink-ui`', '0.1.0', 'Accessible form components, a data table, and charts.'],
-          ['`@koiwu/react-hooklink-data`', '0.1.0', 'An engine that opens CSV, TSV, NDJSON and JSON files of 100 MB or more in a Web Worker.'],
+          ['`@koiwu/react-hooklink`', version, 'Nine form hooks, including `useForm`, plus the `FormPathError` class.'],
+          ['`@koiwu/react-hooklink-ui`', packageVersions.ui, 'Accessible form components, a data table, and charts.'],
+          ['`@koiwu/react-hooklink-data`', packageVersions.data, 'An engine that opens CSV, TSV, NDJSON and JSON files of 100 MB or more in a Web Worker.'],
         ],
       },
-      { type: 'p', text: 'Core is stable at 1.2.0. The UI and data packages each start at 0.1.0 and their APIs may change. Install only the packages your app uses.' },
+      { type: 'h', text: 'Documentation in node_modules' },
+      { type: 'p', text: 'Each package includes `AGENTS.md`, a `docs/index.md` and API guides. Type declarations link to the matching guides. These files add nothing to your application bundle.' },
+      { type: 'p', text: 'See Getting started for the line to add to your app’s `AGENTS.md` or `CLAUDE.md`. Install only the packages your app uses.' },
+      { type: 'links', pages: ['getting-started', 'versions'] },
       { type: 'h', text: 'Install for your use case' },
       { type: 'p', text: 'For hooks and custom form markup in a React 18 or 19 project, install core.' },
       { type: 'code', code: 'npm install @koiwu/react-hooklink' },
@@ -371,7 +375,7 @@ export function FileTable() {
     category: 'Release',
     does: 'every release since the first',
     description:
-      'The release history of Hooklink, from the first 22 hooks to 1.2 with forms, a data table and charts: what each version added, changed and fixed.',
+      'The release history of Hooklink, from the first hooks to bundled agent documentation in 1.3: what each version added, changed and fixed.',
     lead: 'Every release of the core package since the first, newest first, with the packages that joined it in 1.2.',
     blocks: [],
   },

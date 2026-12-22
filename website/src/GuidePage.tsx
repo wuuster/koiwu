@@ -87,7 +87,7 @@ function Changelog() {
             <li key={release.version}>
               <a href={`#v${release.version.replaceAll('.', '-')}`}>
                 <b>{release.version}</b>
-                <time dateTime={release.date}>{release.date}</time>
+                {release.date && <time dateTime={release.date}>{release.date}</time>}
                 <span>{release.headline}</span>
               </a>
             </li>
@@ -98,7 +98,7 @@ function Changelog() {
         <section key={release.version} className="release" aria-labelledby={`h-${release.version.replaceAll('.', '-')}`} id={`v${release.version.replaceAll('.', '-')}`}>
           <h2 id={`h-${release.version.replaceAll('.', '-')}`}>
             {release.version}
-            <time dateTime={release.date}>{release.date}</time>
+            {release.date && <time dateTime={release.date}>{release.date}</time>}
           </h2>
           <p className="release-headline">{release.headline}</p>
           <p><Inline text={release.summary} /></p>
@@ -112,7 +112,7 @@ function Changelog() {
       ))}
       <p className="hint">
         The full list, including every fix, is in the <a href="https://github.com/wuuster/koiwu/blob/master/react-hooklink/CHANGELOG.md">CHANGELOG</a> in
-        the repository. Two packages joined in 1.2: see <Link to="whats-new">what's new</Link>.
+        the repository. See <Link to="whats-new">what's new in this version</Link>.
       </p>
     </>
   );

@@ -12,6 +12,10 @@ for (const marker of ['<!--seo-->', '<div id="root"></div>', '<title>']) {
   if (!template.includes(marker)) throw new Error(`dist/index.html lacks ${marker}`);
 }
 
+// Include the README for the exact version used by this build alongside older archives.
+fs.mkdirSync(`${dist}/versions`, { recursive: true });
+fs.copyFileSync('../react-hooklink/README.md', `${dist}/versions/${version}.md`);
+
 const problems = [];
 const pkg = (dir) => JSON.parse(fs.readFileSync(`../${dir}/package.json`, 'utf8')).version;
 const index = [`# Hooklink ${version} (core ${version}, UI ${pkg('react-hooklink-ui')}, data ${pkg('react-hooklink-data')})`, '', '> React and TypeScript hooks, forms, charts and data tools.', '', '## Documentation', ''];
