@@ -1,11 +1,14 @@
 {
   "name": "@koiwu/react-hooklink",
   "version": "1.3.0",
-  "description": "Small, typed React hooks and helpers for state, timers, browser APIs, async work and context.",
+  "description": "Typed React hooks and helpers for forms, accessibility, state, storage, timers, browser APIs, async work and context.",
   "keywords": [
     "react",
     "hooks",
     "react-hooks",
+    "forms",
+    "form-validation",
+    "zod",
     "typescript",
     "utilities",
     "helpers",
@@ -35,7 +38,7 @@
     "name": "Koiwu Beyan",
     "url": "https://koiwu.com"
   },
-  "homepage": "https://wuuster.github.io/hooklink-demo/",
+  "homepage": "https://hooklink.github.io/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wuuster/koiwu.git",

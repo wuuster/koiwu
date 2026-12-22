@@ -1,0 +1,98 @@
+import { useEffect, useState } from 'react';
+import { catalog, groups, names, isHookName } from './catalog';
+import { componentDocs, componentGroups, componentNames, isComponentName } from './components';
+import { Icon } from './Controls';
+import { guides, type GuideName } from './guides';
+import { Link } from './router';
+import { NPM_URL, REPOSITORY, type Route } from './seo';
+
+const sections = ['Core', 'UI', 'Data'] as const;
+type Section = typeof sections[number];
+const topics: Record<Section, GuideName[]> = {
+  Core: ['getting-started', 'recipes', 'debounce-search-input', 'validate-form-zod', 'compare', 'vs-react-hook-form', 'benchmarks', 'inspector', 'contribute'],
+  UI: ['components', 'data-table', 'vs-tanstack-table', 'charts', 'dashboard'],
+  Data: ['data-engine', 'open-large-csv', 'vs-tanstack-table', 'dashboard', 'benchmarks'],
+};
+function packageFor(route: Route): Section {
+  if (isComponentName(route)) return componentDocs[route].entry === 'data' ? 'Data' : 'UI';
+  if (route === 'data-engine') return 'Data';
+  if (route === 'open-large-csv' || route === 'vs-tanstack-table') return 'Data';
+  return ['components', 'charts', 'dashboard', 'data-table'].includes(route) ? 'UI' : 'Core';
+}
+function category(route: Route) {
+  if (isHookName(route)) return catalog[route].group;
+  if (isComponentName(route)) return componentDocs[route].group;
+  return '';
+}
+const groupsByPackage = {
+  Core: groups.map(group => ({group, items: names.filter(n => catalog[n].group === group)})),
+  UI: componentGroups.filter(g => g !== 'Data hooks').map(group => ({group, items: componentNames.filter(n => componentDocs[n].group === group)})),
+  Data: [{ group: 'Data hooks', items: componentNames.filter(n => componentDocs[n].entry === 'data') }],
+};
+interface Props {
+  route: Route;
+  open: boolean;
+  asideRef: (node: HTMLElement | null) => void;
+  onClose: () => void;
+  find: () => void;
+}
+export function Sidebar({ route, open, asideRef, onClose, find }: Props) {
+  const [tab, setTab] = useState(() => packageFor(route));
+  // The server cannot know the keyboard, so the Mac sign is drawn first and corrected in the browser.
+  const [modifier, setModifier] = useState('⌘');
+  useEffect(() => { if (!/Mac|iPhone|iPad/.test(navigator.platform)) setModifier('Ctrl'); }, []);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    setTab(packageFor(route));
+    const group = category(route);
+    if (group) setExpanded(prev => ({ ...prev, [group]: true }));
+  }, [route]);
+  useEffect(() => {
+    const active = document.querySelector<HTMLElement>('#hooks [aria-current]');
+    if (active?.offsetHeight) active.scrollIntoView({block: 'nearest'});
+  }, [route, tab, open]);
+
+  const link = (to: Route, title: string) =>
+    <Link key={to} to={to} aria-current={route === to ? 'page' : undefined} onClick={onClose}>{title}</Link>;
+  const guide = (to: GuideName) => link(to, guides[to].title);
+  return (
+    <aside id="hooks" ref={asideRef} className={open ? 'open' : undefined}>
+      <div className="search-panel">
+        <button className="close-menu" onClick={onClose}>Close menu</button>
+        <button className="find-doc" onClick={find} aria-haspopup="dialog"><Icon id="search"/>Search docs <kbd>{modifier} K</kbd></button>
+        <div className="package-tabs" role="group" aria-label="Package">
+          {sections.map(item => <button key={item} aria-pressed={tab === item} onClick={e => {
+            setTab(item);
+            e.currentTarget.closest('aside')?.scrollTo(0,0);
+          }}>{item}</button>)}
+        </div>
+      </div>
+      <div className="drawer-links"><a href={REPOSITORY}>GitHub</a><a href={NPM_URL}>npm</a></div>
+      {sections.map(section => (
+        <nav key={section} hidden={section !== tab} aria-label={section + ' documentation'}>
+          <div className="guide-list">
+            <h2>Guides</h2>
+            {topics[section].map(guide)}
+          </div>
+          <h2>{section === 'UI' ? 'Components' : 'Hooks'}</h2>
+          {groupsByPackage[section].map(({group,items},index) => {
+            const showing = expanded[group] ?? (category(route) === group || (!category(route) && index === 0));
+            const id = 'group-' + section + index;
+            return (
+              <div className="nav-section" key={group}>
+                <button aria-expanded={showing} aria-controls={id} onClick={() => setExpanded(prev => ({...prev, [group]: !showing}))}>
+                  <Icon id="down"/>{group}<span>{items.filter(name => name !== 'FormPathError').length}</span>
+                </button>
+                <div hidden={!showing} id={id}>{items.map(name => link(name, name))}</div>
+              </div>
+            );
+          })}
+        </nav>
+      ))}
+      <nav aria-label="Releases" className="guide-list release-list">
+        <h2>Releases</h2>
+        {guide('whats-new')}{guide('versions')}{guide('changelog')}
+      </nav>
+    </aside>
+  );
+}

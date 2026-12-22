@@ -1,0 +1,182 @@
+import { type ComponentType, lazy } from 'react';
+import { Edit } from './ExampleTools';
+import { Explore } from './Explore';
+import { Copy } from './Controls';
+import { isHookName } from './catalog';
+import { LiveExample } from './LiveExample';
+import { Code, Snippet } from './Code';
+import { componentDocs, componentNames, type Entry } from './components';
+import { Inline } from './Inline';
+import { Link } from './router';
+import { guides, type Block, type GuideName } from './guides';
+import { published, releases } from './changelog';
+import { PACKAGE } from './seo';
+
+/** The live demos are code the page only needs once it is opened, so they arrive in a chunk of their own. */
+const Benchmarks = lazy(() => import('./Benchmarks'));
+const demos: Partial<Record<GuideName, ComponentType>> = {
+  components: lazy(() => import('./showcase/pages').then((m) => ({ default: m.Components }))),
+  'data-table': lazy(() => import('./showcase/pages').then((m) => ({ default: m.DataTablePage }))),
+  charts: lazy(() => import('./showcase/pages').then((m) => ({ default: m.ChartsPage }))),
+  dashboard: lazy(() => import('./showcase/pages').then((m) => ({ default: m.DashboardPage }))),
+  'data-engine': lazy(() => import('./showcase/pages').then((m) => ({ default: m.EnginePage }))),
+};
+
+const packageNames = { ui: '@koiwu/react-hooklink-ui', data: '@koiwu/react-hooklink-data' } as const;
+
+function Blocks({ blocks }: { blocks: Block[] }) {
+  return blocks.map((block, i) => {
+    switch (block.type) {
+      case 'p':
+        return <p key={i}><Inline text={block.text} /></p>;
+      case 'h':
+        return <h2 key={i}>{block.text}</h2>;
+      case 'links':
+        return <p key={i} className="related">{block.pages.map((page) => <Link key={page} to={page}>{guides[page].title}</Link>)}</p>;
+      case 'list':
+        return <ul key={i}>{block.items.map((item) => <li key={item}><Inline text={item} /></li>)}</ul>;
+      case 'command':
+        return <Snippet key={i} label="Install command" code={block.code}/>;
+      case 'example':
+        return <section className="recipe" key={i}>
+          <div><strong>{block.name}.tsx</strong><Edit name={block.name} code={block.code}/><Copy label="Copy" value={block.code}/></div>
+          <Code numbered code={block.code}/>
+        </section>;
+      case 'code':
+        return <Code key={i} code={block.code} />;
+      case 'copy':
+        return <p key={i}><Copy label="Copy the line" value={block.value}/></p>;
+      case 'table':
+        return (
+          <div key={i} className="table-wrap" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
+            <table>
+              <thead><tr>{block.head.map((cell) => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
+              <tbody>
+                {block.rows.map((row) => (
+                  <tr key={row[0]}>{row.map((cell, j) => (j === 0 ? <th key={j} scope="row">{isHookName(cell) ? <Link to={cell}>{cell}</Link> : <Inline text={cell} />}</th> : <td key={j}>{isHookName(cell) ? <Link to={cell}>{cell}</Link> : <Inline text={cell} />}</td>))}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+    }
+  });
+}
+
+/** What to say about getting a package that arrived with 1.2. */
+function Install({ of, withData = false }: { of: 'ui' | 'data'; withData?: boolean }) {
+  const name = packageNames[of];
+  if (published[of]) {
+    const command = of === 'ui' ? `npm install ${name} ${PACKAGE}${withData ? ' ' + packageNames.data : ''}` : `npm install ${name}`;
+    return <Snippet code={command} label="Install packages" />;
+  }
+  return (
+    <p className="hint soon">
+      <strong>{name}</strong> is not on npm yet{of === 'ui' ? ', and it needs @koiwu/react-hooklink-data for the table and charts' : ''}. This page
+      describes the API of its first version, 0.1.0, which ships with the Hooklink 1.2 launch; the source is in the repository.
+    </p>
+  );
+}
+
+function Changelog() {
+  return (
+    <>
+      <nav aria-label="Releases" className="timeline-nav">
+        <ol className="timeline">
+          {releases.map((release) => (
+            <li key={release.version}>
+              <a href={`#v${release.version.replaceAll('.', '-')}`}>
+                <b>{release.version}</b>
+                <time dateTime={release.date}>{release.date}</time>
+                <span>{release.headline}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {releases.map((release) => (
+        <section key={release.version} className="release" aria-labelledby={`h-${release.version.replaceAll('.', '-')}`} id={`v${release.version.replaceAll('.', '-')}`}>
+          <h2 id={`h-${release.version.replaceAll('.', '-')}`}>
+            {release.version}
+            <time dateTime={release.date}>{release.date}</time>
+          </h2>
+          <p className="release-headline">{release.headline}</p>
+          <p><Inline text={release.summary} /></p>
+          {release.sections.map((section) => (
+            <section key={section.heading}>
+              <h3><Inline text={section.heading} /></h3>
+              <ul>{section.items.map((item) => <li key={item}><Inline text={item} /></li>)}</ul>
+            </section>
+          ))}
+        </section>
+      ))}
+      <p className="hint">
+        The full list, including every fix, is in the <a href="https://github.com/wuuster/koiwu/blob/master/react-hooklink/CHANGELOG.md">CHANGELOG</a> in
+        the repository. Two packages joined in 1.2: see <Link to="whats-new">what's new</Link>.
+      </p>
+    </>
+  );
+}
+
+/** Which pages of the components each guide lists. */
+const listed: Partial<Record<GuideName, Entry>> = { components: 'forms', 'data-table': 'table', charts: 'charts', 'data-engine': 'data' };
+
+/** One link for each component, so none is hard to find. */
+function ComponentIndex({ entry }: { entry: Entry }) {
+  const found = componentNames.filter((name) => componentDocs[name].entry === entry);
+  return (
+    <section aria-labelledby="every-part" className="index">
+      <h2 id="every-part" className="labs-title">API reference</h2>
+      <ul className="index-list">
+        {found.map((name) => (
+          <li key={name}>
+            <Link to={name}><b>{name}</b><span>{componentDocs[name].does}</span></Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function GuidePage({ name }: { name: GuideName }) {
+  const guide = guides[name];
+  const Demos = demos[name];
+  return (
+    <div className={'page guide-page' + (Demos ? ' wide' : '')}>
+      <div className="category">{guide.category}</div>
+      <h1 tabIndex={-1}>{guide.title}</h1>
+      <p className="lead-text"><Inline text={guide.lead} /></p>
+      {name === 'versions' && <div className="archive">
+        {releases.filter(r => r.version.startsWith('1.')).map(r =>
+          <a key={r.version} download={`hooklink-${r.version}.md`} href={import.meta.env.BASE_URL + 'versions/' + r.version + '.md'}>
+            <strong>{r.version}</strong><span>{r.headline}</span><b>README ↓</b>
+          </a>)}
+      </div>}
+      {name === 'benchmarks' && <>
+        <h2>Render counts</h2>
+        <Explore/>
+        <h2>Local CSV test</h2>
+        <p>One run measures worker startup and opening a generated file, then sorting by amount and returning the first 50 rows. Sample generation is excluded. Timings vary with device and load.</p>
+        <LiveExample><Benchmarks/></LiveExample>
+      </>}
+      {Demos && <nav className="section-links" aria-label="On this page">
+        <a href="#live-demos">Live demos</a>
+        {listed[name] && <a href="#every-part">API reference</a>}
+        <a href="#details">Guide</a>
+      </nav>}
+      {guide.package && <Install of={guide.package} withData={name === 'data-table' || name === 'charts' || name === 'dashboard'} />}
+      {Demos && (
+        <section aria-labelledby="live-demos">
+          <h2 id="live-demos" className="labs-title">Live demos</h2>
+          <LiveExample>
+            <Demos />
+          </LiveExample>
+        </section>
+      )}
+      {listed[name] && <ComponentIndex entry={listed[name]!} />}
+      <div className="prose" id="details">
+        {name === 'changelog' ? <Changelog /> : <Blocks blocks={guide.blocks} />}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,63 @@
+import { build } from 'vite';
+import { gzipSync } from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+mkdirSync('.generated', {recursive: true});
+async function bundle(entry, plugins = [], external = []) {
+  const result = await build({
+    configFile: false,
+    logLevel: 'error',
+    plugins,
+    define: {'process.env.NODE_ENV': '"production"'},
+    build: {
+      write: false, minify: true, target: 'es2022',
+      rolldownOptions: { input: entry, external, output: {format: 'iife', codeSplitting: false} },
+    },
+  });
+  return result.output.find(file => file.type === 'chunk').code;
+}
+// Allow the worker to run in a sandbox with no origin and no network permissions.
+const worker = await bundle(resolve(dirname(fileURLToPath(import.meta.resolve('@koiwu/react-hooklink-data'))), 'worker.js'));
+let replaced = false;
+const runtime = await bundle(resolve('scripts/runtime.js'), [{
+  name: 'preview-worker',
+  enforce: 'pre',
+  transform(text, id) {
+    if (!id.includes('react-hooklink-data/dist/') || !text.includes('new URL("./worker.js", import.meta.url)')) return;
+    replaced = true;
+    // The local worker bundle is a self-contained IIFE. A classic worker avoids
+    // a module fetch from the sandbox's opaque origin.
+    return text.replace('new URL("./worker.js", import.meta.url), { type: "module" }', () =>
+      'URL.createObjectURL(new Blob([' + JSON.stringify(worker) + '],{type:"text/javascript"}))');
+  },
+}]);
+if (!replaced) throw new Error('Check the preview worker entry point.');
+writeFileSync('.generated/runtime.txt', runtime);
+const measurements = {};
+for (const name of ['useBoolean', 'useDebounce', 'createSelectableContext', 'useFocusTrap', 'useForm', 'useAutoSave', 'all']) {
+  const input = resolve('.generated/measure.js');
+  const spec = name === 'all' ? '* as api' : '{' + name + ' as api}';
+  writeFileSync(input, "import " + spec + " from '@koiwu/react-hooklink'; window.example = api;");
+  const code = await bundle(input, [], [/^react(\/|$)/]);
+  measurements[name] = gzipSync(code, {level: 9}).length;
+}
+writeFileSync('.generated/size.json', JSON.stringify(measurements));
+
+// When each page's sources last changed, from git, for "Last updated", structured data and the sitemap.
+// A checkout without history (or without git) simply shows no dates.
+function changed(...paths) {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cs', '--', ...paths], { encoding: 'utf8' }).trim();
+  } catch {
+    return '';
+  }
+}
+const hooks = {};
+for (const file of readdirSync('../react-hooklink/src')) {
+  const name = /^([A-Za-z]+)\.tsx?$/.exec(file)?.[1];
+  if (name) hooks[name] = changed('../react-hooklink/src/' + file);
+}
+writeFileSync('.generated/updated.json', JSON.stringify({ site: changed('.'), ui: changed('../react-hooklink-ui/src'), data: changed('../react-hooklink-data/src'), hooks }));

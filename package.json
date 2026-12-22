@@ -5,7 +5,8 @@
   "description": "Hooklink: React hooks, components and data tools. Each package is published separately.",
   "workspaces": [
     "react-hooklink",
-    "react-hooklink-*"
+    "react-hooklink-*",
+    "website"
   ],
   "scripts": {
     "test:scripts": "node --test scripts/release-check.test.mjs scripts/agent-docs.test.mjs evals/lib/agents.test.mjs evals/lib/stats.test.mjs",

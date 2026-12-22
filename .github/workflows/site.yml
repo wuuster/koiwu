@@ -1,0 +1,59 @@
+name: docs site
+
+# Builds and checks the site on pull requests. The site itself is published from the
+# hooklink/hooklink.github.io repository, which builds this code. Run by hand, this workflow
+# publishes the pages that send the old wuuster.github.io/koiwu/ address there.
+on:
+  pull_request:
+    paths: ['website/**', 'react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history gives each page its "Last updated" date.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - name: Build the packages the site imports
+        run: |
+          npm run build -w react-hooklink
+          npm run build -w react-hooklink-data
+          npm run build -w react-hooklink-ui
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build -w hooklink-site
+      - run: npm run a11y -w hooklink-site
+      - if: github.event_name != 'pull_request'
+        run: npm run redirects -w hooklink-site -- /koiwu/
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/dist-redirect
+
+  deploy:
+    name: Publish to Pages
+    needs: build
+    # Only the default branch can publish.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
