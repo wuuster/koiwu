@@ -1,0 +1,31 @@
+{
+  "id": "data-01-payments-total",
+  "area": "data",
+  "title": "Exact total of a payments file",
+  "heldOut": false,
+  "traps": [
+    "decimal column without scale, inferred from the first rows only",
+    "Number sums",
+    "parsing the file by hand"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink-data/react",
+      "names": [
+        "useDataSource"
+      ]
+    },
+    {
+      "from": "@koiwu/react-hooklink-ui/table",
+      "names": [
+        "DataTable"
+      ]
+    }
+  ],
+  "forbid": [
+    {
+      "pattern": "FileReader|\\.text\\(\\)|\\.arrayBuffer\\(\\)|split\\(\\s*['\\\"]\\\\\\\\n|split\\(\\s*/\\\\\\\\r",
+      "why": "reads and splits the file itself instead of using the data engine"
+    }
+  ]
+}

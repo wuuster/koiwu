@@ -6,6 +6,8 @@ import { useEventCallback } from './useEventCallback';
  *
  * Leave `target` out to listen on `window`. Pass `null` while the target does
  * not exist yet, for example the first value from `useElement`.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useEventListener.md
  */
 export function useEventListener<K extends keyof WindowEventMap>(
   type: K,

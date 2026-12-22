@@ -12,6 +12,8 @@ function subscribe(onChange: () => void) {
 /**
  * Whether the browser believes it is online. `true` can still mean the network
  * leads nowhere. `serverValue` is used during server rendering.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useOnlineStatus.md
  */
 export function useOnlineStatus(serverValue = true): boolean {
   return useSyncExternalStore(

@@ -53,6 +53,8 @@ function unlock() {
  *
  * Meant for pages that scroll top to bottom. How iOS Safari treats it can differ
  * from desktop browsers.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useScrollLock.md
  */
 export function useScrollLock(locked = true): void {
   // Before paint, so the page never shows a frame with its scrollbar already gone.

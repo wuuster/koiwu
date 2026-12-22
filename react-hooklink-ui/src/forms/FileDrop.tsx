@@ -9,7 +9,11 @@ export interface FileRejection {
   reason: 'type' | 'size' | 'count';
 }
 
-/** 1536 becomes "1.5 KB". */
+/**
+ * 1536 becomes "1.5 KB".
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/filedrop.md
+ */
 export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const units = ['KB', 'MB', 'GB', 'TB'];
@@ -22,7 +26,11 @@ export function formatSize(bytes: number): string {
   return `${size >= 10 ? Math.round(size) : Math.round(size * 10) / 10} ${units[unit]}`;
 }
 
-/** Whether a file fits an `accept` string such as `image/*,.pdf`, as the browser's own file picker reads it. */
+/**
+ * Whether a file fits an `accept` string such as `image/*,.pdf`, as the browser's own file picker reads it.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/filedrop.md
+ */
 export function matchesAccept(file: { name: string; type: string }, accept: string | undefined): boolean {
   const tokens = (accept ?? '').split(',').map((token) => token.trim().toLowerCase()).filter(Boolean);
   if (tokens.length === 0) return true;
@@ -237,6 +245,8 @@ function FileDropView<T extends object>({ props, field }: { props: FileDropProps
  * the list of chosen files can be edited with its remove buttons. Bound to a form it holds a `File[]`.
  *
  * <FileDrop form={form} name="photos" label="Photos" accept="image/*" multiple maxSize={5_000_000} />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/filedrop.md
  */
 export function FileDrop<T extends object>(props: FileDropProps<T>) {
   return withBinding({ form: props.form, name: props.name } as Binding<T>, undefined, (field) => <FileDropView props={props} field={field} />);

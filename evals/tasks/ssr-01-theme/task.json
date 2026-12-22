@@ -1,0 +1,20 @@
+{
+  "id": "ssr-01-theme",
+  "area": "ssr",
+  "title": "Theme that renders on the server",
+  "heldOut": false,
+  "traps": [
+    "window access during render",
+    "typeof window checks that break hydration"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useMediaQuery",
+        "useLocalStorage"
+      ],
+      "anyOf": null
+    }
+  ]
+}

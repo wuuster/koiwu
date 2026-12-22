@@ -63,6 +63,8 @@ function CheckboxLike<T extends object>({ props, role }: { props: CheckboxProps<
  * A checkbox with its label. Bound to a form it holds a boolean.
  *
  * <Checkbox form={form} name="agree" label="I agree" />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
  */
 export function Checkbox<T extends object>(props: CheckboxProps<T>) {
   return <CheckboxLike props={props} />;
@@ -71,7 +73,11 @@ export function Checkbox<T extends object>(props: CheckboxProps<T>) {
 export type SwitchPart = CheckboxPart | 'track' | 'thumb';
 export type SwitchProps<T extends object> = Omit<CheckboxProps<T>, 'classNames' | 'indeterminate'> & { classNames?: ClassNames<SwitchPart> };
 
-/** An on-or-off switch. For more than two states, use `StateSwitch`. */
+/**
+ * An on-or-off switch. For more than two states, use `StateSwitch`.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
+ */
 export function Switch<T extends object>(props: SwitchProps<T>) {
   return <CheckboxLike props={props as CheckboxProps<T>} role="switch" />;
 }
@@ -205,6 +211,8 @@ function RadioGroupView<T extends object>({ props, field }: { props: RadioGroupP
  * submission work as the browser does them.
  *
  * <RadioGroup form={form} name="plan" label="Plan" options={[{ value: 'free', label: 'Free' }]} />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
  */
 export function RadioGroup<T extends object>(props: RadioGroupProps<T>) {
   return withBinding({ form: props.form, name: props.name }, undefined, (field) => <RadioGroupView props={props} field={field} />);
@@ -213,7 +221,11 @@ export function RadioGroup<T extends object>(props: RadioGroupProps<T>) {
 export type StateSwitchPart = 'root' | 'label' | 'required' | 'control' | 'hint' | 'error' | 'option' | 'input' | 'text' | 'track' | 'thumb';
 export type StateSwitchProps<T extends object> = Omit<RadioGroupProps<T>, 'classNames'> & { classNames?: ClassNames<StateSwitchPart> };
 
-/** The most states a `StateSwitch` can show. */
+/**
+ * The most states a `StateSwitch` can show.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
+ */
 export const STATE_SWITCH_MAX = 7;
 
 function StateSwitchView<T extends object>({ props, field }: { props: StateSwitchProps<T>; field: BoundField | undefined }) {
@@ -261,6 +273,8 @@ function StateSwitchView<T extends object>({ props, field }: { props: StateSwitc
  * and off, and native radios give arrow keys, right-to-left behaviour and form submission.
  *
  * <StateSwitch form={form} name="mode" label="Mode" options={[{ value: 'off', label: 'Off' }, { value: 'auto', label: 'Auto' }, { value: 'on', label: 'On' }]} />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
  */
 export function StateSwitch<T extends object>(props: StateSwitchProps<T>) {
   const count = props.options.length;
@@ -328,7 +342,11 @@ function CheckboxGroupView<T extends object>({ props, field }: { props: Checkbox
   );
 }
 
-/** Pick any number of options. Bound to a form it holds a list of the chosen values. */
+/**
+ * Pick any number of options. Bound to a form it holds a list of the chosen values.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
+ */
 export function CheckboxGroup<T extends object>(props: CheckboxGroupProps<T>) {
   return withBinding({ form: props.form, name: props.name }, undefined, (field) => <CheckboxGroupView props={props} field={field} />);
 }
@@ -345,7 +363,11 @@ export type SelectProps<T extends object> = FieldChrome &
     classNames?: ClassNames<SelectPart>;
   };
 
-/** A native select menu with its label, hint and message. */
+/**
+ * A native select menu with its label, hint and message.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
+ */
 export function Select<T extends object>(props: SelectProps<T>) {
   const { form, name, label, hint, error, className, classNames, options, placeholder, ...select } = props;
   return withBinding({ form, name }, undefined, (field) => (

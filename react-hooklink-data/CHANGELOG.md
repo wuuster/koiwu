@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+Docs for coding agents now ship inside the package. No engine or hook changes.
+
+- `AGENTS.md`: a short guide for agents: the entry points, the rules that prevent wrong results (declare column types, always give a `decimal` its `scale`, show sums as text), and how to test without a Web Worker.
+- `docs/`: `index.md` lists every page. Most are made from this README, so the two always agree; `worker-setup.md` is new, on Vite (nothing to configure: the dev server serves the worker and a build emits it), other bundlers, server rendering and tests.
+- Each hook's doc comment links to its page.
+- Install has a new part, "With a coding agent": the one line to add to your app's own `AGENTS.md` so an agent reads these docs first. In the 1.3 evals, that line is what cut Claude Code's cost per task (12 to 15%); the bundled docs alone were within noise.
+
 ## 0.1.1
 
 A `decimal` column declared without a `scale` takes its scale from the data: the most decimal places in the first rows

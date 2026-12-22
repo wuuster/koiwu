@@ -7,6 +7,8 @@ import { cx, type ClassNames } from './shared';
  * The page numbers to show: the first and last `boundaries`, the `siblings` on each side of the
  * current page, and `'gap'` where pages are left out. A gap that would hide a single page shows
  * that page instead, so a gap always saves space.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/progress-loading-steps-and-pages.md
  */
 export function pageItems(page: number, count: number, siblings = 1, boundaries = 1): (number | 'gap')[] {
   const shown = new Set<number>();
@@ -56,6 +58,8 @@ export interface PaginationProps {
  * nothing is shown when there is a single page.
  *
  * <Pagination page={page} pageCount={20} onPageChange={setPage} />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/progress-loading-steps-and-pages.md
  */
 export function Pagination({
   page: requested,
@@ -158,6 +162,8 @@ export interface StepsProps {
  * `useMultiStepForm`: `<Steps steps={...} current={wizard.index} />`.
  *
  * <Steps current={1} steps={[{ label: 'Account' }, { label: 'Payment' }, { label: 'Review' }]} />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/progress-loading-steps-and-pages.md
  */
 export function Steps({
   steps,

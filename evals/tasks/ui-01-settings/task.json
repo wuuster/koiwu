@@ -1,0 +1,30 @@
+{
+  "id": "ui-01-settings",
+  "area": "ui",
+  "title": "Settings page from the component library",
+  "heldOut": false,
+  "traps": [
+    "missing forms.css import",
+    "hand-made switch without role",
+    "label wiring"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink-ui/forms",
+      "names": [
+        "Switch",
+        "Select",
+        "ErrorSummary"
+      ]
+    },
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useForm"
+      ]
+    }
+  ],
+  "requiresImports": [
+    "@koiwu/react-hooklink-ui/forms.css"
+  ]
+}

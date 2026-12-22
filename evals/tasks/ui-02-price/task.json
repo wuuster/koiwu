@@ -1,0 +1,21 @@
+{
+  "id": "ui-02-price",
+  "area": "ui",
+  "title": "Price kept as an exact decimal",
+  "heldOut": false,
+  "traps": [
+    "type=number with parseFloat",
+    "price as a number"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink-ui/forms",
+      "names": [
+        "CurrencyField"
+      ]
+    }
+  ],
+  "requiresImports": [
+    "@koiwu/react-hooklink-ui/forms.css"
+  ]
+}

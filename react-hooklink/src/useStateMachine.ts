@@ -29,6 +29,8 @@ const handles = (transitions: object, event: string) =>
  *   states: { closed: { open: 'opened' }, opened: { close: 'closed' } },
  * });
  * door.send('open');
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useStateMachine.md
  */
 export function useStateMachine<const T extends States<T>>(
   definition: { readonly initial: keyof T & string; readonly states: T },

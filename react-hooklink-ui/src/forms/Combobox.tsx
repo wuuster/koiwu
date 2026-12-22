@@ -238,6 +238,8 @@ function ComboboxView<T extends object>({ props, field }: { props: ComboboxProps
  * of results is announced. The value is the chosen option's `value`, or the text itself with `allowCustom`.
  *
  * <Combobox form={form} name="country" label="Country" options={[{ value: 'fr', label: 'France' }]} />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/combobox.md
  */
 export function Combobox<T extends object>(props: ComboboxProps<T>) {
   return withBinding({ form: props.form, name: props.name } as Binding<T>, undefined, (field) => <ComboboxView props={props} field={field} />);

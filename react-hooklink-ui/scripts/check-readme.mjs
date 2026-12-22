@@ -1,23 +1,43 @@
-// Type checks and lints every tsx example in README.md against the built
-// package, so an example that stops compiling fails the checks. Run
-// `npm run build` first.
+// Type checks and lints every tsx example in README.md, AGENTS.md and the hand-written pages in docs/
+// against the built package, so an example that stops compiling fails the checks. The generated pages in
+// docs/ are copies of README sections, so they are covered by the README. Run `npm run build` first.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dir = `${root}.readme-check`;
-const readme = readFileSync(`${root}README.md`, 'utf8');
+const GENERATED = '<!-- Generated from README.md';
 
-// Each example is named after the "### heading" above it, so errors say where to look.
+function markdownFiles(folder, prefix = '') {
+  if (!existsSync(folder)) return [];
+  const out = [];
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const rel = `${prefix}${entry.name}`;
+    if (entry.isDirectory()) out.push(...markdownFiles(`${folder}/${entry.name}`, `${rel}/`));
+    else if (entry.name.endsWith('.md')) out.push(`docs/${rel}`);
+  }
+  return out;
+}
+
+const sources = ['README.md', 'AGENTS.md', ...markdownFiles(`${root}docs`)].filter((file) => {
+  if (!existsSync(`${root}${file}`)) return false;
+  return !readFileSync(`${root}${file}`, 'utf8').startsWith(GENERATED);
+});
+
+// Each example is named after its file and the "### heading" above it, so errors say where to look.
 const examples = [];
 const counts = new Map();
-for (const match of readme.matchAll(/```tsx\n([\s\S]*?)```/g)) {
-  const headings = [...readme.slice(0, match.index).matchAll(/^###? (.+)$/gm)];
-  const name = (headings.at(-1)?.[1] ?? 'example').replace(/[^\w]+/g, '-');
-  const count = (counts.get(name) ?? 0) + 1;
-  counts.set(name, count);
-  examples.push({ file: `${name}${count > 1 ? `-${count}` : ''}.tsx`, code: match[1] });
+for (const source of sources) {
+  const text = readFileSync(`${root}${source}`, 'utf8');
+  const prefix = source === 'README.md' ? '' : `${source.replace(/\.md$/, '').replace(/[^\w]+/g, '-')}--`;
+  for (const match of text.matchAll(/```tsx\n([\s\S]*?)```/g)) {
+    const headings = [...text.slice(0, match.index).matchAll(/^###? (.+)$/gm)];
+    const name = prefix + (headings.at(-1)?.[1] ?? 'example').replace(/[^\w]+/g, '-');
+    const count = (counts.get(name) ?? 0) + 1;
+    counts.set(name, count);
+    examples.push({ file: `${name}${count > 1 ? `-${count}` : ''}.tsx`, code: match[1] });
+  }
 }
 if (examples.length === 0) {
   console.error('README.md has no tsx examples to check.');
@@ -54,7 +74,7 @@ function check() {
 const passed = check();
 
 if (!passed) {
-  console.error('\nA README example does not type check or lint.');
+  console.error('\nAn example in the README, AGENTS.md or docs/ does not type check or lint.');
   process.exit(1);
 }
-console.log(`${examples.length} README examples type check and lint clean.`);
+console.log(`${examples.length} examples from ${sources.join(', ')} type check and lint clean.`);

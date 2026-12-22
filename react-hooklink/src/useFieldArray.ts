@@ -29,6 +29,8 @@ type ItemOf<List> = NonNullable<List> extends readonly (infer Item)[] ? Item : n
  * stays with its item when the list is reordered or an earlier item is removed.
  *
  * const payments = useFieldArray(form, 'payments');
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useFieldArray.md
  */
 export function useFieldArray<Input extends object, P extends ListPaths<Input>>(
   form: Form<Input>,

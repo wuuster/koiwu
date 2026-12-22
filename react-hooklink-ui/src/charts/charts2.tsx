@@ -23,7 +23,11 @@ export interface HistogramProps extends LinkedProps {
   bins?: number;
 }
 
-/** How many rows fall in each equal-width bin of a number column. Choosing bins, or typing two values, filters the shared view to that range. */
+/**
+ * How many rows fall in each equal-width bin of a number column. Choosing bins, or typing two values, filters the shared view to that range.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
+ */
 export function Histogram({ data, state, column, bins = 20, ...base }: HistogramProps) {
   const text = words(base.labels);
   const announce = useAnnouncer();
@@ -146,7 +150,11 @@ export interface ScatterChartProps extends LinkedProps {
   limit?: number;
 }
 
-/** One dot per row, up to a limit; beyond it an even sample (with the extremes of both axes) is drawn and the chart says how many of how many. Choosing a range on x filters the shared view. */
+/**
+ * One dot per row, up to a limit; beyond it an even sample (with the extremes of both axes) is drawn and the chart says how many of how many. Choosing a range on x filters the shared view.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
+ */
 export function ScatterChart({ data, state, x, y, limit = 2000, ...base }: ScatterChartProps) {
   const text = words(base.labels);
   const announce = useAnnouncer();
@@ -248,7 +256,11 @@ export interface CandlestickChartProps extends LinkedProps {
   timeZone?: string;
 }
 
-/** Open, high, low and close for each period. A period with no records is a gap, not a flat candle. Candles are made from records in time order: open is the earliest record's open, close the latest record's close. */
+/**
+ * Open, high, low and close for each period. A period with no records is a gap, not a flat candle. Candles are made from records in time order: open is the earliest record's open, close the latest record's close.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
+ */
 export function CandlestickChart({ data, state, time, open, high, low, close, volume, bucket = 'day', timeZone = 'UTC', ...base }: CandlestickChartProps) {
   const text = words(base.labels);
   const announce = useAnnouncer();
@@ -362,7 +374,11 @@ export interface SparklineProps extends Omit<LinkedProps, 'labels' | 'classNames
   className?: string;
 }
 
-/** A tiny line with no axes, for a table cell or a stat card. Its numbers are in its text alternative; it has no table view of its own. */
+/**
+ * A tiny line with no axes, for a table cell or a stat card. Its numbers are in its text alternative; it has no table view of its own.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
+ */
 export function Sparkline({ data, state, x, y, label, width = 120, height = 28, className }: SparklineProps) {
   const spec = useMemo(() => ({ kind: 'series' as const, x, y, buckets: Math.max(20, Math.min(200, width)) }), [x, y, width]);
   const result = useChartData(data, spec, useLinkedQuery(state, []));
@@ -396,7 +412,11 @@ export interface StatCardProps extends Omit<LinkedProps, 'label' | 'height' | 'c
   trend?: { x: string };
 }
 
-/** One headline number for the rows the shared view matches, with an optional sparkline. The number is exact, as the engine computes it. */
+/**
+ * One headline number for the rows the shared view matches, with an optional sparkline. The number is exact, as the engine computes it.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
+ */
 export function StatCard({ data, state, column, fn = 'sum', title, unit, trend, ...base }: StatCardProps) {
   const text = words(base.labels);
   const result = useDataSummary(data, column, useLinkedQuery(state, []));

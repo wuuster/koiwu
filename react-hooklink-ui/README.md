@@ -1,5 +1,7 @@
 # @koiwu/react-hooklink-ui
 
+> **Coding agents:** read [AGENTS.md](AGENTS.md) in this package first (`node_modules/@koiwu/react-hooklink-ui/AGENTS.md`). The full docs are beside it in `docs/`, and match the installed version.
+
 Accessible form components for React, made to work with the form hooks in
 [`@koiwu/react-hooklink`](https://www.npmjs.com/package/@koiwu/react-hooklink), and a data table for big files that
 uses [`@koiwu/react-hooklink-data`](../react-hooklink-data/README.md). Plain HTML elements, one stylesheet you can
@@ -50,6 +52,16 @@ export function SignUp() {
 
 `name` is checked against your form's values by TypeScript: `name="emial"` is a compile error, and nested
 paths such as `"address.street"` and `"items.0.sku"` work.
+
+### With a coding agent
+
+If a coding agent works in your app, add this line to your app's own `AGENTS.md` (or `CLAUDE.md`), so it reads HookLink's docs before it uses the packages:
+
+```markdown
+This app uses HookLink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
+```
+
+In the 1.3 evals, Claude Code with this line opened the docs more often and spent 12 to 15% less per task than without the docs. With the bundled docs alone, the saving was within noise. The numbers are in [the 1.3 eval results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md).
 
 ## Components
 
@@ -572,7 +584,15 @@ animation, no live data feed, and no more than eight series in one chart. `useCh
 
 ## Styling
 
-Import the stylesheet once: `import '@koiwu/react-hooklink-ui/forms.css'`. It styles every component and is about 5 KB gzipped; it is one file, so it is the same size whichever components you use.
+Each entry has its own stylesheet. Import the ones for the entries you use, once, for example in your app's root component. Without them the components still work, but they are unstyled.
+
+| You import from | Also import |
+|---|---|
+| `@koiwu/react-hooklink-ui/forms` | `@koiwu/react-hooklink-ui/forms.css` |
+| `@koiwu/react-hooklink-ui/table` | `@koiwu/react-hooklink-ui/forms.css` and `@koiwu/react-hooklink-ui/table.css` (the table uses the form controls) |
+| `@koiwu/react-hooklink-ui/charts` | `@koiwu/react-hooklink-ui/charts.css` |
+
+`forms.css` styles every form component and is about 5 KB gzipped; it is one file, so it is the same size whichever components you use.
 
 ### Variables
 

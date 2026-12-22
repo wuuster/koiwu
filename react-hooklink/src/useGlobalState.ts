@@ -7,6 +7,8 @@ import { useInspectable } from './inspect';
  * The first `initialValue` to reach the screen wins, so give each key one initial
  * value and one type.
  * The value lasts until the page is reloaded.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useGlobalState.md
  */
 export function useGlobalState<T>(
   key: string,

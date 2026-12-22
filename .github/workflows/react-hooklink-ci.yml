@@ -3,9 +3,9 @@ name: react-hooklink checks
 on:
   push:
     branches: [master]
-    paths: ['react-hooklink*/**', 'scripts/**', 'package.json', 'package-lock.json', '.github/workflows/react-hooklink-*.yml']
+    paths: ['react-hooklink*/**', 'scripts/**', 'evals/**', 'package.json', 'package-lock.json', '.github/workflows/react-hooklink-*.yml']
   pull_request:
-    paths: ['react-hooklink*/**', 'scripts/**', 'package.json', 'package-lock.json', '.github/workflows/react-hooklink-*.yml']
+    paths: ['react-hooklink*/**', 'scripts/**', 'evals/**', 'package.json', 'package-lock.json', '.github/workflows/react-hooklink-*.yml']
   # The release workflow runs these checks first.
   workflow_call:
 
@@ -15,6 +15,7 @@ permissions:
 jobs:
   # Every run checks that each package's version has an entry in its changelog and a tag that would pass the release check,
   # and tests the check itself, so a heading left as a draft is found when it is written, not on the day of a release.
+  # It also checks the bundled docs and what each tarball holds.
   release:
     name: Release check
     runs-on: ubuntu-latest
@@ -26,6 +27,10 @@ jobs:
           package-manager-cache: false
       - run: npm run test:scripts
       - run: npm run check:release
+      # The docs that ship for coding agents: generated pages match the READMEs, every link lands, every export
+      # with a page links to it, and each tarball holds AGENTS.md and docs/.
+      - run: npm run check:docs
+      - run: npm run check:pack
 
   check:
     name: React ${{ matrix.react }}
@@ -171,3 +176,18 @@ jobs:
           npm run check:readme
           npx playwright install --with-deps chromium firefox webkit
           npm run test:browser
+
+  # The agent evals' tasks and grader, with no agent: each reference answer passes and each empty or wrong one fails,
+  # against the packages built from this commit. The agent runs themselves are not part of CI (see evals/README.md).
+  evals:
+    name: Eval tasks and grader
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: node evals/prepare.mjs --arm bundled
+      - run: node evals/selftest.mjs --arm bundled

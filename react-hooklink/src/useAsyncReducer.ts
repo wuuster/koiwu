@@ -23,6 +23,8 @@ export interface AsyncDispatch<S, A> {
  *   const user = await fetchUser(getState().id);
  *   dispatch({ type: 'loaded', user });
  * });
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useAsyncReducer.md
  */
 export function useAsyncReducer<S, A>(
   reducer: (state: S, action: A) => S,

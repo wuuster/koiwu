@@ -23,6 +23,8 @@ const fromText = (text: string, separator: Separator) => (separator === '.' ? te
  * Turns what was typed into the decimal string it stands for, with exactly `digits` places:
  * `12` and `12.` and `12.5` become `12.00` and `12.50` for 2 places. Text with no digits is empty,
  * and minus zero has no minus. The value never passes through a floating point number.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/numbers-and-money.md
  */
 export function normalizeDecimal(text: string, digits: number, allowNegative = false): string {
   const negative = allowNegative && text.startsWith('-');
@@ -152,6 +154,8 @@ function NumberView<T extends object>({ props, field }: { props: NumberFieldProp
  * Bound to a form it holds a number, or `undefined` when empty. For money, use `CurrencyField`.
  *
  * <NumberField form={form} name="quantity" label="Quantity" min={1} max={99} />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/numbers-and-money.md
  */
 export function NumberField<T extends object>(props: NumberFieldProps<T>) {
   return withBinding({ form: props.form, name: props.name } as Binding<T>, undefined, (field) => <NumberView props={props} field={field} />);
@@ -261,6 +265,8 @@ function CurrencyView<T extends object>({ props, field }: { props: CurrencyField
  * currency has, and fills them in when the field is left.
  *
  * <CurrencyField form={form} name="amount" label="Amount" currency="USD" />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/numbers-and-money.md
  */
 export function CurrencyField<T extends object>(props: CurrencyFieldProps<T>) {
   return withBinding({ form: props.form, name: props.name } as Binding<T>, undefined, (field) => <CurrencyView props={props} field={field} />);

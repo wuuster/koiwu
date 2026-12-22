@@ -40,6 +40,8 @@ const stack: HTMLElement[] = [];
  *
  * const ref = useFocusTrap<HTMLDivElement>(open);
  * return <div ref={ref} role="dialog" aria-modal="true">...</div>;
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useFocusTrap.md
  */
 export function useFocusTrap<T extends HTMLElement = HTMLElement>(
   active = true,

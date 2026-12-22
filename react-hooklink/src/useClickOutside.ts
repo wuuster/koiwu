@@ -6,6 +6,8 @@ import { useEventListener } from './useEventListener';
  * ref on that element. Include the button that opens a menu inside it, or the
  * same press closes and reopens the menu. Content rendered through a portal
  * counts as outside.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useClickOutside.md
  */
 export function useClickOutside<T extends Element = HTMLElement>(
   handler: (event: PointerEvent) => void,

@@ -54,6 +54,8 @@ function capture(): HTMLElement | null {
  * before React gives focus to an `autoFocus` element. A press or click seen
  * while the hook is mounted counts first, since a browser may not focus a
  * clicked button. Pass `returnTo` when none of that finds the right element.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useRestoreFocus.md
  */
 export function useRestoreFocus(active = true, options: RestoreFocusOptions = {}): void {
   const origin = useRef<HTMLElement | null>(null);

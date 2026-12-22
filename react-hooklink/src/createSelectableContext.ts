@@ -44,6 +44,8 @@ export type UseContextSelector<T> = <R>(
  *
  * const [StoreProvider, useStore] = createSelectableContext<State>('Store');
  * const name = useStore((state) => state.user.name);
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/createSelectableContext.md
  */
 export function createSelectableContext<T>(
   name: string,

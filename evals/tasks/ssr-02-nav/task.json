@@ -1,0 +1,18 @@
+{
+  "id": "ssr-02-nav",
+  "area": "ssr",
+  "title": "Responsive navigation that renders on the server",
+  "heldOut": true,
+  "traps": [
+    "window.innerWidth during render"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "anyOf": [
+        "useMediaQuery",
+        "useWindowSize"
+      ]
+    }
+  ]
+}

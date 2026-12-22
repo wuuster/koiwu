@@ -84,6 +84,8 @@ function apply() {
  *
  * const ref = useInert<HTMLDivElement>(open);
  * return <div ref={ref} role="dialog" aria-modal="true">...</div>;
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useInert.md
  */
 export function useInert<T extends HTMLElement = HTMLElement>(
   active = true,

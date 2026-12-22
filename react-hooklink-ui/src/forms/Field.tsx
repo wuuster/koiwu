@@ -45,6 +45,8 @@ export interface FieldProps {
  * uses it, and you can use it around your own control.
  *
  * <Field label="Nickname" hint="Shown to others">{(control) => <input {...control} />}</Field>
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components.md
  */
 export function Field({
   label,

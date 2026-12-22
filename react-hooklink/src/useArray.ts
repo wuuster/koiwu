@@ -2,7 +2,11 @@ import { useCallback, useState } from 'react';
 import { useInspectable } from './inspect';
 import type { HookOptions } from './options';
 
-/** State for a list, with helpers that never mutate the previous array. */
+/**
+ * State for a list, with helpers that never mutate the previous array.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useArray.md
+ */
 export function useArray<T>(initialValue: T[] | (() => T[]) = [], options?: HookOptions) {
   const [initial] = useState(initialValue);
   const [items, setItems] = useState(initial);

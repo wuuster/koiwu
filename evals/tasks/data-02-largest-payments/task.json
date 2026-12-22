@@ -1,0 +1,25 @@
+{
+  "id": "data-02-largest-payments",
+  "area": "data",
+  "title": "Largest payments, sorted and filtered",
+  "heldOut": false,
+  "traps": [
+    "sorting amounts as text",
+    "parsing the file by hand",
+    "filtering in React"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink-data/react",
+      "names": [
+        "useDataSource"
+      ]
+    }
+  ],
+  "forbid": [
+    {
+      "pattern": "FileReader|\\.text\\(\\)|\\.arrayBuffer\\(\\)|split\\(\\s*['\\\"]\\\\\\\\n|split\\(\\s*/\\\\\\\\r",
+      "why": "reads and splits the file itself instead of using the data engine"
+    }
+  ]
+}

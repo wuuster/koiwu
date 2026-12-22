@@ -9,6 +9,8 @@ export type SubmitButtonProps<T extends object> = Omit<ButtonHTMLAttributes<HTML
 /**
  * The button that submits a form. While the form is submitting it says so (`aria-busy`) and does
  * nothing when pressed, but it stays focusable: a `disabled` button drops the focus the person had.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/errors.md
  */
 export function SubmitButton<T extends object>({ form, onClick, className, children, ...button }: SubmitButtonProps<T>) {
   const { submitting } = useFormState(form);
@@ -47,6 +49,8 @@ export interface ErrorSummaryProps<T extends object> {
  * Lists what needs fixing, each message a link that moves focus to its field. It shows only
  * while there is something to fix, and does not take focus: after a failed submit, the form
  * already moves it to the first invalid field.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/errors.md
  */
 export function ErrorSummary<T extends object>({ form, title = 'There is a problem', labels, headingLevel = 2, className, classNames }: ErrorSummaryProps<T>) {
   const { errors, formError } = useFormState(form);

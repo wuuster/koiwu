@@ -1,0 +1,25 @@
+{
+  "id": "data-03-paid-orders",
+  "area": "data",
+  "title": "Count and total of paid orders",
+  "heldOut": true,
+  "traps": [
+    "boolean column left as text",
+    "Number sums",
+    "parsing the file by hand"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink-data/react",
+      "names": [
+        "useDataSource"
+      ]
+    }
+  ],
+  "forbid": [
+    {
+      "pattern": "FileReader|\\.text\\(\\)|\\.arrayBuffer\\(\\)|split\\(\\s*['\\\"]\\\\\\\\n|split\\(\\s*/\\\\\\\\r",
+      "why": "reads and splits the file itself instead of using the data engine"
+    }
+  ]
+}

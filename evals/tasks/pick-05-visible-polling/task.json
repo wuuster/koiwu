@@ -1,0 +1,18 @@
+{
+  "id": "pick-05-visible-polling",
+  "area": "pick",
+  "title": "Poll only while the tab is visible",
+  "heldOut": true,
+  "traps": [
+    "hand-rolled visibilitychange listener and setInterval"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "usePageVisibility",
+        "useInterval"
+      ]
+    }
+  ]
+}

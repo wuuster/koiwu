@@ -88,6 +88,8 @@ function SearchView<T extends object>({ props, field }: { props: SearchFieldProp
  * Wrap it in `<search>` (or `role="search"`) when it searches the whole site.
  *
  * <SearchField label="Search" onSearch={(text) => run(text)} />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/search.md
  */
 export function SearchField<T extends object>(props: SearchFieldProps<T>) {
   return withBinding({ form: props.form, name: props.name } as Binding<T>, undefined, (field) => <SearchView props={props} field={field} />);

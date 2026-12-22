@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+Docs for coding agents now ship inside the package. No component changes.
+
+- `AGENTS.md`: a short guide for agents: the entry points and the stylesheet each one needs, which component fits which job and what value it holds, the rules that prevent wrong results, and how to test the table and charts in jsdom.
+- `docs/`: `index.md` lists every page. The pages are made from this README (components, data table, charts, styling, accessibility), so the two always agree.
+- Each component's doc comment links to its page.
+- The README's styling section starts with a table of which stylesheet each entry needs: the table needs `forms.css` as well as `table.css`.
+- The data package can be 0.1 or 0.2.
+- Install has a new part, "With a coding agent": the one line to add to your app's own `AGENTS.md` so an agent reads these docs first. In the 1.3 evals, that line is what cut Claude Code's cost per task (12 to 15%); the bundled docs alone were within noise.
+
 ## 0.1.0
 
 Fifth review round (HL-129): the written summary of a histogram of large whole numbers or decimals names its lowest and highest value exactly.

@@ -33,7 +33,11 @@ const BOOLEAN: readonly Operator[] = [
   ['isPresent', 'is not empty'],
 ];
 
-/** The ways a column of this type can be filtered. */
+/**
+ * The ways a column of this type can be filtered.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/table.md
+ */
 export const operatorsFor = (type: Column['type']): readonly Operator[] => (type === 'text' ? TEXT : type === 'boolean' ? BOOLEAN : NUMBER);
 
 const NO_VALUE = new Set<FilterOp>(['isMissing', 'isPresent', 'isInvalid', 'isTrue', 'isFalse']);
@@ -56,6 +60,8 @@ export interface ColumnFilterProps {
 /**
  * A filter for one column: how to compare, and what to compare with. The comparison offered fits the column's
  * type. Typing waits for a pause before the table is asked, so that a long file is not searched for every key.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/table.md
  */
 export function ColumnFilter({ column, header = column.header, filter, onChange, labels, className, classNames }: ColumnFilterProps) {
   const text = { ...defaultLabels, ...labels };
@@ -161,7 +167,11 @@ export interface DataFiltersProps {
   classNames?: ClassNames<DataFiltersPart>;
 }
 
-/** The column filters of the table, on their own, for a page that puts them somewhere else. */
+/**
+ * The column filters of the table, on their own, for a page that puts them somewhere else.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/table.md
+ */
 export function DataFilters({ data, state, columns, label, labels, className, classNames }: DataFiltersProps) {
   const text = { ...defaultLabels, ...labels };
   const [round, setRound] = useState(0);

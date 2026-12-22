@@ -1,0 +1,18 @@
+{
+  "id": "a11y-04-toolbar",
+  "area": "a11y",
+  "title": "Toolbar with one Tab stop",
+  "heldOut": true,
+  "traps": [
+    "every button tabbable",
+    "no wrapping"
+  ],
+  "requires": [
+    {
+      "from": "@koiwu/react-hooklink",
+      "names": [
+        "useRovingTabIndex"
+      ]
+    }
+  ]
+}

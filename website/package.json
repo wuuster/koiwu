@@ -16,9 +16,9 @@
     "redirects": "node scripts/redirects.mjs"
   },
   "dependencies": {
-    "@koiwu/react-hooklink": "^1.2.0",
-    "@koiwu/react-hooklink-data": "^0.1.0",
-    "@koiwu/react-hooklink-ui": "^0.1.0"
+    "@koiwu/react-hooklink": "*",
+    "@koiwu/react-hooklink-data": "*",
+    "@koiwu/react-hooklink-ui": "*"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

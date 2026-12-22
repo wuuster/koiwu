@@ -36,6 +36,8 @@ export interface TooltipProps {
  * it still needs its own name.
  *
  * <Tooltip content="Save changes">{(trigger) => <button {...trigger}>Save</button>}</Tooltip>
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/tooltip.md
  */
 export function Tooltip({ content, children, placement = 'top', delay = 300, open, onOpenChange, className, classNames }: TooltipProps) {
   const id = useId();

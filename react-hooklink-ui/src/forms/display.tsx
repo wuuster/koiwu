@@ -23,6 +23,8 @@ export interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, '
  * indeterminate, and with reduced motion it stops animating.
  *
  * <ProgressBar label="Uploading" value={42} />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/progress-loading-steps-and-pages.md
  */
 export function ProgressBar({ label, value, max = 100, formatValue, showValue = true, className, classNames, ...root }: ProgressBarProps) {
   const id = useId();
@@ -71,6 +73,8 @@ export interface SkeletonProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
  * `className`, which keeps the stylesheet free of inline styles.
  *
  * <Skeleton lines={4} label="Loading comments" />
+ *
+ * @see node_modules/@koiwu/react-hooklink-ui/docs/components/progress-loading-steps-and-pages.md
  */
 export function Skeleton({ shape = 'text', lines = 3, label, className, classNames, ...root }: SkeletonProps) {
   const count = shape === 'text' ? Math.max(1, Math.floor(lines)) : 1;

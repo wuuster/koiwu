@@ -15,6 +15,8 @@ export { createWorkerTransport } from './client/worker-transport';
 /**
  * Opens files in a Web Worker. Returns at once; follow progress with `subscribe` and `getSnapshot`.
  * Call `dispose()` when done: it ends the worker and frees its memory.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/data-engine.md
  */
 export function createDataSource(files: File[], options: OpenOptions & SourceOptions = {}): DataSource {
   if (typeof Worker === 'undefined') {

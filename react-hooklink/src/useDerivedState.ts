@@ -10,6 +10,8 @@ import { useSelected } from './useSelected';
  * compare its contents.
  *
  * const [hasItems, setCart] = useDerivedState('cart', [], (items: string[]) => items.length > 0);
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useDerivedState.md
  */
 // A bare `[]` would otherwise type the list as `never[]`, so take the item type
 // from the selector instead.

@@ -9,7 +9,11 @@ export { DEFAULT_LIMITS } from './engine/limits';
 export * from './types';
 export { AbortError, DataError, MemoryBudgetError, WorkerTerminatedError } from './engine/errors';
 
-/** Opens files in this thread. Returns at once; follow progress with `subscribe` and `getSnapshot`. */
+/**
+ * Opens files in this thread. Returns at once; follow progress with `subscribe` and `getSnapshot`.
+ *
+ * @see node_modules/@koiwu/react-hooklink-data/docs/testing.md
+ */
 export function createInlineSource(files: Array<Blob & { name?: string }>, options: OpenOptions = {}): Engine {
   const engine = new Engine(options);
   engine.open(files).catch(() => {}); // the failure is in the snapshot

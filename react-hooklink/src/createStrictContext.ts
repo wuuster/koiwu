@@ -18,6 +18,8 @@ const MISSING = Symbol('missing provider');
  * silently returning a default. Call it outside your components.
  *
  * const [ThemeProvider, useTheme] = createStrictContext<Theme>('Theme');
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/createStrictContext.md
  */
 export function createStrictContext<T>(
   name: string,

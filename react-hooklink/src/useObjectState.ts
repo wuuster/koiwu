@@ -7,6 +7,8 @@ export type ObjectUpdate<T> = Partial<T> | ((current: T) => Partial<T>);
 /**
  * State for a plain object. Updates are merged into the current value,
  * one level deep.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useObjectState.md
  */
 export function useObjectState<T extends object>(
   initialValue: T | (() => T),

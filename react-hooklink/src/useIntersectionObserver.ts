@@ -12,6 +12,8 @@ export interface IntersectionOptions {
  * Whether an element is in view. Put `ref` on the element.
  *
  * const { ref, isIntersecting } = useIntersectionObserver({ threshold: 0.5 });
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useIntersectionObserver.md
  */
 export function useIntersectionObserver<T extends Element = HTMLElement>(
   options: IntersectionOptions = {},

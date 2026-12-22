@@ -35,6 +35,8 @@ const serverParam = () => null;
  * State kept in a query parameter such as `?tab=settings`, so it can be shared
  * as a link. Returns `[value, set, remove]`. `initialValue` is used when the
  * parameter is missing. Changes a router makes itself show up on its next render.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useURLState.md
  */
 export function useURLState(
   key: string,

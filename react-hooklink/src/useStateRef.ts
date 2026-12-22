@@ -22,6 +22,8 @@ export function useRefState<T>(initialValue: T | (() => T)): StateRef<T> {
 /**
  * Like `useState`, plus a ref that holds the new value as soon as you set it,
  * without waiting for the next render.
+ *
+ * @see node_modules/@koiwu/react-hooklink/docs/hooks/useStateRef.md
  */
 export function useStateRef<T>(initialValue: T | (() => T), options?: HookOptions): StateRef<T> {
   const result = useRefState(initialValue);
