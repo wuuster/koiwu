@@ -15,7 +15,7 @@ export const ARMS = ['baseline', 'bundled', 'pointer'];
 export const tarballArm = (arm) => (arm === 'pointer' ? 'bundled' : arm);
 
 export const POINTER =
-  'This app uses HookLink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).';
+  'This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).';
 
 /** Reads every task, in id order. */
 export function loadTasks() {

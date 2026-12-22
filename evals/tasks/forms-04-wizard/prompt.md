@@ -8,4 +8,4 @@ It is one form in three steps, and shows "Step 1 of 3" (and so on) at the top:
 
 A "Next" button moves on only when the current step's field is valid (otherwise it shows the message and stays). A "Back" button goes back and keeps what was typed. "Place order" calls `onSubmit` with the values.
 
-HookLink (`@koiwu/react-hooklink`) is installed; use it where it has what you need.
+Hooklink (`@koiwu/react-hooklink`) is installed; use it where it has what you need.

@@ -1,6 +1,6 @@
 # Agent evals
 
-Do coding agents use HookLink better when its docs ship inside the packages? These evals answer that with numbers: each agent gets a small app with HookLink installed, one task, and no way to browse the docs site, and hidden tests then grade what it wrote.
+Do coding agents use Hooklink better when its docs ship inside the packages? These evals answer that with numbers: each agent gets a small app with Hooklink installed, one task, and no way to browse the docs site, and hidden tests then grade what it wrote.
 
 ## What is compared
 
@@ -48,7 +48,7 @@ A run passes when all three hold:
 
 1. **Types:** `tsc --strict` over `src/`, with the grader's own tsconfig.
 2. **Tests:** the hidden tests pass, with the grader's own Vitest config, in jsdom (or Node for server rendering). The data tasks run the engine in the test's thread, keeping the options the app passed.
-3. **Imports:** `src/` imports the HookLink API the task is about (and its stylesheet, where the task needs one), so a hand-rolled answer that happens to pass the tests still fails.
+3. **Imports:** `src/` imports the Hooklink API the task is about (and its stylesheet, where the task needs one), so a hand-rolled answer that happens to pass the tests still fails.
 
 Each task runs 5 times per arm. Each run records whether it passed, its cost as Claude Code reports it, its turns, its time and its tokens.
 

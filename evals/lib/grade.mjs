@@ -1,7 +1,7 @@
 // Grades one finished app against one task. A task passes only when all three checks pass:
 //   1. types:   tsc --strict over src/, with the grader's own tsconfig (the agent may have changed the app's)
 //   2. tests:   the task's hidden tests, copied in only now, run with the grader's own Vitest config
-//   3. imports: src/ imports the HookLink names (and stylesheets) the task is about
+//   3. imports: src/ imports the Hooklink names (and stylesheets) the task is about
 // Usage: node evals/lib/grade.mjs <app folder> <task id>
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

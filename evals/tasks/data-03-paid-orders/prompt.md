@@ -7,4 +7,4 @@ Show, once they are known:
 - in an element with `data-testid="summary"`: "N paid of M orders", such as "3 paid of 5 orders";
 - in an element with `data-testid="paid-total"`: the exact total `amount` of the paid orders, with two decimal places and no thousands separators.
 
-HookLink is installed: `@koiwu/react-hooklink-data` (an engine for large files, with React hooks) and `@koiwu/react-hooklink-ui` (components, including a data table and charts). Use them where they have what you need.
+Hooklink is installed: `@koiwu/react-hooklink-data` (an engine for large files, with React hooks) and `@koiwu/react-hooklink-ui` (components, including a data table and charts). Use them where they have what you need.

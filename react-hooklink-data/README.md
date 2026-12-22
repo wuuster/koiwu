@@ -6,6 +6,8 @@ Open CSV, TSV, NDJSON and JSON files of 100 MB or more in the browser, then sort
 them without freezing the page. The work happens in a Web Worker; React hooks give you one page of rows at a time.
 Made to sit under the table and charts in the Hooklink 1.2 components, and useful without them.
 
+Live examples and API reference: https://hooklink.github.io/
+
 - **Big files stay on disk.** The worker reads the file in pieces and keeps only where each record starts. It decodes
   the rows you ask for, and builds a typed column (to sort, filter or sum) only when something needs it.
 - **Nothing is rounded.** Every cell is the text that was in the file. A `decimal` column sorts, filters and sums
@@ -27,10 +29,10 @@ Other bundlers that support the form (webpack 5, Next.js) have not been tried he
 
 ### With a coding agent
 
-If a coding agent works in your app, add this line to your app's own `AGENTS.md` (or `CLAUDE.md`), so it reads HookLink's docs before it uses the packages:
+If a coding agent works in your app, add this line to your app's own `AGENTS.md` (or `CLAUDE.md`), so it reads Hooklink's docs before it uses the packages:
 
 ```markdown
-This app uses HookLink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
+This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
 ```
 
 In the 1.3 evals, Claude Code with this line opened the docs more often and spent 12 to 15% less per task than without the docs. With the bundled docs alone, the saving was within noise. The numbers are in [the 1.3 eval results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md).

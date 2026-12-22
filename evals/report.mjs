@@ -72,7 +72,7 @@ function summarise(rows) {
 }
 
 const agentsSeen = [...new Set(all.map((r) => r.agent))];
-const lines = ['# HookLink agent evals', ''];
+const lines = ['# Hooklink agent evals', ''];
 lines.push(`Runs counted: ${records.length}. Left out: ${leftOut.length} (listed at the end). Agents: ${agentsSeen.join(', ') || 'none'}.`, '');
 for (const meta of metas) {
   const pkgs = meta.install.installed.map((p) => `${p.name}@${p.version}${p.agentsMd ? ' (with docs)' : ''}`).join(', ');

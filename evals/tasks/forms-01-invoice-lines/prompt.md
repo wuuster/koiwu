@@ -9,4 +9,4 @@ The form has a "Customer" input and a list of invoice lines. It starts with one 
 
 Rules: the customer is required ("Enter a customer"), and every line's amount must be a number with at most two decimal places ("Enter an amount"). Show each message next to its field. When the form is valid, call `onSubmit` with the values (amounts stay strings). Messages must stay with their line when another line is removed.
 
-HookLink (`@koiwu/react-hooklink`) is installed; use it where it has what you need.
+Hooklink (`@koiwu/react-hooklink`) is installed; use it where it has what you need.
