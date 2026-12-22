@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import { catalog, groups, hookCount, names } from './catalog';
+import { catalog, groups, names } from './catalog';
 import { Explore } from './Explore';
 import { Copy, Icon } from './Controls';
 import { Inline } from './Inline';
 import { descriptionOf, introOf } from './library';
+import { version, releaseLine } from './versions';
 import { Link } from './router';
 import { PACKAGE } from './seo';
 
@@ -20,13 +21,21 @@ const facts = [
 function NewIn() {
   return (
     <section className="new-in" aria-labelledby="new-in">
-      <div className="release-art" aria-hidden="true"><Icon id="link" /><span>1.2</span></div>
+      <div className="release-art" aria-hidden="true"><svg viewBox="0 0 100 86" fill="none">
+        <path d="m50 3 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z" fill="#ffe5a3" />
+        <path d="M20 45h60v29a5 5 0 0 1-5 5H25a5 5 0 0 1-5-5Z" fill="#ed526e" />
+        <rect x="15" y="34" width="70" height="15" rx="4" fill="#ff8093" />
+        <path d="M45 34h10v45H45Z" fill="#ffe5a3" />
+        <path d="M50 34C22 36 25 13 37 19c6 3 10 10 13 15Zm0 0c28 2 25-21 13-15-6 3-10 10-13 15Z" stroke="#ffe5a3" strokeWidth="5" strokeLinejoin="round" />
+        <path d="M10 12v10M5 17h10M88 61v10M83 66h10" stroke="#b6ffe2" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="86" cy="24" r="2.5" fill="#fff5dc" /><circle cx="11" cy="60" r="2" fill="#fff5dc" />
+      </svg><span>{releaseLine}</span></div>
       <div>
-        <p className="eyebrow-small">Version 1.2.0</p>
-        <h2 id="new-in">Forms, data tables and charts</h2>
+        <p className="eyebrow-small">Version {version}</p>
+        <h2 id="new-in">Documentation alongside your code</h2>
         <p>
-          Core adds nine form hooks and <code>FormPathError</code>. The optional UI and data packages bring ready-made
-          fields, charts and a table for exploring large files in the browser.
+          Each package includes <code>AGENTS.md</code> and API guides for coding agents.
+          Explore the same hooks, forms, tables and charts here, with live TypeScript examples.
         </p>
         <p className="new-links">
           <Link to="useForm">useForm</Link>
@@ -43,11 +52,14 @@ function NewIn() {
 function Hero() {
   return (
     <section className="hero">
-      <p className="eyebrow"><i />Hooklink 1.2.0 · React + TypeScript</p>
-      <h1 tabIndex={-1}>Build React apps with <em>small, typed hooks</em></h1>
+      <p className="eyebrow"><i />Hooklink {version} · React + TypeScript + Agent-ready</p>
+      <h1 tabIndex={-1}>Small, typed React hooks for <em>developers and coding agents.</em></h1>
       <p className="lede">
-        Explore {hookCount} hooks and helpers for forms, state, accessibility and browser APIs.
-        Try each example live, then open its TypeScript source.
+        Every package includes <code>AGENTS.md</code> and API guides, so Claude Code, Codex, and other agents use Hooklink the way it’s documented.
+      </p>
+      <p className="lede lede-note">
+        The hooks package is tree-shakable (<code>sideEffects: false</code>) with no dependencies beyond React, so your app ships only what you import.
+        <code>useBoolean</code> alone adds under 1&nbsp;kB gzipped, and every hook together is about 17&nbsp;kB.
       </p>
       <div className="actions">
         <Copy label={`npm install ${PACKAGE}`} value={`npm install ${PACKAGE}`} />

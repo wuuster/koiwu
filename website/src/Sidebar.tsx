@@ -32,11 +32,12 @@ const groupsByPackage = {
 interface Props {
   route: Route;
   open: boolean;
+  modal: boolean;
   asideRef: (node: HTMLElement | null) => void;
   onClose: () => void;
   find: () => void;
 }
-export function Sidebar({ route, open, asideRef, onClose, find }: Props) {
+export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) {
   const [tab, setTab] = useState(() => packageFor(route));
   // The server cannot know the keyboard, so the Mac sign is drawn first and corrected in the browser.
   const [modifier, setModifier] = useState('⌘');
@@ -56,7 +57,8 @@ export function Sidebar({ route, open, asideRef, onClose, find }: Props) {
     <Link key={to} to={to} aria-current={route === to ? 'page' : undefined} onClick={onClose}>{title}</Link>;
   const guide = (to: GuideName) => link(to, guides[to].title);
   return (
-    <aside id="hooks" ref={asideRef} className={open ? 'open' : undefined}>
+    <aside id="hooks" ref={asideRef} className={open ? 'open' : undefined}
+      role={modal ? 'dialog' : undefined} aria-modal={modal || undefined} aria-label="Documentation">
       <div className="search-panel">
         <button className="close-menu" onClick={onClose}>Close menu</button>
         <button className="find-doc" onClick={find} aria-haspopup="dialog"><Icon id="search"/>Search docs <kbd>{modifier} K</kbd></button>

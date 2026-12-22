@@ -1,11 +1,14 @@
-import { useState } from 'react';
-import { useAnnouncer, useBoolean, useClickOutside, useClipboard, useKeyStroke } from '@koiwu/react-hooklink';
+import { useId, useRef, useState } from 'react';
+import { useAnnouncer, useBoolean, useClickOutside, useClipboard } from '@koiwu/react-hooklink';
 import { track } from './analytics';
 import { isComponentName } from './components';
 import { isHookName } from './catalog';
 import { isGuideName } from './guides';
 import { metaFor, urlFor, type Route } from './seo';
 import { updatedOn } from './updated';
+import { learn } from './learn';
+import { newGuides } from './newGuides';
+import { Icon } from './Controls';
 
 const REPO = 'https://github.com/wuuster/koiwu';
 
@@ -13,6 +16,9 @@ const REPO = 'https://github.com/wuuster/koiwu';
 function sourceOf(route: Route) {
   if (isHookName(route)) return 'website/src/hookNotes.ts';
   if (isComponentName(route)) return 'website/src/components.ts';
+  if (route === 'changelog') return 'website/src/changelog.ts';
+  if (Object.hasOwn(learn, route)) return 'website/src/learn.ts';
+  if (Object.hasOwn(newGuides, route)) return 'website/src/newGuides.ts';
   if (isGuideName(route)) return 'website/src/guides.ts';
   return 'website/src/Home.tsx';
 }
@@ -35,31 +41,35 @@ function Share({ route }: { route: Route }) {
   const ref = useClickOutside<HTMLDivElement>(open.setFalse);
   const { copy, copied } = useClipboard(1800);
   const announce = useAnnouncer();
-  useKeyStroke('esc', open.setFalse);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const listId = useId();
   const url = urlFor(route);
   const title = metaFor(route).title;
 
-  async function share() {
-    // Phones have a share sheet of their own; elsewhere a short list opens.
-    if (matchMedia('(pointer: coarse)').matches && navigator.share) {
-      track('share', { method: 'system' });
-      await navigator.share({ url, title }).catch(() => {});
-    } else open.toggle();
-  }
-
   return (
-    <div className="share" ref={ref}>
-      <button type="button" aria-expanded={open.value} onClick={() => void share()}>Share</button>
+    <div className="share" ref={ref}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) open.setFalse(); }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && open.value) {
+          event.preventDefault();
+          event.stopPropagation();
+          open.setFalse();
+          trigger.current?.focus();
+        }
+      }}>
+      <button className="page-action" type="button" ref={trigger} aria-expanded={open.value} aria-controls={listId} onClick={open.toggle}>
+        <Icon id="share" />Share page<Icon id="down" />
+      </button>
       {open.value && (
-        <ul>
+        <ul id={listId} aria-label="Share this page">
           <li>
             <button type="button" onClick={async () => {
               if (await copy(url)) { announce('Link copied'); track('share', { method: 'copy' }); }
               else window.prompt('Copy this link', url);
-            }}>{copied ? 'Copied' : 'Copy link'}</button>
+            }}><Icon id={copied ? 'check' : 'link'} />{copied ? 'Link copied' : 'Copy link'}</button>
           </li>
           {targets(url, title).map(([name, href]) => (
-            <li key={name}><a href={href} target="_blank" rel="noopener noreferrer" onClick={() => track('share', { method: name })}>{name}</a></li>
+            <li key={name}><a href={href} target="_blank" rel="noopener noreferrer" onClick={() => track('share', { method: name })}><span>{name}</span><Icon id="external" /></a></li>
           ))}
         </ul>
       )}
@@ -73,13 +83,13 @@ function CopyMarkdown({ route }: { route: Route }) {
   const [failed, setFailed] = useState(false);
   const href = import.meta.env.BASE_URL + (route || 'index') + '.md';
   return (
-    <button type="button" onClick={async () => {
+    <button className="page-action" type="button" title="Copy this page as Markdown" onClick={async () => {
       const response = await fetch(href).catch(() => null);
       const ok = !!response?.ok && (await copy(await response.text()));
       setFailed(!ok);
       announce(ok ? 'Page copied as Markdown' : 'Could not copy the page');
       if (ok) track('copy', { kind: 'markdown' });
-    }}>{copied ? 'Copied' : failed ? 'Copy failed' : 'Copy as Markdown'}</button>
+    }}><Icon id={copied ? 'check' : 'copy'} />{copied ? 'Copied' : failed ? 'Copy failed' : 'Copy Markdown'}</button>
   );
 }
 
@@ -104,12 +114,25 @@ export function PageTools({ route }: { route: Route }) {
   return (
     <div className="page-tools">
       <Helpful key={route} route={route} />
-      <div className="page-actions">
-        <Share key={route} route={route} />
-        <CopyMarkdown key={route} route={route} />
-        <a href={`${REPO}/edit/master/${sourceOf(route)}`}>Edit this page on GitHub</a>
+      <div className="page-actions" role="group" aria-label="Page actions">
+        <Share key={'share:' + route} route={route} />
+        <CopyMarkdown key={'markdown:' + route} route={route} />
+        <a className="page-action" href={import.meta.env.BASE_URL + (route || 'index') + '.md'} download>
+          <Icon id="download" />Download Markdown
+        </a>
+        <a className="page-action" href={`${REPO}/edit/master/${sourceOf(route)}`}>
+          <Icon id="edit" />Edit on GitHub
+        </a>
       </div>
-      {updated && <p className="updated">Last updated <time dateTime={updated}>{updated}</time></p>}
+      {(updated || route !== '') && <p className="updated">
+        {updated && <>Last updated <time dateTime={updated}>{updated}</time></>}
+        {route !== '' && <>
+          {updated && <span aria-hidden="true"> | </span>}
+          <span>Created and maintained by Koiwu Beyan</span>
+          <span aria-hidden="true"> | </span><a href="https://github.com/wuuster">GitHub</a>
+          <span aria-hidden="true"> | </span><a href="https://www.linkedin.com/in/koiwubeyan">LinkedIn</a>
+        </>}
+      </p>}
     </div>
   );
 }

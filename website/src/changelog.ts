@@ -3,7 +3,7 @@ export const published = { ui: true, data: true };
 
 export interface Release {
   version: string;
-  /** Day of the release. */
+  /** Day of the release, when recorded. */
   date: string;
   headline: string;
   summary: string;
@@ -12,6 +12,26 @@ export interface Release {
 
 /** The history of `@koiwu/react-hooklink`, newest first, written for people choosing a version to upgrade to. */
 export const releases: Release[] = [
+  {
+    version: '1.3.0',
+    date: '2026-12-21',
+    headline: 'Documentation for coding agents',
+    summary: 'Core 1.3 and UI/Data 0.2 include documentation inside each package. No hook, component or engine API changes. Data 0.2 also carries a decimal-column fix.',
+    sections: [{
+      heading: 'Bundled documentation',
+      items: [
+        '`AGENTS.md` gives coding agents package choices, imports, common pitfalls and checks.',
+        '`docs/index.md` points to API guides, recipes and testing advice. Type declarations link to the matching guides.',
+        'Add the pointer from Getting started to your app’s `AGENTS.md` or `CLAUDE.md` so agents read the installed docs first.',
+        'Documentation is not imported by the library and adds nothing to the application bundle.',
+      ],
+    }, {
+      heading: 'Fixed in `@koiwu/react-hooklink-data` 0.2.0',
+      items: [
+        'A `decimal` column declared without a `scale` now takes it from the first rows (never fewer than 2, at most 20). Before, it was always 2, so files with more places came back with most values invalid and sums that left them out.',
+      ],
+    }],
+  },
   {
     version: '1.2.0',
     date: '2026-12-19',

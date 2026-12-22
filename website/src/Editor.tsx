@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { transform } from 'sucrase';
 import { Copy } from './Controls';
+import { packageVersions } from './versions';
 import runtime from '../.generated/runtime.txt?raw';
 import sample from './showcase/sample.ts?raw';
 import forms from '../../node_modules/@koiwu/react-hooklink-ui/dist/forms.css?raw';
@@ -65,10 +66,10 @@ addEventListener('message', e => {
 }
 
 function ExportProject({name, code}: {name: string; code: string}) {
-  const deps: Record<string,string> = {react: '^19.0.0', 'react-dom':'^19.0.0', '@koiwu/react-hooklink':'1.2.0'};
+  const deps: Record<string,string> = {react: '^19.0.0', 'react-dom':'^19.0.0', '@koiwu/react-hooklink':packageVersions.core};
   const ui = code.includes('react-hooklink-ui');
-  if (ui) deps['@koiwu/react-hooklink-ui'] = '0.1.0';
-  if (code.includes('react-hooklink-data') || ui) deps['@koiwu/react-hooklink-data'] = '0.1.0';
+  if (ui) deps['@koiwu/react-hooklink-ui'] = packageVersions.ui;
+  if (code.includes('react-hooklink-data') || ui) deps['@koiwu/react-hooklink-data'] = packageVersions.data;
   const files: Record<string,string> = {
     'index.tsx': `import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -138,6 +139,6 @@ export default function Editor({ name, source }: {name: string; source: string})
         {result.html ? <Preview html={result.html}/> : <pre role="alert">{result.error}</pre>}
       </div>
     </div>
-    <p>Edits last until you close this window. Storage and network access are restricted. Only “Open in StackBlitz” sends the edited example to StackBlitz.</p>
+    <p>Edits last until you close this editor. Copy your code to keep it. Storage and network access are restricted. Only “Open in StackBlitz” sends the edited example to StackBlitz.</p>
   </>;
 }

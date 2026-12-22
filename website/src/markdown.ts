@@ -1,5 +1,6 @@
+import { releases } from './changelog';
 import { isHookName, names } from './catalog';
-import { componentDocs, componentNames, importPaths, isComponentName } from './components';
+import { componentDocs, componentNames, importPaths, stylesFor, isComponentName } from './components';
 import { guides, guideNames, isGuideName } from './guides';
 import { notes } from './hookNotes';
 import { descriptionOf, signatureOf, typesFor, version } from './library';
@@ -23,11 +24,15 @@ export function markdownFor(route: Route) {
       code(typesFor(route),'ts'), '## Example', code(samples[route]!),bullets(n.notes),links(n.related));
   } else if (isComponentName(route)) {
     const d = componentDocs[route], path = importPaths[d.entry];
-    out.push(d.lead,'Import from '+path.from+(path.css ? ' with '+path.css : ''),code(labs['c-'+route]!),
+    out.push(d.lead,code([`import { ${route} } from '${path.from}';`, ...stylesFor(d.entry).map(css => `import '${css}';`)].join('\n')),code(labs['c-'+route]!),
       table(['Name','Type','Description'],d.props),bullets(d.notes),links(d.related));
   } else if (isGuideName(route)) {
     out.push(guides[route].lead);
-    if (route==='versions') out.push(bullets(['1.2.0','1.1.0','1.0.1','1.0.0'].map(v=>'['+v+']('+SITE_URL+'versions/'+v+'.md)')));
+    if (route === 'changelog') for (const release of releases) {
+      out.push('## ' + release.version + (release.date ? ' — ' + release.date : ''), release.headline, release.summary);
+      for (const section of release.sections) out.push('### ' + section.heading, bullets(section.items));
+    }
+    if (route==='versions') out.push(bullets(releases.filter(r => r.version.startsWith('1.')).map(r => r.version).map(v=>'['+v+']('+SITE_URL+'versions/'+v+'.md)')));
     for (const b of guides[route].blocks) {
       switch (b.type) {
         case 'p': out.push(b.text); break;

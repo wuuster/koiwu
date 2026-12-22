@@ -18,6 +18,13 @@ export const importPaths: Record<Entry, { from: string; css?: string }> = {
   data: { from: '@koiwu/react-hooklink-data/react' },
 };
 
+/** Styles needed by the examples, in import order, shared by HTML and Markdown. */
+export function stylesFor(entry: Entry): string[] {
+  const entries: Entry[] = entry === 'charts' ? ['forms', 'table', 'charts']
+    : entry === 'table' ? ['forms', 'table'] : [entry];
+  return entries.flatMap(key => importPaths[key].css ? [importPaths[key].css!] : []);
+}
+
 export interface ComponentDoc {
   group: Group;
   entry: Entry;

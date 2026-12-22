@@ -2,9 +2,7 @@
 // from the version the examples run on.
 import readme from '../../node_modules/@koiwu/react-hooklink/README.md?raw';
 import types from '../../node_modules/@koiwu/react-hooklink/dist/index.d.ts?raw';
-import manifest from '../../node_modules/@koiwu/react-hooklink/package.json?raw';
-
-export const version = (JSON.parse(manifest) as { version: string }).version;
+export { version } from './versions';
 
 interface Declaration {
   doc: string;

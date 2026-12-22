@@ -1,7 +1,7 @@
 import { type ComponentType, lazy } from 'react';
 import { LiveExample } from './LiveExample';
 import { Snippet } from './Code';
-import { componentDocs, isComponentName, importPaths, type ComponentName, type Entry } from './components';
+import { componentDocs, isComponentName, importPaths, stylesFor, type ComponentName, type Entry } from './components';
 import { isHookName } from './catalog';
 import { Inline } from './Inline';
 import { Link } from './router';
@@ -21,13 +21,9 @@ const needs: Record<Entry, string> = {
 export function ComponentPage({ name }: { name: ComponentName }) {
   const doc = componentDocs[name];
   const isHook = doc.group === 'Data hooks';
-  const { from, css } = importPaths[doc.entry];
+  const { from } = importPaths[doc.entry];
   const available = published[doc.entry === 'data' ? 'data' : 'ui'];
-  const styles = [
-    ...(doc.entry === 'table' || doc.entry === 'charts' ? [importPaths.forms.css] : []),
-    ...(doc.entry === 'charts' ? [importPaths.table.css] : []),
-    css,
-  ].filter(Boolean);
+  const styles = stylesFor(doc.entry);
   const importLine = [`import { ${name} } from '${from}';`, ...styles.map((file) => `import '${file}';`)].join('\n');
 
   return (

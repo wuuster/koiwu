@@ -58,7 +58,7 @@ export function go(route: Route) {
 export function openOldLink() {
   if (inHash()) return;
   const name = location.hash.slice(1);
-  if (!isHookName(name)) return;
+  if (!isHookName(name) && !isGuideName(name) && !isComponentName(name)) return;
   history.replaceState(null, '', hrefFor(name));
   notify();
   window.scrollTo(0, 0);

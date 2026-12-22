@@ -397,7 +397,7 @@ function Theming() {
 
   // Every part reads CSS custom properties, so a theme is a few variables on any wrapper.
   return (
-    <div className="stack" style={{ '--hl-color-accent': accent, '--hl-color-focus': accent, '--hl-radius': `${radius}px` } as CSSProperties}>
+    <div className="stack" style={{ '--hl-color-accent': accent, '--hl-color-on-accent': '#18102d', '--hl-color-focus': accent, '--hl-radius': `${radius}px` } as CSSProperties}>
       <Select label="Accent" options={accents} value={accent} onChange={(event) => setAccent(event.target.value)} />
       <Slider label="Corner radius" min={0} max={24} value={radius} onValueChange={setRadius} formatValue={(value) => `${value}px`} />
       <div className="row">
