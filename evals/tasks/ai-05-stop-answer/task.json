@@ -1,0 +1,12 @@
+{
+  "id": "ai-05-stop-answer",
+  "area": "ai",
+  "title": "Stop a long answer",
+  "heldOut": false,
+  "noNames": true,
+  "traps": [
+    "the request keeps running",
+    "the text so far is lost"
+  ],
+  "requires": []
+}

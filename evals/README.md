@@ -36,6 +36,8 @@ node evals/run.mjs --agent claude --arm mcp --tasks dev13 --model <model id> --o
 node evals/report.mjs evals/results/claude-* --previous <1.3 bundled results folder>
 ```
 
+Four more `ai` tasks cover the 1.5 pieces: stopping a streamed answer, following it, filling a form from a model and `useChat` messages (held out). Unlike the first four, **they were written after the code they test**, by the same author, so read their results with that in mind.
+
 Agent runs cost money, and none has been made for 1.4. Not done yet: the second, plainer wording of the 1.3 development prompts (their hidden tests look for exact names and would need loosening first), and the check that Baseline does not already pass the AI tasks cheaply.
 
 ## Results for 1.3
