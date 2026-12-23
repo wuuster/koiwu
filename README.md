@@ -4,6 +4,7 @@ Small, typed React hooks and helpers for state, timers, browser APIs, async work
 
 - **Live examples and API reference:** https://hooklink.github.io/
 - **npm:** [`@koiwu/react-hooklink`](https://www.npmjs.com/package/@koiwu/react-hooklink)
+- **AI pieces and MCP server:** [`react-hooklink-ai/`](react-hooklink-ai)
 - **Source and README:** [`react-hooklink/`](react-hooklink)
 
 ```bash

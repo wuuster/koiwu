@@ -8,6 +8,10 @@
 npm install @koiwu/react-hooklink
 ```
 
+Import only what you use. Hooklink is ES modules with `"sideEffects": false`, so bundlers drop the rest. Most hooks are under 1 KB gzipped; the largest, useForm, is about 6 KB.
+
+For AI features (questions about data, streamed text for screen readers, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP.
+
 The package ships ES modules only. With React Server Components (such as the Next.js App Router), use these hooks in client components.
 
 ### With a coding agent
@@ -15,7 +19,7 @@ The package ships ES modules only. With React Server Components (such as the Nex
 If a coding agent works in your app, add this line to your app's own `AGENTS.md` (or `CLAUDE.md`), so it reads Hooklink's docs before it uses the packages:
 
 ```markdown
-This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
+This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui`, `@koiwu/react-hooklink-data` or `@koiwu/react-hooklink-ai`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
 ```
 
 In the 1.3 evals, Claude Code with this line opened the docs more often and spent 12 to 15% less per task than without the docs. With the bundled docs alone, the saving was within noise. The numbers are in [the 1.3 eval results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md).

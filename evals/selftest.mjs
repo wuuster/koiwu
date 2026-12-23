@@ -4,7 +4,7 @@
 //   node evals/selftest.mjs --arm bundled
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseArgs, sh } from './lib/common.mjs';
+import { loadTasks, namesIn, parseArgs, sh } from './lib/common.mjs';
 
 const args = parseArgs(process.argv.slice(2), { arm: 'bundled' });
 const out = join(process.env.RUNNER_TEMP ?? '/tmp', `hooklink-selftest-${Date.now()}`);
@@ -13,6 +13,13 @@ const read = (folder) =>
     .split('\n')
     .filter(Boolean)
     .map((line) => JSON.parse(line));
+
+// A prompt that names the API would measure reading the prompt, not finding the API.
+const named = loadTasks().filter((task) => task.noNames && namesIn(task.prompt).length);
+if (named.length) {
+  console.error(named.map((task) => `${task.id}: the prompt names ${namesIn(task.prompt).join(', ')}`).join('\n'));
+  process.exit(1);
+}
 
 for (const agent of ['reference', 'noop']) {
   sh('node', [join('evals', 'run.mjs'), '--agent', agent, '--arm', String(args.arm), '--tasks', 'all', '--repeats', '1', '--concurrency', '4', '--out', join(out, agent)], { stdio: 'inherit' });

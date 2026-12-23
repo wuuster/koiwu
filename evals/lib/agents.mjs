@@ -51,10 +51,13 @@ export function parseClaude(stdout) {
   let toolCalls = 0;
   let toolErrors = 0;
   let sandboxBlocked = false;
+  const mcp = new Set(); // tool_use ids of calls to the Hooklink MCP server
+  let mcpChars = 0;
   for (const event of events) {
     for (const part of event.message?.content ?? []) {
       if (event.type === 'assistant' && part.type === 'tool_use') {
         toolCalls++;
+        if (part.name?.startsWith('mcp__hooklink__')) mcp.add(part.id);
         for (const p of koiwuPaths(JSON.stringify(part.input))) opened.add(p);
         if (part.name === 'Read') reading.set(part.id, koiwuPaths(part.input?.file_path ?? ''));
         else if (part.name === 'Bash' && READ_COMMAND.test(part.input?.command ?? '')) reading.set(part.id, koiwuPaths(part.input.command).filter(isFile));
@@ -62,6 +65,7 @@ export function parseClaude(stdout) {
       if (event.type === 'user' && part.type === 'tool_result') {
         const text = typeof part.content === 'string' ? part.content : JSON.stringify(part.content ?? '');
         if (part.is_error) toolErrors++;
+        if (mcp.has(part.tool_use_id)) mcpChars += (Array.isArray(part.content) ? part.content.map((c) => c.text ?? '').join('') : text).length;
         if (SANDBOX_BLOCKED.test(text)) sandboxBlocked = true;
         for (const p of koiwuPaths(text)) seen.add(p);
         if (!part.is_error) {
@@ -88,6 +92,8 @@ export function parseClaude(stdout) {
     toolCalls,
     toolErrors,
     sandboxBlocked,
+    mcpCalls: mcp.size,
+    mcpChars,
   };
 }
 
@@ -158,7 +164,7 @@ export const agents = {
   /** Claude Code in headless mode. */
   claude: {
     version: () => sh('claude', ['--version'], { check: false }).stdout.trim(),
-    async run({ appDir, prompt, model, timeoutMs }) {
+    async run({ appDir, prompt, model, timeoutMs, mcpServer }) {
       const args = [
         '-p',
         prompt,
@@ -170,7 +176,10 @@ export const agents = {
         'WebFetch,WebSearch,Bash(curl:*),Bash(wget:*),Bash(npm install:*),Bash(npm i:*),Bash(npx -y:*)',
         '--max-turns',
         '80',
+        // Only the servers named here: whatever MCP servers the person running the evals has stay out of every arm.
+        '--strict-mcp-config',
       ];
+      if (mcpServer) args.push('--mcp-config', JSON.stringify({ mcpServers: { hooklink: { command: process.execPath, args: [mcpServer, '--root', appDir] } } }));
       if (model) args.push('--model', model);
       const result = await run('claude', args, { cwd: appDir, env: offlineEnv(), timeoutMs });
       const parsed = parseClaude(result.stdout);

@@ -69,11 +69,12 @@ console.log(`\nAn unused import adds ${Object.values(sizes).reduce((sum, size) =
 // The third review (HL-104, HL-106, HL-107) added about 0.5 KB to the worker: histogram bins for numbers past 2^53 and for the
 // biggest and smallest doubles, and a day, week or month the clocks go back across being two candles (so each candle's interval
 // holds exactly the rows it counts). The worker went from 24 KB to 25 KB for that, the engine in the page by half a KB.
+// The two decimal scale fixes after 0.2.0 (issues 8 and 9) put the engine in the page 29 bytes over, so it has 0.25 KB more.
 const budget = {
   worker: 25 * 1024,
   index: 3.5 * 1024,
   react: 6.2 * 1024,
-  engine: 24.5 * 1024,
+  engine: 24.75 * 1024,
 };
 
 const problems = [];

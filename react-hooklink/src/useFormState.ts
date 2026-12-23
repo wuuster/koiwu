@@ -18,6 +18,18 @@ export interface FormState {
  *
  * const { submitting } = useFormState(form);
  *
+ * @example
+ * ```tsx
+ * import { useFormState, type Form } from '@koiwu/react-hooklink';
+ *
+ * export function SubmitStatus({ form }: { form: Form<{ email: string }> }) {
+ *   const { submitting, errors } = useFormState(form);
+ *   const count = Object.keys(errors).length;
+ *
+ *   return <p aria-live="polite">{submitting ? 'Sending…' : count > 0 ? `${count} problems to fix` : ''}</p>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useFormState.md
  */
 export function useFormState<Input extends object>(form: Form<Input>): FormState {

@@ -61,7 +61,7 @@ export function SignUp() {
 /** The line that points a coding agent at the docs inside the packages. Those ship from 1.3. */
 const [major = 0, minor = 0] = version.split('.').map(Number);
 export const agentLine = major > 1 || minor >= 3
-  ? 'This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).'
+  ? 'This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui`, `@koiwu/react-hooklink-data` or `@koiwu/react-hooklink-ai`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).'
   : '';
 
 export type NewGuideName = 'debounce-search-input' | 'validate-form-zod' | 'open-large-csv' | 'inspector' | 'contribute' | 'vs-react-hook-form' | 'vs-tanstack-table' | 'agent-evals';
@@ -98,7 +98,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
         'The raw run records are kept private. The per-task summary on this page and in the repository is what was published.',
       ] },
       { type: 'h', text: 'Where Hooklink is headed' },
-      { type: 'p', text: 'Planned, not shipped, and plans can change. 1.4 adds a local MCP server, `@koiwu/react-hooklink-mcp`, with its own eval arm, and three AI pieces: `useDataAnswer`, where a model writes the query and the data engine computes the exact answer; `useStreamAnnouncer`, so screen readers hear sentences rather than every token; and `ToolCall`, an approval step that can’t be skipped by accident. It also lists the docs in the MCP registry and Context7, links a Markdown copy of every page, and puts examples in the type declarations. 1.5 looks at a hosted MCP server, a command-line tool for docs and search, and streaming and chat pieces with an adapter for the Vercel AI SDK. Each release reruns these evals.' },
+      { type: 'p', text: 'Planned, not shipped, and plans can change. 1.4 adds a local MCP server, in `@koiwu/react-hooklink-ai`, with its own eval arm, and three AI pieces: `useDataAnswer`, where a model writes the query and the data engine computes the exact answer; `useStreamAnnouncer`, so screen readers hear sentences rather than every token; and `ToolCall`, an approval step that can’t be skipped by accident. It also lists the docs in the MCP registry and Context7, links a Markdown copy of every page, and puts examples in the type declarations. 1.5 looks at a hosted MCP server, a command-line tool for docs and search, and streaming and chat pieces with an adapter for the Vercel AI SDK. Each release reruns these evals.' },
       { type: 'p', text: '[The full 1.3 results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md) and [the eval harness](https://github.com/wuuster/koiwu/tree/master/evals) are in the repository.' },
       { type: 'links', pages: ['getting-started', 'contribute'] },
     ],

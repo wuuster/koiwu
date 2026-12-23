@@ -14,6 +14,25 @@ export interface PersistedStateOptions {
  * using the same provider and `key` stay in step. Changes made to a custom
  * provider by other code are not noticed.
  *
+ * @example
+ * ```tsx
+ * import { usePersistedState, type StorageProvider } from '@koiwu/react-hooklink';
+ *
+ *
+ * const memory = new Map<string, string>();
+ * const storage: StorageProvider = {
+ *   getItem: (key) => memory.get(key) ?? null,
+ *   setItem: (key, value) => void memory.set(key, value),
+ *   removeItem: (key) => void memory.delete(key),
+ * };
+ *
+ * export function Draft() {
+ *   const [draft, setDraft] = usePersistedState('draft', '', { storage });
+ *
+ *   return <textarea value={draft} onChange={(event) => setDraft(event.target.value)} />;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/usePersistedState.md
  */
 export function usePersistedState<T>(

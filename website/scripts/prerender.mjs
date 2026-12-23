@@ -18,9 +18,10 @@ fs.copyFileSync('../react-hooklink/README.md', `${dist}/versions/${version}.md`)
 
 const problems = [];
 const pkg = (dir) => JSON.parse(fs.readFileSync(`../${dir}/package.json`, 'utf8')).version;
-const index = [`# Hooklink ${version} (core ${version}, UI ${pkg('react-hooklink-ui')}, data ${pkg('react-hooklink-data')})`, '', '> React and TypeScript hooks, forms, charts and data tools.', '', '## Documentation', ''];
+const index = [`# Hooklink ${version} (core ${version}, UI ${pkg('react-hooklink-ui')}, data ${pkg('react-hooklink-data')}, AI ${pkg('react-hooklink-ai')})`, '', '> React and TypeScript hooks, forms, charts, data tools and AI pieces.', '', 'Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest.', '', '## Documentation', ''];
 const chapters = [];
-const perPackage = { core: [], ui: [], data: [] };
+const perPackage = { core: [], ui: [], data: [], ai: [] };
+const ai = [];
 const seen = { title: new Map(), description: new Map() };
 
 for (const route of routes) {
@@ -32,7 +33,7 @@ for (const route of routes) {
     fs.writeFileSync(path.join(dist, fileName), chapter);
     chapters.push(chapter);
     perPackage[packageOf(route)]?.push(chapter);
-    index.push('- [' + chapter.split('\n')[0].slice(2) + '](' + site + fileName + '): ' + description);
+    (packageOf(route) === 'ai' ? ai : index).push('- [' + chapter.split('\n')[0].slice(2) + '](' + site + fileName + '): ' + description);
   }
 
   const html = template
@@ -78,7 +79,7 @@ if (problems.length) {
 for (const [name, pages] of Object.entries(perPackage)) {
   fs.writeFileSync(path.join(dist, `llms-${name}.txt`), pages.join('\n'));
 }
-index.push('', '## Full text', '', ...['core', 'ui', 'data'].map((name) => `- [${name} package](${site}llms-${name}.txt)`), `- [everything](${site}llms-full.txt)`);
+index.push('', '## AI', '', ...ai, '', '## Full text', '', ...['core', 'ui', 'data', 'ai'].map((name) => `- [${name} package](${site}llms-${name}.txt)`), `- [everything](${site}llms-full.txt)`);
 fs.writeFileSync(path.join(dist, 'llms.txt'), index.join('\n') + '\n');
 fs.writeFileSync(path.join(dist, 'llms-full.txt'), chapters.join('\n'));
 const urls = routes.filter((route) => route !== '404').map((route) => ({ url: `${site}${route ? route + '/' : ''}`, date: updatedOn(route) }));

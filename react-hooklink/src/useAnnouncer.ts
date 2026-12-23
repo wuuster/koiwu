@@ -27,6 +27,28 @@ export interface AnnouncerOptions {
  * const announce = useAnnouncer();
  * announce('3 results');
  *
+ * @example
+ * ```tsx
+ * import { useAnnouncer } from '@koiwu/react-hooklink';
+ *
+ * export function Save({ save }: { save: () => Promise<void> }) {
+ *   const announce = useAnnouncer();
+ *
+ *   return (
+ *     <button
+ *       onClick={() => {
+ *         save().then(
+ *           () => announce('Saved'),
+ *           () => announce('Could not save', 'assertive'),
+ *         );
+ *       }}
+ *     >
+ *       Save
+ *     </button>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useAnnouncer.md
  */
 export function useAnnouncer({ container }: AnnouncerOptions = {}): (

@@ -20,6 +20,17 @@ import { useEventListener } from './useEventListener';
  * const { ref, focusVisible } = useFocusVisible<HTMLButtonElement>();
  * return <button ref={ref}>{focusVisible ? 'Press Enter' : 'Save'}</button>;
  *
+ * @example
+ * ```tsx
+ * import { useFocusVisible } from '@koiwu/react-hooklink';
+ *
+ * export function Save() {
+ *   const { ref, focusVisible } = useFocusVisible<HTMLButtonElement>();
+ *
+ *   return <button ref={ref}>{focusVisible ? 'Save (press Enter)' : 'Save'}</button>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useFocusVisible.md
  */
 export function useFocusVisible<T extends HTMLElement = HTMLElement>(): {

@@ -5,6 +5,25 @@ import { useEffect, useRef, useState } from 'react';
  * latest value is never lost: it arrives when the interval ends.
  * Pass a primitive or memoized value.
  *
+ * @example
+ * ```tsx
+ * import { useState } from 'react';
+ * import { useThrottle } from '@koiwu/react-hooklink';
+ *
+ *
+ * export function Slider() {
+ *   const [value, setValue] = useState(0);
+ *   const slow = useThrottle(value, 200);
+ *
+ *   return (
+ *     <>
+ *       <input type="range" value={value} onChange={(event) => setValue(Number(event.target.value))} />
+ *       <p>Sent: {slow}</p>
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useThrottle.md
  */
 export function useThrottle<T>(value: T, interval: number): T {

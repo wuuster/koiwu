@@ -1,10 +1,11 @@
 import { learn } from './learn';
 import { version, releaseLine, packageVersions } from './versions';
 import { newGuides, type NewGuideName } from './newGuides';
+import { aiGuideNames, aiGuides, type AiGuideName } from './aiGuides';
 /** The pages beside the hook pages: what 1.2 brought, and the two packages that arrived with it. */
-export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks' | 'versions' | 'whats-new' | 'components' | 'data-table' | 'charts' | 'dashboard' | 'data-engine' | 'changelog' | NewGuideName;
+export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks' | 'versions' | 'whats-new' | 'components' | 'data-table' | 'charts' | 'dashboard' | 'data-engine' | 'changelog' | NewGuideName | AiGuideName;
 
-export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog', 'debounce-search-input', 'validate-form-zod', 'open-large-csv', 'inspector', 'contribute', 'vs-react-hook-form', 'vs-tanstack-table', 'agent-evals'];
+export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog', 'debounce-search-input', 'validate-form-zod', 'open-large-csv', 'inspector', 'contribute', 'vs-react-hook-form', 'vs-tanstack-table', 'agent-evals', ...aiGuideNames];
 
 /** The guides that open with live demos of the two packages, which are loaded on demand. */
 export const demoGuides: GuideName[] = ['components', 'data-table', 'charts', 'dashboard', 'data-engine', 'agent-evals'];
@@ -39,6 +40,7 @@ export interface Guide {
 export const guides: Record<GuideName, Guide> = {
   ...learn,
   ...newGuides,
+  ...aiGuides,
   'whats-new': {
     title: `What's new in ${releaseLine}`,
     category: 'Release',

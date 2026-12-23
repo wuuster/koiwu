@@ -8,6 +8,22 @@ import type { Size } from './useWindowSize';
  *
  * const { ref, width, height } = useElementSize<HTMLDivElement>();
  *
+ * @example
+ * ```tsx
+ * import { useElementSize } from '@koiwu/react-hooklink';
+ *
+ *
+ * export function Panel() {
+ *   const { ref, width, height } = useElementSize<HTMLDivElement>();
+ *
+ *   return (
+ *     <div ref={ref}>
+ *       {width} × {height}
+ *     </div>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useElementSize.md
  */
 export function useElementSize<T extends Element = HTMLElement>(): Size & {

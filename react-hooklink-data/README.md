@@ -23,6 +23,10 @@ Live examples and API reference: https://hooklink.github.io/
 npm install @koiwu/react-hooklink-data
 ```
 
+Import only what you use. Hooklink is ES modules with `"sideEffects": false`, so bundlers drop the rest.
+
+For AI features (questions about data, streamed text for screen readers, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP.
+
 The page starts the worker with `new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })`, so it needs a
 bundler that understands that form. It is tested with Vite, built and previewed, in Chromium, Firefox and WebKit.
 Other bundlers that support the form (webpack 5, Next.js) have not been tried here yet. [docs/worker-setup.md](docs/worker-setup.md) has the setup for Vite, tests and server rendering.
@@ -32,7 +36,7 @@ Other bundlers that support the form (webpack 5, Next.js) have not been tried he
 If a coding agent works in your app, add this line to your app's own `AGENTS.md` (or `CLAUDE.md`), so it reads Hooklink's docs before it uses the packages:
 
 ```markdown
-This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
+This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui`, `@koiwu/react-hooklink-data` or `@koiwu/react-hooklink-ai`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
 ```
 
 In the 1.3 evals, Claude Code with this line opened the docs more often and spent 12 to 15% less per task than without the docs. With the bundled docs alone, the saving was within noise. The numbers are in [the 1.3 eval results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md).
@@ -184,7 +188,7 @@ export function Orders({ files }: { files: File[] }) {
 | `text` | Text, by `locale` (default), `natural` or `code` order | `locale` uses `Intl.Collator`; `code` is fastest. |
 | `number` | A floating-point number | Sums are compensated, not exact. |
 | `integer` | An exact integer | Sums are exact. |
-| `decimal` | An exact decimal with `scale` places (0 to 30) | Up to 38 digits. A value with more places than `scale` is invalid, not rounded. Without a `scale`, the column takes the most places in its first rows, never fewer than 2 and never more than 20 (so 18 whole digits still fit). Declare `scale` when later rows may have more places, or more than 20. |
+| `decimal` | An exact decimal with `scale` places (0 to 30) | Up to 38 digits. A value with more places than `scale` is invalid, not rounded. Without a `scale`, the column takes the most places in its first rows, never fewer than 2 and never more than 20 (so 18 whole digits still fit; a longer whole part may not). Declare `scale` for longer whole parts, or when later rows may have more places, or more than 20. |
 | `boolean` | true or false | `trueValues` and `falseValues` change what counts. Default true/yes/1 and false/no/0. |
 | `date` | A point in time | A date alone is a calendar day and is never shifted. With an offset it is an instant. Without one it is ordered by its written clock reading. `timeZone` flags times that do not exist or happen twice. |
 

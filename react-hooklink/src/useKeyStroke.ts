@@ -55,6 +55,20 @@ function isTypingTarget(target: EventTarget | null): boolean {
  * Calls `handler` when a key or combination is pressed, such as `'Escape'`,
  * `'ctrl+k'` or `['mod+s', '?']`. `mod` means Ctrl or Cmd.
  *
+ * @example
+ * ```tsx
+ * import { useBoolean, useKeyStroke } from '@koiwu/react-hooklink';
+ *
+ * export function Editor() {
+ *   const help = useBoolean();
+ *   useKeyStroke('mod+s', () => console.log('save'), { preventDefault: true });
+ *   useKeyStroke('?', help.setTrue, { ignoreInputs: true });
+ *   useKeyStroke('esc', help.setFalse);
+ *
+ *   return help.value ? <p>Ctrl/Cmd+S saves.</p> : <textarea />;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useKeyStroke.md
  */
 export function useKeyStroke(

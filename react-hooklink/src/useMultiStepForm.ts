@@ -33,6 +33,41 @@ export interface MultiStepForm<Step extends string> {
  *
  * const wizard = useMultiStepForm(['account', 'payment', 'review'] as const, { validateStep });
  *
+ * @example
+ * ```tsx
+ * import { useForm, useMultiStepForm } from '@koiwu/react-hooklink';
+ *
+ * const steps = ['account', 'payment', 'review'] as const;
+ * const fieldsOf = { account: ['email'], payment: ['card'], review: [] } as const;
+ *
+ * export function Checkout() {
+ *   const form = useForm({ initialValues: { email: '', card: '' } });
+ *   const wizard = useMultiStepForm(steps, {
+ *     validateStep: (step) => form.validate([...fieldsOf[step]]),
+ *   });
+ *
+ *   return (
+ *     <form {...form.formProps}>
+ *       <p>
+ *         Step {wizard.index + 1} of {wizard.count}
+ *       </p>
+ *       {wizard.step === 'account' && <input aria-label="Email" {...form.field('email')} />}
+ *       {wizard.step === 'payment' && <input aria-label="Card" {...form.field('card')} />}
+ *       <button type="button" onClick={wizard.back} disabled={wizard.isFirst}>
+ *         Back
+ *       </button>
+ *       {wizard.isLast ? (
+ *         <button>Place order</button>
+ *       ) : (
+ *         <button type="button" onClick={() => void wizard.next()} disabled={wizard.checking}>
+ *           Next
+ *         </button>
+ *       )}
+ *     </form>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useMultiStepForm.md
  */
 export function useMultiStepForm<const Step extends string>(

@@ -7,6 +7,22 @@ import { useState } from 'react';
  * const [element, ref] = useElement<HTMLDivElement>();
  * return <div ref={ref} />;
  *
+ * @example
+ * ```tsx
+ * import { useEffect } from 'react';
+ * import { useBoolean, useElement } from '@koiwu/react-hooklink';
+ *
+ * export function Rename() {
+ *   const editing = useBoolean();
+ *   const [input, inputRef] = useElement<HTMLInputElement>();
+ *
+ *   // Runs when the input appears.
+ *   useEffect(() => input?.focus(), [input]);
+ *
+ *   return editing.value ? <input ref={inputRef} /> : <button onClick={editing.setTrue}>Rename</button>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useElement.md
  */
 export function useElement<T extends Element = HTMLElement>(): readonly [

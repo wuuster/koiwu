@@ -102,6 +102,18 @@ describe('the preview frame', () => {
   });
 });
 
+describe('a style sheet that hides a closing tag inside another', () => {
+  const doc = (css: string) => previewDocument({ sheets: '', theme: {}, css, dark: false, body: '' });
+  it('cannot rebuild the tag or a comment opener', () => {
+    const out = doc('</sty</stylele><<!--!-- <!<!---- @media (width < 600px) { a { color: red } }');
+    expect(out.match(/<\/style/gi)).toHaveLength(4);
+    expect(out).not.toContain('<!--');
+  });
+  it('leaves a less-than sign that starts neither alone', () => {
+    expect(doc('@media (width < 600px) { a { color: red } }')).toContain('(width < 600px)');
+  });
+});
+
 describe('review findings', () => {
   it('HL-94: a pair that is a hair under the bar fails, even though it would round up to it', () => {
     const check = contrastChecks({ '--hl-color-text': '#767776', '--hl-color-surface': '#ffffff' })[0]!;

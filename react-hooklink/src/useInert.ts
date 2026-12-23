@@ -85,6 +85,27 @@ function apply() {
  * const ref = useInert<HTMLDivElement>(open);
  * return <div ref={ref} role="dialog" aria-modal="true">...</div>;
  *
+ * @example
+ * ```tsx
+ * import { useBoolean, useInert } from '@koiwu/react-hooklink';
+ *
+ * export function Panel() {
+ *   const open = useBoolean();
+ *   const ref = useInert<HTMLDivElement>(open.value);
+ *
+ *   return (
+ *     <>
+ *       <button onClick={open.setTrue}>Settings</button>
+ *       {open.value && (
+ *         <div ref={ref} role="dialog" aria-modal="true" aria-label="Settings">
+ *           <button onClick={open.setFalse}>Close</button>
+ *         </div>
+ *       )}
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useInert.md
  */
 export function useInert<T extends HTMLElement = HTMLElement>(

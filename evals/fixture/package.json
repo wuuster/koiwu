@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@koiwu/react-hooklink": "__CORE__",
+    "@koiwu/react-hooklink-ai": "__AI__",
     "@koiwu/react-hooklink-data": "__DATA__",
     "@koiwu/react-hooklink-ui": "__UI__",
     "react": "19.3.1",

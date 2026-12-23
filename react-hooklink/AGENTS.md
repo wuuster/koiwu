@@ -10,6 +10,10 @@ These files ship with the package, so they describe the version that is installe
 - `docs/recipes.md`, `docs/gotchas.md`, `docs/forms.md`, `docs/accessibility.md`, `docs/server-rendering.md`.
 - `dist/index.d.ts`: every export, with doc comments that link to its page.
 
+Import only what you use. Hooklink is ES modules with `"sideEffects": false`, so bundlers drop the rest. Most hooks are under 1 KB gzipped; the largest, useForm, is about 6 KB.
+
+For AI features (questions about data, streamed text for screen readers, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP.
+
 ## Which package
 
 | Package | Use it for |
@@ -61,7 +65,7 @@ import { useDebounce, useForm, useLocalStorage } from '@koiwu/react-hooklink';
 5. **Saved state is JSON.** `useLocalStorage` stores `JSON.stringify(value)`: a `Date` comes back as a string, a `Map` or `Set` as `{}`.
 6. **Native `<dialog>` with `showModal()` first.** For a custom modal, `useFocusTrap` traps Tab and gives focus back when it turns off; it does not close on Escape (add `useKeyStroke('esc', close)`). None of the hooks add ARIA: give the element `role="dialog"`, `aria-modal` and a name.
 7. **Server rendering:** never read `window`, `document` or `localStorage` while rendering. Use the hooks, and give `useMediaQuery` its server answer as the second argument.
-8. **Keep the inspector out of production.** `inspector.enable()` copies hook values, saved data and cookies included. Call it only in development builds, for example behind `if (import.meta.env.DEV)` in Vite.
+8. **Keep the inspector out of production.** `inspector.enable()` copies hook values, saved data and cookies included. It does nothing when `NODE_ENV` is `'production'`; still call it only in development builds, for example behind `if (import.meta.env.DEV)` in Vite.
 9. **`useEventCallback`** returns a stable function for event handlers and effects. Do not call it during render.
 
 ## Check your work

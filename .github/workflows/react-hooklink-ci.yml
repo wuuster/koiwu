@@ -114,6 +114,45 @@ jobs:
           npx playwright install --with-deps chromium firefox webkit
           npm run test:browser
 
+  # The AI package: its hooks and component, and the MCP server it ships as a command.
+  ai:
+    name: AI package, React ${{ matrix.react }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        react: [18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - name: Switch to React 18
+        if: matrix.react == 18
+        run: |
+          npm pkg set devDependencies.react=^18.3.1 devDependencies.react-dom=^18.3.1 devDependencies.@types/react=^18.3.0 devDependencies.@types/react-dom=^18.3.0 --workspaces
+          npm install --no-save react@18 react-dom@18 @types/react@18 @types/react-dom@18
+      - name: Confirm the React version
+        working-directory: react-hooklink-ai
+        run: |
+          node -e "const v = require('react/package.json').version; console.log(v); process.exit(v.startsWith('${{ matrix.react }}.') ? 0 : 1)"
+      - name: Build the core and data packages it imports
+        run: |
+          npm run build --workspace react-hooklink
+          npm run build --workspace react-hooklink-data
+      - name: Check the AI package
+        working-directory: react-hooklink-ai
+        run: |
+          npm run build
+          npm run typecheck
+          npm run lint
+          npm run test:coverage
+          npm run size
+          npm run check:readme
+          npm run smoke
+
   # The theme studio and Data Playground, built against the three packages as an app would load them.
   playground:
     name: Playground and theme studio

@@ -1,0 +1,13 @@
+{
+  "id": "ai-03-approve-email",
+  "area": "ai",
+  "title": "Ask before the assistant sends email",
+  "heldOut": false,
+  "noNames": true,
+  "traps": [
+    "runs before approval",
+    "unlabelled buttons",
+    "the person cannot see what will be sent"
+  ],
+  "requires": []
+}

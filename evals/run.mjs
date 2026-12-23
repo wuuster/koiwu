@@ -14,7 +14,7 @@ import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { agents, invalidReason, readDocs } from './lib/agents.mjs';
-import { ARMS, EVALS, POINTER, WORK, parseArgs, pickTasks, sh, tarballArm } from './lib/common.mjs';
+import { ARMS, EVALS, POINTER, REPO, WORK, parseArgs, pickTasks, sh, tarballArm } from './lib/common.mjs';
 import { grade } from './lib/grade.mjs';
 
 const args = parseArgs(process.argv.slice(2), { tasks: 'dev', repeats: '5', concurrency: '2', timeout: '15', 'codex-sandbox': 'workspace-write', 'first-repeat': '1' });
@@ -73,6 +73,13 @@ writeFileSync(
 );
 console.log(`${args.agent} (${version}) on ${args.arm}: ${tasks.length} tasks × ${repeats} (repeats ${firstRepeat} to ${firstRepeat + repeats - 1}) → ${out}`);
 
+// The mcp arm: the server built from this checkout, answering from whatever the app has installed.
+const mcpServer = join(REPO, 'react-hooklink-ai', 'dist', 'mcp.js');
+if (args.arm === 'mcp' && (args.agent !== 'claude' || !existsSync(mcpServer))) {
+  console.error('The mcp arm runs on Claude Code only, with the server built: npm run build --workspace react-hooklink-ai');
+  process.exit(2);
+}
+
 const jobs = [];
 for (let r = firstRepeat; r < firstRepeat + repeats; r++) for (const task of tasks) jobs.push({ task, repeat: r });
 
@@ -96,6 +103,7 @@ async function one({ task, repeat }) {
     model: args.model,
     timeoutMs: Number(args.timeout) * 60_000,
     codexSandbox: String(args['codex-sandbox']),
+    mcpServer: args.arm === 'mcp' ? mcpServer : undefined,
   });
   const changed = sh('git', ['status', '--porcelain'], { cwd: appDir })
     .stdout.split('\n')
@@ -129,6 +137,7 @@ async function one({ task, repeat }) {
     toolCalls: ran.toolCalls ?? null,
     toolErrors: ran.toolErrors ?? null,
     sandboxBlocked: !!ran.sandboxBlocked,
+    ...(args.arm === 'mcp' ? { mcpCalls: ran.mcpCalls ?? 0, mcpChars: ran.mcpChars ?? 0 } : {}),
     changed,
   };
   record.docsRead = readDocs(record);

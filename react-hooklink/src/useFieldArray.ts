@@ -30,6 +30,34 @@ type ItemOf<List> = NonNullable<List> extends readonly (infer Item)[] ? Item : n
  *
  * const payments = useFieldArray(form, 'payments');
  *
+ * @example
+ * ```tsx
+ * import { useFieldArray, useForm } from '@koiwu/react-hooklink';
+ *
+ * type Invoice = { payments: { amount: string }[] };
+ *
+ * export function Payments() {
+ *   const form = useForm<Invoice>({ initialValues: { payments: [{ amount: '' }] } });
+ *   const payments = useFieldArray(form, 'payments');
+ *
+ *   return (
+ *     <form {...form.formProps}>
+ *       {payments.items.map((item) => (
+ *         <div key={item.key}>
+ *           <input aria-label={`Payment ${item.index + 1}`} {...form.field(`payments.${item.index}.amount`)} />
+ *           <button type="button" onClick={() => payments.remove(item.index)}>
+ *             Remove
+ *           </button>
+ *         </div>
+ *       ))}
+ *       <button type="button" onClick={() => payments.append({ amount: '' })}>
+ *         Add a payment
+ *       </button>
+ *     </form>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useFieldArray.md
  */
 export function useFieldArray<Input extends object, P extends ListPaths<Input>>(

@@ -54,6 +54,27 @@ function unlock() {
  * Meant for pages that scroll top to bottom. How iOS Safari treats it can differ
  * from desktop browsers.
  *
+ * @example
+ * ```tsx
+ * import { useBoolean, useScrollLock } from '@koiwu/react-hooklink';
+ *
+ * export function Drawer() {
+ *   const open = useBoolean();
+ *   useScrollLock(open.value);
+ *
+ *   return (
+ *     <>
+ *       <button onClick={open.setTrue}>Details</button>
+ *       {open.value && (
+ *         <aside aria-label="Details">
+ *           <button onClick={open.setFalse}>Close</button>
+ *         </aside>
+ *       )}
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useScrollLock.md
  */
 export function useScrollLock(locked = true): void {

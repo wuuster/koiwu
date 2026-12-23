@@ -1,0 +1,22 @@
+# @koiwu/react-hooklink-ai: notes for coding agents
+
+AI pieces for a React app that already has a model to call. Not a chat client and not a model SDK.
+
+## Which one
+
+| The person wants | Use | Page |
+|---|---|---|
+| People can ask about a file or a table of data | `useDataAnswer` from `@koiwu/react-hooklink-ai/data` | [docs/use-data-answer.md](docs/use-data-answer.md) |
+| Streamed text to work with screen readers | `useStreamAnnouncer` | [docs/use-stream-announcer.md](docs/use-stream-announcer.md) |
+| A model's tool call to wait for the person's approval | `ToolCall` | [docs/tool-call.md](docs/tool-call.md) |
+
+## Two rules
+
+1. **Never announce every token.** No `aria-live`, `role="status"` or `role="log"` around streaming text. Pass the text and its status to `useStreamAnnouncer`, which speaks sentences or the end.
+2. **Never show a figure the model worked out.** Any number that comes from data goes through `useDataAnswer`, so the engine computes it. Declare decimal columns with their scale.
+
+## Check
+
+- `ToolCall` runs nothing. Run the tool only from `onApprove`, and check approval on the server too.
+- `ToolCall` needs `@koiwu/react-hooklink-ai/styles.css` for its look.
+- Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest.

@@ -55,6 +55,28 @@ function capture(): HTMLElement | null {
  * while the hook is mounted counts first, since a browser may not focus a
  * clicked button. Pass `returnTo` when none of that finds the right element.
  *
+ * @example
+ * ```tsx
+ * import { useBoolean, useRestoreFocus } from '@koiwu/react-hooklink';
+ *
+ * export function Rename() {
+ *   const open = useBoolean();
+ *   useRestoreFocus(open.value);
+ *
+ *   return (
+ *     <>
+ *       <button onClick={open.setTrue}>Rename</button>
+ *       {open.value && (
+ *         <div role="dialog" aria-label="Rename">
+ *           <input aria-label="New name" autoFocus />
+ *           <button onClick={open.setFalse}>Done</button>
+ *         </div>
+ *       )}
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useRestoreFocus.md
  */
 export function useRestoreFocus(active = true, options: RestoreFocusOptions = {}): void {

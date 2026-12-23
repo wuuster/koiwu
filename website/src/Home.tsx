@@ -88,7 +88,7 @@ function Hero() {
         <a className="cta ghost" href="#catalog">Browse hooks</a>
       </div>
       <ul className="facts">
-        {facts.map((fact) => <li key={fact}>{fact}</li>)}
+        {facts.map((fact) => <li key={fact}>{fact === 'Tree-shakable' ? <Link to="benchmarks">{fact}</Link> : fact}</li>)}
       </ul>
       <EvalsCallout />
       <Explore />

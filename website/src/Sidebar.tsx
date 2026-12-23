@@ -2,19 +2,22 @@ import { useEffect, useState } from 'react';
 import { catalog, groups, names, isHookName } from './catalog';
 import { componentDocs, componentGroups, componentNames, isComponentName } from './components';
 import { Icon } from './Controls';
+import { aiGuideNames } from './aiGuides';
 import { guides, type GuideName } from './guides';
 import { Link } from './router';
 import { NPM_URL, REPOSITORY, type Route } from './seo';
 
-const sections = ['Core', 'UI', 'Data'] as const;
+const sections = ['Core', 'UI', 'Data', 'AI'] as const;
 type Section = typeof sections[number];
 const topics: Record<Section, GuideName[]> = {
   Core: ['getting-started', 'recipes', 'debounce-search-input', 'validate-form-zod', 'compare', 'vs-react-hook-form', 'benchmarks', 'agent-evals', 'inspector', 'contribute'],
   UI: ['components', 'data-table', 'vs-tanstack-table', 'charts', 'dashboard'],
   Data: ['data-engine', 'open-large-csv', 'vs-tanstack-table', 'dashboard', 'benchmarks'],
+  AI: aiGuideNames,
 };
 function packageFor(route: Route): Section {
   if (isComponentName(route)) return componentDocs[route].entry === 'data' ? 'Data' : 'UI';
+  if ((aiGuideNames as string[]).includes(route)) return 'AI';
   if (route === 'data-engine') return 'Data';
   if (route === 'open-large-csv' || route === 'vs-tanstack-table') return 'Data';
   return ['components', 'charts', 'dashboard', 'data-table'].includes(route) ? 'UI' : 'Core';
@@ -28,6 +31,7 @@ const groupsByPackage = {
   Core: groups.map(group => ({group, items: names.filter(n => catalog[n].group === group)})),
   UI: componentGroups.filter(g => g !== 'Data hooks').map(group => ({group, items: componentNames.filter(n => componentDocs[n].group === group)})),
   Data: [{ group: 'Data hooks', items: componentNames.filter(n => componentDocs[n].entry === 'data') }],
+  AI: [],
 };
 interface Props {
   route: Route;
@@ -76,7 +80,7 @@ export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) 
             <h2>Guides</h2>
             {topics[section].map(guide)}
           </div>
-          <h2>{section === 'UI' ? 'Components' : 'Hooks'}</h2>
+          {section !== 'AI' && <h2>{section === 'UI' ? 'Components' : 'Hooks'}</h2>}
           {groupsByPackage[section].map(({group,items},index) => {
             const showing = expanded[group] ?? (category(route) === group || (!category(route) && index === 0));
             const id = 'group-' + section + index;

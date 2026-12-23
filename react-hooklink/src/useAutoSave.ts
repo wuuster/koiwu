@@ -45,6 +45,27 @@ interface Engine<T> {
  *
  * const { status } = useAutoSave(draft, (draft, signal) => api.save(draft, signal));
  *
+ * @example
+ * ```tsx
+ * import { useState } from 'react';
+ * import { useAutoSave } from '@koiwu/react-hooklink';
+ *
+ * export function Draft() {
+ *   const [text, setText] = useState('');
+ *   const { status, flush } = useAutoSave(text, async (value, signal) => {
+ *     await fetch('/api/draft', { method: 'PUT', body: value, signal });
+ *   });
+ *
+ *   return (
+ *     <>
+ *       <textarea aria-label="Draft" value={text} onChange={(event) => setText(event.target.value)} />
+ *       <p aria-live="polite">{status === 'saving' ? 'Saving…' : status === 'error' ? 'Not saved' : status === 'saved' ? 'Saved' : ''}</p>
+ *       <button onClick={() => void flush()}>Save now</button>
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useAutoSave.md
  */
 export function useAutoSave<T>(

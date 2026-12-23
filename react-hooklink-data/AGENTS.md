@@ -10,6 +10,10 @@ These files ship with the package and describe the installed version, in `node_m
 
 To show the rows, use `DataTable` from `@koiwu/react-hooklink-ui/table`; for charts, `@koiwu/react-hooklink-ui/charts`. That package has its own `AGENTS.md`.
 
+Import only what you use. Hooklink is ES modules with `"sideEffects": false`, so bundlers drop the rest.
+
+For AI features (questions about data, streamed text for screen readers, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP.
+
 ## Imports
 
 | Import | What it holds |

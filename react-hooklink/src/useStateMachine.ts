@@ -30,6 +30,29 @@ const handles = (transitions: object, event: string) =>
  * });
  * door.send('open');
  *
+ * @example
+ * ```tsx
+ * import { useStateMachine } from '@koiwu/react-hooklink';
+ *
+ *
+ * export function Upload() {
+ *   const upload = useStateMachine({
+ *     initial: 'idle',
+ *     states: {
+ *       idle: { start: 'sending' },
+ *       sending: { finish: 'done', fail: 'idle' },
+ *       done: {},
+ *     },
+ *   });
+ *
+ *   return (
+ *     <button disabled={!upload.can('start')} onClick={() => upload.send('start')}>
+ *       {upload.state}
+ *     </button>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useStateMachine.md
  */
 export function useStateMachine<const T extends States<T>>(

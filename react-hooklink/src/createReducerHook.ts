@@ -22,6 +22,27 @@ export type ReducerActions<H> = {
  * const [count, actions] = useCounter();
  * actions.add(5);
  *
+ * @example
+ * ```tsx
+ * import { createReducerHook } from '@koiwu/react-hooklink';
+ *
+ * const useCounter = createReducerHook(0, {
+ *   add: (count, amount: number) => count + amount,
+ *   reset: () => 0,
+ * });
+ *
+ * export function Counter() {
+ *   const [count, actions] = useCounter();
+ *
+ *   return (
+ *     <>
+ *       <button onClick={() => actions.add(5)}>{count}</button>
+ *       <button onClick={actions.reset}>Reset</button>
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/createReducerHook.md
  */
 export function createReducerHook<S, H extends Handlers<S>>(initialState: S, handlers: H) {

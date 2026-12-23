@@ -1,6 +1,6 @@
 {
   "name": "@koiwu/react-hooklink",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Typed React hooks and helpers for forms, accessibility, state, storage, timers, browser APIs, async work and context.",
   "keywords": [
     "react",
@@ -31,7 +31,12 @@
     "accessibility",
     "a11y",
     "focus-trap",
-    "aria"
+    "aria",
+    "tree-shaking",
+    "tree-shakable",
+    "esm",
+    "es-modules",
+    "side-effect-free"
   ],
   "license": "MIT",
   "author": {

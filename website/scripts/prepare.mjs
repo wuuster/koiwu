@@ -46,6 +46,16 @@ for (const name of ['useBoolean', 'useDebounce', 'createSelectableContext', 'use
 }
 writeFileSync('.generated/size.json', JSON.stringify(measurements));
 
+// What each export of the core package costs an app that imports only it, for the table on the benchmarks page.
+const sizes = [];
+for (const name of Object.keys(await import('@koiwu/react-hooklink'))) {
+  const input = resolve('.generated/measure.js');
+  writeFileSync(input, `import {${name} as api} from '@koiwu/react-hooklink'; window.example = api;`);
+  sizes.push([name, gzipSync(await bundle(input, [], [/^react(\/|$)/]), { level: 9 }).length]);
+}
+sizes.sort((a, b) => b[1] - a[1]);
+writeFileSync('.generated/sizes.json', JSON.stringify(sizes));
+
 // When each page's sources last changed, from git, for "Last updated", structured data and the sitemap.
 // A checkout without history (or without git) simply shows no dates.
 function changed(...paths) {

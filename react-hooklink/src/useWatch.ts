@@ -8,6 +8,23 @@ import type { Form } from './useForm';
  *
  * const country = useWatch(form, 'address.country');
  *
+ * @example
+ * ```tsx
+ * import { useForm, useWatch } from '@koiwu/react-hooklink';
+ *
+ * export function Greeting() {
+ *   const form = useForm({ initialValues: { name: '' } });
+ *   const name = useWatch(form, 'name');
+ *
+ *   return (
+ *     <>
+ *       <input aria-label="Name" {...form.field('name')} />
+ *       <p>{name ? `Hello, ${name}` : 'Type your name'}</p>
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useWatch.md
  */
 export function useWatch<Input extends object>(form: Form<Input>): Input;

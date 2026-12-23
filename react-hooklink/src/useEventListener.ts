@@ -7,6 +7,23 @@ import { useEventCallback } from './useEventCallback';
  * Leave `target` out to listen on `window`. Pass `null` while the target does
  * not exist yet, for example the first value from `useElement`.
  *
+ * @example
+ * ```tsx
+ * import { useState } from 'react';
+ * import { useElement, useEventListener } from '@koiwu/react-hooklink';
+ *
+ * export function Status() {
+ *   const [online, setOnline] = useState(true);
+ *   useEventListener('online', () => setOnline(true));
+ *   useEventListener('offline', () => setOnline(false));
+ *
+ *   const [box, boxRef] = useElement<HTMLDivElement>();
+ *   useEventListener('dblclick', () => alert('Double-clicked'), box);
+ *
+ *   return <div ref={boxRef}>{online ? 'Online' : 'Offline'}</div>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useEventListener.md
  */
 export function useEventListener<K extends keyof WindowEventMap>(

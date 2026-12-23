@@ -13,6 +13,18 @@ export interface IntersectionOptions {
  *
  * const { ref, isIntersecting } = useIntersectionObserver({ threshold: 0.5 });
  *
+ * @example
+ * ```tsx
+ * import { useIntersectionObserver } from '@koiwu/react-hooklink';
+ *
+ *
+ * export function LazyChart() {
+ *   const { ref, isIntersecting } = useIntersectionObserver<HTMLDivElement>({ threshold: 0.5 });
+ *
+ *   return <div ref={ref}>{isIntersecting ? 'Chart' : 'Waiting'}</div>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useIntersectionObserver.md
  */
 export function useIntersectionObserver<T extends Element = HTMLElement>(

@@ -5,21 +5,27 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { check, PACKAGES } from './release-check.mjs';
+import { check, facts, PACKAGES } from './release-check.mjs';
 
 const script = fileURLToPath(new URL('./release-check.mjs', import.meta.url));
 const made = [];
+/** What package.json says about size, as `facts` expects it. */
+const sized = (dir) => {
+  const pure = dir === 'react-hooklink' || dir === 'react-hooklink-data';
+  return { type: 'module', sideEffects: pure ? false : ['**/*.css'], keywords: ['tree-shaking', 'tree-shakable', 'esm', 'es-modules', ...(pure ? ['side-effect-free'] : [])] };
+};
 function repo(versions, changelog = (dir, version) => `# Changelog\n\n## ${version}\n\nWhat changed in ${dir}.\n`) {
   const root = mkdtempSync(join(tmpdir(), 'release-check-'));
   made.push(root);
   for (const dir of PACKAGES) {
     mkdirSync(join(root, dir));
-    writeFileSync(join(root, dir, 'package.json'), JSON.stringify({ name: `@koiwu/${dir}`, version: versions[dir] }));
+    writeFileSync(join(root, dir, 'package.json'), JSON.stringify({ name: `@koiwu/${dir}`, version: versions[dir], ...sized(dir) }));
+    for (const file of ['README.md', 'AGENTS.md']) writeFileSync(join(root, dir, file), 'Import only what you use.\n');
     writeFileSync(join(root, dir, 'CHANGELOG.md'), changelog(dir, versions[dir]));
   }
   return root;
 }
-const versions = { 'react-hooklink': '1.2.0', 'react-hooklink-data': '0.1.0', 'react-hooklink-ui': '0.1.0' };
+const versions = { 'react-hooklink': '1.2.0', 'react-hooklink-data': '0.1.0', 'react-hooklink-ui': '0.1.0', 'react-hooklink-ai': '0.1.0' };
 after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 describe('release check', () => {
@@ -69,5 +75,21 @@ describe('release check', () => {
   it('the changelogs in this repository are ready for the versions in their package.json files', () => {
     const run = spawnSync('node', [script, '--all'], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
+  });
+});
+
+describe('size facts', () => {
+  it('match each package', () => {
+  const here = join(import.meta.dirname, '..');
+  for (const dir of PACKAGES) assert.deepEqual(facts(here, dir), []);
+  });
+
+  it('are reported when a package no longer matches what its README says', () => {
+  const root = mkdtempSync(join(tmpdir(), 'facts-'));
+  mkdirSync(join(root, 'react-hooklink'));
+  writeFileSync(join(root, 'react-hooklink', 'package.json'), '{"sideEffects":true}');
+  for (const file of ['README.md', 'AGENTS.md']) writeFileSync(join(root, 'react-hooklink', file), '# x\n');
+  assert.equal(facts(root, 'react-hooklink').length, 5);
+    rmSync(root, { recursive: true, force: true });
   });
 });

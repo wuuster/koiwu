@@ -65,6 +65,25 @@ const indexOf = (item: HTMLElement) => Number(item.getAttribute('data-roving-ite
  *   <button {...getItemProps(1)}>Italic</button>
  * </div>
  *
+ * @example
+ * ```tsx
+ * import { useRovingTabIndex } from '@koiwu/react-hooklink';
+ *
+ * export function Toolbar() {
+ *   const { getContainerProps, getItemProps } = useRovingTabIndex<HTMLDivElement>();
+ *
+ *   return (
+ *     <div role="toolbar" aria-label="Formatting" {...getContainerProps()}>
+ *       <button {...getItemProps(0)}>Bold</button>
+ *       <button {...getItemProps(1)}>Italic</button>
+ *       <button {...getItemProps(2)} disabled>
+ *         Underline
+ *       </button>
+ *     </div>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useRovingTabIndex.md
  */
 export function useRovingTabIndex<T extends HTMLElement = HTMLElement>({

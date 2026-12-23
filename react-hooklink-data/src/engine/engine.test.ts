@@ -428,6 +428,33 @@ describe('exact numbers', () => {
     engine.dispose();
   });
 
+  it('a value too long for any decimal does not lower the scale the others take (issue 8)', async () => {
+    // 39 digits is past the limit of 38, and 37 whole digits leave no room for the 2 places a decimal takes at least.
+    for (const long of ['9'.repeat(39), '9'.repeat(37)]) {
+      const csv = 'amount\n12.3456\n' + long + '\n1.2500\n';
+      const opened = await open(csv, { columns: { amount: 'decimal' } });
+      const later = await open(csv);
+      await later.setColumnType('amount', 'decimal');
+      for (const engine of [opened, later]) {
+        expect(engine.getSnapshot().columns[0]).toMatchObject({ type: 'decimal', scale: 4 });
+        expect(await engine.stats('amount', {})).toMatchObject({ count: 2, invalid: 1, sum: '13.5956' });
+        engine.dispose();
+      }
+    }
+  });
+
+  it('a declared scale past 20 that holds every value is not offered floating point instead (issue 9)', async () => {
+    const deep = '0.' + '1'.repeat(21);
+    const engine = await open('amount\n' + deep + '\n0.5\n', { columns: { amount: { type: 'decimal', scale: 21 } } });
+    expect(engine.getSnapshot().columns[0]!.suggestion).toBeUndefined();
+    await engine.setColumnType('amount', { type: 'decimal', scale: 25 });
+    expect(engine.getSnapshot().columns[0]!.suggestion).toBeUndefined();
+    const short = await open('amount\n' + deep + '\n1e5\n', { columns: { amount: { type: 'decimal', scale: 21 } } });
+    expect(short.getSnapshot().columns[0]!.suggestion).toMatchObject({ type: 'number' }); // 1e5 is not a decimal
+    engine.dispose();
+    short.dispose();
+  });
+
   it('column type changes made together finish in the order they were asked for', async () => {
     const engine = await open('a\n1.5\n2.25\n3\n');
     await Promise.all([engine.setColumnType('a', 'decimal'), engine.setColumnType('a', 'text')]);

@@ -5,10 +5,11 @@ name: react-hooklink release
 #   react-hooklink-v1.2.0         @koiwu/react-hooklink
 #   react-hooklink-data-v0.1.0    @koiwu/react-hooklink-data
 #   react-hooklink-ui-v0.1.0      @koiwu/react-hooklink-ui
-# The components list the other two as peer dependencies, so release the core package and the data package first.
+#   react-hooklink-ai-v0.1.0      @koiwu/react-hooklink-ai
+# The components and the AI package list the core and data packages as peer dependencies, so release those first.
 on:
   push:
-    tags: ['react-hooklink-v*', 'react-hooklink-data-v*', 'react-hooklink-ui-v*']
+    tags: ['react-hooklink-v*', 'react-hooklink-data-v*', 'react-hooklink-ui-v*', 'react-hooklink-ai-v*']
 
 permissions:
   contents: read

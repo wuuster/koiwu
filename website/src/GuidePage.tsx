@@ -1,4 +1,5 @@
 import { type ComponentType, lazy } from 'react';
+import sizes from '../.generated/sizes.json';
 import { Edit } from './ExampleTools';
 import { Explore } from './Explore';
 import { Copy } from './Controls';
@@ -122,6 +123,22 @@ function Changelog() {
   );
 }
 
+/** The size of every core export, measured when the site is built. */
+function Sizes() {
+  return (
+    <section aria-labelledby="sizes">
+      <h2 id="sizes">Size of each import</h2>
+      <p>Import only what you use. The core package is ES modules with no side effects, so bundlers drop the rest. These are gzipped bytes of each export alone, without React. The unpacked size npm shows counts documentation that never reaches your bundle.</p>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Size of each export, scrolls sideways">
+        <table>
+          <thead><tr><th scope="col">Export</th><th scope="col">Gzipped (bytes)</th></tr></thead>
+          <tbody>{(sizes as [string, number][]).map(([name, bytes]) => <tr key={name}><th scope="row">{isHookName(name) ? <Link to={name}>{name}</Link> : name}</th><td>{bytes.toLocaleString('en-US')}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 /** Which pages of the components each guide lists. */
 const listed: Partial<Record<GuideName, Entry>> = { components: 'forms', 'data-table': 'table', charts: 'charts', 'data-engine': 'data' };
 
@@ -162,6 +179,7 @@ export function GuidePage({ name }: { name: GuideName }) {
         <h2>Local CSV test</h2>
         <p>One run measures worker startup and opening a generated file, then sorting by amount and returning the first 50 rows. Sample generation is excluded. Timings vary with device and load.</p>
         <LiveExample><Benchmarks/></LiveExample>
+        <Sizes/>
       </>}
       {Demos && <nav className="section-links" aria-label="On this page">
         <a href="#live-demos">{demoTitles[name] ?? 'Live demos'}</a>

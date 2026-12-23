@@ -36,6 +36,18 @@ const serverParam = () => null;
  * as a link. Returns `[value, set, remove]`. `initialValue` is used when the
  * parameter is missing. Changes a router makes itself show up on its next render.
  *
+ * @example
+ * ```tsx
+ * import { useURLState } from '@koiwu/react-hooklink';
+ *
+ *
+ * export function Tabs() {
+ *   const [tab, setTab] = useURLState('tab', 'profile');
+ *
+ *   return <button onClick={() => setTab('billing')}>{tab}</button>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useURLState.md
  */
 export function useURLState(

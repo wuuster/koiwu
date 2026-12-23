@@ -1,0 +1,43 @@
+/*
+ * ToolCall. The same tokens as @koiwu/react-hooklink-ui, so a theme carries over, with fallbacks
+ * for a page that does not use it. In the `hooklink` layer: any rule of yours outside it wins.
+ */
+@layer hooklink {
+  :where([data-hl="tool-call"]) {
+    border: var(--hl-border-width, 1px) solid var(--hl-color-border, #6a7280);
+    border-radius: var(--hl-radius, 0.5rem);
+    padding: var(--hl-gap, 1rem);
+    background: var(--hl-color-surface, Canvas);
+    color: var(--hl-color-text, CanvasText);
+    font-family: var(--hl-font, inherit);
+    line-height: var(--hl-line-height, 1.5);
+  }
+  :where([data-hl="tool-call"] > p) { margin: 0 0 var(--hl-space, 0.375rem); }
+  :where([data-hl="tool-call"] [data-hl-part="title"]) { font-weight: 600; }
+  :where([data-hl="tool-call"] dl) { margin: 0 0 var(--hl-space, 0.375rem); }
+  :where([data-hl="tool-call"] dl > div) { display: grid; grid-template-columns: minmax(4rem, auto) 1fr; gap: var(--hl-space, 0.375rem); }
+  :where([data-hl="tool-call"] dt) { color: var(--hl-color-muted, inherit); }
+  :where([data-hl="tool-call"] dd) { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+  :where([data-hl="tool-call"] [data-hl-part="status"]) { color: var(--hl-color-muted, inherit); }
+  :where([data-hl="tool-call"] [data-hl-part="error"]) { color: var(--hl-color-danger, #b42318); }
+  :where([data-hl="tool-call"] [data-hl-part="actions"]) { display: flex; flex-wrap: wrap; gap: var(--hl-space, 0.375rem); }
+  :where([data-hl="tool-call"] button) {
+    min-height: var(--hl-control-height, 2.75rem);
+    padding: 0 1rem;
+    border: var(--hl-border-width, 1px) solid var(--hl-color-border, #6a7280);
+    border-radius: var(--hl-radius, 0.5rem);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  :where([data-hl="tool-call"] [data-hl-part="approve"]) {
+    border-color: var(--hl-color-accent, #1d4ed8);
+    background: var(--hl-color-accent, #1d4ed8);
+    color: var(--hl-color-on-accent, #ffffff);
+  }
+  :where([data-hl="tool-call"]:focus-visible, [data-hl="tool-call"] button:focus-visible) {
+    outline: 3px solid var(--hl-color-focus, #1d4ed8);
+    outline-offset: 2px;
+  }
+}

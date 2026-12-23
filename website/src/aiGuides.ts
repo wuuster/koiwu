@@ -1,0 +1,116 @@
+import type { Guide } from './guides';
+
+export type AiGuideName = 'use-data-answer' | 'use-stream-announcer' | 'tool-call' | 'mcp-server';
+export const aiGuideNames: AiGuideName[] = ['use-data-answer', 'use-stream-announcer', 'tool-call', 'mcp-server'];
+
+const install = 'npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink';
+const soon = 'The AI package is new in 1.4. Its version 0.1.0 is in the repository and installs from npm once 1.4 is released.';
+
+const ask = `import { useDataSource } from '@koiwu/react-hooklink-data/react';
+import { useDataAnswer, type DataAnswerRequest } from '@koiwu/react-hooklink-ai/data';
+
+/** Your model call: offer \`tool\`, and return the input the model calls it with. */
+declare function callMyModel(request: DataAnswerRequest): Promise<unknown>;
+
+export function AskPayments({ file }: { file: File }) {
+  const data = useDataSource([file], { columns: { amount: { type: 'decimal', scale: 2 } } });
+  const { ask, query, answer, error } = useDataAnswer(data, { model: callMyModel });
+
+  return (
+    <>
+      <button disabled={data.snapshot.status !== 'ready'} onClick={() => ask('Total by city')}>Ask</button>
+      {query && <p>Computed: {JSON.stringify(query)}</p>}
+      <ul>{answer?.rows.map((row) => <li key={row.key}>{row.key}: {row.sum ?? row.count}</li>)}</ul>
+      {error && <p role="alert">{error.message}</p>}
+    </>
+  );
+}`;
+
+const announce = `import { useStreamAnnouncer, type StreamStatus } from '@koiwu/react-hooklink-ai';
+
+export function Answer({ text, status }: { text: string; status: StreamStatus }) {
+  useStreamAnnouncer(text, { status }); // no aria-live on the paragraph
+  return <p>{text}</p>;
+}`;
+
+const toolCall = `import { ToolCall, type ToolCallData } from '@koiwu/react-hooklink-ai';
+import '@koiwu/react-hooklink-ai/styles.css';
+
+export function EmailStep({ call, approve, deny }: { call: ToolCallData; approve: () => void; deny: () => void }) {
+  return <ToolCall call={call} describe={() => 'send the email'} onApprove={approve} onDeny={deny} />;
+}`;
+
+export const aiGuides: Record<AiGuideName, Guide> = {
+  'use-data-answer': {
+    title: 'useDataAnswer', category: 'AI package', does: 'exact answers from data',
+    description: 'Let people ask about a CSV file in React. The model writes a query from the column names, and the data engine computes every figure exactly.',
+    lead: 'The model is given column names and types and writes a query. It never sees a row, and it never adds up a number.',
+    blocks: [
+      { type: 'p', text: soon },
+      { type: 'command', code: install + ' @koiwu/react-hooklink-data' },
+      { type: 'code', code: ask },
+      { type: 'list', items: [
+        'Declare decimal columns with their scale. Without it the type is guessed, and values with more places are left out of sums.',
+        'A query is one set of filters, at most one `groupBy`, and `sum`, `mean`, `min` or `max`. With none of those it counts rows.',
+        'Anything else the model sends is refused and `error` says why. A query only reads.',
+        'Every figure is the engine’s exact text. Show it as it is: `Number()` rounds it.',
+        '`answer.missing`, `answer.invalid` and `answer.truncated` say what was left out. Show them when they are not zero or false.',
+      ] },
+      { type: 'links', pages: ['data-engine', 'tool-call'] },
+    ],
+  },
+  'use-stream-announcer': {
+    title: 'useStreamAnnouncer', category: 'AI package', does: 'streamed text, read aloud',
+    description: 'Make streamed model answers work with screen readers in React: whole sentences are announced, never every token, then that the answer finished.',
+    lead: 'A live region around streaming text is read token by token, or not at all. This speaks each sentence once it is complete.',
+    blocks: [
+      { type: 'p', text: soon },
+      { type: 'command', code: install },
+      { type: 'code', code: announce },
+      { type: 'table', head: ['Option', 'Default', 'What it does'], rows: [
+        ['`status`', 'required', '`idle`, `streaming`, `done` or `error`.'],
+        ['`mode`', '`sentence`', '`end` speaks the whole answer once, when it is done.'],
+        ['`doneMessage`', '`Answer finished`', 'Said after the last sentence. An empty string says nothing.'],
+        ['`errorMessage`', '`The answer failed`', 'Said assertively when the status becomes `error`.'],
+        ['`container`', 'the page', 'Inside a modal, an element in the modal.'],
+      ] },
+      { type: 'p', text: 'Only an answer seen streaming is spoken, so finished messages in a history stay quiet.' },
+      { type: 'links', pages: ['tool-call', 'recipes'] },
+    ],
+  },
+  'tool-call': {
+    title: 'ToolCall', category: 'AI package', does: 'approve what a model runs',
+    description: 'A React component for a model’s tool call: its real inputs shown as text, an approval step with named buttons, and each change announced once.',
+    lead: 'One tool call a model asked for, with what it will do in full, and nothing run until the person says so.',
+    blocks: [
+      { type: 'p', text: soon },
+      { type: 'command', code: install },
+      { type: 'code', code: toolCall },
+      { type: 'list', items: [
+        'The component runs nothing. Run the tool only from `onApprove`, and check the approval on your server too: a button is not access control.',
+        'The buttons are named for the action, submit no form, take no focus and work once.',
+        'A change of state is announced once, and an error is shown with `role="alert"`.',
+        'Inputs are shown as text, never as markup.',
+      ] },
+      { type: 'links', pages: ['use-stream-announcer', 'use-data-answer'] },
+    ],
+  },
+  'mcp-server': {
+    title: 'MCP server', category: 'AI package', does: 'the docs over MCP',
+    description: 'Run a local MCP server that answers a coding agent from the docs of the Hooklink versions installed in your project, with no network requests.',
+    lead: 'It runs on your machine, reads `node_modules`, and answers from the versions you have installed.',
+    blocks: [
+      { type: 'p', text: soon },
+      { type: 'h', text: 'Claude Code' },
+      { type: 'code', code: 'claude mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp' },
+      { type: 'p', text: 'For another client, run `npx -p @koiwu/react-hooklink-ai hooklink-mcp` over stdio in the project folder, or pass `--root <folder>`.' },
+      { type: 'table', head: ['Tool', 'What it does'], rows: [
+        ['`find_hook`', 'The hooks and components that fit a job, with an example.'],
+        ['`get_page`', 'One docs page.'],
+        ['`search_docs`', 'Lines of the docs holding every word of a query.'],
+        ['`check_snippet`', 'Known traps in code: a decimal column with no scale, a missing stylesheet, the inspector outside development, a total turned into a number.'],
+      ] },
+      { type: 'links', pages: ['getting-started', 'agent-evals'] },
+    ],
+  },
+};

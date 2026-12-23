@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- The README and `AGENTS.md` say what bundlers can drop, and point to `@koiwu/react-hooklink-ai`; keywords for tree shaking.
+- A value too long for any decimal (more than 38 digits, or too long to leave the column its places) no longer lowers the scale
+  taken from the data, so the other values keep their places.
+- A column declared with a scale of 21 or more that holds every sampled value is no longer offered floating point instead.
+
 ## 0.2.0
 
 Docs for coding agents now ship inside the package. No engine or hook changes.
@@ -14,7 +21,7 @@ Docs for coding agents now ship inside the package. No engine or hook changes.
 A `decimal` column declared without a `scale` takes its scale from the data: the most decimal places in the first rows
 (`sampleRows`, default 1,000), and never fewer than 2. Before, it was always 2, so a file of values with 4 places came back with
 almost every value invalid and a sum that looked plausible but left them out. Values that were valid at the old default of 2
-still are. The same applies to `setColumnType(column, 'decimal')`.
+still are when their whole part has up to 18 digits; declare a `scale` for data with longer whole parts. The same applies to `setColumnType(column, 'decimal')`.
 
 A column declared with a `scale` keeps it, since a declared scale is still a rule. When its first rows have more places than
 that, and a larger scale would make those values valid, the column now carries a `suggestion` of a decimal with that scale and says why,

@@ -1,6 +1,6 @@
 {
   "name": "@koiwu/react-hooklink-data",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Open CSV, TSV, NDJSON and JSON files of 100 MB or more in the browser: sort, filter, summarise, edit and export without freezing the page. A worker engine with exact decimals, plus React hooks.",
   "keywords": [
     "react",
@@ -12,7 +12,12 @@
     "web-worker",
     "decimal",
     "streaming",
-    "typescript"
+    "typescript",
+    "tree-shaking",
+    "tree-shakable",
+    "esm",
+    "es-modules",
+    "side-effect-free"
   ],
   "license": "MIT",
   "author": {
