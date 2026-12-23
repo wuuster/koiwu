@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 - The README and `AGENTS.md` say what bundlers can drop, and point to `@koiwu/react-hooklink-ai`; keywords for tree shaking.
 

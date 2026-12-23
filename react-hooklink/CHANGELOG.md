@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
+
+## 1.4.0
 
 - The README and `AGENTS.md` say what bundlers can drop, and point to `@koiwu/react-hooklink-ai`; keywords for tree shaking.
 - Each hook's doc comment carries an `@example`.
 - `inspector.enable()` does nothing when `NODE_ENV` is `'production'`, so a call left in by mistake copies no hook values.
-
-Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
 
 ## 1.3.0
 
