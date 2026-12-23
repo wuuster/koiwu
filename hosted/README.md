@@ -2,7 +2,7 @@
 
 `https://hooklink.org/mcp` is the MCP server of `@koiwu/react-hooklink-ai` over Streamable HTTP. Every other address on hooklink.org redirects to https://hooklink.github.io/.
 
-It serves the docs of the released packages (pinned in `build.mjs`), answers each request on its own, keeps nothing about callers and needs no key. `check_snippet` sends your code to the server; use the local `hooklink-mcp` if it must not leave your machine.
+It serves the docs of the released packages (pinned in `build.mjs`), answers each request on its own and needs no key. The server stores nothing about callers, and nginx does not log requests to `/mcp`; its error log can still record an IP address when a request is rejected or fails. `check_snippet` sends your code to the server; use the local `hooklink-mcp` if it must not leave your machine.
 
 ## Deploy
 

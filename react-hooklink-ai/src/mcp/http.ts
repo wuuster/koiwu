@@ -1,6 +1,7 @@
 // The same server over MCP's Streamable HTTP transport, for hooklink.org/mcp. It keeps no session and
 // opens no stream: every POST is answered on its own with JSON. Not part of the npm package.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { loadPages } from './docs';
 import { handle } from './server';
 
 export const LIMIT = 64 * 1024;
@@ -33,6 +34,9 @@ function read(req: IncomingMessage): Promise<string | null> {
 
 /** `root` is a folder whose node_modules holds the released Hooklink packages. */
 export function createMcpServer(root: string, version: string): Server {
+  // Read once, on first use: the hosted docs only change with a deploy, which restarts the server. The
+  // local server reads on each request, so that it follows an upgrade.
+  let pages: ReturnType<typeof loadPages> | undefined;
   return createServer((req, res) => {
     void (async () => {
       const path = (req.url ?? '').split('?')[0];
@@ -41,7 +45,7 @@ export function createMcpServer(root: string, version: string): Server {
       if (req.method !== 'POST') return send(res, 405, undefined, { allow: 'POST, OPTIONS' });
       const body = await read(req);
       if (body === null) return send(res, 413);
-      const reply = handle(body, root, version);
+      const reply = handle(body, root, version, () => (pages ??= loadPages(root)));
       return reply ? send(res, 200, reply) : send(res, 202);
     })().catch(() => {
       if (!res.headersSent) send(res, 500);

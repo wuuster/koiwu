@@ -81,13 +81,16 @@ export function MessageList({ messages, status = 'idle', announce = 'sentence', 
                     />
                   );
                 }
-                // Only the text still being written is spoken: the last part of the last answer.
-                const live = message === answering && index === message.parts.length - 1;
+                // Only the answer being written is spoken. Text followed by another part is finished, so what
+                // is left of it is said then, without saying that the whole answer is.
+                const last = index === message.parts.length - 1;
+                const said = message !== answering || status === 'idle' ? 'idle' : last ? status : 'done';
                 return (
                   <StreamingText
                     key={index}
                     text={part.text}
-                    status={live ? status : 'idle'}
+                    status={said}
+                    doneMessage={last ? undefined : ''}
                     announce={announce}
                     render={renderText && ((text) => renderText(text, message))}
                   />

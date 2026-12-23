@@ -1,5 +1,6 @@
 // The Model Context Protocol over stdio, for a server that only offers tools: newline-delimited JSON-RPC 2.0.
 // Written out here so the package needs no dependency.
+import type { loadPages } from './docs';
 import { callTool, TOOLS } from './tools';
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -14,7 +15,7 @@ interface Message {
 const failure = (id: Message['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
 /** The reply to one line, or null when none is due, as for a notification. */
-export function handle(line: string, root: string, version: string): object | null {
+export function handle(line: string, root: string, version: string, load?: typeof loadPages): object | null {
   let message: Message;
   try {
     message = JSON.parse(line) as Message;
@@ -41,7 +42,7 @@ export function handle(line: string, root: string, version: string): object | nu
     case 'tools/call': {
       const args = (params['arguments'] ?? {}) as Record<string, unknown>;
       try {
-        const { text, isError } = callTool(root, String(params['name']), args);
+        const { text, isError } = callTool(root, String(params['name']), args, load);
         return reply({ content: [{ type: 'text', text }], ...(isError ? { isError } : {}) });
       } catch (error) {
         return reply({ content: [{ type: 'text', text: `The tool failed: ${(error as Error).message}` }], isError: true });

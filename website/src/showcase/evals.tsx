@@ -263,14 +263,13 @@ const roadmap = [
     description: 'Docs and AGENTS.md inside each package, the pointer line in getting started, and these evals.',
   },
   {
-    label: '1.4, planned',
+    label: '1.5',
     description:
-      'A local MCP server, @koiwu/react-hooklink-mcp, that answers from the docs of the version you installed and checks code for known traps, with its own eval arm. useDataAnswer, where a model writes the query and the data engine computes the exact answer. useStreamAnnouncer, so screen readers hear sentences, not every token. ToolCall, an approval step that can’t be skipped by accident. A listing in the MCP registry and Context7, a Markdown copy of every docs page, and examples in the type declarations.',
+      'The 1.4 and 1.5 plans, released as one. A new AI package with streaming and chat pieces, an adapter for the Vercel AI SDK, tool approvals and useDataAnswer. A local and a hosted MCP server and a command line for the docs. No eval runs yet.',
   },
   {
-    label: '1.5, planned',
-    description:
-      'A hosted MCP server, and a small command-line tool for docs and search, each with its own eval arm. Streaming and chat pieces: StreamingText, MessageList, useTextStream, useStickToBottom and useFormSuggestions, with an adapter for the Vercel AI SDK.',
+    label: 'Around 1.7, planned',
+    description: 'The next eval runs, once the AI pieces are complete, with arms for the MCP server and the command line.',
   },
   {
     label: 'Later, exploring',
@@ -298,7 +297,7 @@ export function EvalsPage() {
       <Lab id="e-pointer" title="The line that made the difference" hint="Add it to your app's AGENTS.md or CLAUDE.md, so an agent reads the docs for the version you installed before it writes code.">
         <PointerLine />
       </Lab>
-      <Lab id="e-roadmap" title="Where Hooklink is headed" hint="Planned, not shipped. Each release reruns these evals and adds arms for what it brings, and plans can change.">
+      <Lab id="e-roadmap" title="Where Hooklink is headed" hint="What came after these results. Eval runs are paused until the AI work is complete, and plans can change.">
         <Steps label="Hooklink releases" orientation="vertical" current={1} steps={roadmap} />
       </Lab>
     </div>

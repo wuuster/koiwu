@@ -98,7 +98,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
         'The raw run records are kept private. The per-task summary on this page and in the repository is what was published.',
       ] },
       { type: 'h', text: 'Where Hooklink is headed' },
-      { type: 'p', text: 'Planned, not shipped, and plans can change. 1.4 adds a local MCP server, in `@koiwu/react-hooklink-ai`, with its own eval arm, and three AI pieces: `useDataAnswer`, where a model writes the query and the data engine computes the exact answer; `useStreamAnnouncer`, so screen readers hear sentences rather than every token; and `ToolCall`, an approval step that can’t be skipped by accident. It also lists the docs in the MCP registry and Context7, links a Markdown copy of every page, and puts examples in the type declarations. 1.5 looks at a hosted MCP server, a command-line tool for docs and search, and streaming and chat pieces with an adapter for the Vercel AI SDK. Each release reruns these evals.' },
+      { type: 'p', text: '1.5 adds an AI package with streaming and chat pieces, tool approvals and `useDataAnswer`, a local and a hosted MCP server, and a command line for the docs. It has no eval results: runs are paused until the AI work is complete, planned around 1.7, and plans can change.' },
       { type: 'p', text: '[The full 1.3 results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md) and [the eval harness](https://github.com/wuuster/koiwu/tree/master/evals) are in the repository.' },
       { type: 'links', pages: ['getting-started', 'contribute'] },
     ],

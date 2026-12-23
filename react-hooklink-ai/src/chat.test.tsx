@@ -164,6 +164,18 @@ describe('MessageList', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
 
+  it('speaks the sentence just before a tool call, with no space after it', async () => {
+    const answer = (parts: Message['parts']): Message[] => [{ id: 'a', role: 'assistant', parts }];
+    const text = { type: 'text', text: 'I will check the file.' } as const;
+    const call = { type: 'tool', call: { id: 't', name: 'read', input: {}, state: 'running' } } as const;
+    const view = render(<MessageList messages={answer([{ type: 'text', text: '' }])} status="streaming" />);
+    view.rerender(<MessageList messages={answer([text])} status="streaming" />);
+    view.rerender(<MessageList messages={answer([text, call])} status="streaming" />);
+    await run(200);
+    expect(said()).toContain('I will check the file.');
+    expect(said()).not.toContain('Answer finished');
+  });
+
   it('passes the call to approve and deny', () => {
     const onApprove = vi.fn();
     const onDeny = vi.fn();

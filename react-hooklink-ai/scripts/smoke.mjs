@@ -2,7 +2,9 @@
 // tools. Also that the versions written for the MCP registry match the package. Run `npm run build` first.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -27,6 +29,23 @@ assert.equal(replies.length, 2);
 assert.equal(replies[0].result.serverInfo.version, pkg.version);
 assert.equal(replies[1].result.tools.length, 4);
 console.log('hooklink-mcp ships, starts and lists 4 tools.');
+
+// The MCP registry starts the server with `npx <package>`. With several commands in a package, npm runs the
+// one named like the package, so install the tarball and start it that way.
+const temp = mkdtempSync(join(tmpdir(), 'hooklink-ai-'));
+try {
+  const npm = (args, options) => spawnSync('npm', args, { cwd: temp, encoding: 'utf8', timeout: 60_000, ...options });
+  writeFileSync(join(temp, 'package.json'), '{"private":true}');
+  const [{ filename }] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temp], { cwd: root, encoding: 'utf8' }));
+  const installed = npm(['install', '--offline', '--legacy-peer-deps', '--no-audit', '--no-fund', join(temp, filename)]);
+  assert.equal(installed.status, 0, installed.stderr);
+  const started = npm(['exec', '--offline', '--no', '--', pkg.name], { input });
+  assert.equal(started.status, 0, started.stderr);
+  assert.equal(JSON.parse(started.stdout.trim().split('\n')[0]).result.serverInfo.version, pkg.version);
+  console.log(`npx ${pkg.name} starts the server.`);
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}
 
 assert.ok(pack.files.some((file) => file.path === 'dist/cli.js'), 'dist/cli.js is not in the tarball');
 const found = spawnSync(process.execPath, [`${root}dist/cli.js`, 'docs', 'getting-started', '--root', `${root}..`], { encoding: 'utf8', timeout: 10_000 });
