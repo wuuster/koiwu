@@ -35,9 +35,12 @@ console.log('hooklink-mcp ships, starts and lists 4 tools.');
 // one named like the package, so install the tarball and start it that way.
 const temp = mkdtempSync(join(tmpdir(), 'hooklink-ai-'));
 try {
-  const npm = (args, options) => spawnSync('npm', args, { cwd: temp, encoding: 'utf8', timeout: 60_000, ...options });
+  // `npm publish` runs this script, and the npm started here would inherit its settings: with a dry run no
+  // tarball is written and nothing is installed.
+  const env = { ...process.env, npm_config_dry_run: 'false' };
+  const npm = (args, options) => spawnSync('npm', args, { cwd: temp, env, encoding: 'utf8', timeout: 60_000, ...options });
   writeFileSync(join(temp, 'package.json'), '{"private":true}');
-  const [{ filename }] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temp], { cwd: root, encoding: 'utf8' }));
+  const [{ filename }] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', temp], { cwd: root, env, encoding: 'utf8' }));
   const installed = npm(['install', '--offline', '--legacy-peer-deps', '--no-audit', '--no-fund', join(temp, filename)]);
   assert.equal(installed.status, 0, installed.stderr);
   const started = npm(['exec', '--offline', '--no', '--', pkg.name], { input });
