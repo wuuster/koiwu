@@ -7,6 +7,7 @@ import { descriptionOf, introOf } from './library';
 import { version, releaseLine } from './versions';
 import { LiveExample } from './LiveExample';
 import { Link } from './router';
+import { HeroSlider, SLIDER_OWNS_CONTROLS, useSlide } from './HeroSlider';
 import type { Route } from './seo';
 import { componentDocs, type ComponentDoc, type ComponentName, packageOfEntry } from './components';
 import { PACKAGE } from './seo';
@@ -42,15 +43,20 @@ const highlights: Array<{ text: string; to: Route }> = [
  * the pointer or focus is on it, so a link never changes as it is chosen, and when the person prefers
  * reduced motion; Next steps through them either way. It is not a live
  * region: a change nobody asked for is not read out.
+ *
+ * It sits on the banner's first slide. With SLIDER_OWNS_CONTROLS the banner's tabs and Next are the only
+ * controls shown, and the line holds still while its slide is not on screen.
  */
 function Highlights() {
+  const slide = useSlide();
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const next = () => setIndex((i) => (i + 1) % highlights.length);
-  useInterval(next, reduced || paused || hovered || focused ? null : 4000);
+  const held = SLIDER_OWNS_CONTROLS ? !slide.active : paused;
+  useInterval(next, reduced || held || hovered || focused ? null : 4000);
   const { text, to } = highlights[index]!;
 
   return (
@@ -65,10 +71,12 @@ function Highlights() {
       <span onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
         <Link to={to}>{text}</Link>
       </span>
-      {!reduced && (
+      {!SLIDER_OWNS_CONTROLS && !reduced && (
         <button type="button" onClick={() => setPaused((p) => !p)}>{paused ? 'Play' : 'Pause'}</button>
       )}
-      <button type="button" onClick={next} aria-label={`Next highlight, ${index + 1} of ${highlights.length}`}>Next</button>
+      {!SLIDER_OWNS_CONTROLS && (
+        <button type="button" onClick={next} aria-label={`Next highlight, ${index + 1} of ${highlights.length}`}>Next</button>
+      )}
     </div>
   );
 }
@@ -108,18 +116,22 @@ function NewIn() {
 function Hero() {
   return (
     <section className="hero">
-      <p className="eyebrow"><i />Hooklink {version} · React + TypeScript · Built for agents and AI apps</p>
-      <h1 tabIndex={-1}>Small, typed React hooks for <em>developers and coding agents.</em></h1>
-      <p className="lede">
-        Hooks, forms, tables and charts for React, now with a package for AI features: streamed chat that screen readers follow,
-        tool calls a person approves, and exact answers about your data. Every package ships its docs inside, so Claude Code, Codex and
-        other agents use Hooklink the way it’s documented.
-      </p>
-      <Highlights />
-      <p className="lede lede-note">
-        The hooks package is tree-shakable (<code>sideEffects: false</code>) with no dependencies beyond React, so your app ships only what you import.
-        <code>useBoolean</code> alone adds under 1&nbsp;kB gzipped, and every export together is about {Math.round(sizes.all / 1000)}&nbsp;kB.
-      </p>
+      <HeroSlider
+        first={<>
+          <p className="eyebrow"><i />Hooklink {version} · React + TypeScript · Built for agents and AI apps</p>
+          <h1 tabIndex={-1}>Small, typed React hooks for <em>developers and coding agents.</em></h1>
+          <p className="lede">
+            Hooks, forms, tables and charts for React, now with a package for AI features: streamed chat that screen readers follow,
+            tool calls a person approves, and exact answers about your data. Every package ships its docs inside, so Claude Code, Codex and
+            other agents use Hooklink the way it’s documented.
+          </p>
+          <Highlights />
+          <p className="lede lede-note">
+            The hooks package is tree-shakable (<code>sideEffects: false</code>) with no dependencies beyond React, so your app ships only what you import.
+            <code>useBoolean</code> alone adds under 1&nbsp;kB gzipped, and every export together is about {Math.round(sizes.all / 1000)}&nbsp;kB.
+          </p>
+        </>}
+      />
       <div className="installs">
         <Copy label={`npm install ${PACKAGE}`} value={`npm install ${PACKAGE}`} />
         <Copy label={ADD_MCP} value={ADD_MCP} />
