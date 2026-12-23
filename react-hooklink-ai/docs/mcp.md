@@ -18,3 +18,13 @@ For another client, run `npx -p @koiwu/react-hooklink-ai hooklink-mcp` over stdi
 | `get_page` | One docs page |
 | `search_docs` | Lines of the docs holding every word of a query |
 | `check_snippet` | Known traps in a piece of code: a decimal column with no scale, a missing stylesheet, the inspector outside development, a total turned into a number |
+
+### Hosted
+
+`https://hooklink.org/mcp` is the same server over HTTP, for when nothing is installed yet. It needs no key and answers from the docs of released packages, not the versions in your project.
+
+```bash
+claude mcp add --transport http hooklink https://hooklink.org/mcp
+```
+
+`check_snippet` sends your code to that server. Use the local one if it must not leave your machine.

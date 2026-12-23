@@ -1,0 +1,164 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAnnouncer } from '@koiwu/react-hooklink';
+
+export interface SuggestionField {
+  /** What the person calls the field. It names the field to the model and in the buttons. */
+  label: string;
+  /** The only values allowed, for a select or a set of radios. */
+  options?: readonly string[];
+}
+
+export interface SuggestionTool {
+  name: 'suggest_fields';
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+export interface SuggestionRequest {
+  /** Offer this tool to your model, and return the input it calls it with. */
+  tool: SuggestionTool;
+  /** What you passed to `suggest`, such as the text to fill the form from. */
+  context: string;
+  signal: AbortSignal;
+}
+
+export interface FormSuggestionsOptions<Name extends string> {
+  model: (request: SuggestionRequest) => Promise<unknown>;
+  /** Called only when the person accepts a suggestion. Write it into your form here. */
+  onAccept: (name: Name, value: string) => void;
+  /** Announced when suggestions arrive. */
+  readyMessage?: (count: number) => string;
+}
+
+export interface UseFormSuggestions<Name extends string> {
+  suggest: (context: string) => Promise<void>;
+  status: 'idle' | 'asking' | 'done' | 'error';
+  error: Error | null;
+  /** What is suggested and not yet accepted or dismissed. */
+  suggestions: Partial<Record<Name, string>>;
+  accept: (name: Name) => void;
+  acceptAll: () => void;
+  dismiss: (name: Name) => void;
+  reset: () => void;
+  /** Props for the button that accepts one suggestion: its name says which field and which value. */
+  acceptProps: (name: Name) => { type: 'button'; 'aria-label': string; onClick: () => void };
+}
+
+const toolFor = (fields: Record<string, SuggestionField>): SuggestionTool => ({
+  name: 'suggest_fields',
+  description: 'Suggest values for a form the person is filling in. Include only fields you have a real value for; never guess.',
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    properties: Object.fromEntries(
+      Object.entries(fields).map(([name, field]) => [name, { type: 'string', description: field.label, ...(field.options ? { enum: [...field.options] } : {}) }]),
+    ),
+  },
+});
+
+// A model's output is untrusted: only the fields asked about, only text, only allowed options.
+const check = (input: unknown, fields: Record<string, SuggestionField>): Record<string, string> => {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new Error('The model did not suggest any values.');
+  const out: Record<string, string> = {};
+  for (const [name, value] of Object.entries(input)) {
+    if (!Object.hasOwn(fields, name) || typeof value !== 'string' || !value.trim()) continue;
+    const { options } = fields[name]!;
+    if (!options || options.includes(value)) out[name] = value;
+  }
+  return out;
+};
+
+interface State {
+  status: UseFormSuggestions<string>['status'];
+  error: Error | null;
+  values: Record<string, string>;
+}
+const IDLE: State = { status: 'idle', error: null, values: {} };
+
+/**
+ * Suggestions for a form's fields from your model. Nothing is written into the form until the person
+ * accepts it, field by field or all at once.
+ *
+ * With `useForm`: `onAccept: (name, value) => form.setValue(name, value)`.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ai/docs/use-form-suggestions.md
+ */
+export function useFormSuggestions<Name extends string>(
+  fields: Record<Name, SuggestionField>,
+  { model, onAccept, readyMessage = (count) => (count === 1 ? '1 suggestion ready' : `${count || 'No'} suggestions ready`) }: FormSuggestionsOptions<Name>,
+): UseFormSuggestions<Name> {
+  const [state, setState] = useState<State>(IDLE);
+  const announce = useAnnouncer();
+  const running = useRef<AbortController | null>(null);
+  const latest = useRef({ fields, model, onAccept, readyMessage });
+  useEffect(() => {
+    latest.current = { fields, model, onAccept, readyMessage };
+  });
+  useEffect(() => () => running.current?.abort(), []);
+  // What is on offer now, so that two calls in one event do not accept a value twice.
+  const offered = useRef<Record<string, string>>({});
+
+  const offer = useCallback((next: State) => {
+    offered.current = next.values;
+    setState(next);
+  }, []);
+
+  const reset = useCallback(() => {
+    running.current?.abort();
+    offer(IDLE);
+  }, [offer]);
+
+  const suggest = useCallback(
+    async (context: string) => {
+      running.current?.abort();
+      const controller = new AbortController();
+      running.current = controller;
+      const { signal } = controller;
+      offer({ ...IDLE, status: 'asking' });
+      try {
+        const input = await latest.current.model({ tool: toolFor(latest.current.fields), context, signal });
+        if (signal.aborted) return;
+        const values = check(input, latest.current.fields);
+        offer({ status: 'done', error: null, values });
+        announce(latest.current.readyMessage(Object.keys(values).length));
+      } catch (error) {
+        if (signal.aborted) return;
+        offer({ status: 'error', values: {}, error: error instanceof Error ? error : new Error(String(error)) });
+      }
+    },
+    [announce, offer],
+  );
+
+  const take = useCallback(
+    (name: string) => {
+      const value = offered.current[name];
+      if (value === undefined) return undefined;
+      const { [name]: _taken, ...rest } = offered.current;
+      offered.current = rest;
+      setState((now) => ({ ...now, values: rest }));
+      return value;
+    },
+    [],
+  );
+
+  const accept = useCallback(
+    (name: Name) => {
+      const value = take(name);
+      if (value !== undefined) latest.current.onAccept(name, value);
+    },
+    [take],
+  );
+  const acceptAll = useCallback(() => {
+    for (const name of Object.keys(offered.current)) accept(name as Name);
+  }, [accept]);
+  const dismiss = useCallback((name: Name) => void take(name), [take]);
+
+  const suggestions = state.values as Partial<Record<Name, string>>;
+  const acceptProps = (name: Name) => ({
+    type: 'button' as const,
+    'aria-label': `Use suggestion for ${fields[name].label}: ${suggestions[name] ?? ''}`,
+    onClick: () => accept(name),
+  });
+
+  return { suggest, status: state.status, error: state.error, suggestions, accept, acceptAll, dismiss, reset, acceptProps };
+}

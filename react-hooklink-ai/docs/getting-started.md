@@ -14,8 +14,8 @@ npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink
 
 | Import | What is in it |
 |---|---|
-| `@koiwu/react-hooklink-ai` | `useStreamAnnouncer`, `ToolCall` |
+| `@koiwu/react-hooklink-ai` | `useStreamAnnouncer`, `ToolCall`, `useTextStream`, `StreamingText`, `useStickToBottom`, `MessageList`, `fromAISDK`, `useFormSuggestions` |
 | `@koiwu/react-hooklink-ai/data` | `useDataAnswer`, `describeColumnsForModel`, `queryTool`, `validateQuery` |
-| `@koiwu/react-hooklink-ai/styles.css` | The look of `ToolCall` |
+| `@koiwu/react-hooklink-ai/styles.css` | The look of `ToolCall`, `StreamingText` and `MessageList` |
 
 Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest.

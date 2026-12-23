@@ -6,4 +6,4 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 copyFileSync(`${root}src/styles.css`, `${root}dist/styles.css`);
 writeFileSync(`${root}dist/styles.css.d.ts`, 'export {};\n');
-chmodSync(`${root}dist/mcp.js`, 0o755);
+for (const file of ['mcp.js', 'cli.js']) chmodSync(`${root}dist/${file}`, 0o755);

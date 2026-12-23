@@ -1,0 +1,12 @@
+{
+  "id": "ai-08-chat-actions",
+  "area": "ai",
+  "title": "Show and allow what the assistant does",
+  "heldOut": true,
+  "noNames": true,
+  "traps": [
+    "approval answered with the wrong id",
+    "actions never shown"
+  ],
+  "requires": []
+}

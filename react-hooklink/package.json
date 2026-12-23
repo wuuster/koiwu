@@ -1,6 +1,6 @@
 {
   "name": "@koiwu/react-hooklink",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Typed React hooks and helpers for forms, accessibility, state, storage, timers, browser APIs, async work and context.",
   "keywords": [
     "react",

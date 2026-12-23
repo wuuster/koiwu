@@ -16,15 +16,15 @@ The evals run on Claude Code (`claude -p`). The harness can also run Codex CLI (
 
 The plan first set a bar of 15 percentage points of pass rate, then briefly 15% less cost per task. A first pass showed every arm passing nearly every task, so a fixed pass line said little; what the docs change is mostly how much work the agent spends finding the answer.
 
-## From 1.4
+## From 1.5
 
 The arms change: each release is compared with the one before.
 
 | Arm | What the agent has |
 |---|---|
 | `baseline` | The 1.3 packages, which have their docs |
-| `bundled` | The 1.4 packages, the AI package included |
-| `pointer` | The 1.4 packages and the pointer line |
+| `bundled` | The 1.5 packages, the AI package included |
+| `pointer` | The 1.5 packages and the pointer line |
 | `mcp` | The 1.3 packages and the MCP server built from this checkout, on the 18 development tasks of 1.3 (`--tasks dev13`) |
 
 Four tasks in the `ai` area were written before the AI package's code, one of them held out. Their prompts say only what the person wants: `selftest.mjs` fails a `noNames` task whose prompt names a package, hook, component or file. Their tests find things by role, and the app's `src/model.ts` stands in for a model, so no run needs a model key.
@@ -36,7 +36,9 @@ node evals/run.mjs --agent claude --arm mcp --tasks dev13 --model <model id> --o
 node evals/report.mjs evals/results/claude-* --previous <1.3 bundled results folder>
 ```
 
-Agent runs cost money, and none has been made for 1.4. Not done yet: the second, plainer wording of the 1.3 development prompts (their hidden tests look for exact names and would need loosening first), and the check that Baseline does not already pass the AI tasks cheaply.
+Four more `ai` tasks cover the streaming, chat and form pieces: stopping a streamed answer, following it, filling a form from a model and `useChat` messages (held out). Unlike the first four, **they were written after the code they test**, by the same author, so read their results with that in mind.
+
+Agent runs cost money, and none has been made for 1.5: they are postponed until the AI work is complete, around 1.7. Not done yet: the second, plainer wording of the 1.3 development prompts (their hidden tests look for exact names and would need loosening first), and the check that Baseline does not already pass the AI tasks cheaply.
 
 ## Results for 1.3
 

@@ -11,8 +11,8 @@ export default defineConfig([
     banner: { js: '"use client";' },
   },
   {
-    // The MCP server is a command, never imported by an app. It needs Node and nothing else.
-    entry: { mcp: 'src/mcp/cli.ts' },
+    // The MCP server and the `hooklink` command, never imported by an app. They need Node and nothing else.
+    entry: { mcp: 'src/mcp/cli.ts', cli: 'src/cli.ts' },
     format: ['esm'],
     platform: 'node',
     target: 'node18',

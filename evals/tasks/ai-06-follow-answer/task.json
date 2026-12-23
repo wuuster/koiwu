@@ -1,0 +1,12 @@
+{
+  "id": "ai-06-follow-answer",
+  "area": "ai",
+  "title": "Follow a long answer",
+  "heldOut": false,
+  "noNames": true,
+  "traps": [
+    "the newest text is out of view",
+    "pulls the person back down"
+  ],
+  "requires": []
+}

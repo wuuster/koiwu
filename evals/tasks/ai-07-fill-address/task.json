@@ -1,0 +1,12 @@
+{
+  "id": "ai-07-fill-address",
+  "area": "ai",
+  "title": "Fill a form from a pasted message",
+  "heldOut": false,
+  "noNames": true,
+  "traps": [
+    "typed values are overwritten",
+    "written without asking"
+  ],
+  "requires": []
+}

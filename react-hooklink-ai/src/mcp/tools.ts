@@ -99,6 +99,9 @@ export function callTool(root: string, name: string, args: Record<string, unknow
   const pages = loadPages(root);
   if (!pages.length) return { text: `No Hooklink package is installed under ${root}.`, isError: true };
   if (name === 'find_hook') return { text: findHook(pages, value) };
-  if (name === 'get_page') return { text: getPage(pages, value) };
+  if (name === 'get_page') {
+    const text = getPage(pages, value);
+    return { text, ...(text.startsWith('There is no page') ? { isError: true } : {}) };
+  }
   return { text: searchDocs(pages, value) };
 }

@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
 
-## 1.4.0
+## 1.5.0
 
 - The README and `AGENTS.md` say what bundlers can drop, and point to `@koiwu/react-hooklink-ai`; keywords for tree shaking.
 - Each hook's doc comment carries an `@example`.

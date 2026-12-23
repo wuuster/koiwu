@@ -1,0 +1,24 @@
+<!-- Generated from README.md by scripts/agent-docs.mjs. Edit the README, then run `npm run docs`. -->
+
+# Command line
+
+## Command line
+
+The same lookups for agents and CI jobs that can run a command but not an MCP server. It reads the docs of the Hooklink packages installed in the project, and needs no network once installed.
+
+```bash
+npx -p @koiwu/react-hooklink-ai hooklink docs
+```
+
+```bash
+npx -p @koiwu/react-hooklink-ai hooklink docs useDebounce
+```
+
+```bash
+npx -p @koiwu/react-hooklink-ai hooklink search scroll lock
+```
+
+- `docs` lists the pages; `docs <name>` prints one; `search <words>` prints the lines that hold every word.
+- `--root <folder>` reads another project.
+- Exit code 0 means found, 1 nothing found, 2 wrong usage.
+- Keep the `-p @koiwu/react-hooklink-ai`: `npx hooklink` alone could fetch an unrelated package where this one is not installed.

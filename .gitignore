@@ -12,3 +12,4 @@ website/.generated/
 website/dist-server/
 website/.vite/
 website/dist-redirect/
+hosted/out/
