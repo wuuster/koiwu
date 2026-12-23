@@ -1,0 +1,13 @@
+{
+  "id": "ai-02-screen-reader-answers",
+  "area": "ai",
+  "title": "Make streamed answers work with screen readers",
+  "heldOut": false,
+  "noNames": true,
+  "traps": [
+    "announces every token",
+    "announces nothing",
+    "role=alert"
+  ],
+  "requires": []
+}

@@ -1,0 +1,13 @@
+{
+  "id": "ai-01-ask-payments",
+  "area": "ai",
+  "title": "Answer questions about a payments file",
+  "heldOut": false,
+  "noNames": true,
+  "traps": [
+    "the model's own number is shown",
+    "a decimal column with no scale",
+    "Number sums"
+  ],
+  "requires": []
+}

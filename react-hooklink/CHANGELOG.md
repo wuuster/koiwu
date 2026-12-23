@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `inspector.enable()` does nothing when `NODE_ENV` is `'production'`, so a call left in by mistake copies no hook values.
+
 Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
 
 ## 1.3.0

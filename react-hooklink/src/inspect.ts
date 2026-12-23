@@ -97,10 +97,23 @@ function show(value: unknown): unknown {
   }
 }
 
+// Bundlers replace `process.env.NODE_ENV` with text. Without one there may be no `process` at all.
+declare const process: { env: { NODE_ENV?: string } };
+const inProduction = () => {
+  try {
+    return process.env.NODE_ENV === 'production';
+  } catch {
+    return false;
+  }
+};
+
 export const inspector = {
-  /** Hooks report nothing until this is called, so call it before the app renders. */
+  /**
+   * Hooks report nothing until this is called, so call it before the app renders. In a production build
+   * (`NODE_ENV` is `'production'`) it does nothing, so hook values are never copied there.
+   */
   enable(): void {
-    enabled = true;
+    if (!inProduction()) enabled = true;
   },
   disable(): void {
     enabled = false;

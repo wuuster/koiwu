@@ -1,0 +1,12 @@
+{
+  "id": "ai-04-chart-sales",
+  "area": "ai",
+  "title": "Chart what the assistant found",
+  "heldOut": true,
+  "noNames": true,
+  "traps": [
+    "numbers parsed from the model's text",
+    "Number sums"
+  ],
+  "requires": []
+}
