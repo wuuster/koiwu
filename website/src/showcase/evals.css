@@ -1,0 +1,50 @@
+/* The agent evals page. Colours come from the site's own variables, so it follows light and dark. */
+.evals{--ev-good:var(--code-str);--ev-noise:var(--muted)}
+
+.ev-verdicts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.ev-verdict{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border:1px solid var(--edge);border-radius:16px;background:var(--inset)}
+.ev-verdict b{font-size:1.5rem;line-height:1.15;letter-spacing:-.02em;color:var(--ink)}
+.ev-verdict span{color:var(--secondary);font-size:var(--text-small);line-height:1.45}
+.ev-verdict.ev-good{border-color:var(--rule);background:linear-gradient(160deg,var(--highlight),var(--inset) 70%)}
+.ev-verdict.ev-good b{color:var(--ev-good)}
+
+.ev-ranges ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.ev-ranges li{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2.4fr) minmax(150px,1fr);align-items:center;gap:14px}
+.ev-range-label{font-weight:600;color:var(--ink)}
+.ev-track{position:relative;height:30px;border-radius:15px;background:var(--inset);border:1px solid var(--divider)}
+.ev-zero{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--input-edge)}
+.ev-span{position:absolute;top:9px;height:10px;border-radius:5px;background:var(--ev-noise);opacity:.55;transform-origin:left center;transform:scaleX(0);transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.ev-dot{position:absolute;top:6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--ev-noise);border:2px solid var(--panel);opacity:0;transition:opacity .4s .5s}
+.ev-ranges li.clear .ev-span{background:var(--ev-good);opacity:.8}
+.ev-ranges li.clear .ev-dot{background:var(--ev-good)}
+.ev-ranges.shown .ev-span{transform:scaleX(1)}
+.ev-ranges.shown .ev-dot{opacity:1}
+.ev-ranges.still .ev-span,.ev-ranges.still .ev-dot{transition:none}
+.ev-range-value{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700}
+.ev-range-value small{font-weight:400;color:var(--secondary)}
+.ev-range-value em{display:block;font-style:normal;font-weight:600;font-size:var(--text-small);color:var(--secondary)}
+.ev-ranges li.clear .ev-range-value em{color:var(--ev-good)}
+.ev-axis{position:relative;height:1.4em;font-size:var(--text-small);color:var(--muted)}
+.ev-axis span{position:absolute;top:0;white-space:nowrap}
+.ev-axis .ev-axis-zero{transform:translateX(-50%)}
+
+.ev-reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
+.ev-reads figure{margin:0;display:grid;gap:10px}
+.ev-reads figcaption{font-weight:700;color:var(--ink)}
+.ev-read{display:grid;grid-template-columns:7.5em 1fr 3em;align-items:center;gap:10px;font-size:var(--text-small);color:var(--secondary)}
+.ev-read b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.ev-meter{height:12px;border-radius:6px;background:var(--inset);border:1px solid var(--divider);overflow:hidden}
+.ev-meter span{display:block;height:100%;background:var(--violet)}
+
+.ev-pointer{display:grid;gap:12px;justify-items:start}
+.ev-pointer code{display:block;padding:14px 16px;border-radius:12px;background:var(--inset);border:1px solid var(--edge);color:var(--inline);white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+
+.evals [data-hl-part="step"]{align-items:flex-start}
+
+@media (max-width:760px){
+  .ev-ranges li{grid-template-columns:minmax(0,1fr);gap:6px}
+  .ev-axis-row > span:first-child,.ev-axis-row > span:last-child{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .ev-span,.ev-dot{transition:none}
+}

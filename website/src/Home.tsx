@@ -18,6 +18,27 @@ const facts = [
   'MIT license',
 ];
 
+/** The headline result of the 1.3 agent evals, linked to the page that shows the numbers. */
+function EvalsCallout() {
+  return (
+    <Link className="evals-callout" to="agent-evals">
+      <span className="evals-figure">
+        <strong>12–15%</strong>
+        <span>cheaper per task</span>
+      </span>
+      <span className="evals-copy">
+        <b>One line in <code>AGENTS.md</code> cut Claude Code’s cost</b>
+        <span className="evals-bars" aria-hidden="true">
+          <span>Before</span><i />
+          <span>With the line</span><i />
+        </span>
+        <span className="evals-note">Same pass rate · 360 eval runs</span>
+        <span className="evals-more">See the results <span aria-hidden="true">→</span></span>
+      </span>
+    </Link>
+  );
+}
+
 function NewIn() {
   return (
     <section className="new-in" aria-labelledby="new-in">
@@ -69,6 +90,7 @@ function Hero() {
       <ul className="facts">
         {facts.map((fact) => <li key={fact}>{fact}</li>)}
       </ul>
+      <EvalsCallout />
       <Explore />
       <nav className="tracks" aria-label="Explore Hooklink">
         <Link to="useForm">Forms</Link>

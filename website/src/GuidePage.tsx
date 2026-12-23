@@ -20,7 +20,11 @@ const demos: Partial<Record<GuideName, ComponentType>> = {
   charts: lazy(() => import('./showcase/pages').then((m) => ({ default: m.ChartsPage }))),
   dashboard: lazy(() => import('./showcase/pages').then((m) => ({ default: m.DashboardPage }))),
   'data-engine': lazy(() => import('./showcase/pages').then((m) => ({ default: m.EnginePage }))),
+  'agent-evals': lazy(() => import('./showcase/pages').then((m) => ({ default: m.EvalsPage }))),
 };
+
+/** What a page calls its live part, when "Live demos" would undersell it. */
+const demoTitles: Partial<Record<GuideName, string>> = { 'agent-evals': 'The results' };
 
 const packageNames = { ui: '@koiwu/react-hooklink-ui', data: '@koiwu/react-hooklink-data' } as const;
 
@@ -160,14 +164,14 @@ export function GuidePage({ name }: { name: GuideName }) {
         <LiveExample><Benchmarks/></LiveExample>
       </>}
       {Demos && <nav className="section-links" aria-label="On this page">
-        <a href="#live-demos">Live demos</a>
+        <a href="#live-demos">{demoTitles[name] ?? 'Live demos'}</a>
         {listed[name] && <a href="#every-part">API reference</a>}
         <a href="#details">Guide</a>
       </nav>}
       {guide.package && <Install of={guide.package} withData={name === 'data-table' || name === 'charts' || name === 'dashboard'} />}
       {Demos && (
         <section aria-labelledby="live-demos">
-          <h2 id="live-demos" className="labs-title">Live demos</h2>
+          <h2 id="live-demos" className="labs-title">{demoTitles[name] ?? 'Live demos'}</h2>
           <LiveExample>
             <Demos />
           </LiveExample>
