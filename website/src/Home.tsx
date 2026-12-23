@@ -12,6 +12,9 @@ import type { ComponentName } from './components';
 import { PACKAGE } from './seo';
 import sizes from '../.generated/size.json';
 
+/** Gives Claude Code Hooklink's docs from the hosted MCP server; nothing to install. */
+const ADD_MCP = 'claude mcp add --transport http hooklink https://hooklink.org/mcp';
+
 const firstSentence = (text = '') => text.split(/(?<=\.) /)[0]!;
 
 const facts = [
@@ -70,27 +73,6 @@ function Highlights() {
   );
 }
 
-/** The headline result of the 1.3 agent evals, linked to the page that shows the numbers. */
-function EvalsCallout() {
-  return (
-    <Link className="evals-callout" to="agent-evals">
-      <span className="evals-figure">
-        <strong>12–15%</strong>
-        <span>cheaper per task</span>
-      </span>
-      <span className="evals-copy">
-        <b>One line in <code>AGENTS.md</code> cut Claude Code’s cost</b>
-        <span className="evals-bars" aria-hidden="true">
-          <span>Before</span><i />
-          <span>With the line</span><i />
-        </span>
-        <span className="evals-note">Same pass rate · 360 eval runs</span>
-        <span className="evals-more">See the results <span aria-hidden="true">→</span></span>
-      </span>
-    </Link>
-  );
-}
-
 function NewIn() {
   return (
     <section className="new-in" aria-labelledby="new-in">
@@ -138,8 +120,11 @@ function Hero() {
         The hooks package is tree-shakable (<code>sideEffects: false</code>) with no dependencies beyond React, so your app ships only what you import.
         <code>useBoolean</code> alone adds under 1&nbsp;kB gzipped, and every export together is about {Math.round(sizes.all / 1000)}&nbsp;kB.
       </p>
-      <div className="actions">
+      <div className="installs">
         <Copy label={`npm install ${PACKAGE}`} value={`npm install ${PACKAGE}`} />
+        <Copy label={ADD_MCP} value={ADD_MCP} />
+      </div>
+      <div className="actions">
         <Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link>
         <a className="cta ghost" href="#catalog">Browse hooks</a>
       </div>
@@ -147,7 +132,6 @@ function Hero() {
         {facts.map((fact) => <li key={fact}>{fact === 'Tree-shakable' ? <Link to="benchmarks">{fact}</Link> : fact}</li>)}
       </ul>
       <NewIn />
-      <EvalsCallout />
       <Showcase />
       <nav className="tracks" aria-label="Explore Hooklink">
         <Link to="useForm">Forms</Link>
@@ -214,52 +198,38 @@ function About() {
   );
 }
 
-/** The AI pieces, whose demos the home page takes turns showing. */
+/** The AI pieces, one of whose demos the home page shows. */
 const featured: ComponentName[] = [
   'MessageList', 'ToolCall', 'useDataAnswer', 'useFormSuggestions', 'StreamingText',
   'useTextStream', 'useStickToBottom', 'useStreamAnnouncer', 'fromAISDK',
 ];
 
-/**
- * One AI demo at a time, a random one on each load. It moves on every 12 seconds until the person uses the
- * demo or chooses Pause, waits while the pointer or focus is on it, and stays still for reduced motion.
- */
-function Rotation() {
-  const reduced = useReducedMotion();
-  const [index, setIndex] = useState(() => Math.floor(Math.random() * featured.length));
-  const [paused, setPaused] = useState(false);
-  const [busy, setBusy] = useState({ pointer: false, focus: false });
-  const move = (by: number) => setIndex((i) => (i + by + featured.length) % featured.length);
-  useInterval(() => move(1), reduced || paused || busy.pointer || busy.focus ? null : 12_000);
-  const name = featured[index]!;
+/** A different demo from the one shown on the last load, chosen at random. */
+function pickDemo() {
+  const count = featured.length;
+  let index = Math.floor(Math.random() * count);
+  try {
+    const last = localStorage.getItem('hooklink:demo');
+    if (last !== null) index = (Number(last) + 1 + Math.floor(Math.random() * (count - 1))) % count;
+    localStorage.setItem('hooklink:demo', String(index));
+  } catch {
+    // Storage can be blocked; any demo will do.
+  }
+  return featured[index] ?? featured[0]!;
+}
 
+function RandomDemo() {
+  const [name] = useState(pickDemo);
   return (
-    <div className="rotation">
-      <div className="pick" role="group" aria-label="Choose a demo">
-        <button type="button" onClick={() => { setPaused(true); move(-1); }}>Previous</button>
-        <span>{index + 1} of {featured.length}</span>
-        <button type="button" onClick={() => { setPaused(true); move(1); }}>Next</button>
-        {!reduced && <button type="button" onClick={() => setPaused((p) => !p)}>{paused ? 'Play' : 'Pause'}</button>}
-      </div>
-      <div
-        className="rotation-demo"
-        onPointerEnter={() => setBusy((b) => ({ ...b, pointer: true }))}
-        onPointerLeave={() => setBusy((b) => ({ ...b, pointer: false }))}
-        onFocus={() => setBusy((b) => ({ ...b, focus: true }))}
-        onBlur={() => setBusy((b) => ({ ...b, focus: false }))}
-        // A demo someone has started is theirs: it must not be swapped away with what they did in it.
-        onPointerDown={() => setPaused(true)}
-        onKeyDown={() => setPaused(true)}
-      >
-        <LiveExample key={index}><FeaturedDemo name={name} /></LiveExample>
-      </div>
+    <div className="home-demo">
+      <LiveExample><FeaturedDemo name={name} /></LiveExample>
     </div>
   );
 }
 
 /** Drawn in the browser only, so the random choice never differs from the prerendered page. */
 function Showcase() {
-  return <LiveExample><Rotation /></LiveExample>;
+  return <LiveExample><RandomDemo /></LiveExample>;
 }
 
 export function Home() {

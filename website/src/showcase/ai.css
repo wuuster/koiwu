@@ -1,6 +1,8 @@
 /* The AI demos: answers, a chat with a height to scroll in, a log, and the panel of what a screen reader is told. */
 .ai-answer{margin:0;min-height:4.5em;line-height:1.6;text-align:left}
-.ai-chat{height:320px;display:grid;min-width:0}
+.ai-chat{max-height:420px;display:flex;flex-direction:column;min-width:0}
+/* In a page of demos the wheel must carry on to the page once the chat is at its end. */
+.ai-chat [data-hl-part=scroll]{overscroll-behavior:auto}
 .ai-log{height:160px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 12px;text-align:left;font:var(--text-small)/1.5 var(--mono)}
 .ai-log p{margin:0}
 .ai-log:focus-visible{outline:2px solid var(--violet);outline-offset:2px}

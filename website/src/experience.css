@@ -51,20 +51,6 @@ dialog::backdrop{background:#050511a8;backdrop-filter:blur(4px)}
 .hero .actions>*{min-height:45px}
 .hero .facts{gap:8px 18px;margin:16px auto 0}
 .hero .facts li{padding:0;border:0;border-radius:0;background:transparent;font-size:var(--text-small);color:var(--muted)}
-.evals-callout{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(18px,3vw,32px);max-width:780px;margin:26px auto 0;padding:20px clamp(16px,2.6vw,28px);text-align:left;text-decoration:none;color:var(--text);background:linear-gradient(125deg,var(--highlight),var(--panel) 62%);border:1px solid var(--rule);border-radius:20px;box-shadow:var(--shadow);transition:border-color .2s,transform .18s}
-.evals-callout:hover{border-color:var(--violet);transform:translateY(-2px)}
-.evals-figure{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--code-str)}
-.evals-figure strong{font-size:var(--text-title);line-height:1.05;letter-spacing:-.04em;font-weight:800;white-space:nowrap}
-.evals-figure span{font-size:var(--text-small);font-weight:600}
-.evals-copy{display:flex;flex-direction:column;gap:9px;min-width:0}
-.evals-copy b{font-size:var(--text-lead);line-height:1.35;color:var(--ink)}
-.evals-bars{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 10px;font-size:var(--text-label);color:var(--secondary)}
-.evals-bars i{width:100%;height:8px;border-radius:99px;background:var(--muted);box-shadow:none}
-.evals-bars i:last-child{width:86.5%;background:var(--code-str)}
-.evals-note{font-size:var(--text-small);color:var(--secondary)}
-.evals-more{font-size:var(--text-small);font-weight:700;color:var(--violet)}
-@media(max-width:600px){.evals-callout{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:18px}.evals-figure{flex-direction:row;align-items:baseline;gap:8px;justify-content:start}}
-@media(prefers-reduced-motion:reduce){.evals-callout{transition:none}.evals-callout:hover{transform:none}}
 .spotlight{position:relative;margin:26px auto 0;max-width:780px;padding:0 clamp(14px,2vw,24px) 22px;background:radial-gradient(ellipse at top right,#8052ef12,transparent 65%),var(--panel);border:1px solid var(--edge);border-radius:20px;box-shadow:var(--shadow);text-align:left}
 .spot-top{padding:13px 0;border-bottom:1px solid var(--line);justify-content:space-between}
 .spot-top a{font:600 var(--text-body)/1.4 var(--mono);letter-spacing:-.04em;color:var(--ink);min-width:0}
@@ -210,9 +196,9 @@ article[data-expanded],.lab[data-expanded]{position:fixed;z-index:65;inset:0;wid
 .highlights button:hover{color:var(--text)}
 
 .hero .new-in{max-width:780px;margin:30px auto 0}
-.rotation{margin-top:34px}
-.rotation .pick{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-bottom:14px;font-size:var(--text-small);color:var(--secondary)}
-.rotation .pick button{font:inherit;padding:6px 16px;border:1px solid var(--edge);border-radius:99px;background:var(--panel);color:var(--secondary);cursor:pointer}
-.rotation .pick button:hover{color:var(--text)}
-/* Demos differ in height; this keeps what follows from jumping when one replaces another. */
-.rotation-demo{min-height:560px;text-align:left}
+.home-demo{margin-top:34px;text-align:left}
+
+.hero .installs{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:22px}
+.hero .installs .copy{display:flex;align-items:center;justify-content:center;height:auto;min-height:48px;width:min(100%,40rem);padding-block:10px;overflow-wrap:anywhere}
+.hero .installs .copy svg{flex:none}
+.hero .installs + .actions{margin-top:12px}
