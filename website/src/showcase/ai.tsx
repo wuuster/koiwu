@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactNode, useEffect, useState } from 'react';
+import { type ComponentType, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useForm, useInterval } from '@koiwu/react-hooklink';
 import {
   fromAISDK,
@@ -135,8 +135,11 @@ function MessageListDemo() {
   const first = useTextStream();
   const second = useTextStream();
   const [call, setCall] = useState<MessageToolCall | null>(null);
+  const tool = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(tool.current), []);
 
   const ask = () => {
+    clearTimeout(tool.current);
     setCall(null);
     second.reset();
     first.start((signal) => scriptedAnswer('I found 3 installers older than a year. I can delete them for you.', signal));
@@ -151,7 +154,7 @@ function MessageListDemo() {
   const approve = () => {
     setCall((c) => c && { ...c, state: 'running' });
     // Nothing is deleted: the scripted tool only waits, then reports.
-    setTimeout(() => {
+    tool.current = setTimeout(() => {
       setCall((c) => c && { ...c, state: 'done', output: { deleted: files.length } });
       second.start((signal) => scriptedAnswer('Done. I deleted the 3 installers and left everything else.', signal));
     }, 700);
@@ -171,12 +174,13 @@ function MessageListDemo() {
     ],
   };
   const streaming = first.status === 'streaming' || second.status === 'streaming';
+  const busy = streaming || call?.state === 'running';
   const messages = first.status === 'idle' ? [] : [question, answer];
 
   return (
     <div className="stack">
       <div className="row">
-        <button type="button" onClick={ask} disabled={streaming}>Ask “{QUESTION}”</button>
+        <button type="button" onClick={ask} disabled={busy}>Ask “{QUESTION}”</button>
         {streaming && <button type="button" onClick={() => { first.stop(); second.stop(); }}>Stop</button>}
       </div>
       <div className="ai-chat">

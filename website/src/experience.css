@@ -208,4 +208,11 @@ article[data-expanded],.lab[data-expanded]{position:fixed;z-index:65;inset:0;wid
 .highlights a{font-weight:600;color:var(--inline)}
 .highlights button{font:inherit;font-size:var(--text-label);padding:3px 10px;border:1px solid var(--edge);border-radius:99px;background:transparent;color:var(--secondary);cursor:pointer}
 .highlights button:hover{color:var(--text)}
-.home-ai{max-width:none;margin:18px 0 10px;text-align:left}
+
+.hero .new-in{max-width:780px;margin:30px auto 0}
+.rotation{margin-top:34px}
+.rotation .pick{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-bottom:14px;font-size:var(--text-small);color:var(--secondary)}
+.rotation .pick button{font:inherit;padding:6px 16px;border:1px solid var(--edge);border-radius:99px;background:var(--panel);color:var(--secondary);cursor:pointer}
+.rotation .pick button:hover{color:var(--text)}
+/* Demos differ in height; this keeps what follows from jumping when one replaces another. */
+.rotation-demo{min-height:560px;text-align:left}

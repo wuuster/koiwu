@@ -1,7 +1,6 @@
-import { lazy, useState, useSyncExternalStore } from 'react';
+import { type ComponentType, lazy, useState, useSyncExternalStore } from 'react';
 import { useInterval, useReducedMotion } from '@koiwu/react-hooklink';
 import { catalog, groups, names } from './catalog';
-import { Explore } from './Explore';
 import { Copy, Icon } from './Controls';
 import { Inline } from './Inline';
 import { descriptionOf, introOf } from './library';
@@ -9,6 +8,7 @@ import { version, releaseLine } from './versions';
 import { LiveExample } from './LiveExample';
 import { Link } from './router';
 import type { Route } from './seo';
+import type { ComponentName } from './components';
 import { PACKAGE } from './seo';
 import sizes from '../.generated/size.json';
 
@@ -22,8 +22,8 @@ const facts = [
   'MIT license',
 ];
 
-/** The scripted chat of the AI overview, loaded with the other live demos once the page is open. */
-const AiChat = lazy(() => import('./showcase/pages').then((m) => ({ default: m.AiOverview })));
+/** A component page's demo, loaded with the other live demos once the page is open. */
+const FeaturedDemo = lazy(() => import('./showcase/pages').then((m) => ({ default: m.ComponentDemo }))) as ComponentType<{ name: ComponentName }>;
 
 /** One line at a time, each linking to the page that shows it. */
 const highlights: Array<{ text: string; to: Route }> = [
@@ -35,23 +35,35 @@ const highlights: Array<{ text: string; to: Route }> = [
 ];
 
 /**
- * The highlights, one at a time. It moves on every few seconds, and stops on a press of Pause or
- * when the person prefers reduced motion; Next steps through them either way. It is not a live
+ * The highlights, one at a time. It moves on every few seconds, and stops on a press of Pause, while
+ * the pointer or focus is on it, so a link never changes as it is chosen, and when the person prefers
+ * reduced motion; Next steps through them either way. It is not a live
  * region: a change nobody asked for is not read out.
  */
 function Highlights() {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const next = () => setIndex((i) => (i + 1) % highlights.length);
-  useInterval(next, reduced || paused ? null : 4000);
+  useInterval(next, reduced || paused || hovered || focused ? null : 4000);
   const { text, to } = highlights[index]!;
 
   return (
-    <div className="highlights" role="group" aria-label="Highlights">
-      <Link to={to}>{text}</Link>
+    <div
+      className="highlights"
+      role="group"
+      aria-label="Highlights"
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
+      {/* Only the link holds focus still: after a press of Play, the button keeps focus and it must move again. */}
+      <span onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
+        <Link to={to}>{text}</Link>
+      </span>
       {!reduced && (
-        <button type="button" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>{paused ? 'Play' : 'Pause'}</button>
+        <button type="button" onClick={() => setPaused((p) => !p)}>{paused ? 'Play' : 'Pause'}</button>
       )}
       <button type="button" onClick={next} aria-label={`Next highlight, ${index + 1} of ${highlights.length}`}>Next</button>
     </div>
@@ -134,8 +146,9 @@ function Hero() {
       <ul className="facts">
         {facts.map((fact) => <li key={fact}>{fact === 'Tree-shakable' ? <Link to="benchmarks">{fact}</Link> : fact}</li>)}
       </ul>
+      <NewIn />
       <EvalsCallout />
-      <Explore />
+      <Showcase />
       <nav className="tracks" aria-label="Explore Hooklink">
         <Link to="useForm">Forms</Link>
         <Link to="useFocusTrap">Accessibility</Link>
@@ -201,21 +214,58 @@ function About() {
   );
 }
 
-/** The AI overview's scripted chat, under the release card. */
-function TryAi() {
+/** The AI pieces, whose demos the home page takes turns showing. */
+const featured: ComponentName[] = [
+  'MessageList', 'ToolCall', 'useDataAnswer', 'useFormSuggestions', 'StreamingText',
+  'useTextStream', 'useStickToBottom', 'useStreamAnnouncer', 'fromAISDK',
+];
+
+/**
+ * One AI demo at a time, a random one on each load. It moves on every 12 seconds until the person uses the
+ * demo or chooses Pause, waits while the pointer or focus is on it, and stays still for reduced motion.
+ */
+function Rotation() {
+  const reduced = useReducedMotion();
+  const [index, setIndex] = useState(() => Math.floor(Math.random() * featured.length));
+  const [paused, setPaused] = useState(false);
+  const [busy, setBusy] = useState({ pointer: false, focus: false });
+  const move = (by: number) => setIndex((i) => (i + by + featured.length) % featured.length);
+  useInterval(() => move(1), reduced || paused || busy.pointer || busy.focus ? null : 12_000);
+  const name = featured[index]!;
+
   return (
-    <section className="home-ai" aria-label="Try the AI pieces">
-      <LiveExample><AiChat /></LiveExample>
-    </section>
+    <div className="rotation">
+      <div className="pick" role="group" aria-label="Choose a demo">
+        <button type="button" onClick={() => { setPaused(true); move(-1); }}>Previous</button>
+        <span>{index + 1} of {featured.length}</span>
+        <button type="button" onClick={() => { setPaused(true); move(1); }}>Next</button>
+        {!reduced && <button type="button" onClick={() => setPaused((p) => !p)}>{paused ? 'Play' : 'Pause'}</button>}
+      </div>
+      <div
+        className="rotation-demo"
+        onPointerEnter={() => setBusy((b) => ({ ...b, pointer: true }))}
+        onPointerLeave={() => setBusy((b) => ({ ...b, pointer: false }))}
+        onFocus={() => setBusy((b) => ({ ...b, focus: true }))}
+        onBlur={() => setBusy((b) => ({ ...b, focus: false }))}
+        // A demo someone has started is theirs: it must not be swapped away with what they did in it.
+        onPointerDown={() => setPaused(true)}
+        onKeyDown={() => setPaused(true)}
+      >
+        <LiveExample key={index}><FeaturedDemo name={name} /></LiveExample>
+      </div>
+    </div>
   );
+}
+
+/** Drawn in the browser only, so the random choice never differs from the prerendered page. */
+function Showcase() {
+  return <LiveExample><Rotation /></LiveExample>;
 }
 
 export function Home() {
   return (
     <div className="page home">
       <Hero />
-      <NewIn />
-      <TryAi />
       <Catalog />
       <About />
     </div>
