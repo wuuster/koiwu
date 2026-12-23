@@ -8,7 +8,7 @@ import { version, releaseLine } from './versions';
 import { LiveExample } from './LiveExample';
 import { Link } from './router';
 import type { Route } from './seo';
-import type { ComponentName } from './components';
+import { componentDocs, type ComponentDoc, type ComponentName, packageOfEntry } from './components';
 import { PACKAGE } from './seo';
 import sizes from '../.generated/size.json';
 
@@ -143,6 +143,31 @@ function Hero() {
   );
 }
 
+/** The components, charts and data hooks of the other packages, one section for each of their groups. */
+function PieceSections({ from }: { from: Array<'ui' | 'data' | 'ai'> }) {
+  const pieces = Object.entries(componentDocs) as Array<[ComponentName, ComponentDoc]>;
+  return from.map((pack) => {
+    const own = pieces.filter(([, doc]) => packageOfEntry(doc.entry) === pack);
+    return [...new Set(own.map(([, doc]) => doc.group))].map((group) => (
+      <section key={group}>
+        <h2>{{ ui: 'UI', data: 'Data', ai: 'AI' }[pack]} · {group}</h2>
+        <ul>
+          {own
+            .filter(([, doc]) => doc.group === group)
+            .map(([name, doc]) => (
+              <li key={name}>
+                <Link to={name}>
+                  {name}
+                  <span><Inline text={firstSentence(doc.lead)} /></span>
+                </Link>
+              </li>
+            ))}
+        </ul>
+      </section>
+    ));
+  });
+}
+
 function Catalog() {
   return (
     <div className="catalog" id="catalog">
@@ -164,6 +189,7 @@ function Catalog() {
           </ul>
         </section>
       ))}
+      <PieceSections from={['ui', 'data']} />
     </div>
   );
 }
@@ -236,6 +262,7 @@ export function Home() {
   return (
     <div className="page home">
       <Hero />
+      <div className="catalog"><PieceSections from={['ai']} /></div>
       <Catalog />
       <About />
     </div>

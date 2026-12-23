@@ -59,11 +59,6 @@ export function ComponentPage({ name }: { name: ComponentName }) {
       </section>
       <section className="setup" aria-labelledby="install">
         <h2 id="install">Install and import</h2>
-        {!available && (
-          <p className="hint soon">
-            Coming in Hooklink 1.5. The AI package’s first version, 0.1.0, is in the repository and installs from npm once 1.5 is released.
-          </p>
-        )}
         <Snippet code={needs[doc.entry]} label="Install packages" />
         <Snippet code={importLine} label="Import into your app" />
       </section>

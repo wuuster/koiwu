@@ -1,5 +1,5 @@
-/** Which packages are on npm. Set `ai` to true when 1.5 is released, and the notices on its pages go. */
-export const published = { ui: true, data: true, ai: false };
+/** Which packages are on npm. The site is published only once they are. */
+export const published = { ui: true, data: true, ai: true };
 
 export interface Release {
   version: string;

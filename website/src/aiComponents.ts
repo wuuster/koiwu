@@ -214,7 +214,7 @@ export function Chat() {
     entry: 'aiHooks',
     does: 'read streamed text aloud in sentences',
     description: 'useStreamAnnouncer tells screen readers each sentence of a streamed answer once it is complete, then that it finished, never every token.',
-    lead: 'A live region around streaming text is read token by token, or not at all. This hook speaks each sentence once it is complete, then says the answer has finished.',
+    lead: 'Speaks each sentence of a streamed answer once it is complete, then says it has finished. A live region around streaming text is read token by token, or not at all.',
     props: [
       ['text', 'string', 'The answer so far.'],
       ['options.status', 'StreamStatus', 'Required: `idle`, `streaming`, `done` or `error`.'],
@@ -274,7 +274,7 @@ export function SendEmailStep({ call, send, refuse }: { call: ToolCallData; send
     entry: 'aiData',
     does: 'exact answers about your data',
     description: 'useDataAnswer lets people ask about a CSV in plain words. The model writes a query from column names alone, and the data engine computes every figure.',
-    lead: 'People ask about a file in plain words. The model sees only the column names and types and writes a query. The data engine computes every figure, so totals are exact and no row is sent to the model.',
+    lead: 'Answers plain-word questions about a file with exact figures. The model sees only the column names and types and writes a query. The data engine computes every figure, so totals are exact and no row is sent to the model.',
     props: [
       ['data', 'UseDataSource', 'From `useDataSource`.'],
       ['options.model', '(request) => Promise<unknown>', 'Your model call. Offer it `request.tool` with `request.question`, and return the input the model calls the tool with, or `null`.'],

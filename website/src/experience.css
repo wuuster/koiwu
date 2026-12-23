@@ -202,3 +202,8 @@ article[data-expanded],.lab[data-expanded]{position:fixed;z-index:65;inset:0;wid
 .hero .installs .copy{display:flex;align-items:center;justify-content:center;height:auto;min-height:48px;width:min(100%,40rem);padding-block:10px;overflow-wrap:anywhere}
 .hero .installs .copy svg{flex:none}
 .hero .installs + .actions{margin-top:12px}
+/* The wordmark, its link icon and the version are gold; darker on the light theme to stay readable. */
+:root{--gold:#f5c451}
+:root[data-hl-theme="light"]{--gold:#855c00}
+header .brand,header .brand svg{color:var(--gold)}
+header .brand sup{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}

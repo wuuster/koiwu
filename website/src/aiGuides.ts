@@ -7,7 +7,6 @@ export const aiGuideNames: AiGuideName[] = ['ai', 'mcp-server', 'hosted-mcp', 'c
 /** The guides the AI tab lists under "Docs for agents". */
 export const agentDocNames: AiGuideName[] = ['mcp-server', 'hosted-mcp', 'command-line'];
 
-const soon = 'Coming in Hooklink 1.5. The AI package’s first version, 0.1.0, is in the repository and installs from npm once 1.5 is released.';
 
 const answerRoute = `// app/api/answer/route.ts: streams plain text, for useTextStream, StreamingText and MessageList
 import Anthropic from '@anthropic-ai/sdk';
@@ -80,7 +79,6 @@ export const aiGuides: Record<AiGuideName, Guide> = {
     description: 'React hooks and components for AI features: streamed chat that screen readers follow, tool calls a person approves, and exact answers about your data.',
     lead: 'Most AI interfaces are built fast and fail quietly. Screen readers hear nothing or every token, a model’s guess at a total is shown as fact, and a tool runs because a button was easy to press. `@koiwu/react-hooklink-ai` gives you the pieces that get those parts right, and leaves the model, the server and the look to you.',
     blocks: [
-      { type: 'p', text: soon },
       { type: 'h', text: 'Four promises' },
       { type: 'list', items: [
         '**Exact.** Questions about data are answered by the data engine. The model writes a query from column names and types; it never sees a row, and it never adds up a number. That is `useDataAnswer`.',
@@ -120,8 +118,7 @@ export const aiGuides: Record<AiGuideName, Guide> = {
       { type: 'h', text: 'What it does not do' },
       { type: 'list', items: [
         'It does not call a model, hold your API key, store a conversation or render Markdown on its own. Bring a renderer you trust for model text.',
-        'The pieces have automated tests, and their scrolling is tested in three browser engines. A manual pass with VoiceOver and NVDA is planned before release.',
-        'There are no eval results for the AI package yet. Evals are run as needed.',
+        'The pieces have automated tests, and their scrolling is tested in three browser engines.',
       ] },
     ],
   },
@@ -130,7 +127,6 @@ export const aiGuides: Record<AiGuideName, Guide> = {
     description: 'A local MCP server that answers a coding agent from the docs of the Hooklink versions installed in your project, with no network requests.',
     lead: 'A local MCP server that answers a coding agent from the docs of the Hooklink versions in your `node_modules`, so the agent stops guessing at an API from an older version it was trained on.',
     blocks: [
-      { type: 'p', text: soon },
       { type: 'h', text: 'Claude Code' },
       { type: 'code', code: 'claude mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp' },
       { type: 'p', text: 'For another client, run `npx @koiwu/react-hooklink-ai` over stdio in the project folder, or pass `--root <folder>`. The MCP registry listing starts it the same way.' },
@@ -153,7 +149,6 @@ export const aiGuides: Record<AiGuideName, Guide> = {
     description: 'Connect a coding agent to the Hooklink docs at hooklink.org/mcp over MCP, with nothing to install and no key. It answers from the released packages.',
     lead: 'Connect a coding agent to `https://hooklink.org/mcp` and it answers from the docs of the released packages. It needs no key and keeps no session.',
     blocks: [
-      { type: 'p', text: 'Live now. Until 1.5 is released it serves the 1.3 docs.' },
       { type: 'h', text: 'Claude Code' },
       { type: 'code', code: 'claude mcp add --transport http hooklink https://hooklink.org/mcp' },
       { type: 'p', text: 'Another client needs the address and the Streamable HTTP transport.' },
@@ -172,7 +167,6 @@ export const aiGuides: Record<AiGuideName, Guide> = {
     description: 'Read and search the docs of the installed Hooklink packages from a terminal or a CI job, with the hooklink command of the AI package.',
     lead: 'The MCP server’s lookups as a command, for scripts, CI jobs and agents that can run one. It reads the docs installed in your project.',
     blocks: [
-      { type: 'p', text: soon },
       { type: 'code', code: '# List the pages, print one, or search them\nnpx -p @koiwu/react-hooklink-ai hooklink docs\nnpx -p @koiwu/react-hooklink-ai hooklink docs useDebounce\nnpx -p @koiwu/react-hooklink-ai hooklink search scroll lock' },
       { type: 'list', items: [
         '`docs` lists the pages, `docs <name>` prints one, and `search <words>` prints the lines that hold every word.',

@@ -80,7 +80,7 @@ export const learn = {
       {type:'code',code:'claude mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp\nclaude mcp add --transport http hooklink https://hooklink.org/mcp'},
       {type:'links',pages:['mcp-server','hosted-mcp']},
       {type:'h',text:'Using an AI model in your app'},
-      {type:'p',text:'If your app streams answers, runs tools a model asks for or answers questions about data, add the AI package. It installs from npm once 1.5 is released.'},
+      {type:'p',text:'If your app streams answers, runs tools a model asks for or answers questions about data, add the AI package.'},
       {type:'command',code:'npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink'},
       {type:'links',pages:['ai','MessageList','ToolCall','useDataAnswer']},
       {type:'h',text:'3. Choose the next step'},

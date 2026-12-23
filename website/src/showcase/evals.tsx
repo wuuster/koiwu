@@ -263,9 +263,9 @@ const roadmap = [
     description: 'Docs and AGENTS.md inside each package, the pointer line in getting started, and these evals.',
   },
   {
-    label: '1.5, in progress',
+    label: '1.5',
     description:
-      'One release for both plans. A new AI package with streaming and chat pieces, an adapter for the Vercel AI SDK, tool approvals, useDataAnswer and form suggestions. A local and a hosted MCP server, and a command line for the docs. There are no eval results for 1.5 yet.',
+      'One release for both plans. A new AI package with streaming and chat pieces, an adapter for the Vercel AI SDK, tool approvals, useDataAnswer and form suggestions. A local and a hosted MCP server, and a command line for the docs.',
   },
   {
     label: 'Evals, as needed',
