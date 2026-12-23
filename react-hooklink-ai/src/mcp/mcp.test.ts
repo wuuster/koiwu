@@ -18,7 +18,7 @@ beforeAll(() => {
   const core = 'node_modules/@koiwu/react-hooklink';
   put(`${core}/package.json`, '{"version":"9.9.9"}');
   put(`${core}/AGENTS.md`, '# Hooklink\n\nRules.\n');
-  put(`${core}/docs/hooks/useDebounce.md`, '# useDebounce\n\nDelays a value until it stops changing, for a search box.\n\n```tsx\nconst slow = useDebounce(text, 300);\n```\n');
+  put(`${core}/docs/hooks/useDebounce.md`, '<!-- Generated from README.md -->\n\n# useDebounce\n\nDelays a value until it stops changing, for a search box.\n\n```tsx\nconst slow = useDebounce(text, 300);\n```\n');
   put(`${core}/docs/hooks/useToggle.md`, '# useToggle\n\nA boolean you can flip.\n');
   mkdirSync(join(project, 'apps/web'), { recursive: true });
 });
@@ -36,6 +36,7 @@ describe('the tools', () => {
     const found = text('find_hook', { job: 'a debounced search box' }, join(project, 'apps/web'));
     expect(found).toContain('## useDebounce (@koiwu/react-hooklink@9.9.9');
     expect(found).toContain('useDebounce(text, 300)');
+    expect(found).not.toContain('Generated from');
     expect(text('find_hook', { job: 'zzzz' })).toContain('Nothing matches');
   });
 

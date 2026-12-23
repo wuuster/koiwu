@@ -38,7 +38,9 @@ const words = (text: string) =>
 const isExport = (page: Page) => /\/(hooks|components)\//.test(page.path) || /^use[A-Z]/.test(page.name) || /^[A-Z][a-z]+[A-Z]/.test(page.name);
 
 const summary = (page: Page) => {
-  const body = page.text.replace(/<!--[\s\S]*?-->/g, '').replace(/^# .+$/m, '').trim();
+  // Generated pages open with a comment on a line of its own, which is no part of what the page says.
+  const lines = page.text.split('\n').filter((line) => !line.startsWith('<!--'));
+  const body = lines.join('\n').replace(/^# .+$/m, '').trim();
   const intro = body.split(/\n\n/)[0] ?? '';
   const example = /```(?:tsx?|jsx?)\n[\s\S]*?```/.exec(body)?.[0] ?? '';
   return `## ${page.title} (${page.package}@${page.version}, ${page.path})\n\n${intro}${example ? `\n\n${example}` : ''}`;
