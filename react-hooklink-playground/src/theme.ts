@@ -193,8 +193,11 @@ export function contrastChecks(colors: Theme): Check[] {
 /** Blocks every load and every script: the frame can draw with the style sheet it is given and nothing else. */
 export const PREVIEW_POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
 
-/** `</style` in a style sheet would end it early and let the rest be read as markup. */
-const safeCss = (css: string) => css.replace(/<\/?style/gi, '').replace(/<!--/g, '');
+/**
+ * `</style` in a style sheet would end it early and let the rest be read as markup. Each `<` before `/` or `!` is written as a
+ * CSS escape, so no closing tag or comment opener is left, and none can be rebuilt. Other uses, such as `(width < 600px)`, stay.
+ */
+const safeCss = (css: string) => css.replace(/<(?=[/!])/g, '\\3c ');
 
 /** The page for the sandboxed frame: the library's style sheets, the theme, the raw CSS if applied, and the sample markup. */
 export function previewDocument(options: { sheets: string; theme: Theme; css: string; dark: boolean; body: string; rtl?: boolean }): string {
