@@ -1,5 +1,5 @@
-/** Whether the two packages that arrived with 1.2 can be installed from npm yet. The pages say so only while it is true. */
-export const published = { ui: true, data: true };
+/** Which packages are on npm. Set `ai` to true when 1.5 is released, and the notices on its pages go. */
+export const published = { ui: true, data: true, ai: false };
 
 export interface Release {
   version: string;
@@ -15,8 +15,8 @@ export const releases: Release[] = [
   {
     version: '1.5.0',
     date: '',
-    headline: 'AI pieces, in their own package',
-    summary: 'A new package for streamed answers, chat, tool approvals and questions about your data, with an MCP server and a command line for the docs. Core still has no dependencies.',
+    headline: 'A package for AI features, and the docs over MCP',
+    summary: 'A new package for streamed answers, chat, tool approvals, questions about your data and form suggestions, with no runtime dependencies. A local and a hosted MCP server and a command line serve the docs to coding agents. Core still has no dependencies.',
     sections: [
       {
         heading: 'New: `@koiwu/react-hooklink-ai` 0.1.0',

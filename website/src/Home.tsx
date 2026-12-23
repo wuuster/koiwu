@@ -1,12 +1,16 @@
-import { useSyncExternalStore } from 'react';
+import { lazy, useState, useSyncExternalStore } from 'react';
+import { useInterval, useReducedMotion } from '@koiwu/react-hooklink';
 import { catalog, groups, names } from './catalog';
 import { Explore } from './Explore';
 import { Copy, Icon } from './Controls';
 import { Inline } from './Inline';
 import { descriptionOf, introOf } from './library';
 import { version, releaseLine } from './versions';
+import { LiveExample } from './LiveExample';
 import { Link } from './router';
+import type { Route } from './seo';
 import { PACKAGE } from './seo';
+import sizes from '../.generated/size.json';
 
 const firstSentence = (text = '') => text.split(/(?<=\.) /)[0]!;
 
@@ -17,6 +21,42 @@ const facts = [
   'SSR compatible',
   'MIT license',
 ];
+
+/** The scripted chat of the AI overview, loaded with the other live demos once the page is open. */
+const AiChat = lazy(() => import('./showcase/pages').then((m) => ({ default: m.AiOverview })));
+
+/** One line at a time, each linking to the page that shows it. */
+const highlights: Array<{ text: string; to: Route }> = [
+  { text: 'Screen readers hear sentences, not tokens', to: 'useStreamAnnouncer' },
+  { text: 'Nothing runs until a person approves', to: 'ToolCall' },
+  { text: 'The model never adds up your numbers', to: 'useDataAnswer' },
+  { text: '12–15% cheaper agent runs with one line', to: 'agent-evals' },
+  { text: 'Core: zero dependencies', to: 'benchmarks' },
+];
+
+/**
+ * The highlights, one at a time. It moves on every few seconds, and stops on a press of Pause or
+ * when the person prefers reduced motion; Next steps through them either way. It is not a live
+ * region: a change nobody asked for is not read out.
+ */
+function Highlights() {
+  const reduced = useReducedMotion();
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const next = () => setIndex((i) => (i + 1) % highlights.length);
+  useInterval(next, reduced || paused ? null : 4000);
+  const { text, to } = highlights[index]!;
+
+  return (
+    <div className="highlights" role="group" aria-label="Highlights">
+      <Link to={to}>{text}</Link>
+      {!reduced && (
+        <button type="button" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>{paused ? 'Play' : 'Pause'}</button>
+      )}
+      <button type="button" onClick={next} aria-label={`Next highlight, ${index + 1} of ${highlights.length}`}>Next</button>
+    </div>
+  );
+}
 
 /** The headline result of the 1.3 agent evals, linked to the page that shows the numbers. */
 function EvalsCallout() {
@@ -53,17 +93,18 @@ function NewIn() {
       </svg><span>{releaseLine}</span></div>
       <div>
         <p className="eyebrow-small">Version {version}</p>
-        <h2 id="new-in">Documentation alongside your code</h2>
+        <h2 id="new-in">AI pieces that people can trust</h2>
         <p>
-          Each package includes <code>AGENTS.md</code> and API guides for coding agents.
-          Explore the same hooks, forms, tables and charts here, with live TypeScript examples.
+          {releaseLine} adds <code>@koiwu/react-hooklink-ai</code>: streaming and chat components, an approval step for tool calls,
+          questions about your data and form suggestions. It has no runtime dependencies, and core keeps none. Coding agents can now
+          read Hooklink’s docs over MCP.
         </p>
         <p className="new-links">
-          <Link to="useForm">useForm</Link>
-          <Link to="components">Form components</Link>
-          <Link to="data-table">Data table</Link>
-          <Link to="charts">Charts</Link>
-          <Link to="dashboard">Live dashboard</Link>
+          <Link to="ai">AI overview</Link>
+          <Link to="MessageList">MessageList</Link>
+          <Link to="ToolCall">ToolCall</Link>
+          <Link to="useDataAnswer">useDataAnswer</Link>
+          <Link to="mcp-server">MCP server</Link>
         </p>
       </div>
     </section>
@@ -73,14 +114,17 @@ function NewIn() {
 function Hero() {
   return (
     <section className="hero">
-      <p className="eyebrow"><i />Hooklink {version} · React + TypeScript + Agent-ready</p>
+      <p className="eyebrow"><i />Hooklink {version} · React + TypeScript · Built for agents and AI apps</p>
       <h1 tabIndex={-1}>Small, typed React hooks for <em>developers and coding agents.</em></h1>
       <p className="lede">
-        Every package includes <code>AGENTS.md</code> and API guides, so Claude Code, Codex, and other agents use Hooklink the way it’s documented.
+        Hooks, forms, tables and charts for React, now with a package for AI features: streamed chat that screen readers follow,
+        tool calls a person approves, and exact answers about your data. Every package ships its docs inside, so Claude Code, Codex and
+        other agents use Hooklink the way it’s documented.
       </p>
+      <Highlights />
       <p className="lede lede-note">
         The hooks package is tree-shakable (<code>sideEffects: false</code>) with no dependencies beyond React, so your app ships only what you import.
-        <code>useBoolean</code> alone adds under 1&nbsp;kB gzipped, and every hook together is about 17&nbsp;kB.
+        <code>useBoolean</code> alone adds under 1&nbsp;kB gzipped, and every export together is about {Math.round(sizes.all / 1000)}&nbsp;kB.
       </p>
       <div className="actions">
         <Copy label={`npm install ${PACKAGE}`} value={`npm install ${PACKAGE}`} />
@@ -157,11 +201,21 @@ function About() {
   );
 }
 
+/** The AI overview's scripted chat, under the release card. */
+function TryAi() {
+  return (
+    <section className="home-ai" aria-label="Try the AI pieces">
+      <LiveExample><AiChat /></LiveExample>
+    </section>
+  );
+}
+
 export function Home() {
   return (
     <div className="page home">
       <Hero />
       <NewIn />
+      <TryAi />
       <Catalog />
       <About />
     </div>

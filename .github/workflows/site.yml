@@ -30,6 +30,7 @@ jobs:
           npm run build -w react-hooklink
           npm run build -w react-hooklink-data
           npm run build -w react-hooklink-ui
+          npm run build -w react-hooklink-ai
       - run: npx playwright install --with-deps chromium
       - run: npm run build -w hooklink-site
       - run: npm run a11y -w hooklink-site

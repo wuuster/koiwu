@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@koiwu/react-hooklink": "*",
+    "@koiwu/react-hooklink-ai": "*",
     "@koiwu/react-hooklink-data": "*",
     "@koiwu/react-hooklink-ui": "*"
   },

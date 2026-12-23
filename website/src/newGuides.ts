@@ -98,7 +98,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
         'The raw run records are kept private. The per-task summary on this page and in the repository is what was published.',
       ] },
       { type: 'h', text: 'Where Hooklink is headed' },
-      { type: 'p', text: '1.5 adds an AI package with streaming and chat pieces, tool approvals and `useDataAnswer`, a local and a hosted MCP server, and a command line for the docs. It has no eval results yet: evals are run as needed.' },
+      { type: 'p', text: '1.5, in progress, adds an AI package with streaming and chat pieces, tool approvals and `useDataAnswer`, a local and a hosted MCP server, and a command line for the docs. It has no eval results yet. Evals are run as needed.' },
       { type: 'p', text: '[The full 1.3 results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md) and [the eval harness](https://github.com/wuuster/koiwu/tree/master/evals) are in the repository.' },
       { type: 'links', pages: ['getting-started', 'contribute'] },
     ],
@@ -208,7 +208,7 @@ export function Menu() {
         '[Read the contributing guide](https://github.com/wuuster/koiwu/blob/master/CONTRIBUTING.md) for setup, tests and how the docs are built',
       ] },
       { type: 'h', text: 'What is next' },
-      { type: 'p', text: '1.3 puts docs for coding agents inside each package. 1.5 also serves those docs to agents over MCP.' },
+      { type: 'p', text: '1.3 puts docs for coding agents inside each package. 1.5 serves them over MCP and adds a package for apps that use AI models. Ideas for the AI pieces are especially welcome: open a feature request.' },
     ],
   },
 };

@@ -2,7 +2,7 @@ import { version, releaseLine } from './versions';
 import { updatedOn } from './updated';
 import site from '../site.json';
 import { type HookName, hookCount, names } from './catalog';
-import { type ComponentName, componentDocs, isComponentName } from './components';
+import { type ComponentName, componentDocs, isComponentName, packageOfEntry } from './components';
 import { type GuideName, guides } from './guides';
 
 /** Where the site is served. It is set in site.json, which the build reads too, so a move to its own domain is one edit. */
@@ -371,7 +371,7 @@ function structuredData(route: Route): object[] {
 
   const { title, description } = metaFor(route);
   const entry = isComponentName(route) ? componentDocs[route].entry : undefined;
-  const parent = entry && ({ forms: 'components', table: 'data-table', charts: 'charts', data: 'data-engine' } as const)[entry];
+  const parent = entry && ({ forms: 'components', table: 'data-table', charts: 'charts', data: 'data-engine', ai: 'ai', aiHooks: 'ai', aiData: 'ai' } as const)[entry];
   const crumb = (position: number, name: string, page: Route) => ({
     '@type': 'ListItem', position, name, item: urlFor(page),
   });
@@ -388,7 +388,7 @@ function structuredData(route: Route): object[] {
       version,
       inLanguage: 'en',
       about: entry
-        ? { '@type': 'SoftwareSourceCode', name: PACKAGE + (entry === 'data' ? '-data' : '-ui'), programmingLanguage: 'TypeScript' }
+        ? { '@type': 'SoftwareSourceCode', name: PACKAGE + '-' + packageOfEntry(entry), programmingLanguage: 'TypeScript' }
         : { '@id': SITE_URL + '#library' },
       isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
       author,

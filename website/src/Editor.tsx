@@ -1,3 +1,4 @@
+import { published } from './changelog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { transform } from 'sucrase';
 import { Copy } from './Controls';
@@ -7,6 +8,7 @@ import sample from './showcase/sample.ts?raw';
 import forms from '../../node_modules/@koiwu/react-hooklink-ui/dist/forms.css?raw';
 import table from '../../node_modules/@koiwu/react-hooklink-ui/dist/table.css?raw';
 import charts from '../../node_modules/@koiwu/react-hooklink-ui/dist/charts.css?raw';
+import aiStyles from '../../node_modules/@koiwu/react-hooklink-ai/dist/styles.css?raw';
 
 function editable(code: string) {
   const demo = /export function (\w+)\(/.exec(code)?.[1];
@@ -54,7 +56,7 @@ function preview(code: string) {
   return `<!doctype html><html lang="en" data-hl-theme="${theme}" style="font-size:${getComputedStyle(html).fontSize};color-scheme:${theme}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
-<style>${forms}${table}${charts}${frameCSS}</style>
+<style>${forms}${table}${charts}${aiStyles}${frameCSS}</style>
 <body><pre id="error" role="alert"></pre><div id="app"></div>
 <script>
 addEventListener('message', e => {
@@ -80,6 +82,12 @@ createRoot(document.getElementById('root')!).render(<App/>);`,
     'public/index.html':'<div id="root"></div>',
   };
   if (code.includes("'./sample'")) files['sample.ts'] = sample;
+  // StackBlitz installs from npm, so an example of the AI package waits for its first release there.
+  if (code.includes('react-hooklink-ai')) {
+    if (!published.ai) return null;
+    deps['@koiwu/react-hooklink-ai'] = packageVersions.ai;
+    files['index.tsx'] = files['index.tsx']!.replace("import App from './App';", "import App from './App';\nimport '@koiwu/react-hooklink-ai/styles.css';");
+  }
   return <form className="export-project" method="post" action="https://stackblitz.com/run" target="_blank" rel="noopener noreferrer">
     <input type="hidden" name="project[title]" value={'Hooklink · ' + name}/>
     <input type="hidden" name="project[description]" value="React and TypeScript example"/>

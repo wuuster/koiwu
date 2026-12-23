@@ -263,13 +263,13 @@ const roadmap = [
     description: 'Docs and AGENTS.md inside each package, the pointer line in getting started, and these evals.',
   },
   {
-    label: '1.5',
+    label: '1.5, in progress',
     description:
-      'The 1.4 and 1.5 plans, released as one. A new AI package with streaming and chat pieces, an adapter for the Vercel AI SDK, tool approvals and useDataAnswer. A local and a hosted MCP server and a command line for the docs. No eval runs yet.',
+      'One release for both plans. A new AI package with streaming and chat pieces, an adapter for the Vercel AI SDK, tool approvals, useDataAnswer and form suggestions. A local and a hosted MCP server, and a command line for the docs. There are no eval results for 1.5 yet.',
   },
   {
     label: 'Evals, as needed',
-    description: 'Further eval runs happen when they are needed, with arms for what has been added, such as the MCP server and the command line.',
+    description: 'Run when a change could affect how agents use Hooklink, with arms for what it adds, such as the MCP server and the command line.',
   },
   {
     label: 'Later, exploring',

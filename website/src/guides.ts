@@ -1,3 +1,4 @@
+import type { ComponentName } from './components';
 import { learn } from './learn';
 import { version, releaseLine, packageVersions } from './versions';
 import { newGuides, type NewGuideName } from './newGuides';
@@ -8,14 +9,14 @@ export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks'
 export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog', 'debounce-search-input', 'validate-form-zod', 'open-large-csv', 'inspector', 'contribute', 'vs-react-hook-form', 'vs-tanstack-table', 'agent-evals', ...aiGuideNames];
 
 /** The guides that open with live demos of the two packages, which are loaded on demand. */
-export const demoGuides: GuideName[] = ['components', 'data-table', 'charts', 'dashboard', 'data-engine', 'agent-evals'];
+export const demoGuides: GuideName[] = ['components', 'data-table', 'charts', 'dashboard', 'data-engine', 'agent-evals', 'ai'];
 export const isGuideName = (value: string): value is GuideName => (guideNames as string[]).includes(value);
 
 export type Block =
   | { type: 'p'; text: string }
   | { type: 'h'; text: string }
   | { type: 'list'; items: string[] }
-  | { type: 'links'; pages: GuideName[] }
+  | { type: 'links'; pages: Array<GuideName | ComponentName> }
   | { type: 'example'; name:string; code:string }
   | { type: 'command'; code:string }
   | { type: 'code'; code: string }
@@ -44,22 +45,22 @@ export const guides: Record<GuideName, Guide> = {
   'whats-new': {
     title: `What's new in ${releaseLine}`,
     category: 'Release',
-    does: 'AI pieces, in their own package',
+    does: 'AI pieces, and the docs over MCP',
     description:
-      'Hooklink 1.5 adds a package of accessible AI pieces for React: streamed chat, tool approvals, answers about data and docs that agents can query.',
-    lead: 'Hooklink 1.5 adds `@koiwu/react-hooklink-ai`: pieces for streamed answers, chat, tool approvals and questions about your data. Core still has no dependencies.',
+      'Hooklink 1.5 adds a package of accessible AI pieces for React: streamed chat, tool approvals, exact answers about data, and docs coding agents can query.',
+    lead: '1.5 adds a fourth package, `@koiwu/react-hooklink-ai`, for apps that use AI models, and serves Hooklink’s docs to coding agents over MCP. Core, UI and Data keep their APIs, and core still has no dependencies.',
     blocks: [
       { type: 'h', text: 'The AI package' },
-      { type: 'p', text: 'It is new, and it is not needed unless your app has AI features. Its version 0.1.0 installs from npm once 1.5 is released.' },
-      { type: 'code', code: 'npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink' },
       { type: 'list', items: [
-        '`useTextStream`, `StreamingText`, `useStickToBottom` and `MessageList` show streamed answers and speak them to screen readers in sentences.',
-        '`ToolCall` shows a model’s tool call and waits for the person’s approval.',
-        '`fromAISDK` shows the messages of the Vercel AI SDK’s `useChat`, without depending on the SDK.',
-        '`useDataAnswer` has the model write a query, and the data engine computes every figure.',
-        '`useFormSuggestions` offers values a model suggests, written only when accepted.',
+        '**Exact.** `useDataAnswer` has the model write a query from column names alone, and the data engine computes every figure. No row is sent to the model.',
+        '**Approved.** `ToolCall` shows a tool call with its real inputs, and nothing runs until a person approves it.',
+        '**Heard.** `StreamingText`, `MessageList` and `useStreamAnnouncer` tell screen readers each sentence of a streamed answer, never every token.',
+        '**Light.** No runtime dependencies. Each piece is a few kilobytes gzipped; Benchmarks lists them.',
       ] },
-      { type: 'links', pages: ['message-list', 'tool-call', 'use-data-answer', 'use-form-suggestions'] },
+      { type: 'p', text: 'Chat and streaming: `useTextStream`, `StreamingText`, `useStickToBottom`, `MessageList`, `fromAISDK` for the Vercel AI SDK’s `useChat`, and `useStreamAnnouncer`. Tools, data and forms: `ToolCall`, `useDataAnswer` and `useFormSuggestions`. Every page has a live demo with a scripted model.' },
+      { type: 'command', code: 'npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink' },
+      { type: 'p', text: 'Its version 0.1.0 is in the repository and installs from npm once 1.5 is released.' },
+      { type: 'links', pages: ['ai', 'MessageList', 'ToolCall', 'useDataAnswer', 'useFormSuggestions'] },
       { type: 'h', text: 'Docs an agent can query' },
       { type: 'p', text: 'A local MCP server and a `hooklink` command read the docs of the versions you have installed. `https://hooklink.org/mcp` serves the released docs with nothing to install.' },
       { type: 'links', pages: ['mcp-server', 'hosted-mcp', 'command-line'] },
@@ -76,7 +77,7 @@ export const guides: Record<GuideName, Guide> = {
           ['`@koiwu/react-hooklink`', version, 'Hooks, including `useForm` and the other form hooks.'],
           ['`@koiwu/react-hooklink-ui`', packageVersions.ui, 'Accessible form components, a data table, and charts.'],
           ['`@koiwu/react-hooklink-data`', packageVersions.data, 'An engine that opens CSV, TSV, NDJSON and JSON files of 100 MB or more in a Web Worker.'],
-          ['`@koiwu/react-hooklink-ai`', '0.1.0', 'Streamed answers, chat, tool approvals, questions about data and form suggestions.'],
+          ['`@koiwu/react-hooklink-ai`', packageVersions.ai, 'Streamed answers, chat, tool approvals, questions about data and form suggestions.'],
         ],
       },
       { type: 'h', text: 'Documentation in node_modules' },
@@ -89,17 +90,17 @@ export const guides: Record<GuideName, Guide> = {
       { type: 'p', text: 'For prebuilt fields, add UI and import the forms stylesheet once in your app.' },
       { type: 'code', code: "npm install @koiwu/react-hooklink-ui" },
       { type: 'code', code: "import { Combobox } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css';" },
-      { type: 'p', text: 'For tables and charts, add `@koiwu/react-hooklink-data` alongside core and UI. The chart and table guides show the imports for each.' },
+      { type: 'p', text: 'For tables and charts, add `@koiwu/react-hooklink-data` alongside core and UI. The chart and table guides show the imports for each. For AI features, add `@koiwu/react-hooklink-ai`.' },
       { type: 'h', text: 'Accessibility testing' },
       {
         type: 'p',
         text: 'The components are checked with axe (including colour contrast and target size) in Chromium, Firefox and WebKit, in light and dark, and with automated keyboard tests. That is not a claim of conformance: automated checks find only some problems, and the page they sit in decides the rest.',
       },
+      { type: 'p', text: 'The AI pieces have automated tests, and their scrolling is tested in three browser engines. A manual pass with VoiceOver and NVDA is planned before release.' },
       { type: 'h', text: 'Where to go next' },
-      { type: 'links', pages: ['components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog'] },
+      { type: 'links', pages: ['ai', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog'] },
     ],
   },
-
   components: {
     title: 'Form components',
     category: 'UI package',

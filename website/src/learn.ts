@@ -1,7 +1,6 @@
 import { agentLine } from './newGuides';
 import { version, releaseLine, packageVersions } from './versions';
 import type { Guide } from './guides';
-import sizes from '../.generated/size.json';
 
 const starter = `import { useBoolean } from '@koiwu/react-hooklink';
 
@@ -76,8 +75,16 @@ export const learn = {
       {type:'p',text:'Save this as `Details.tsx` and render `<Details />` in your app. In a React Server Components project, add `"use client"` above the imports.'},
       {type:'example',name:'Details',code:starter},
       ...(agentLine ? [{type:'h' as const,text:'With a coding agent'},{type:'p' as const,text:'Add this line to your app’s `AGENTS.md` or `CLAUDE.md`, so the agent reads the docs that match your installed version.'},{type:'code' as const,code:agentLine},{type:'copy' as const,value:agentLine}] : []),
+      {type:'h',text:'Give your coding agent the docs'},
+      {type:'p',text:'To let an agent look things up as it works, add the MCP server. It reads the versions you installed. The hosted one needs nothing installed.'},
+      {type:'code',code:'claude mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp\nclaude mcp add --transport http hooklink https://hooklink.org/mcp'},
+      {type:'links',pages:['mcp-server','hosted-mcp']},
+      {type:'h',text:'Using an AI model in your app'},
+      {type:'p',text:'If your app streams answers, runs tools a model asks for or answers questions about data, add the AI package. It installs from npm once 1.5 is released.'},
+      {type:'command',code:'npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink'},
+      {type:'links',pages:['ai','MessageList','ToolCall','useDataAnswer']},
       {type:'h',text:'3. Choose the next step'},
-      {type:'p',text:'Use Core for your own markup. Add UI to use ready-made controls. Add Data to query files locally, with or without UI.'},
+      {type:'p',text:'Use Core for your own markup. Add UI to use ready-made controls. Add Data to query files locally, with or without UI. Add AI for features that use a model.'},
       {type:'links',pages:['recipes','compare','components','data-table','charts','data-engine']},
     ],
   },
@@ -121,24 +128,21 @@ export const learn = {
   },
   benchmarks: {
     title:'Benchmarks',category:'Performance',does:'bundle sizes and browser tests',
-    description:'See measured gzip sizes for selected Hooklink exports, compare React render counts and time a local CSV import and sort in your browser.',
+    description:'See the measured gzip size of every Hooklink core and AI export, compare React render counts and time a local CSV import and sort in your browser.',
     lead:'Measure rendering and file processing on this device. Compare those results with build-time bundle sizes.',
-    blocks:[
-      {type:'h',text:'JavaScript per import'},
-      {type:'p',text:'Each row is a separate production Vite build with React external, minification enabled and gzip level 9. Each includes a small assignment to keep the import. Shared helpers make these numbers non-additive.'},
-      {type:'table',head:['Core export','Gzipped JavaScript'],rows:Object.entries(sizes).map(([name,n]) => [name === 'all' ? 'All core exports' : name, n.toLocaleString('en-US')+' B'])},
-    ],
+    blocks:[],
   },
   versions: {
     title:'Versions & migration',category:'Releases',does:`upgrade Hooklink to ${releaseLine}`,
     description:`Download versioned Hooklink API documentation and follow the upgrade path to ${releaseLine}. Check package versions, bundled docs and form behavior.`,
-    lead:`The live examples use core ${version}, UI ${packageVersions.ui} and Data ${packageVersions.data}. Download a versioned README to check the API your project uses.`,
+    lead:`The live examples use core ${version}, UI ${packageVersions.ui}, Data ${packageVersions.data} and AI ${packageVersions.ai}. Download a versioned README to check the API your project uses.`,
     blocks:[
       {type:'h',text:'Upgrade your packages'},
       {type:'command',code:`npm install @koiwu/react-hooklink@${version}`},
       {type:'list',items:['Keep your current named imports. Core 1.1 added accessibility hooks and 1.2 added form hooks. Both support React 18 and 19.',
         'If you tested an early form preview, remove the `draft` option. Released `useForm` holds values in memory. Choose the fields and storage destination yourself if using `useAutoSave`.',
-        `UI ${packageVersions.ui} and Data ${packageVersions.data} are optional. Recheck imports, styles and worker bundling when upgrading. Core 1.3 and UI/Data 0.2 add bundled documentation without changing their APIs.`]},
+        `UI ${packageVersions.ui}, Data ${packageVersions.data} and AI ${packageVersions.ai} are optional. Recheck imports, styles and worker bundling when upgrading. 1.5 changes no existing API: \`inspector.enable()\` now does nothing in a production build, and Data fixes two cases where a decimal scale was taken from a file.`,
+        `To add AI features, install \`@koiwu/react-hooklink-ai\`. It needs core ${releaseLine} or later.`]},
       {type:'links',pages:['whats-new','changelog','recipes']},
     ],
   },
