@@ -8,6 +8,30 @@ import { useInspectable } from './inspect';
  * value and one type.
  * The value lasts until the page is reloaded.
  *
+ * @example
+ * ```tsx
+ * import { useGlobalState } from '@koiwu/react-hooklink';
+ *
+ * function AddButton() {
+ *   const [, setCount] = useGlobalState('cart', 0);
+ *   return <button onClick={() => setCount((n) => n + 1)}>Add to cart</button>;
+ * }
+ *
+ * function CartBadge() {
+ *   const [count] = useGlobalState('cart', 0);
+ *   return <span>{count}</span>;
+ * }
+ *
+ * export function Shop() {
+ *   return (
+ *     <>
+ *       <AddButton />
+ *       <CartBadge />
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useGlobalState.md
  */
 export function useGlobalState<T>(

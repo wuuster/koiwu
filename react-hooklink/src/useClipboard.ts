@@ -5,6 +5,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * success, and `error` holds what went wrong after a failure. Both describe the
  * latest call to `copy`. Browsers allow this only on secure pages, and usually only in response to a click.
  *
+ * @example
+ * ```tsx
+ * import { useClipboard } from '@koiwu/react-hooklink';
+ *
+ *
+ * export function CopyLink({ url }: { url: string }) {
+ *   const { copy, copied } = useClipboard();
+ *
+ *   return <button onClick={() => copy(url)}>{copied ? 'Copied' : 'Copy link'}</button>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useClipboard.md
  */
 export function useClipboard(resetAfter = 2000): {

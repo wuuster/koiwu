@@ -41,6 +41,29 @@ const stack: HTMLElement[] = [];
  * const ref = useFocusTrap<HTMLDivElement>(open);
  * return <div ref={ref} role="dialog" aria-modal="true">...</div>;
  *
+ * @example
+ * ```tsx
+ * import { useBoolean, useFocusTrap, useKeyStroke } from '@koiwu/react-hooklink';
+ *
+ * export function Invite() {
+ *   const open = useBoolean();
+ *   const ref = useFocusTrap<HTMLDivElement>(open.value);
+ *   useKeyStroke('esc', open.setFalse);
+ *
+ *   return (
+ *     <>
+ *       <button onClick={open.setTrue}>Invite</button>
+ *       {open.value && (
+ *         <div ref={ref} role="dialog" aria-modal="true" aria-label="Invite">
+ *           <input aria-label="Email" />
+ *           <button onClick={open.setFalse}>Send</button>
+ *         </div>
+ *       )}
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useFocusTrap.md
  */
 export function useFocusTrap<T extends HTMLElement = HTMLElement>(

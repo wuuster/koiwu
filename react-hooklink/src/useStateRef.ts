@@ -23,6 +23,22 @@ export function useRefState<T>(initialValue: T | (() => T)): StateRef<T> {
  * Like `useState`, plus a ref that holds the new value as soon as you set it,
  * without waiting for the next render.
  *
+ * @example
+ * ```tsx
+ * import { useStateRef } from '@koiwu/react-hooklink';
+ *
+ * export function Counter() {
+ *   const [count, setCount, countRef] = useStateRef(0);
+ *
+ *   const add = () => {
+ *     setCount(countRef.current + 1);
+ *     console.log(countRef.current); // already the new number
+ *   };
+ *
+ *   return <button onClick={add}>{count}</button>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useStateRef.md
  */
 export function useStateRef<T>(initialValue: T | (() => T), options?: HookOptions): StateRef<T> {

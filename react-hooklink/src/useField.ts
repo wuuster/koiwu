@@ -26,6 +26,25 @@ export interface UseField<Value> {
  * const email = useField(form, 'email');
  * <input type="email" {...email.props} />
  *
+ * @example
+ * ```tsx
+ * import { useField, type Form } from '@koiwu/react-hooklink';
+ *
+ * type Profile = { name: string; city: string };
+ *
+ * export function TextInput({ form, name, label }: { form: Form<Profile>; name: 'name' | 'city'; label: string }) {
+ *   const field = useField(form, name);
+ *
+ *   return (
+ *     <label>
+ *       {label}
+ *       <input {...field.props} />
+ *       <span {...field.errorProps}>{field.error}</span>
+ *     </label>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useField.md
  */
 export function useField<Input extends object, P extends Path<Input>>(

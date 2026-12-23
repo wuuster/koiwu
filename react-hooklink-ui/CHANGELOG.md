@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The README and `AGENTS.md` say what bundlers can drop, and point to `@koiwu/react-hooklink-ai`; keywords for tree shaking.
+
 ## 0.2.0
 
 Docs for coding agents now ship inside the package. No component changes.

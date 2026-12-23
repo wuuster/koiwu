@@ -5,6 +5,18 @@ const activity = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'
 /**
  * `true` once the user has done nothing for `timeout` milliseconds.
  *
+ * @example
+ * ```tsx
+ * import { useIdle } from '@koiwu/react-hooklink';
+ *
+ *
+ * export function Status() {
+ *   const away = useIdle(5 * 60_000);
+ *
+ *   return <p>{away ? 'Away' : 'Here'}</p>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useIdle.md
  */
 export function useIdle(timeout = 60_000): boolean {

@@ -1,0 +1,109 @@
+{
+  "name": "@koiwu/react-hooklink-ai",
+  "version": "0.1.0",
+  "description": "AI pieces for React apps: exact answers about your data, screen reader announcements for streamed text, a tool approval step, and a local MCP server for the Hooklink docs.",
+  "keywords": [
+    "a11y",
+    "accessibility",
+    "ai",
+    "esm",
+    "es-modules",
+    "llm",
+    "mcp",
+    "model-context-protocol",
+    "react",
+    "screen-reader",
+    "streaming",
+    "tool-approval",
+    "tree-shakable",
+    "tree-shaking",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Koiwu Beyan",
+    "url": "https://koiwu.com"
+  },
+  "homepage": "https://hooklink.github.io/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wuuster/koiwu.git",
+    "directory": "react-hooklink-ai"
+  },
+  "bugs": {
+    "url": "https://github.com/wuuster/koiwu/issues"
+  },
+  "mcpName": "io.github.wuuster/hooklink",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./data": {
+      "types": "./dist/data.d.ts",
+      "import": "./dist/data.js"
+    },
+    "./styles.css": {
+      "types": "./dist/styles.css.d.ts",
+      "default": "./dist/styles.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "hooklink-mcp": "./dist/mcp.js"
+  },
+  "files": [
+    "dist",
+    "AGENTS.md",
+    "docs",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsup && node scripts/after-build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "size": "node scripts/size.mjs",
+    "check:readme": "node scripts/check-readme.mjs",
+    "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build && npm run size && npm run check:readme && npm run smoke",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@koiwu/react-hooklink": "^1.2.0",
+    "@koiwu/react-hooklink-data": "^0.2.0",
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@koiwu/react-hooklink-data": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^29.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsup": "^9.0.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

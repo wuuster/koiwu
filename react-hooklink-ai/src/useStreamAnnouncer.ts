@@ -1,0 +1,63 @@
+import { useEffect, useRef } from 'react';
+import { useAnnouncer } from '@koiwu/react-hooklink';
+
+export type StreamStatus = 'idle' | 'streaming' | 'done' | 'error';
+
+export interface StreamAnnouncerOptions {
+  status: StreamStatus;
+  /** `'sentence'` speaks each sentence as it is completed; `'end'` speaks the whole answer once, when it is done. */
+  mode?: 'sentence' | 'end';
+  /** Said after the last sentence in `'sentence'` mode. An empty string says nothing. */
+  doneMessage?: string;
+  /** Said once, assertively, when the status becomes `'error'`. */
+  errorMessage?: string;
+  /** Passed to `useAnnouncer`: needed inside a modal. */
+  container?: HTMLElement | null;
+}
+
+// The end of the last whole sentence: punctuation followed by space, CJK punctuation, or a new line.
+const SENTENCE_END = /[.!?…](?=\s)|[。！？]|\n/g;
+const lastSentenceEnd = (text: string) => {
+  let end = 0;
+  for (const match of text.matchAll(SENTENCE_END)) end = match.index + match[0].length;
+  return end;
+};
+
+/**
+ * Tells screen readers about text that arrives in pieces, such as a model's answer, without reading it
+ * token by token. Show the text in an ordinary element with no `aria-live`; this does the speaking.
+ *
+ * Only an answer seen streaming is spoken, so one that is already finished when it mounts stays quiet.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ai/docs/use-stream-announcer.md
+ */
+export function useStreamAnnouncer(
+  text: string,
+  { status, mode = 'sentence', doneMessage = 'Answer finished', errorMessage = 'The answer failed', container }: StreamAnnouncerOptions,
+): void {
+  const announce = useAnnouncer({ container });
+  const heard = useRef('');
+  const streaming = useRef(false);
+
+  useEffect(() => {
+    if (status === 'streaming') {
+      // A new answer, or the same one asked for again: start from its beginning.
+      if (!streaming.current || !text.startsWith(heard.current)) heard.current = '';
+      streaming.current = true;
+      if (mode !== 'sentence') return;
+      const end = lastSentenceEnd(text);
+      if (end <= heard.current.length) return;
+      const next = text.slice(heard.current.length, end).trim();
+      heard.current = text.slice(0, end);
+      if (next) announce(next);
+      return;
+    }
+    if (!streaming.current) return;
+    streaming.current = false;
+    if (status === 'done') {
+      const rest = text.slice(text.startsWith(heard.current) ? heard.current.length : 0).trim();
+      if (rest) announce(rest);
+      if (mode === 'sentence' && doneMessage) announce(doneMessage);
+    } else if (status === 'error' && errorMessage) announce(errorMessage, 'assertive');
+  }, [text, status, mode, doneMessage, errorMessage, announce]);
+}

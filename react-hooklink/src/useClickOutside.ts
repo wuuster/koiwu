@@ -7,6 +7,23 @@ import { useEventListener } from './useEventListener';
  * same press closes and reopens the menu. Content rendered through a portal
  * counts as outside.
  *
+ * @example
+ * ```tsx
+ * import { useBoolean, useClickOutside } from '@koiwu/react-hooklink';
+ *
+ * export function Menu() {
+ *   const open = useBoolean();
+ *   const ref = useClickOutside<HTMLDivElement>(open.setFalse);
+ *
+ *   return (
+ *     <div ref={ref}>
+ *       <button onClick={open.toggle}>Menu</button>
+ *       {open.value && <p>Settings</p>}
+ *     </div>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useClickOutside.md
  */
 export function useClickOutside<T extends Element = HTMLElement>(

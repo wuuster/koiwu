@@ -10,6 +10,10 @@ These files ship with the package, so they describe the version that is installe
 - `docs/recipes.md`, `docs/gotchas.md`, `docs/forms.md`, `docs/accessibility.md`, `docs/server-rendering.md`.
 - `dist/index.d.ts`: every export, with doc comments that link to its page.
 
+Import only what you use. Hooklink is ES modules with `"sideEffects": false`, so bundlers drop the rest. Most hooks are under 1 KB gzipped; the largest, useForm, is about 6 KB.
+
+For AI features (questions about data, streamed text for screen readers, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP.
+
 ## Which package
 
 | Package | Use it for |

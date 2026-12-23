@@ -1,0 +1,12 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Hooklink",
+  "description": "Typed React hooks, accessible components, a large-file data engine and AI pieces for React apps.",
+  "folders": ["react-hooklink", "react-hooklink-ui", "react-hooklink-data", "react-hooklink-ai"],
+  "excludeFolders": ["evals", "website", "react-hooklink-playground", "scripts", "dist", "coverage", "node_modules"],
+  "rules": [
+    "Read the AGENTS.md of a Hooklink package before using it.",
+    "Declare decimal columns with their scale.",
+    "Never announce streamed text token by token."
+  ]
+}

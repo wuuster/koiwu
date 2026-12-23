@@ -19,6 +19,25 @@ const MISSING = Symbol('missing provider');
  *
  * const [ThemeProvider, useTheme] = createStrictContext<Theme>('Theme');
  *
+ * @example
+ * ```tsx
+ * import { createStrictContext } from '@koiwu/react-hooklink';
+ *
+ * const [ThemeProvider, useTheme] = createStrictContext<'light' | 'dark'>('Theme');
+ *
+ * function Label() {
+ *   return <p>Theme: {useTheme()}</p>;
+ * }
+ *
+ * export function App() {
+ *   return (
+ *     <ThemeProvider value="dark">
+ *       <Label />
+ *     </ThemeProvider>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/createStrictContext.md
  */
 export function createStrictContext<T>(

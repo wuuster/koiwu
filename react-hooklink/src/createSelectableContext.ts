@@ -45,6 +45,35 @@ export type UseContextSelector<T> = <R>(
  * const [StoreProvider, useStore] = createSelectableContext<State>('Store');
  * const name = useStore((state) => state.user.name);
  *
+ * @example
+ * ```tsx
+ * import { memo, useState } from 'react';
+ * import { createSelectableContext } from '@koiwu/react-hooklink';
+ *
+ * interface State {
+ *   user: string;
+ *   count: number;
+ * }
+ *
+ * const [StoreProvider, useStore] = createSelectableContext<State>('Store');
+ *
+ * // Re-renders when `user` changes, not when `count` does.
+ * const UserName = memo(function UserName() {
+ *   return <p>{useStore((state) => state.user)}</p>;
+ * });
+ *
+ * export function App() {
+ *   const [state, setState] = useState<State>({ user: 'Koi', count: 0 });
+ *
+ *   return (
+ *     <StoreProvider value={state}>
+ *       <button onClick={() => setState({ ...state, count: state.count + 1 })}>{state.count}</button>
+ *       <UserName />
+ *     </StoreProvider>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/createSelectableContext.md
  */
 export function createSelectableContext<T>(

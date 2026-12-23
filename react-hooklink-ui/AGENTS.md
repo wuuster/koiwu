@@ -11,6 +11,10 @@ These files ship with the package and describe the installed version, in `node_m
 
 The hooks package has its own `node_modules/@koiwu/react-hooklink/AGENTS.md`, and the data engine `node_modules/@koiwu/react-hooklink-data/AGENTS.md`.
 
+Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest.
+
+For AI features (questions about data, streamed text for screen readers, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP.
+
 ## Imports and the stylesheet each entry needs
 
 | Import components from | Also import, once (for example in your root component) |

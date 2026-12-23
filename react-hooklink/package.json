@@ -31,7 +31,12 @@
     "accessibility",
     "a11y",
     "focus-trap",
-    "aria"
+    "aria",
+    "tree-shaking",
+    "tree-shakable",
+    "esm",
+    "es-modules",
+    "side-effect-free"
   ],
   "license": "MIT",
   "author": {

@@ -29,6 +29,32 @@ export interface DirtyState<T> {
  *
  * const { dirty, markClean } = useDirtyState(draft, { warnOnLeave: true });
  *
+ * @example
+ * ```tsx
+ * import { useState } from 'react';
+ * import { useDirtyState } from '@koiwu/react-hooklink';
+ *
+ * export function Notes() {
+ *   const [text, setText] = useState('');
+ *   const { dirty, markClean } = useDirtyState(text, { warnOnLeave: true });
+ *
+ *   async function save() {
+ *     const sent = text;
+ *     await fetch('/api/notes', { method: 'PUT', body: sent });
+ *     markClean(sent);
+ *   }
+ *
+ *   return (
+ *     <>
+ *       <textarea aria-label="Notes" value={text} onChange={(event) => setText(event.target.value)} />
+ *       <button onClick={() => void save()} disabled={!dirty}>
+ *         Save
+ *       </button>
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useDirtyState.md
  */
 export function useDirtyState<T>(value: T, options: DirtyStateOptions<T> = {}): DirtyState<T> {

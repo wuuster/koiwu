@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "@koiwu/react-hooklink": [
+        "../react-hooklink/src/index.ts"
+      ],
+      "@koiwu/react-hooklink-data": [
+        "../react-hooklink-data/dist/index.d.ts"
+      ],
+      "@koiwu/react-hooklink-data/react": [
+        "../react-hooklink-data/dist/react.d.ts"
+      ],
+      "@koiwu/react-hooklink-data/engine": [
+        "../react-hooklink-data/dist/engine.d.ts"
+      ]
+    },
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src",
+    "vitest.setup.ts"
+  ]
+}

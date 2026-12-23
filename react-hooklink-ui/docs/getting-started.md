@@ -30,6 +30,10 @@ your page decides the rest. See [Accessibility](accessibility.md#accessibility).
 npm install @koiwu/react-hooklink-ui @koiwu/react-hooklink
 ```
 
+Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest.
+
+For AI features (questions about data, streamed text for screen readers, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP.
+
 React 18 or 19. ES modules only.
 
 ```tsx
@@ -60,7 +64,7 @@ paths such as `"address.street"` and `"items.0.sku"` work.
 If a coding agent works in your app, add this line to your app's own `AGENTS.md` (or `CLAUDE.md`), so it reads Hooklink's docs before it uses the packages:
 
 ```markdown
-This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
+This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui`, `@koiwu/react-hooklink-data` or `@koiwu/react-hooklink-ai`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).
 ```
 
 In the 1.3 evals, Claude Code with this line opened the docs more often and spent 12 to 15% less per task than without the docs. With the bundled docs alone, the saving was within noise. The numbers are in [the 1.3 eval results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md).

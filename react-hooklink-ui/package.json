@@ -18,7 +18,11 @@
     "react",
     "switch",
     "table",
-    "typescript"
+    "typescript",
+    "tree-shaking",
+    "tree-shakable",
+    "esm",
+    "es-modules"
   ],
   "license": "MIT",
   "author": {

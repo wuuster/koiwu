@@ -66,14 +66,13 @@ export function pairedDifference(pairs, { draws = 4000, seed = 1 } = {}) {
 }
 
 /**
- * How a change reads: 'better' or 'worse' when its whole 95% interval is on one side of zero, 'no change' when every
- * draw was zero, and 'within noise' otherwise. higherIsBetter is true for pass rate and false for cost, turns and time.
+ * How a change reads: 'improved' or 'worse' when its whole 95% interval is on one side of zero, and 'no clear change'
+ * otherwise. higherIsBetter is true for pass rate and false for cost, turns and time.
  */
 export function reading({ low, high }, higherIsBetter) {
-  if (low === 0 && high === 0) return 'no change';
-  if (low > 0) return higherIsBetter ? 'better' : 'worse';
-  if (high < 0) return higherIsBetter ? 'worse' : 'better';
-  return 'within noise';
+  if (low > 0) return higherIsBetter ? 'improved' : 'worse';
+  if (high < 0) return higherIsBetter ? 'worse' : 'improved';
+  return 'no clear change';
 }
 
 /**

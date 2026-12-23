@@ -17,6 +17,18 @@ const readOnServer = () => '0,0';
 /**
  * The size of the window in pixels. Zero during server rendering.
  *
+ * @example
+ * ```tsx
+ * import { useWindowSize } from '@koiwu/react-hooklink';
+ *
+ *
+ * export function Layout() {
+ *   const { width } = useWindowSize();
+ *
+ *   return <p>{width < 600 ? 'Narrow' : 'Wide'}</p>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useWindowSize.md
  */
 export function useWindowSize(): Size {

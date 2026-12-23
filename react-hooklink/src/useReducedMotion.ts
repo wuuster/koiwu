@@ -6,6 +6,17 @@ import { useMediaQuery } from './useMediaQuery';
  * default, so the calm version renders first and motion starts only once the
  * browser says it is welcome.
  *
+ * @example
+ * ```tsx
+ * import { useReducedMotion } from '@koiwu/react-hooklink';
+ *
+ * export function Welcome() {
+ *   const reduced = useReducedMotion();
+ *
+ *   return <h1 className={reduced ? 'title' : 'title slide-in'}>Welcome back</h1>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useReducedMotion.md
  */
 export function useReducedMotion(serverValue = true): boolean {

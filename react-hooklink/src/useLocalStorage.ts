@@ -7,6 +7,22 @@ import { local, useStored, type StoredState } from './useStored';
  * the saved text is not valid JSON, or during server rendering. The shape of
  * saved data is not checked, and a `Date` comes back as a string.
  *
+ * @example
+ * ```tsx
+ * import { useLocalStorage } from '@koiwu/react-hooklink';
+ *
+ * export function ThemeToggle() {
+ *   const [theme, setTheme, forgetTheme] = useLocalStorage('theme', 'light');
+ *
+ *   return (
+ *     <>
+ *       <button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme}</button>
+ *       <button onClick={forgetTheme}>Forget</button>
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useLocalStorage.md
  */
 export function useLocalStorage<T>(key: string, initialValue: T): StoredState<T> {

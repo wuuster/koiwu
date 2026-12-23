@@ -88,6 +88,23 @@ function write(name: string, value: string, options: CookieOptions) {
  * Pass `serverValue` when server rendering, using the cookie from the request.
  * To remove a cookie, give the same `path` and `domain` it was set with.
  *
+ * @example
+ * ```tsx
+ * import { useCookie } from '@koiwu/react-hooklink';
+ *
+ * export function Language() {
+ *   const [language, setLanguage, removeLanguage] = useCookie('language');
+ *
+ *   return (
+ *     <>
+ *       <p>Language: {language ?? 'not set'}</p>
+ *       <button onClick={() => setLanguage('en', { maxAge: 60 * 60 * 24 * 365 })}>English</button>
+ *       <button onClick={() => removeLanguage()}>Clear</button>
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useCookie.md
  */
 export function useCookie(

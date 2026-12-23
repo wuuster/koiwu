@@ -5,6 +5,22 @@ import type { HookOptions } from './options';
 /**
  * A true/false value with helpers to set or flip it.
  *
+ * @example
+ * ```tsx
+ * import { useBoolean } from '@koiwu/react-hooklink';
+ *
+ * export function Details() {
+ *   const open = useBoolean();
+ *
+ *   return (
+ *     <>
+ *       <button onClick={open.toggle}>Details</button>
+ *       {open.value && <p>Here they are.</p>}
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useBoolean.md
  */
 export function useBoolean(

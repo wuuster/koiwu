@@ -5,6 +5,22 @@ import { useCallback, useSyncExternalStore } from 'react';
  * `'(prefers-color-scheme: dark)'`. `serverValue` is used during server
  * rendering, where there is no screen to measure.
  *
+ * @example
+ * ```tsx
+ * import { useMediaQuery } from '@koiwu/react-hooklink';
+ *
+ * export function Layout() {
+ *   const wide = useMediaQuery('(min-width: 768px)');
+ *   const dark = useMediaQuery('(prefers-color-scheme: dark)');
+ *
+ *   return (
+ *     <p>
+ *       {wide ? 'Wide' : 'Narrow'} screen, {dark ? 'dark' : 'light'} theme
+ *     </p>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useMediaQuery.md
  */
 export function useMediaQuery(query: string, serverValue = false): boolean {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The README and `AGENTS.md` say what bundlers can drop, and point to `@koiwu/react-hooklink-ai`; keywords for tree shaking.
 - A value too long for any decimal (more than 38 digits, or too long to leave the column its places) no longer lowers the scale
   taken from the data, so the other values keep their places.
 - A column declared with a scale of 21 or more that holds every sampled value is no longer offered floating point instead.

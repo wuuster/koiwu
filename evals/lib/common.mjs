@@ -10,12 +10,16 @@ export const WORK = process.env.HOOKLINK_EVAL_WORK ? resolve(process.env.HOOKLIN
 export const TASKS = join(EVALS, 'tasks');
 export const FIXTURE = join(EVALS, 'fixture');
 
-export const ARMS = ['baseline', 'bundled', 'pointer'];
-/** The pointer arm uses the bundled packages; it adds one line to the app's own AGENTS.md. */
-export const tarballArm = (arm) => (arm === 'pointer' ? 'bundled' : arm);
+export const ARMS = ['baseline', 'bundled', 'pointer', 'mcp'];
+/** The pointer arm uses the bundled packages and adds one line to the app's AGENTS.md; the mcp arm uses the baseline packages and adds the MCP server. */
+export const tarballArm = (arm) => ({ pointer: 'bundled', mcp: 'baseline' })[arm] ?? arm;
+
+/** What a prompt of a `noNames` task may not say: it would tell the agent which API to reach for. */
+const NAMES = [/hooklink|@koiwu/i, /\buse[A-Z]\w+/, /\b(ToolCall|DataTable|ErrorSummary|FileDrop)\b/, /\.(tsx?|css)\b|\bsrc\//, /`/];
+export const namesIn = (prompt) => NAMES.map((pattern) => pattern.exec(prompt)?.[0]).filter(Boolean);
 
 export const POINTER =
-  'This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui` or `@koiwu/react-hooklink-data`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).';
+  'This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui`, `@koiwu/react-hooklink-data` or `@koiwu/react-hooklink-ai`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).';
 
 /** Reads every task, in id order. */
 export function loadTasks() {
@@ -29,11 +33,12 @@ export function loadTasks() {
     });
 }
 
-/** `all`, `dev` (not held out), `heldout`, or a comma-separated list of ids. */
+/** `all`, `dev` (not held out), `heldout`, `dev13` (the development tasks of 1.3, without the AI ones), or a comma-separated list of ids. */
 export function pickTasks(which = 'dev') {
   const tasks = loadTasks();
   if (which === 'all') return tasks;
   if (which === 'dev') return tasks.filter((t) => !t.heldOut);
+  if (which === 'dev13') return tasks.filter((t) => !t.heldOut && t.area !== 'ai');
   if (which === 'heldout') return tasks.filter((t) => t.heldOut);
   const ids = which.split(',');
   const missing = ids.filter((id) => !tasks.some((t) => t.id === id));

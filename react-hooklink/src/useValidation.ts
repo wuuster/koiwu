@@ -33,6 +33,33 @@ const clean = (text: unknown) => (typeof text === 'string' && text !== '' ? text
  *
  * const { error, validating } = useValidation(name, { validateAsync: (name, signal) => isTaken(name, signal) });
  *
+ * @example
+ * ```tsx
+ * import { useState } from 'react';
+ * import { useValidation } from '@koiwu/react-hooklink';
+ *
+ * async function isTaken(name: string, signal: AbortSignal) {
+ *   const response = await fetch(`/api/names/${encodeURIComponent(name)}`, { signal });
+ *   return response.ok;
+ * }
+ *
+ * export function Username() {
+ *   const [name, setName] = useState('');
+ *   const { error, validating } = useValidation(name, {
+ *     validate: (value) => (value.length < 3 ? 'Use at least 3 characters' : undefined),
+ *     validateAsync: async (value, signal) => ((await isTaken(value, signal)) ? 'That name is taken' : undefined),
+ *   });
+ *
+ *   return (
+ *     <label>
+ *       Username
+ *       <input value={name} onChange={(event) => setName(event.target.value)} aria-invalid={error ? true : undefined} />
+ *       <span aria-live="polite">{validating ? 'Checking…' : error}</span>
+ *     </label>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useValidation.md
  */
 export function useValidation<T>(value: T, options: ValidationOptions<T> = {}): Validation {

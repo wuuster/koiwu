@@ -24,6 +24,33 @@ export interface AsyncDispatch<S, A> {
  *   dispatch({ type: 'loaded', user });
  * });
  *
+ * @example
+ * ```tsx
+ * import { useAsyncReducer } from '@koiwu/react-hooklink';
+ *
+ * type State = { name: string };
+ * type Action = { type: 'loaded'; name: string };
+ *
+ * const reducer = (state: State, action: Action): State => ({ ...state, name: action.name });
+ *
+ * export function Account() {
+ *   const [state, dispatch, pending] = useAsyncReducer(reducer, { name: '' });
+ *
+ *   const load = () =>
+ *     dispatch(async (dispatch) => {
+ *       const response = await fetch('/api/me');
+ *       const { name } = (await response.json()) as State;
+ *       dispatch({ type: 'loaded', name });
+ *     });
+ *
+ *   return (
+ *     <button onClick={load} disabled={pending}>
+ *       {state.name || 'Load'}
+ *     </button>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useAsyncReducer.md
  */
 export function useAsyncReducer<S, A>(

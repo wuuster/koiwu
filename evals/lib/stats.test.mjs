@@ -34,13 +34,13 @@ test('tasks missing a side, or with no positive measure, are skipped', () => {
 test('pass rates are compared task by task, in points, and read against noise', () => {
   const same = pairedDifference([{ task: 'a', base: [1, 1], arm: [1, 1] }, { task: 'b', base: [1, 1], arm: [1, 1] }]);
   assert.deepEqual(same, { tasks: 2, difference: 0, low: 0, high: 0 });
-  assert.equal(reading(same, true), 'no change');
+  assert.equal(reading(same, true), 'no clear change');
   const up = pairedDifference(Array.from({ length: 10 }, (_, i) => ({ task: `t${i}`, base: [0, 0, 0], arm: [1, 1, 1] })));
   assert.equal(up.difference, 1);
-  assert.equal(reading(up, true), 'better');
-  assert.equal(reading({ low: -0.2, high: -0.05 }, false), 'better');
+  assert.equal(reading(up, true), 'improved');
+  assert.equal(reading({ low: -0.2, high: -0.05 }, false), 'improved');
   assert.equal(reading({ low: 0.02, high: 0.3 }, false), 'worse');
-  assert.equal(reading({ low: -0.1, high: 0.05 }, false), 'within noise');
+  assert.equal(reading({ low: -0.1, high: 0.05 }, false), 'no clear change');
 });
 
 test('a left-out run that was run again later is no longer listed', () => {

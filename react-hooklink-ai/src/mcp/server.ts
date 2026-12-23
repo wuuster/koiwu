@@ -1,0 +1,53 @@
+// The Model Context Protocol over stdio, for a server that only offers tools: newline-delimited JSON-RPC 2.0.
+// Written out here so the package needs no dependency.
+import { callTool, TOOLS } from './tools';
+
+const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+
+interface Message {
+  jsonrpc?: string;
+  id?: string | number | null;
+  method?: string;
+  params?: Record<string, unknown>;
+}
+
+const failure = (id: Message['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
+
+/** The reply to one line, or null when none is due, as for a notification. */
+export function handle(line: string, root: string, version: string): object | null {
+  let message: Message;
+  try {
+    message = JSON.parse(line) as Message;
+  } catch {
+    return failure(null, -32700, 'Parse error');
+  }
+  if (typeof message !== 'object' || message === null || Array.isArray(message)) return failure(null, -32600, 'Invalid request');
+  const { id, method, params = {} } = message;
+  if (id === undefined) return null;
+  const reply = (result: object) => ({ jsonrpc: '2.0', id, result });
+  switch (method) {
+    case 'initialize': {
+      const asked = params['protocolVersion'];
+      return reply({
+        protocolVersion: typeof asked === 'string' && VERSIONS.includes(asked) ? asked : VERSIONS[0],
+        capabilities: { tools: {} },
+        serverInfo: { name: 'hooklink', version },
+      });
+    }
+    case 'ping':
+      return reply({});
+    case 'tools/list':
+      return reply({ tools: TOOLS });
+    case 'tools/call': {
+      const args = (params['arguments'] ?? {}) as Record<string, unknown>;
+      try {
+        const { text, isError } = callTool(root, String(params['name']), args);
+        return reply({ content: [{ type: 'text', text }], ...(isError ? { isError } : {}) });
+      } catch (error) {
+        return reply({ content: [{ type: 'text', text: `The tool failed: ${(error as Error).message}` }], isError: true });
+      }
+    }
+    default:
+      return failure(id, -32601, `Method not found: ${method}`);
+  }
+}

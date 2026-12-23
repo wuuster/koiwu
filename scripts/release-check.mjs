@@ -12,7 +12,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PACKAGES = ['react-hooklink', 'react-hooklink-data', 'react-hooklink-ui'];
+export const PACKAGES = ['react-hooklink', 'react-hooklink-data', 'react-hooklink-ui', 'react-hooklink-ai'];
 
 /** Finds the folder a tag is for, and says what is wrong if it does not match that package's version. Returns { dir, name, version, entry }. */
 export function check(root, tag) {
@@ -42,6 +42,24 @@ export function check(root, tag) {
   return { dir: folder, name, version, entry: entry.slice(version.length).trim() };
 }
 
+// What the READMEs say about bundle size, checked against package.json, so the claim cannot drift.
+const PURE = ['react-hooklink', 'react-hooklink-data'];
+export function facts(root, dir) {
+  const read = (file) => readFileSync(join(root, dir, file), 'utf8');
+  const pkg = JSON.parse(read('package.json'));
+  const problems = [];
+  if (pkg.type !== 'module') problems.push('package.json needs "type": "module"');
+  const expected = PURE.includes(dir) ? false : ['**/*.css'];
+  if (JSON.stringify(pkg.sideEffects) !== JSON.stringify(expected)) problems.push(`package.json needs "sideEffects": ${JSON.stringify(expected)}`);
+  const wanted = ['tree-shaking', 'tree-shakable', 'esm', 'es-modules', ...(PURE.includes(dir) ? ['side-effect-free'] : [])];
+  const missing = wanted.filter((word) => !pkg.keywords?.includes(word));
+  if (missing.length) problems.push(`package.json keywords lack ${missing.join(', ')}`);
+  for (const file of ['README.md', 'AGENTS.md']) {
+    if (!read(file).includes('Import only what you use.')) problems.push(`${file} lacks the "Import only what you use." sentence`);
+  }
+  return problems.map((problem) => `${dir}: ${problem}`);
+}
+
 function main(argv) {
   const args = argv.slice();
   let root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,6 +75,8 @@ function main(argv) {
         const found = check(root, `${dir}-v${version}`);
         console.log(`${found.name} ${found.version}: tag ${dir}-v${found.version} matches package.json and CHANGELOG.md`);
       }
+      const problems = PACKAGES.flatMap((dir) => facts(root, dir));
+      if (problems.length) throw new Error(problems.join('\n'));
       return;
     }
     if (!tag) throw new Error('Give the tag to check, or --all.');

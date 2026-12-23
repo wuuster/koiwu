@@ -11,6 +11,26 @@ import { useSelected } from './useSelected';
  *
  * const [hasItems, setCart] = useDerivedState('cart', [], (items: string[]) => items.length > 0);
  *
+ * @example
+ * ```tsx
+ * import { useDerivedState } from '@koiwu/react-hooklink';
+ *
+ *
+ * // Re-renders when the cart becomes empty or stops being empty, not on every item.
+ * export function CartBadge() {
+ *   const [hasItems] = useDerivedState('cart', [], (items: string[]) => items.length > 0);
+ *
+ *   return hasItems ? <span>●</span> : null;
+ * }
+ *
+ * // Changes the cart without ever re-rendering for it.
+ * export function AddApple() {
+ *   const [, setCart] = useDerivedState('cart', [] as string[], () => null);
+ *
+ *   return <button onClick={() => setCart((items) => [...items, 'apple'])}>Add apple</button>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useDerivedState.md
  */
 // A bare `[]` would otherwise type the list as `never[]`, so take the item type

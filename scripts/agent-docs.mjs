@@ -6,6 +6,7 @@
 //   node scripts/agent-docs.mjs            write the generated pages and docs/index.md for every package
 //   node scripts/agent-docs.mjs --check    fail if any of them is out of date, or a page or a @see link is missing
 //
+// Each core hook also carries its page's first example as an `@example`.
 // Each export that has a page carries `@see node_modules/<package>/docs/<page>` in its doc comment, so an agent
 // reading the type declarations finds the page. --check makes sure every one does.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -108,6 +109,24 @@ export const PACKAGES = {
       'src/react/use-data-view-state.ts': 'queries.md',
       'src/react/use-saved-view.ts': 'chart-data.md',
       'src/react/use-data-history.ts': 'editing-and-export.md',
+    },
+  },
+  'react-hooklink-ai': {
+    name: '@koiwu/react-hooklink-ai',
+    summary: 'Figures about your data that the model cannot get wrong, screen reader announcements for streamed text, a tool approval step, and a local MCP server.',
+    manual: [],
+    pages: [
+      { file: 'getting-started.md', title: 'Getting started', sections: ['Install'], lead: true, group: 'Start here', description: 'What the package is, how to install it, and what each entry holds.' },
+      { file: 'use-data-answer.md', title: 'useDataAnswer', sections: ['useDataAnswer'], group: 'Pieces' },
+      { file: 'use-stream-announcer.md', title: 'useStreamAnnouncer', sections: ['useStreamAnnouncer'], group: 'Pieces' },
+      { file: 'tool-call.md', title: 'ToolCall', sections: ['ToolCall'], group: 'Pieces' },
+      { file: 'mcp.md', title: 'MCP server', sections: ['MCP server'], group: 'Tools' },
+    ],
+    split: [],
+    see: {
+      'src/useStreamAnnouncer.ts': 'use-stream-announcer.md',
+      'src/ToolCall.tsx': 'tool-call.md',
+      'src/data/useDataAnswer.ts': 'use-data-answer.md',
     },
   },
 };
@@ -282,7 +301,7 @@ function seeTargets(dir, config, pages) {
       .filter((p) => p.export)
       .map((p) => {
         const file = ['ts', 'tsx'].map((ext) => `src/${p.export}.${ext}`).find((f) => existsSync(join(pkgDir, f)));
-        return { file, page: p.file, name: p.export };
+        return { file, page: p.file, name: p.export, example: firstExample(p.body.join('\n\n')) };
       });
   }
   return Object.entries(config.see).map(([file, page]) => ({ file, page, name: null }));
@@ -299,6 +318,25 @@ export function addSee(code, line, name) {
     ? new RegExp(`(/\\*\\*(?:(?!\\*/)[\\s\\S])*?)(\\n\\s*\\*/)(\\s*\\nexport (?:function|const) ${name}\\b)`, 'g')
     : /(\/\*\*(?:(?!\*\/)[\s\S])*?)(\n\s*\*\/)(\s*\nexport (?:function|const) [A-Za-z]\w*)/g;
   return code.replace(re, (whole, body, close, decl) => (body.includes('@see node_modules/') ? whole : `${body}\n *\n * ${line}${close}${decl}`));
+}
+
+/** The first tsx example on a page, which the export's doc comment repeats. */
+export function firstExample(markdown) {
+  const code = /^```tsx\n([\s\S]*?)^```/m.exec(markdown)?.[1]?.trimEnd();
+  // A comment inside the example would end the doc comment around it.
+  return code && !code.includes('*/') ? code : null;
+}
+
+/** The doc comment lines of an @example. */
+const exampleLines = (code) => ['@example', '```tsx', ...code.split('\n'), '```'].map((text) => ` * ${text}`.trimEnd()).join('\n');
+
+/** Puts `example` in the doc comment that carries `line`, before it, replacing one that was there. */
+export function addExample(code, line, example) {
+  return code.replace(/\/\*\*(?:(?!\*\/)[\s\S])*?\*\//g, (comment) => {
+    if (!comment.includes(line)) return comment;
+    const without = comment.replace(/^ \* @example\n \* ```tsx\n[\s\S]*?^ \* ```\n \*\n/m, '');
+    return without.replace(` * ${line}`, () => `${exampleLines(example)}\n *\n * ${line}`);
+  });
 }
 
 function main() {
@@ -340,7 +378,7 @@ function main() {
     }
 
     // @see links in the source.
-    for (const { file, page, name } of seeTargets(dir, config, pages)) {
+    for (const { file, page, name, example } of seeTargets(dir, config, pages)) {
       if (!out.has(page) && !config.manual.some((m) => m.file === page)) problems.push(`${dir}: @see points at docs/${page}, which is not a page`);
       if (!file || !existsSync(join(ROOT, dir, file))) {
         problems.push(`${dir}: no source file for ${name ?? page}`);
@@ -351,8 +389,10 @@ function main() {
       const line = seeLine(config, page);
       if (check) {
         if (!code.includes(line)) problems.push(`${dir}/${file} has no "${line}" in its doc comments; run npm run docs`);
+        else if (example && addExample(code, line, example) !== code) problems.push(`${dir}/${file}: the @example is not the one in docs/${page}; run npm run docs`);
       } else {
-        const next = addSee(code, line, name);
+        const linked = addSee(code, line, name);
+        const next = example ? addExample(linked, line, example) : linked;
         if (next !== code) writeFileSync(path, next);
         if (!next.includes(line)) problems.push(`${dir}/${file}: found no doc comment on an export to add "${line}" to`);
       }

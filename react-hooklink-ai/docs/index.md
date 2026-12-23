@@ -1,0 +1,22 @@
+<!-- Generated from README.md by scripts/agent-docs.mjs. Edit the README, then run `npm run docs`. -->
+
+# @koiwu/react-hooklink-ai docs
+
+> Figures about your data that the model cannot get wrong, screen reader announcements for streamed text, a tool approval step, and a local MCP server.
+
+These pages ship in the package, so they match the installed version. Paths are relative to `node_modules/@koiwu/react-hooklink-ai/docs/`.
+
+## Start here
+
+- [AGENTS.md](../AGENTS.md): read first. What the package is for, imports, rules that prevent wrong results, and how to check your work.
+- [Getting started](getting-started.md): What the package is, how to install it, and what each entry holds.
+
+## Pieces
+
+- [useDataAnswer](use-data-answer.md): Answers a question about a file with figures the data engine computes.
+- [useStreamAnnouncer](use-stream-announcer.md): Tells screen readers about text that arrives in pieces, without reading it token by token.
+- [ToolCall](tool-call.md): One tool call a model asked for: its real inputs as text, and an approval step when it waits for one.
+
+## Tools
+
+- [MCP server](mcp.md): A local Model Context Protocol server that answers a coding agent from the docs of the Hooklink versions installed in your project.

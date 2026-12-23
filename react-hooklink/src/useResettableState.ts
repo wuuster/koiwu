@@ -5,6 +5,23 @@ import type { HookOptions } from './options';
 /**
  * Like `useState`, plus a function that restores the initial value.
  *
+ * @example
+ * ```tsx
+ * import { useResettableState } from '@koiwu/react-hooklink';
+ *
+ *
+ * export function Search() {
+ *   const [query, setQuery, reset] = useResettableState('');
+ *
+ *   return (
+ *     <>
+ *       <input value={query} onChange={(event) => setQuery(event.target.value)} />
+ *       <button onClick={reset}>Clear</button>
+ *     </>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useResettableState.md
  */
 export function useResettableState<T>(

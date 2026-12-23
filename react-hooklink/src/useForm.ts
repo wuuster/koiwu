@@ -183,6 +183,48 @@ function createReadTracker() {
  * Form state outside React: only the components that read a field render when it changes.
  * Fields are checked when they lose focus, then on every change while they show a message.
  *
+ * @example
+ * ```tsx
+ * import { useForm } from '@koiwu/react-hooklink';
+ *
+ * type Signup = { email: string; password: string; agree: boolean };
+ *
+ * export function SignupForm() {
+ *   const form = useForm<Signup>({
+ *     initialValues: { email: '', password: '', agree: false },
+ *     fields: {
+ *       email: { validate: (value) => (String(value).includes('@') ? undefined : 'Enter an email address') },
+ *     },
+ *     onSubmit: async (values, { signal }) => {
+ *       const response = await fetch('/api/signup', { method: 'POST', body: JSON.stringify(values), signal });
+ *       if (!response.ok) return { formError: 'We could not sign you up. Try again.' };
+ *     },
+ *   });
+ *
+ *   return (
+ *     <form {...form.formProps}>
+ *       <label>
+ *         Email
+ *         <input type="email" {...form.field('email')} />
+ *       </label>
+ *       <p {...form.errorProps('email')}>{form.errors.email}</p>
+ *
+ *       <label>
+ *         Password
+ *         <input type="password" {...form.field('password')} />
+ *       </label>
+ *
+ *       <label>
+ *         <input type="checkbox" {...form.field('agree', { type: 'checkbox' })} />I agree
+ *       </label>
+ *
+ *       {form.formError && <p role="alert">{form.formError}</p>}
+ *       <button disabled={form.submitting}>Sign up</button>
+ *     </form>
+ *   );
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useForm.md
  */
 export function useForm<Input extends object, Output = Input>(options: FormOptions<Input, Output>): Form<Input> {

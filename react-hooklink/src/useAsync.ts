@@ -37,6 +37,25 @@ const sameDeps = (a: DependencyList, b: DependencyList) =>
  *
  * const { data, loading } = useAsync((signal) => fetchUser(id, signal), [id]);
  *
+ * @example
+ * ```tsx
+ * import { useAsync } from '@koiwu/react-hooklink';
+ *
+ * async function loadUser(id: string, signal: AbortSignal) {
+ *   const response = await fetch(`/api/users/${id}`, { signal });
+ *   if (!response.ok) throw new Error(response.statusText);
+ *   return (await response.json()) as { name: string };
+ * }
+ *
+ * export function User({ id }: { id: string }) {
+ *   const { data, error, loading, reload } = useAsync((signal) => loadUser(id, signal), [id]);
+ *
+ *   if (loading) return <p>Loading…</p>;
+ *   if (error) return <button onClick={reload}>Try again</button>;
+ *   return <p>{data?.name}</p>;
+ * }
+ * ```
+ *
  * @see node_modules/@koiwu/react-hooklink/docs/hooks/useAsync.md
  */
 export function useAsync<T>(

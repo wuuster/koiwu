@@ -12,7 +12,12 @@
     "web-worker",
     "decimal",
     "streaming",
-    "typescript"
+    "typescript",
+    "tree-shaking",
+    "tree-shakable",
+    "esm",
+    "es-modules",
+    "side-effect-free"
   ],
   "license": "MIT",
   "author": {
