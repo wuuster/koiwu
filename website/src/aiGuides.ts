@@ -186,7 +186,7 @@ export function Chat({ messages, busy }: { messages: Message[]; busy: boolean })
     </div>
   );
 }` },
-      { type: 'list', items: ['It holds no messages and talks to no server: pass them in.', 'Give it a height, or it has nothing to scroll in.', '`onApprove` and `onDeny` get the tool call; run the tool only from `onApprove`.', 'System messages are left out unless `showSystem` is set.'] },
+      { type: 'list', items: ['It holds no messages and talks to no server: pass them in.', 'Give it a height, or it has nothing to scroll in.', '`onApprove` and `onDeny` get the tool call; run the tool only from `onApprove`.', 'System messages are left out unless `showSystem` is set.', 'With `status="error"` it shows “The answer failed”. After the person stops an answer, pass `doneMessage="Answer stopped"`.'] },
       { type: 'links', pages: ['tool-call', 'use-stream-announcer'] },
     ],
   },
@@ -213,7 +213,7 @@ export function Chat({ messages, status, addToolApprovalResponse }: Props) {
 
   return <MessageList messages={fromAISDK(messages)} status={statusFromAISDK(status)} onApprove={answer(true)} onDeny={answer(false)} />;
 }` },
-      { type: 'list', items: ['Text and tool parts are kept. Reasoning, files, sources and data parts are left out.', 'Tested with AI SDK 7. It imports nothing from the SDK, which stays your app’s own dependency.'] },
+      { type: 'list', items: ['Text and tool parts are kept. Reasoning, files, sources and data parts are left out.', 'Tested with AI SDK 7. Approvals need AI SDK 6 or later: on 5, tool calls show but never ask for approval. It imports nothing from the SDK, which stays your app’s own dependency.'] },
       { type: 'links', pages: ['tool-call', 'use-stream-announcer'] },
     ],
   },

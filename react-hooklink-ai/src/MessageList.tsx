@@ -21,12 +21,14 @@ export interface Message {
 export interface MessageListLabels {
   list: string;
   latest: string;
+  error: string;
   roles: Record<Message['role'], string>;
 }
 
 const LABELS: MessageListLabels = {
   list: 'Conversation',
   latest: 'Jump to latest',
+  error: 'The answer failed',
   roles: { user: 'You', assistant: 'Assistant', system: 'System' },
 };
 
@@ -35,6 +37,8 @@ export interface MessageListProps {
   /** The state of the last assistant message. */
   status?: StreamStatus;
   announce?: 'sentence' | 'end' | 'off';
+  /** Said after an answer, such as "Answer stopped" once the person has stopped it. */
+  doneMessage?: string;
   onApprove?: (call: MessageToolCall) => void;
   onDeny?: (call: MessageToolCall, reason?: string) => void;
   describe?: (call: MessageToolCall) => string;
@@ -54,7 +58,7 @@ export interface MessageListProps {
  *
  * @see node_modules/@koiwu/react-hooklink-ai/docs/message-list.md
  */
-export function MessageList({ messages, status = 'idle', announce = 'sentence', onApprove, onDeny, describe, renderText, showSystem = false, labels, className }: MessageListProps) {
+export function MessageList({ messages, status = 'idle', announce = 'sentence', doneMessage, onApprove, onDeny, describe, renderText, showSystem = false, labels, className }: MessageListProps) {
   const { ref, atBottom, scrollToBottom } = useStickToBottom();
   const roles = { ...LABELS.roles, ...labels?.roles };
   const shown = showSystem ? messages : messages.filter((m) => m.role !== 'system');
@@ -90,7 +94,9 @@ export function MessageList({ messages, status = 'idle', announce = 'sentence', 
                     key={index}
                     text={part.text}
                     status={said}
-                    doneMessage={last ? undefined : ''}
+                    doneMessage={last ? doneMessage : ''}
+                    // The row below says it, whether or not any text had arrived.
+                    errorMessage=""
                     announce={announce}
                     render={renderText && ((text) => renderText(text, message))}
                   />
@@ -99,9 +105,22 @@ export function MessageList({ messages, status = 'idle', announce = 'sentence', 
             </li>
           ))}
         </ol>
+        {status === 'error' && (
+          <p role={announce === 'off' ? undefined : 'alert'} data-hl-part="error">
+            {labels?.error ?? LABELS.error}
+          </p>
+        )}
       </div>
       {!atBottom && (
-        <button type="button" data-hl-part="latest" onClick={scrollToBottom}>
+        <button
+          type="button"
+          data-hl-part="latest"
+          onClick={(event) => {
+            scrollToBottom();
+            // The button goes away, so focus moves to the list instead of dropping to the page.
+            (event.currentTarget.previousElementSibling as HTMLElement).focus({ preventScroll: true });
+          }}
+        >
           {labels?.latest ?? LABELS.latest}
         </button>
       )}

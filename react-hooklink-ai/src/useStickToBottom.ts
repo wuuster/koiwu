@@ -53,21 +53,28 @@ export function useStickToBottom({ threshold = 24 }: StickToBottomOptions = {}):
       };
       element.addEventListener('scroll', onScroll, { passive: true });
       const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(pin);
-      const watch = () => {
-        sizes?.observe(element);
-        for (const child of element.children) sizes?.observe(child);
-      };
-      const changes = new MutationObserver(() => {
-        watch();
-        pin();
+      sizes?.observe(element);
+      for (const child of element.children) sizes?.observe(child);
+      // Streamed text changes many times between two paints, so the end is found once per frame, and only
+      // what was added is looked at: a long conversation costs no more per token than a short one.
+      let frame = 0;
+      const changes = new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.target !== element) continue;
+          for (const added of record.addedNodes) if (added instanceof Element) sizes?.observe(added);
+        }
+        frame ||= requestAnimationFrame(() => {
+          frame = 0;
+          pin();
+        });
       });
       changes.observe(element, { childList: true, subtree: true, characterData: true });
-      watch();
       pin();
       setNode({ element, follow });
       undo.current = () => {
         element.removeEventListener('scroll', onScroll);
         changes.disconnect();
+        cancelAnimationFrame(frame);
         sizes?.disconnect();
         setNode(null);
       };

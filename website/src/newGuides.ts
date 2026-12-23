@@ -89,7 +89,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
         'The pass rate did not move. Claude already solves every development task without the docs, so there was no room to gain.',
         'The pointer line is what helps. Told where the docs are, Claude opens them more often and reaches a working answer with less work.',
         'The largest savings are where the traps are: the exact decimal total, the photo upload with limits, the paid-orders total and the country combobox.',
-        'One held-out task, checking a username against a server, failed in 4 of 5 Baseline runs and all 10 docs runs. The code passed the types and tests every time but did not use `useValidation`, though `AGENTS.md` lists it. Fixing that is part of the 1.4 work, with new held-out tasks.',
+        'One held-out task, checking a username against a server, failed in 4 of 5 Baseline runs and all 10 docs runs. The code passed the types and tests every time but did not use `useValidation`, though `AGENTS.md` lists it. Fixing that is planned, with new held-out tasks.',
       ] },
       { type: 'h', text: 'What was not measured' },
       { type: 'list', items: [
@@ -208,7 +208,7 @@ export function Menu() {
         '[Read the contributing guide](https://github.com/wuuster/koiwu/blob/master/CONTRIBUTING.md) for setup, tests and how the docs are built',
       ] },
       { type: 'h', text: 'What is next' },
-      { type: 'p', text: '1.3 puts docs for coding agents inside each package. 1.4 and 1.5 look at serving those docs to agents over MCP. Plans can change.' },
+      { type: 'p', text: '1.3 puts docs for coding agents inside each package. 1.5 also serves those docs to agents over MCP.' },
     ],
   },
 };
