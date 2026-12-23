@@ -22,6 +22,7 @@ These pages ship in the package, so they match the installed version. Paths are 
 - [MessageList](message-list.md): A conversation: messages named by author, answers spoken in sentences, tool approvals and scrolling that follows new text.
 - [fromAISDK](from-ai-sdk.md): Turns the AI SDK’s `useChat` messages into the messages `MessageList` shows, without depending on the SDK.
 - [useFormSuggestions](use-form-suggestions.md): Suggestions for a form’s fields from your model, written into the form only when the person accepts them.
+- [Command line](command-line.md): The same lookups for agents and CI jobs that can run a command but not an MCP server.
 
 ## Tools
 

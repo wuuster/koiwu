@@ -126,6 +126,7 @@ export const PACKAGES = {
       { file: 'message-list.md', title: 'MessageList', sections: ['MessageList'], group: 'Pieces' },
       { file: 'from-ai-sdk.md', title: 'fromAISDK', sections: ['fromAISDK'], group: 'Pieces' },
       { file: 'use-form-suggestions.md', title: 'useFormSuggestions', sections: ['useFormSuggestions'], group: 'Pieces' },
+      { file: 'command-line.md', title: 'Command line', sections: ['Command line'], group: 'Pieces' },
       { file: 'mcp.md', title: 'MCP server', sections: ['MCP server'], group: 'Tools' },
     ],
     split: [],

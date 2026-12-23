@@ -4,6 +4,7 @@
 
 - `useTextStream`, `useStickToBottom`, `StreamingText` and `MessageList` for streamed answers.
 - `fromAISDK` and `statusFromAISDK`, for the messages of the AI SDK’s `useChat`.
+- A `hooklink` command with `docs` and `search`, over the same docs as the MCP server.
 - `useFormSuggestions`: values a model suggests, written only when accepted.
 
 ## 0.1.0

@@ -274,6 +274,27 @@ export function Address({ letter }: { letter: string }) {
 - Suggestions for fields you did not name, empty ones and values outside `options` are dropped.
 - The number ready is announced; no focus moves.
 
+## Command line
+
+The same lookups for agents and CI jobs that can run a command but not an MCP server. It reads the docs of the Hooklink packages installed in the project, and needs no network once installed.
+
+```bash
+npx -p @koiwu/react-hooklink-ai hooklink docs
+```
+
+```bash
+npx -p @koiwu/react-hooklink-ai hooklink docs useDebounce
+```
+
+```bash
+npx -p @koiwu/react-hooklink-ai hooklink search scroll lock
+```
+
+- `docs` lists the pages; `docs <name>` prints one; `search <words>` prints the lines that hold every word.
+- `--root <folder>` reads another project.
+- Exit code 0 means found, 1 nothing found, 2 wrong usage.
+- Keep the `-p @koiwu/react-hooklink-ai`: `npx hooklink` alone could fetch an unrelated package where this one is not installed.
+
 ## MCP server
 
 A local [Model Context Protocol](https://modelcontextprotocol.io) server that answers a coding agent from the docs of the Hooklink versions installed in your project. It runs on your machine, reads `node_modules`, and makes no network request.

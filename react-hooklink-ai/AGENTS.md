@@ -13,6 +13,7 @@ AI pieces for a React app that already has a model to call. Not a chat client an
 | Streamed text on screen | `StreamingText` | [docs/streaming-text.md](docs/streaming-text.md) |
 | A chat or log that follows new text | `useStickToBottom` | [docs/use-stick-to-bottom.md](docs/use-stick-to-bottom.md) |
 | A list of chat messages | `MessageList` | [docs/message-list.md](docs/message-list.md) |
+| Docs from a terminal or CI, without MCP | `npx -p @koiwu/react-hooklink-ai hooklink search <words>` | [docs/command-line.md](docs/command-line.md) |
 | `useChat` from the AI SDK | `fromAISDK` with `MessageList` | [docs/from-ai-sdk.md](docs/from-ai-sdk.md) |
 | A model to help fill in a form | `useFormSuggestions` | [docs/use-form-suggestions.md](docs/use-form-suggestions.md) |
 

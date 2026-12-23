@@ -54,6 +54,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
+    "hooklink": "./dist/cli.js",
     "hooklink-mcp": "./dist/mcp.js"
   },
   "files": [

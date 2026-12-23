@@ -27,3 +27,9 @@ assert.equal(replies.length, 2);
 assert.equal(replies[0].result.serverInfo.version, pkg.version);
 assert.equal(replies[1].result.tools.length, 4);
 console.log('hooklink-mcp ships, starts and lists 4 tools.');
+
+assert.ok(pack.files.some((file) => file.path === 'dist/cli.js'), 'dist/cli.js is not in the tarball');
+const found = spawnSync(process.execPath, [`${root}dist/cli.js`, 'docs', 'getting-started', '--root', `${root}..`], { encoding: 'utf8', timeout: 10_000 });
+assert.equal(found.status, 0, found.stderr);
+assert.equal(spawnSync(process.execPath, [`${root}dist/cli.js`], { encoding: 'utf8', timeout: 10_000 }).status, 2);
+console.log('hooklink ships and reads the installed docs.');
