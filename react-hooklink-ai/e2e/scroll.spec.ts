@@ -1,4 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+
+/** Whether the element's scroll position stays the same for `ms`. */
+const stillFor = (list: Locator, ms: number) =>
+  list.evaluate((el, wait) => new Promise<boolean>((done) => {
+    const from = el.scrollTop;
+    setTimeout(() => done(el.scrollTop === from), wait);
+  }), ms);
 
 // Scrolling needs a real layout, which the unit tests do not have.
 test('follows a growing answer, stays put once the reader scrolls up, and returns when asked', async ({ page }) => {
@@ -16,9 +23,11 @@ test('follows a growing answer, stays put once the reader scrolls up, and return
   await page.mouse.wheel(0, -600);
   const latest = page.getByRole('button', { name: 'Jump to latest' });
   await expect(latest).toBeVisible();
-  // Wait for the wheel's scrolling to finish before noting where the reader is.
-  let at = -1;
-  await expect.poll(async () => at === (at = await top())).toBe(true);
+  // The button shows as soon as the wheel turns, and the scroll itself is animated: wait until the list has
+  // left the end and then held still, or a slow machine records a position it is only passing through.
+  await expect.poll(fromEnd).toBeGreaterThan(100);
+  await expect.poll(() => stillFor(list, 500), { timeout: 10_000 }).toBe(true);
+  const at = await top();
   await more.click();
   await expect(list).toContainText('Line 50 of the answer.');
   expect(await top()).toBe(at);
