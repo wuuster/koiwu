@@ -139,12 +139,13 @@ export function useFormSuggestions<Name extends string>(
 
   const take = useCallback(
     (name: string) => {
-      const value = offered.current[name];
-      if (value === undefined) return undefined;
+      if (!Object.hasOwn(offered.current, name)) return undefined;
+      const value = offered.current[name]!;
       const { [name]: _taken, ...rest } = offered.current;
       offered.current = rest;
       setState((now) => ({ ...now, values: rest }));
-      return value;
+      // The fields may have changed since this was offered: a removed field or option is not written.
+      return Object.hasOwn(check({ [name]: value }, latest.current.fields), name) ? value : undefined;
     },
     [],
   );

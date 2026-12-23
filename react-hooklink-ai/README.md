@@ -333,7 +333,7 @@ Gzipped, without React, the core hooks or the data engine, which your app alread
 |---|---:|
 | `useStreamAnnouncer` | 0.5 KB |
 | `ToolCall` | 0.9 KB |
-| `useDataAnswer` | 2.3 KB |
+| `useDataAnswer` | 2.4 KB |
 | `useTextStream` | 0.7 KB |
 | `useStickToBottom` | 0.7 KB |
 | `StreamingText` | 0.6 KB |

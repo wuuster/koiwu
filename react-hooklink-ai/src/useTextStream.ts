@@ -50,6 +50,7 @@ async function* pieces(source: TextSource, signal: AbortSignal): AsyncGenerator<
   } finally {
     signal.removeEventListener('abort', cancel);
     cancel();
+    reader.releaseLock();
   }
 }
 

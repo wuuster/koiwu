@@ -1,4 +1,4 @@
-import { type ComponentType, lazy, useState, useSyncExternalStore } from 'react';
+import { type ComponentType, lazy, useEffect, useState, useSyncExternalStore } from 'react';
 import { useInterval, useReducedMotion } from '@koiwu/react-hooklink';
 import { catalog, groups, names } from './catalog';
 import { Copy, Icon } from './Controls';
@@ -230,25 +230,32 @@ const featured: ComponentName[] = [
   'useTextStream', 'useStickToBottom', 'useStreamAnnouncer', 'fromAISDK',
 ];
 
-/** A different demo from the one shown on the last load, chosen at random. */
+const LAST_DEMO = 'hooklink:demo';
+
+/** A different demo from the one shown on the last load, chosen at random. Only reads: it runs during render. */
 function pickDemo() {
   const count = featured.length;
-  let index = Math.floor(Math.random() * count);
   try {
-    const last = localStorage.getItem('hooklink:demo');
-    if (last !== null) index = (Number(last) + 1 + Math.floor(Math.random() * (count - 1))) % count;
-    localStorage.setItem('hooklink:demo', String(index));
+    const last = localStorage.getItem(LAST_DEMO);
+    if (last !== null) return (Number(last) + 1 + Math.floor(Math.random() * (count - 1))) % count;
   } catch {
     // Storage can be blocked; any demo will do.
   }
-  return featured[index] ?? featured[0]!;
+  return Math.floor(Math.random() * count);
 }
 
 function RandomDemo() {
-  const [name] = useState(pickDemo);
+  const [index] = useState(pickDemo);
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAST_DEMO, String(index));
+    } catch {
+      // As above.
+    }
+  }, [index]);
   return (
     <div className="home-demo">
-      <LiveExample><FeaturedDemo name={name} /></LiveExample>
+      <LiveExample><FeaturedDemo name={featured[index] ?? featured[0]!} /></LiveExample>
     </div>
   );
 }

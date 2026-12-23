@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useEffect, useCallback, useRef, useState } from 'react';
 
 export interface UseStickToBottom {
   /** Put this on the element that scrolls. */
@@ -25,6 +25,11 @@ export function useStickToBottom({ threshold = 24 }: StickToBottomOptions = {}):
 
   // React 18 does not run a cleanup returned from a ref: it calls the ref again, with null.
   const undo = useRef<(() => void) | null>(null);
+  // Read through a ref, so changing it does not set the element up again and pull the reader to the end.
+  const limit = useRef(threshold);
+  useEffect(() => {
+    limit.current = threshold;
+  });
 
   const ref = useCallback(
     (element: HTMLElement | null) => {
@@ -57,7 +62,7 @@ export function useStickToBottom({ threshold = 24 }: StickToBottomOptions = {}):
         const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
         if (distance < 2) stuck = true;
         else if (element.scrollTop < last) stuck = false;
-        else if (element.scrollTop > last && distance <= threshold) stuck = true;
+        else if (element.scrollTop > last && distance <= limit.current) stuck = true;
         last = element.scrollTop;
         setAtBottom(stuck);
       };
@@ -107,7 +112,7 @@ export function useStickToBottom({ threshold = 24 }: StickToBottomOptions = {}):
         setNode(null);
       };
     },
-    [threshold],
+    [],
   );
 
   const scrollToBottom = useCallback(() => node?.follow(), [node]);
