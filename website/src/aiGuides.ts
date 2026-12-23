@@ -1,9 +1,10 @@
 import type { Guide } from './guides';
 
-export type AiGuideName = 'use-data-answer' | 'use-stream-announcer' | 'tool-call' | 'mcp-server';
-export const aiGuideNames: AiGuideName[] = ['use-data-answer', 'use-stream-announcer', 'tool-call', 'mcp-server'];
+export type AiGuideName = 'use-data-answer' | 'use-stream-announcer' | 'tool-call' | 'use-text-stream' | 'streaming-text' | 'use-stick-to-bottom' | 'message-list' | 'from-ai-sdk' | 'use-form-suggestions' | 'mcp-server';
+export const aiGuideNames: AiGuideName[] = ['use-data-answer', 'use-stream-announcer', 'tool-call', 'use-text-stream', 'streaming-text', 'use-stick-to-bottom', 'message-list', 'from-ai-sdk', 'use-form-suggestions', 'mcp-server'];
 
 const install = 'npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink';
+const later = 'This comes in version 0.2.0 of the AI package, with Hooklink 1.5. It is not on npm yet.';
 const soon = 'The AI package is new in 1.4. Its version 0.1.0 is in the repository and installs from npm once 1.4 is released.';
 
 const ask = `import { useDataSource } from '@koiwu/react-hooklink-data/react';
@@ -93,6 +94,164 @@ export const aiGuides: Record<AiGuideName, Guide> = {
         'Inputs are shown as text, never as markup.',
       ] },
       { type: 'links', pages: ['use-stream-announcer', 'use-data-answer'] },
+    ],
+  },
+  'use-text-stream': {
+    title: 'useTextStream', category: 'AI package', does: 'A text stream read into state',
+    description: 'Read a streamed model answer into React state: characters split between chunks are joined, renders are throttled, and Stop aborts the request.',
+    lead: 'Reads a plain text stream into state: split characters joined, renders throttled, and a Stop that aborts the request.',
+    blocks: [
+      { type: 'p', text: later },
+      { type: 'command', code: install },
+      { type: 'code', code: `import { StreamingText, useTextStream } from '@koiwu/react-hooklink-ai';
+
+export function Ask() {
+  const { text, status, start, stop } = useTextStream();
+  const ask = () => start((signal) => fetch('/api/ask', { method: 'POST', signal }));
+
+  return (
+    <>
+      <button type="button" onClick={status === 'streaming' ? stop : ask}>
+        {status === 'streaming' ? 'Stop' : 'Ask'}
+      </button>
+      <StreamingText text={text} status={status} />
+    </>
+  );
+}` },
+      { type: 'list', items: ['`start` takes a function given an `AbortSignal`; pass the signal to your request. It may return a `Response`, a stream or anything you can `for await`.', 'It reads text, not a protocol: decode server-sent events or JSON lines before this.', '`stop` keeps the text that arrived, with `status` `done` and `stopped` true. A new `start` ends the one before.', '`throttleMs` (50) is the most often the text is updated.'] },
+      { type: 'links', pages: ['tool-call', 'use-stream-announcer'] },
+    ],
+  },
+  'streaming-text': {
+    title: 'StreamingText', category: 'AI package', does: 'Text that arrives in pieces',
+    description: 'A React component for streamed model answers: text shown as it arrives, spoken to screen readers in whole sentences, never rendered as markup.',
+    lead: 'Text that arrives in pieces, shown as it comes and spoken in whole sentences.',
+    blocks: [
+      { type: 'p', text: later },
+      { type: 'command', code: install },
+      { type: 'code', code: `import { StreamingText, type StreamStatus } from '@koiwu/react-hooklink-ai';
+import '@koiwu/react-hooklink-ai/styles.css';
+
+export function Reply({ text, status }: { text: string; status: StreamStatus }) {
+  return <StreamingText text={text} status={status} />;
+}` },
+      { type: 'list', items: ['`announce` is `sentence`, `end` or `off` when something else already speaks it.', '`render` draws the text your way, such as from Markdown. The default is plain text.', 'Do not add `aria-live` around it.'] },
+      { type: 'links', pages: ['tool-call', 'use-stream-announcer'] },
+    ],
+  },
+  'use-stick-to-bottom': {
+    title: 'useStickToBottom', category: 'AI package', does: 'Follow new content',
+    description: 'Keep a chat or log at its end while text streams in, let the person scroll up to read, and follow again when they return, with no animation.',
+    lead: 'Keeps a scrolling element at its end while content grows, until the person scrolls up to read.',
+    blocks: [
+      { type: 'p', text: later },
+      { type: 'command', code: install },
+      { type: 'code', code: `import { useStickToBottom } from '@koiwu/react-hooklink-ai';
+
+export function Log({ lines }: { lines: string[] }) {
+  const { ref, atBottom, scrollToBottom } = useStickToBottom();
+
+  return (
+    <>
+      <div ref={ref} role="region" aria-label="Log" tabIndex={0} style={{ height: 200, overflowY: 'auto' }}>
+        {lines.map((line, i) => (
+          <p key={i}>{line}</p>
+        ))}
+      </div>
+      {!atBottom && (
+        <button type="button" onClick={scrollToBottom}>
+          Jump to latest
+        </button>
+      )}
+    </>
+  );
+}` },
+      { type: 'list', items: ['Give the element a height and `overflow: auto`, and `tabIndex={0}` so the keyboard can scroll it.', 'It never animates, so nothing moves on its own.', '`threshold` (24) is how close to the end, in pixels, still counts as there.'] },
+      { type: 'links', pages: ['tool-call', 'use-stream-announcer'] },
+    ],
+  },
+  'message-list': {
+    title: 'MessageList', category: 'AI package', does: 'A conversation',
+    description: 'An accessible React chat message list: authors named, answers spoken in sentences, tool approvals, and scrolling that follows until you scroll up.',
+    lead: 'A conversation: messages named by author, answers spoken in sentences, tool approvals and scrolling that follows new text.',
+    blocks: [
+      { type: 'p', text: later },
+      { type: 'command', code: install },
+      { type: 'code', code: `import { MessageList, type Message } from '@koiwu/react-hooklink-ai';
+import '@koiwu/react-hooklink-ai/styles.css';
+
+export function Chat({ messages, busy }: { messages: Message[]; busy: boolean }) {
+  return (
+    <div style={{ height: 400, display: 'grid' }}>
+      <MessageList messages={messages} status={busy ? 'streaming' : 'done'} />
+    </div>
+  );
+}` },
+      { type: 'list', items: ['It holds no messages and talks to no server: pass them in.', 'Give it a height, or it has nothing to scroll in.', '`onApprove` and `onDeny` get the tool call; run the tool only from `onApprove`.', 'System messages are left out unless `showSystem` is set.'] },
+      { type: 'links', pages: ['tool-call', 'use-stream-announcer'] },
+    ],
+  },
+  'from-ai-sdk': {
+    title: 'fromAISDK', category: 'AI package', does: 'Use it with useChat',
+    description: 'Show Vercel AI SDK useChat messages in Hooklink MessageList and ToolCall, with tool approvals, without adding the SDK as a dependency of Hooklink.',
+    lead: 'Turns the AI SDK’s `useChat` messages into the messages `MessageList` shows, without depending on the SDK.',
+    blocks: [
+      { type: 'p', text: later },
+      { type: 'command', code: install },
+      { type: 'code', code: `import { fromAISDK, MessageList, statusFromAISDK, type AISDKMessage, type AISDKStatus, type MessageToolCall } from '@koiwu/react-hooklink-ai';
+
+interface Props {
+  /** \`messages\`, \`status\` and \`addToolApprovalResponse\` from \`useChat\`. */
+  messages: AISDKMessage[];
+  status: AISDKStatus;
+  addToolApprovalResponse: (response: { id: string; approved: boolean }) => void;
+}
+
+export function Chat({ messages, status, addToolApprovalResponse }: Props) {
+  const answer = (approved: boolean) => (call: MessageToolCall) => {
+    if (call.approvalId) addToolApprovalResponse({ id: call.approvalId, approved });
+  };
+
+  return <MessageList messages={fromAISDK(messages)} status={statusFromAISDK(status)} onApprove={answer(true)} onDeny={answer(false)} />;
+}` },
+      { type: 'list', items: ['Text and tool parts are kept. Reasoning, files, sources and data parts are left out.', 'It is written to the message shape in the AI SDK’s documentation and imports nothing from it.'] },
+      { type: 'links', pages: ['tool-call', 'use-stream-announcer'] },
+    ],
+  },
+  'use-form-suggestions': {
+    title: 'useFormSuggestions', category: 'AI package', does: 'Suggestions the person accepts',
+    description: 'Let a model suggest values for a React form. Only the fields you name are read, and nothing is written until the person accepts each one.',
+    lead: 'Suggestions for a form’s fields from your model, written into the form only when the person accepts them.',
+    blocks: [
+      { type: 'p', text: later },
+      { type: 'command', code: install },
+      { type: 'code', code: `import { useForm } from '@koiwu/react-hooklink';
+import { useFormSuggestions, type SuggestionRequest } from '@koiwu/react-hooklink-ai';
+
+/** Your model call: offer \`tool\`, and return the input the model calls it with. */
+declare function callMyModel(request: SuggestionRequest): Promise<unknown>;
+
+export function Address({ letter }: { letter: string }) {
+  const form = useForm({ initialValues: { city: '' } });
+  const help = useFormSuggestions(
+    { city: { label: 'City' } },
+    { model: callMyModel, onAccept: (name, value) => form.setValue(name, value) },
+  );
+
+  return (
+    <form {...form.formProps}>
+      <label>
+        City <input {...form.field('city')} />
+      </label>
+      {help.suggestions.city && <button {...help.acceptProps('city')}>Use {help.suggestions.city}</button>}
+      <button type="button" onClick={() => help.suggest(letter)}>
+        Suggest
+      </button>
+    </form>
+  );
+}` },
+      { type: 'list', items: ['Nothing is written into the form until `accept`, `acceptAll` or the button from `acceptProps`.', 'Suggestions for fields you did not name, empty ones and values outside `options` are dropped.', 'The number ready is announced; no focus moves.'] },
+      { type: 'links', pages: ['tool-call', 'use-stream-announcer'] },
     ],
   },
   'mcp-server': {

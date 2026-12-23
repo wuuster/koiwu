@@ -9,6 +9,12 @@ AI pieces for a React app that already has a model to call. Not a chat client an
 | People can ask about a file or a table of data | `useDataAnswer` from `@koiwu/react-hooklink-ai/data` | [docs/use-data-answer.md](docs/use-data-answer.md) |
 | Streamed text to work with screen readers | `useStreamAnnouncer` | [docs/use-stream-announcer.md](docs/use-stream-announcer.md) |
 | A model's tool call to wait for the person's approval | `ToolCall` | [docs/tool-call.md](docs/tool-call.md) |
+| A streamed answer read into state, with Stop | `useTextStream` | [docs/use-text-stream.md](docs/use-text-stream.md) |
+| Streamed text on screen | `StreamingText` | [docs/streaming-text.md](docs/streaming-text.md) |
+| A chat or log that follows new text | `useStickToBottom` | [docs/use-stick-to-bottom.md](docs/use-stick-to-bottom.md) |
+| A list of chat messages | `MessageList` | [docs/message-list.md](docs/message-list.md) |
+| `useChat` from the AI SDK | `fromAISDK` with `MessageList` | [docs/from-ai-sdk.md](docs/from-ai-sdk.md) |
+| A model to help fill in a form | `useFormSuggestions` | [docs/use-form-suggestions.md](docs/use-form-suggestions.md) |
 
 ## Two rules
 

@@ -1,0 +1,29 @@
+<!-- Generated from README.md by scripts/agent-docs.mjs. Edit the README, then run `npm run docs`. -->
+
+# fromAISDK
+
+## fromAISDK
+
+Turns the AI SDK’s `useChat` messages into the messages `MessageList` shows, without depending on the SDK.
+
+```tsx
+import { fromAISDK, MessageList, statusFromAISDK, type AISDKMessage, type AISDKStatus, type MessageToolCall } from '@koiwu/react-hooklink-ai';
+
+interface Props {
+  /** `messages`, `status` and `addToolApprovalResponse` from `useChat`. */
+  messages: AISDKMessage[];
+  status: AISDKStatus;
+  addToolApprovalResponse: (response: { id: string; approved: boolean }) => void;
+}
+
+export function Chat({ messages, status, addToolApprovalResponse }: Props) {
+  const answer = (approved: boolean) => (call: MessageToolCall) => {
+    if (call.approvalId) addToolApprovalResponse({ id: call.approvalId, approved });
+  };
+
+  return <MessageList messages={fromAISDK(messages)} status={statusFromAISDK(status)} onApprove={answer(true)} onDeny={answer(false)} />;
+}
+```
+
+- Text and tool parts are kept. Reasoning, files, sources and data parts are left out.
+- It is written to the message shape in the AI SDK’s documentation and imports nothing from it.

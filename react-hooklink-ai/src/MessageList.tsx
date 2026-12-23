@@ -1,0 +1,107 @@
+import type { ReactNode } from 'react';
+import { StreamingText } from './StreamingText';
+import { ToolCall, type ToolCallData } from './ToolCall';
+import { useStickToBottom } from './useStickToBottom';
+import type { StreamStatus } from './useStreamAnnouncer';
+
+export interface MessageToolCall extends ToolCallData {
+  id: string;
+  /** What to approve or deny by, when the client gives approvals their own id. */
+  approvalId?: string;
+}
+
+export type MessagePart = { type: 'text'; text: string } | { type: 'tool'; call: MessageToolCall };
+
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  parts: MessagePart[];
+}
+
+export interface MessageListLabels {
+  list: string;
+  latest: string;
+  roles: Record<Message['role'], string>;
+}
+
+const LABELS: MessageListLabels = {
+  list: 'Conversation',
+  latest: 'Jump to latest',
+  roles: { user: 'You', assistant: 'Assistant', system: 'System' },
+};
+
+export interface MessageListProps {
+  messages: readonly Message[];
+  /** The state of the last assistant message. */
+  status?: StreamStatus;
+  announce?: 'sentence' | 'end' | 'off';
+  onApprove?: (call: MessageToolCall) => void;
+  onDeny?: (call: MessageToolCall, reason?: string) => void;
+  describe?: (call: MessageToolCall) => string;
+  /** Draws a message's text your way, such as from Markdown. */
+  renderText?: (text: string, message: Message) => ReactNode;
+  /** System messages are instructions to the model and are left out unless asked for. */
+  showSystem?: boolean;
+  labels?: Partial<MessageListLabels>;
+  className?: string;
+}
+
+/**
+ * A conversation: messages named by who wrote them, an answer spoken in sentences, tool calls with their
+ * approval step, and a list that follows new text until the person scrolls up. It holds no messages itself.
+ *
+ * Give its element a height, or it has nothing to scroll in.
+ *
+ * @see node_modules/@koiwu/react-hooklink-ai/docs/message-list.md
+ */
+export function MessageList({ messages, status = 'idle', announce = 'sentence', onApprove, onDeny, describe, renderText, showSystem = false, labels, className }: MessageListProps) {
+  const { ref, atBottom, scrollToBottom } = useStickToBottom();
+  const roles = { ...LABELS.roles, ...labels?.roles };
+  const shown = showSystem ? messages : messages.filter((m) => m.role !== 'system');
+  const last = shown.at(-1);
+  const answering = last?.role === 'assistant' ? last : undefined;
+  return (
+    <div className={className} data-hl="message-list">
+      {/* Focusable so that the keyboard can scroll it. It is not a live region: that would read every token. */}
+      <div ref={ref} role="region" aria-label={labels?.list ?? LABELS.list} tabIndex={0} data-hl-part="scroll">
+        <ol data-hl-part="messages">
+          {shown.map((message) => (
+            <li key={message.id} data-hl-part="message" data-hl-role={message.role}>
+              <p data-hl-part="author">{roles[message.role]}</p>
+              {message.parts.map((part, index) => {
+                if (part.type === 'tool') {
+                  const { call } = part;
+                  return (
+                    <ToolCall
+                      key={call.id}
+                      call={call}
+                      describe={describe}
+                      onApprove={onApprove && (() => onApprove(call))}
+                      onDeny={onDeny && ((reason) => onDeny(call, reason))}
+                    />
+                  );
+                }
+                // Only the text still being written is spoken: the last part of the last answer.
+                const live = message === answering && index === message.parts.length - 1;
+                return (
+                  <StreamingText
+                    key={index}
+                    text={part.text}
+                    status={live ? status : 'idle'}
+                    announce={announce}
+                    render={renderText && ((text) => renderText(text, message))}
+                  />
+                );
+              })}
+            </li>
+          ))}
+        </ol>
+      </div>
+      {!atBottom && (
+        <button type="button" data-hl-part="latest" onClick={scrollToBottom}>
+          {labels?.latest ?? LABELS.latest}
+        </button>
+      )}
+    </div>
+  );
+}

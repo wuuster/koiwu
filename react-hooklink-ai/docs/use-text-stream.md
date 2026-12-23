@@ -1,0 +1,30 @@
+<!-- Generated from README.md by scripts/agent-docs.mjs. Edit the README, then run `npm run docs`. -->
+
+# useTextStream
+
+## useTextStream
+
+Reads a plain text stream into state: split characters joined, renders throttled, and a Stop that aborts the request.
+
+```tsx
+import { StreamingText, useTextStream } from '@koiwu/react-hooklink-ai';
+
+export function Ask() {
+  const { text, status, start, stop } = useTextStream();
+  const ask = () => start((signal) => fetch('/api/ask', { method: 'POST', signal }));
+
+  return (
+    <>
+      <button type="button" onClick={status === 'streaming' ? stop : ask}>
+        {status === 'streaming' ? 'Stop' : 'Ask'}
+      </button>
+      <StreamingText text={text} status={status} />
+    </>
+  );
+}
+```
+
+- `start` takes a function given an `AbortSignal`; pass the signal to your request. It may return a `Response`, a stream or anything you can `for await`.
+- It reads text, not a protocol: decode server-sent events or JSON lines before this.
+- `stop` keeps the text that arrived, with `status` `done` and `stopped` true. A new `start` ends the one before.
+- `throttleMs` (50) is the most often the text is updated.

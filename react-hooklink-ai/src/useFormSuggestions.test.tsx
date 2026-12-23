@@ -1,0 +1,69 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { renderToString } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { useFormSuggestions, type SuggestionRequest } from './useFormSuggestions';
+
+const fields = { city: { label: 'City' }, size: { label: 'Size', options: ['S', 'M'] }, note: { label: 'Note' } };
+const said = () => [...document.querySelectorAll('[role="status"]')].map((el) => el.textContent).join('');
+
+function setup(model: (request: SuggestionRequest) => Promise<unknown>) {
+  const onAccept = vi.fn();
+  return { onAccept, hook: renderHook(() => useFormSuggestions(fields, { model, onAccept }), { wrapper: StrictMode }) };
+}
+
+describe('useFormSuggestions', () => {
+  it('offers only what was asked for, and writes nothing until accepted', async () => {
+    const model = vi.fn<(request: SuggestionRequest) => Promise<unknown>>(async () => ({ city: 'Oslo', size: 'XL', note: '  ', admin: 'true', toString: 'x' }));
+    const { hook, onAccept } = setup(model);
+    await act(() => hook.result.current.suggest('I live in Oslo'));
+    expect(hook.result.current.suggestions).toEqual({ city: 'Oslo' });
+    expect(onAccept).not.toHaveBeenCalled();
+    const { tool, context } = model.mock.calls[0]![0];
+    expect(context).toBe('I live in Oslo');
+    expect(tool.inputSchema).toMatchObject({ properties: { size: { enum: ['S', 'M'] } } });
+    await waitFor(() => expect(said()).toContain('1 suggestion ready'));
+  });
+
+  it('accepts one once, all, or dismisses', async () => {
+    const { hook, onAccept } = setup(async () => ({ city: 'Oslo', size: 'M', note: 'Hi' }));
+    await act(() => hook.result.current.suggest(''));
+    const props = hook.result.current.acceptProps('city');
+    expect(props).toMatchObject({ type: 'button', 'aria-label': 'Use suggestion for City: Oslo' });
+    act(() => {
+      props.onClick();
+      props.onClick();
+    });
+    expect(onAccept.mock.calls).toEqual([['city', 'Oslo']]);
+    act(() => hook.result.current.dismiss('note'));
+    act(() => hook.result.current.acceptAll());
+    expect(onAccept.mock.calls).toEqual([['city', 'Oslo'], ['size', 'M']]);
+    expect(hook.result.current.suggestions).toEqual({});
+  });
+
+  it('reports failure, keeps only the latest request and resets', async () => {
+    const waiting: Array<{ signal: AbortSignal; give: (value: unknown) => void }> = [];
+    const { hook } = setup(({ signal }) => new Promise((give) => waiting.push({ signal, give })));
+    act(() => void hook.result.current.suggest('one'));
+    act(() => void hook.result.current.suggest('two'));
+    expect(waiting[0]!.signal.aborted).toBe(true);
+    await act(async () => waiting[1]!.give('not an object'));
+    await act(async () => waiting[0]!.give({ city: 'Old' }));
+    expect(hook.result.current.status).toBe('error');
+    expect(hook.result.current.suggestions).toEqual({});
+    act(() => hook.result.current.reset());
+    expect(hook.result.current.status).toBe('idle');
+    const failing = setup(() => Promise.reject('offline'));
+    await act(() => failing.hook.result.current.suggest(''));
+    expect(failing.hook.result.current.error!.message).toBe('offline');
+  });
+
+  it('asks nothing on the server', () => {
+    const model = vi.fn();
+    function Page() {
+      return <p>{useFormSuggestions(fields, { model, onAccept: () => {} }).status}</p>;
+    }
+    expect(renderToString(<Page />)).toContain('idle');
+    expect(model).not.toHaveBeenCalled();
+  });
+});

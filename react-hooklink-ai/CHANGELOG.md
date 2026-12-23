@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (0.2.0)
+
+- `useTextStream`, `useStickToBottom`, `StreamingText` and `MessageList` for streamed answers.
+- `fromAISDK` and `statusFromAISDK`, for the messages of the AI SDK’s `useChat`.
+- `useFormSuggestions`: values a model suggests, written only when accepted.
+
 ## 0.1.0
 
 First version.

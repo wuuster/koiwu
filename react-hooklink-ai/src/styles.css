@@ -1,5 +1,5 @@
 /*
- * ToolCall. The same tokens as @koiwu/react-hooklink-ui, so a theme carries over, with fallbacks
+ * ToolCall, StreamingText and MessageList. The same tokens as @koiwu/react-hooklink-ui, so a theme carries over, with fallbacks
  * for a page that does not use it. In the `hooklink` layer: any rule of yours outside it wins.
  */
 @layer hooklink {
@@ -37,6 +37,36 @@
     color: var(--hl-color-on-accent, #ffffff);
   }
   :where([data-hl="tool-call"]:focus-visible, [data-hl="tool-call"] button:focus-visible) {
+    outline: 3px solid var(--hl-color-focus, #1d4ed8);
+    outline-offset: 2px;
+  }
+
+  :where([data-hl="streaming-text"]) { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  :where([data-hl="message-list"]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hl-space, 0.375rem);
+    color: var(--hl-color-text, CanvasText);
+    font-family: var(--hl-font, inherit);
+    line-height: var(--hl-line-height, 1.5);
+  }
+  :where([data-hl="message-list"] [data-hl-part="scroll"]) { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  :where([data-hl="message-list"] [data-hl-part="messages"]) { display: grid; gap: var(--hl-gap, 1rem); margin: 0; padding: var(--hl-space, 0.375rem); list-style: none; }
+  :where([data-hl="message-list"] [data-hl-part="author"]) { margin: 0; font-weight: 600; }
+  :where([data-hl="message-list"] [data-hl-role="user"]) { padding: var(--hl-gap, 1rem); border-radius: var(--hl-radius, 0.5rem); background: var(--hl-color-surface-muted, transparent); }
+  :where([data-hl="message-list"] [data-hl-part="latest"]) {
+    align-self: center;
+    min-height: var(--hl-control-height, 2.75rem);
+    padding: 0 1rem;
+    border: var(--hl-border-width, 1px) solid var(--hl-color-border, #6a7280);
+    border-radius: var(--hl-radius, 0.5rem);
+    background: var(--hl-color-surface, Canvas);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  :where([data-hl="message-list"] [data-hl-part="scroll"]:focus-visible, [data-hl="message-list"] [data-hl-part="latest"]:focus-visible) {
     outline: 3px solid var(--hl-color-focus, #1d4ed8);
     outline-offset: 2px;
   }

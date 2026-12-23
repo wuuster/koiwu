@@ -12,9 +12,9 @@ npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink
 
 | Import | What is in it |
 |---|---|
-| `@koiwu/react-hooklink-ai` | `useStreamAnnouncer`, `ToolCall` |
+| `@koiwu/react-hooklink-ai` | `useStreamAnnouncer`, `ToolCall`, `useTextStream`, `StreamingText`, `useStickToBottom`, `MessageList`, `fromAISDK`, `useFormSuggestions` |
 | `@koiwu/react-hooklink-ai/data` | `useDataAnswer`, `describeColumnsForModel`, `queryTool`, `validateQuery` |
-| `@koiwu/react-hooklink-ai/styles.css` | The look of `ToolCall` |
+| `@koiwu/react-hooklink-ai/styles.css` | The look of `ToolCall`, `StreamingText` and `MessageList` |
 
 Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest.
 
@@ -115,6 +115,165 @@ export function AskPayments({ file }: { file: File }) {
 - `answer.missing` and `answer.invalid` count the cells left out of the figures; `answer.truncated` says the list or the data was cut short. Show them when they are not zero.
 - A new question cancels the one before. Nothing is asked during render.
 
+## useTextStream
+
+Reads a plain text stream into state: split characters joined, renders throttled, and a Stop that aborts the request.
+
+```tsx
+import { StreamingText, useTextStream } from '@koiwu/react-hooklink-ai';
+
+export function Ask() {
+  const { text, status, start, stop } = useTextStream();
+  const ask = () => start((signal) => fetch('/api/ask', { method: 'POST', signal }));
+
+  return (
+    <>
+      <button type="button" onClick={status === 'streaming' ? stop : ask}>
+        {status === 'streaming' ? 'Stop' : 'Ask'}
+      </button>
+      <StreamingText text={text} status={status} />
+    </>
+  );
+}
+```
+
+- `start` takes a function given an `AbortSignal`; pass the signal to your request. It may return a `Response`, a stream or anything you can `for await`.
+- It reads text, not a protocol: decode server-sent events or JSON lines before this.
+- `stop` keeps the text that arrived, with `status` `done` and `stopped` true. A new `start` ends the one before.
+- `throttleMs` (50) is the most often the text is updated.
+
+## StreamingText
+
+Text that arrives in pieces, shown as it comes and spoken in whole sentences.
+
+```tsx
+import { StreamingText, type StreamStatus } from '@koiwu/react-hooklink-ai';
+import '@koiwu/react-hooklink-ai/styles.css';
+
+export function Reply({ text, status }: { text: string; status: StreamStatus }) {
+  return <StreamingText text={text} status={status} />;
+}
+```
+
+- `announce` is `sentence`, `end` or `off` when something else already speaks it.
+- `render` draws the text your way, such as from Markdown. The default is plain text.
+- Do not add `aria-live` around it.
+
+## useStickToBottom
+
+Keeps a scrolling element at its end while content grows, until the person scrolls up to read.
+
+```tsx
+import { useStickToBottom } from '@koiwu/react-hooklink-ai';
+
+export function Log({ lines }: { lines: string[] }) {
+  const { ref, atBottom, scrollToBottom } = useStickToBottom();
+
+  return (
+    <>
+      <div ref={ref} role="region" aria-label="Log" tabIndex={0} style={{ height: 200, overflowY: 'auto' }}>
+        {lines.map((line, i) => (
+          <p key={i}>{line}</p>
+        ))}
+      </div>
+      {!atBottom && (
+        <button type="button" onClick={scrollToBottom}>
+          Jump to latest
+        </button>
+      )}
+    </>
+  );
+}
+```
+
+- Give the element a height and `overflow: auto`, and `tabIndex={0}` so the keyboard can scroll it.
+- It never animates, so nothing moves on its own.
+- `threshold` (24) is how close to the end, in pixels, still counts as there.
+
+## MessageList
+
+A conversation: messages named by author, answers spoken in sentences, tool approvals and scrolling that follows new text.
+
+```tsx
+import { MessageList, type Message } from '@koiwu/react-hooklink-ai';
+import '@koiwu/react-hooklink-ai/styles.css';
+
+export function Chat({ messages, busy }: { messages: Message[]; busy: boolean }) {
+  return (
+    <div style={{ height: 400, display: 'grid' }}>
+      <MessageList messages={messages} status={busy ? 'streaming' : 'done'} />
+    </div>
+  );
+}
+```
+
+- It holds no messages and talks to no server: pass them in.
+- Give it a height, or it has nothing to scroll in.
+- `onApprove` and `onDeny` get the tool call; run the tool only from `onApprove`.
+- System messages are left out unless `showSystem` is set.
+
+## fromAISDK
+
+Turns the AI SDK’s `useChat` messages into the messages `MessageList` shows, without depending on the SDK.
+
+```tsx
+import { fromAISDK, MessageList, statusFromAISDK, type AISDKMessage, type AISDKStatus, type MessageToolCall } from '@koiwu/react-hooklink-ai';
+
+interface Props {
+  /** `messages`, `status` and `addToolApprovalResponse` from `useChat`. */
+  messages: AISDKMessage[];
+  status: AISDKStatus;
+  addToolApprovalResponse: (response: { id: string; approved: boolean }) => void;
+}
+
+export function Chat({ messages, status, addToolApprovalResponse }: Props) {
+  const answer = (approved: boolean) => (call: MessageToolCall) => {
+    if (call.approvalId) addToolApprovalResponse({ id: call.approvalId, approved });
+  };
+
+  return <MessageList messages={fromAISDK(messages)} status={statusFromAISDK(status)} onApprove={answer(true)} onDeny={answer(false)} />;
+}
+```
+
+- Text and tool parts are kept. Reasoning, files, sources and data parts are left out.
+- It is written to the message shape in the AI SDK’s documentation and imports nothing from it.
+
+## useFormSuggestions
+
+Suggestions for a form’s fields from your model, written into the form only when the person accepts them.
+
+```tsx
+import { useForm } from '@koiwu/react-hooklink';
+import { useFormSuggestions, type SuggestionRequest } from '@koiwu/react-hooklink-ai';
+
+/** Your model call: offer `tool`, and return the input the model calls it with. */
+declare function callMyModel(request: SuggestionRequest): Promise<unknown>;
+
+export function Address({ letter }: { letter: string }) {
+  const form = useForm({ initialValues: { city: '' } });
+  const help = useFormSuggestions(
+    { city: { label: 'City' } },
+    { model: callMyModel, onAccept: (name, value) => form.setValue(name, value) },
+  );
+
+  return (
+    <form {...form.formProps}>
+      <label>
+        City <input {...form.field('city')} />
+      </label>
+      {help.suggestions.city && <button {...help.acceptProps('city')}>Use {help.suggestions.city}</button>}
+      <button type="button" onClick={() => help.suggest(letter)}>
+        Suggest
+      </button>
+    </form>
+  );
+}
+```
+
+- Nothing is written into the form until `accept`, `acceptAll` or the button from `acceptProps`.
+- Suggestions for fields you did not name, empty ones and values outside `options` are dropped.
+- The number ready is announced; no focus moves.
+
 ## MCP server
 
 A local [Model Context Protocol](https://modelcontextprotocol.io) server that answers a coding agent from the docs of the Hooklink versions installed in your project. It runs on your machine, reads `node_modules`, and makes no network request.
@@ -142,5 +301,11 @@ Gzipped, without React, the core hooks or the data engine, which your app alread
 | `useStreamAnnouncer` | 0.4 KB |
 | `ToolCall` | 0.9 KB |
 | `useDataAnswer` | 2.3 KB |
-| `styles.css` | 0.7 KB |
+| `useTextStream` | 0.7 KB |
+| `useStickToBottom` | 0.5 KB |
+| `StreamingText` | 0.6 KB |
+| `MessageList` | 2.1 KB |
+| `fromAISDK` | 0.4 KB |
+| `useFormSuggestions` | 1.0 KB |
+| `styles.css` | 0.9 KB |
 <!-- size:end -->
