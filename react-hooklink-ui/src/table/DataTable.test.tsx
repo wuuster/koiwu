@@ -21,7 +21,12 @@ function Harness({ csv = makeCsv(120), fileName = 'orders.csv', noFile, ...table
 
 const rowsOf = () => within(screen.getByRole('table')).getAllByRole('row').filter((row) => row.closest('tbody') && !row.hasAttribute('data-placeholder'));
 const cellsOf = (row: HTMLElement) => within(row).getAllByRole('cell').map((c) => c.textContent ?? '');
-const ready = () => screen.findByRole('cell', { name: '1' });
+// The first rows show while the file is still being read, with Export and other actions disabled, so a
+// click made then does nothing. Ready means the table is no longer busy.
+const ready = async () => {
+  await screen.findByRole('cell', { name: '1' });
+  await waitFor(() => expect(document.querySelector('[data-hl="table"]')!.hasAttribute('data-busy')).toBe(false), { timeout: 10_000 });
+};
 const column = (n: number) => rowsOf().map((r) => cellsOf(r)[n]);
 const part = (name: string, extra = '') => document.querySelector<HTMLElement>(`[data-hl-part="${name}"]${extra}`);
 const countText = () => part('count')?.textContent;
