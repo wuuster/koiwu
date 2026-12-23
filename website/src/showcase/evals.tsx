@@ -268,8 +268,8 @@ const roadmap = [
       'The 1.4 and 1.5 plans, released as one. A new AI package with streaming and chat pieces, an adapter for the Vercel AI SDK, tool approvals and useDataAnswer. A local and a hosted MCP server and a command line for the docs. No eval runs yet.',
   },
   {
-    label: 'Around 1.7, planned',
-    description: 'The next eval runs, once the AI pieces are complete, with arms for the MCP server and the command line.',
+    label: 'Evals, as needed',
+    description: 'Further eval runs happen when they are needed, with arms for what has been added, such as the MCP server and the command line.',
   },
   {
     label: 'Later, exploring',
@@ -297,7 +297,7 @@ export function EvalsPage() {
       <Lab id="e-pointer" title="The line that made the difference" hint="Add it to your app's AGENTS.md or CLAUDE.md, so an agent reads the docs for the version you installed before it writes code.">
         <PointerLine />
       </Lab>
-      <Lab id="e-roadmap" title="Where Hooklink is headed" hint="What came after these results. Eval runs are paused until the AI work is complete, and plans can change.">
+      <Lab id="e-roadmap" title="Where Hooklink is headed" hint="What came after these results. Evals are run as needed, and plans can change.">
         <Steps label="Hooklink releases" orientation="vertical" current={1} steps={roadmap} />
       </Lab>
     </div>

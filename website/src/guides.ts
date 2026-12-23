@@ -44,19 +44,39 @@ export const guides: Record<GuideName, Guide> = {
   'whats-new': {
     title: `What's new in ${releaseLine}`,
     category: 'Release',
-    does: 'docs for coding agents',
+    does: 'AI pieces, in their own package',
     description:
-      'Hooklink ships guides and AGENTS.md inside each package, so coding agents can read the docs beside your code. Explore the packages and upgrade instructions.',
-    lead: 'Core 1.3 and UI/Data 0.2 add documentation for coding agents. The hooks, components and data engine APIs stay the same.',
+      'Hooklink 1.5 adds a package of accessible AI pieces for React: streamed chat, tool approvals, answers about data and docs that agents can query.',
+    lead: 'Hooklink 1.5 adds `@koiwu/react-hooklink-ai`: pieces for streamed answers, chat, tool approvals and questions about your data. Core still has no dependencies.',
     blocks: [
-      { type: 'h', text: 'The three packages' },
+      { type: 'h', text: 'The AI package' },
+      { type: 'p', text: 'It is new, and it is not needed unless your app has AI features. Its version 0.1.0 installs from npm once 1.5 is released.' },
+      { type: 'code', code: 'npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink' },
+      { type: 'list', items: [
+        '`useTextStream`, `StreamingText`, `useStickToBottom` and `MessageList` show streamed answers and speak them to screen readers in sentences.',
+        '`ToolCall` shows a model’s tool call and waits for the person’s approval.',
+        '`fromAISDK` shows the messages of the Vercel AI SDK’s `useChat`, without depending on the SDK.',
+        '`useDataAnswer` has the model write a query, and the data engine computes every figure.',
+        '`useFormSuggestions` offers values a model suggests, written only when accepted.',
+      ] },
+      { type: 'links', pages: ['message-list', 'tool-call', 'use-data-answer', 'use-form-suggestions'] },
+      { type: 'h', text: 'Docs an agent can query' },
+      { type: 'p', text: 'A local MCP server and a `hooklink` command read the docs of the versions you have installed. `https://hooklink.org/mcp` serves the released docs with nothing to install.' },
+      { type: 'links', pages: ['mcp-server', 'hosted-mcp', 'command-line'] },
+      { type: 'h', text: 'Also in this release' },
+      { type: 'list', items: [
+        'Core: `inspector.enable()` does nothing in a production build, and each hook’s doc comment carries an example.',
+        'Data: two fixes to how decimal scales are taken from a file.',
+      ] },
+      { type: 'h', text: 'The four packages' },
       {
         type: 'table',
         head: ['Package', 'Version', 'What it is for'],
         rows: [
-          ['`@koiwu/react-hooklink`', version, 'Nine form hooks, including `useForm`, plus the `FormPathError` class.'],
+          ['`@koiwu/react-hooklink`', version, 'Hooks, including `useForm` and the other form hooks.'],
           ['`@koiwu/react-hooklink-ui`', packageVersions.ui, 'Accessible form components, a data table, and charts.'],
           ['`@koiwu/react-hooklink-data`', packageVersions.data, 'An engine that opens CSV, TSV, NDJSON and JSON files of 100 MB or more in a Web Worker.'],
+          ['`@koiwu/react-hooklink-ai`', '0.1.0', 'Streamed answers, chat, tool approvals, questions about data and form suggestions.'],
         ],
       },
       { type: 'h', text: 'Documentation in node_modules' },
@@ -70,13 +90,6 @@ export const guides: Record<GuideName, Guide> = {
       { type: 'code', code: "npm install @koiwu/react-hooklink-ui" },
       { type: 'code', code: "import { Combobox } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css';" },
       { type: 'p', text: 'For tables and charts, add `@koiwu/react-hooklink-data` alongside core and UI. The chart and table guides show the imports for each.' },
-      { type: 'h', text: 'Form hooks' },
-      {
-        type: 'p',
-        text: 'Use `useForm` for values, validation and submission. Put `useField` in a child component to subscribe to a single typed path such as `address.city`. For schema validation, pass a Standard Schema library such as Zod, Valibot or ArkType.',
-      },
-      { type: 'list', items: ['`useForm`, `useField`, `useFieldArray`, `useWatch` and `useFormState`', '`useValidation`, `useDirtyState`, `useAutoSave` and `useMultiStepForm`, which work without a form', '`FormPathError`, for paths that would write somewhere unsafe'] },
-      { type: 'p', text: 'Form state stays in memory. Hooklink 1.2 does not persist drafts automatically. For autosave, choose which fields to send, pass them to `useAutoSave` and supply your own save function.' },
       { type: 'h', text: 'Accessibility testing' },
       {
         type: 'p',

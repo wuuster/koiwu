@@ -1,11 +1,14 @@
 {
   "name": "@koiwu/react-hooklink-ai",
   "version": "0.1.0",
-  "description": "AI pieces for React apps: exact answers about your data, screen reader announcements for streamed text, a tool approval step, and a local MCP server for the Hooklink docs.",
+  "description": "AI pieces for React apps: streamed answers and chat that screen readers can follow, a tool approval step, exact answers about your data, form suggestions, and the Hooklink docs over MCP or the command line.",
   "keywords": [
     "a11y",
     "accessibility",
     "ai",
+    "ai-sdk",
+    "chat",
+    "cli",
     "esm",
     "es-modules",
     "llm",

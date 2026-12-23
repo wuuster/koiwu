@@ -98,7 +98,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
         'The raw run records are kept private. The per-task summary on this page and in the repository is what was published.',
       ] },
       { type: 'h', text: 'Where Hooklink is headed' },
-      { type: 'p', text: '1.5 adds an AI package with streaming and chat pieces, tool approvals and `useDataAnswer`, a local and a hosted MCP server, and a command line for the docs. It has no eval results: runs are paused until the AI work is complete, planned around 1.7, and plans can change.' },
+      { type: 'p', text: '1.5 adds an AI package with streaming and chat pieces, tool approvals and `useDataAnswer`, a local and a hosted MCP server, and a command line for the docs. It has no eval results yet: evals are run as needed.' },
       { type: 'p', text: '[The full 1.3 results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md) and [the eval harness](https://github.com/wuuster/koiwu/tree/master/evals) are in the repository.' },
       { type: 'links', pages: ['getting-started', 'contribute'] },
     ],
