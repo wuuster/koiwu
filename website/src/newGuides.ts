@@ -68,7 +68,7 @@ export type NewGuideName = 'debounce-search-input' | 'validate-form-zod' | 'open
 
 export const newGuides: Record<NewGuideName, Guide> = {
   'agent-evals': {
-    title: 'Do coding agents do better with the docs?', category: 'Evals', does: 'agent eval results for 1.3',
+    title: 'What the docs changed for coding agents', category: 'Evals', does: '1.3 evals',
     description: 'How Claude Code did on 24 Hooklink tasks with and without the docs inside the packages: pass rate, cost per task, and what the pointer line changed.',
     lead: 'With one pointer line in your app’s `AGENTS.md`, Claude Code finished the same tasks for 12 to 15% less per task. The bundled docs alone made no clear difference, and the pass rate did not change.',
     blocks: [
