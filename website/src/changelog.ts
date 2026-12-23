@@ -13,6 +13,46 @@ export interface Release {
 /** The history of `@koiwu/react-hooklink`, newest first, written for people choosing a version to upgrade to. */
 export const releases: Release[] = [
   {
+    version: '1.5.0',
+    date: '',
+    headline: 'AI pieces, in their own package',
+    summary: 'A new package for streamed answers, chat, tool approvals and questions about your data, with an MCP server and a command line for the docs. Core still has no dependencies.',
+    sections: [
+      {
+        heading: 'New: `@koiwu/react-hooklink-ai` 0.1.0',
+        items: [
+          '`useTextStream`, `StreamingText`, `useStickToBottom` and `MessageList` for streamed answers, spoken to screen readers in sentences.',
+          '`ToolCall` shows a model’s tool call and waits for the person’s approval.',
+          '`fromAISDK` shows the messages of the AI SDK’s `useChat`, without depending on the SDK.',
+          '`useDataAnswer`: the model writes a query and the data engine computes every figure.',
+          '`useFormSuggestions`: values a model suggests, written only when accepted.',
+          '`useStreamAnnouncer`, which the components above use.',
+        ],
+      },
+      {
+        heading: 'Docs for agents',
+        items: [
+          'A local MCP server, `hooklink-mcp`, and a `hooklink` command read the docs of the installed versions.',
+          '`https://hooklink.org/mcp` serves the released docs with nothing to install.',
+        ],
+      },
+      {
+        heading: 'Changed in `@koiwu/react-hooklink` 1.5.0',
+        items: [
+          '`inspector.enable()` does nothing in a production build.',
+          'Each hook’s doc comment carries an example.',
+        ],
+      },
+      {
+        heading: 'Fixed in `@koiwu/react-hooklink-data` 0.2.1',
+        items: [
+          'A value too long for any decimal no longer lowers the scale taken from the data.',
+          'A column declared with a scale of 21 or more is no longer offered floating point instead.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-21',
     headline: 'Documentation for coding agents',

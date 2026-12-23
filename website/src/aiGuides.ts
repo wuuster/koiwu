@@ -1,11 +1,10 @@
 import type { Guide } from './guides';
 
-export type AiGuideName = 'use-data-answer' | 'use-stream-announcer' | 'tool-call' | 'use-text-stream' | 'streaming-text' | 'use-stick-to-bottom' | 'message-list' | 'from-ai-sdk' | 'use-form-suggestions' | 'mcp-server';
-export const aiGuideNames: AiGuideName[] = ['use-data-answer', 'use-stream-announcer', 'tool-call', 'use-text-stream', 'streaming-text', 'use-stick-to-bottom', 'message-list', 'from-ai-sdk', 'use-form-suggestions', 'mcp-server'];
+export type AiGuideName = 'use-data-answer' | 'use-stream-announcer' | 'tool-call' | 'use-text-stream' | 'streaming-text' | 'use-stick-to-bottom' | 'message-list' | 'from-ai-sdk' | 'use-form-suggestions' | 'mcp-server' | 'hosted-mcp' | 'command-line';
+export const aiGuideNames: AiGuideName[] = ['use-data-answer', 'use-stream-announcer', 'tool-call', 'use-text-stream', 'streaming-text', 'use-stick-to-bottom', 'message-list', 'from-ai-sdk', 'use-form-suggestions', 'mcp-server', 'hosted-mcp', 'command-line'];
 
 const install = 'npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink';
-const later = 'This comes in version 0.2.0 of the AI package, with Hooklink 1.5. It is not on npm yet.';
-const soon = 'The AI package is new in 1.4. Its version 0.1.0 is in the repository and installs from npm once 1.4 is released.';
+const soon = 'The AI package is new in 1.5. Its version 0.1.0 is in the repository and installs from npm once 1.5 is released.';
 
 const ask = `import { useDataSource } from '@koiwu/react-hooklink-data/react';
 import { useDataAnswer, type DataAnswerRequest } from '@koiwu/react-hooklink-ai/data';
@@ -101,7 +100,7 @@ export const aiGuides: Record<AiGuideName, Guide> = {
     description: 'Read a streamed model answer into React state: characters split between chunks are joined, renders are throttled, and Stop aborts the request.',
     lead: 'Reads a plain text stream into state: split characters joined, renders throttled, and a Stop that aborts the request.',
     blocks: [
-      { type: 'p', text: later },
+      { type: 'p', text: soon },
       { type: 'command', code: install },
       { type: 'code', code: `import { StreamingText, useTextStream } from '@koiwu/react-hooklink-ai';
 
@@ -127,7 +126,7 @@ export function Ask() {
     description: 'A React component for streamed model answers: text shown as it arrives, spoken to screen readers in whole sentences, never rendered as markup.',
     lead: 'Text that arrives in pieces, shown as it comes and spoken in whole sentences.',
     blocks: [
-      { type: 'p', text: later },
+      { type: 'p', text: soon },
       { type: 'command', code: install },
       { type: 'code', code: `import { StreamingText, type StreamStatus } from '@koiwu/react-hooklink-ai';
 import '@koiwu/react-hooklink-ai/styles.css';
@@ -144,7 +143,7 @@ export function Reply({ text, status }: { text: string; status: StreamStatus }) 
     description: 'Keep a chat or log at its end while text streams in, let the person scroll up to read, and follow again when they return, with no animation.',
     lead: 'Keeps a scrolling element at its end while content grows, until the person scrolls up to read.',
     blocks: [
-      { type: 'p', text: later },
+      { type: 'p', text: soon },
       { type: 'command', code: install },
       { type: 'code', code: `import { useStickToBottom } from '@koiwu/react-hooklink-ai';
 
@@ -175,7 +174,7 @@ export function Log({ lines }: { lines: string[] }) {
     description: 'An accessible React chat message list: authors named, answers spoken in sentences, tool approvals, and scrolling that follows until you scroll up.',
     lead: 'A conversation: messages named by author, answers spoken in sentences, tool approvals and scrolling that follows new text.',
     blocks: [
-      { type: 'p', text: later },
+      { type: 'p', text: soon },
       { type: 'command', code: install },
       { type: 'code', code: `import { MessageList, type Message } from '@koiwu/react-hooklink-ai';
 import '@koiwu/react-hooklink-ai/styles.css';
@@ -196,7 +195,7 @@ export function Chat({ messages, busy }: { messages: Message[]; busy: boolean })
     description: 'Show Vercel AI SDK useChat messages in Hooklink MessageList and ToolCall, with tool approvals, without adding the SDK as a dependency of Hooklink.',
     lead: 'Turns the AI SDK’s `useChat` messages into the messages `MessageList` shows, without depending on the SDK.',
     blocks: [
-      { type: 'p', text: later },
+      { type: 'p', text: soon },
       { type: 'command', code: install },
       { type: 'code', code: `import { fromAISDK, MessageList, statusFromAISDK, type AISDKMessage, type AISDKStatus, type MessageToolCall } from '@koiwu/react-hooklink-ai';
 
@@ -214,7 +213,7 @@ export function Chat({ messages, status, addToolApprovalResponse }: Props) {
 
   return <MessageList messages={fromAISDK(messages)} status={statusFromAISDK(status)} onApprove={answer(true)} onDeny={answer(false)} />;
 }` },
-      { type: 'list', items: ['Text and tool parts are kept. Reasoning, files, sources and data parts are left out.', 'It is written to the message shape in the AI SDK’s documentation and imports nothing from it.'] },
+      { type: 'list', items: ['Text and tool parts are kept. Reasoning, files, sources and data parts are left out.', 'Tested with AI SDK 7. It imports nothing from the SDK, which stays your app’s own dependency.'] },
       { type: 'links', pages: ['tool-call', 'use-stream-announcer'] },
     ],
   },
@@ -223,7 +222,7 @@ export function Chat({ messages, status, addToolApprovalResponse }: Props) {
     description: 'Let a model suggest values for a React form. Only the fields you name are read, and nothing is written until the person accepts each one.',
     lead: 'Suggestions for a form’s fields from your model, written into the form only when the person accepts them.',
     blocks: [
-      { type: 'p', text: later },
+      { type: 'p', text: soon },
       { type: 'command', code: install },
       { type: 'code', code: `import { useForm } from '@koiwu/react-hooklink';
 import { useFormSuggestions, type SuggestionRequest } from '@koiwu/react-hooklink-ai';
@@ -270,6 +269,41 @@ export function Address({ letter }: { letter: string }) {
         ['`check_snippet`', 'Known traps in code: a decimal column with no scale, a missing stylesheet, the inspector outside development, a total turned into a number.'],
       ] },
       { type: 'links', pages: ['getting-started', 'agent-evals'] },
+    ],
+  },
+  'hosted-mcp': {
+    title: 'Hosted MCP server', category: 'AI package', does: 'the docs over HTTP',
+    description: 'Connect a coding agent to the Hooklink docs at hooklink.org/mcp over MCP, with nothing to install and no key.',
+    lead: '`https://hooklink.org/mcp` answers from the docs of the released Hooklink packages, with nothing to install.',
+    blocks: [
+      { type: 'h', text: 'Claude Code' },
+      { type: 'code', code: 'claude mcp add --transport http hooklink https://hooklink.org/mcp' },
+      { type: 'p', text: 'Another client needs the address and the Streamable HTTP transport.' },
+      { type: 'list', items: [
+        'It has the four tools of the local server.',
+        'It answers from released packages, not the versions in your project. For those, use the local server.',
+        '`check_snippet` sends your code to the server. Use the local one if it must not leave your machine.',
+        'It needs no key and keeps no session.',
+      ] },
+      { type: 'links', pages: ['mcp-server', 'command-line'] },
+    ],
+  },
+  'command-line': {
+    title: 'Command line', category: 'AI package', does: 'the docs in a terminal',
+    description: 'Read and search the docs of the installed Hooklink packages from a terminal or a CI job with the hooklink command.',
+    lead: 'The MCP server’s lookups for agents and CI jobs that can run a command. It reads the docs installed in your project.',
+    blocks: [
+      { type: 'p', text: soon },
+      { type: 'code', code: 'npx -p @koiwu/react-hooklink-ai hooklink docs' },
+      { type: 'code', code: 'npx -p @koiwu/react-hooklink-ai hooklink docs useDebounce' },
+      { type: 'code', code: 'npx -p @koiwu/react-hooklink-ai hooklink search scroll lock' },
+      { type: 'list', items: [
+        '`docs` lists the pages, `docs <name>` prints one, and `search <words>` prints the lines that hold every word.',
+        '`--root <folder>` reads another project.',
+        'Exit code 0 means found, 1 nothing found, 2 wrong usage.',
+        'Keep the `-p @koiwu/react-hooklink-ai`: `npx hooklink` alone could fetch an unrelated package where this one is not installed.',
+      ] },
+      { type: 'links', pages: ['mcp-server', 'hosted-mcp'] },
     ],
   },
 };

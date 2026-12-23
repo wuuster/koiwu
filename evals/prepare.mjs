@@ -5,7 +5,7 @@
 //   node evals/prepare.mjs --arm baseline --npm 1.2.0,0.1.0,0.1.1  core, ui and data as published on npm
 //   node evals/prepare.mjs --arm bundled                          packages built from this checkout
 //
-// A fourth --npm version adds the AI package, which the releases before 1.4 do not have.
+// A fourth --npm version adds the AI package, which the releases before 1.5 do not have.
 //
 // The pointer arm uses the bundled install, and the mcp arm the baseline one. Output: evals/.work/base-<arm>/ and evals/.work/tarballs/<arm>/.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ let source;
 let packages = PACKAGES;
 if (args.npm) {
   const versions = String(args.npm).split(',');
-  if (versions.length < 3 || versions.length > 4) throw new Error('--npm takes core,ui,data and, from 1.4, ai');
+  if (versions.length < 3 || versions.length > 4) throw new Error('--npm takes core,ui,data and, from 1.5, ai');
   packages = PACKAGES.slice(0, versions.length);
   packages.forEach((pkg, i) => sh('npm', ['pack', `${pkg.name}@${versions[i]}`, '--pack-destination', tarballs], { stdio: 'inherit' }));
   source = { npm: Object.fromEntries(packages.map((pkg, i) => [pkg.name, versions[i]])) };

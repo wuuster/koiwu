@@ -88,6 +88,7 @@
     }
   },
   "devDependencies": {
+    "@ai-sdk/react": "^4.0.214",
     "@eslint/js": "^10.0.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -95,6 +96,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
+    "ai": "^7.1.18",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
@@ -105,6 +107,7 @@
     "tsup": "^9.0.0",
     "typescript": "~6.0",
     "typescript-eslint": "^8.75.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

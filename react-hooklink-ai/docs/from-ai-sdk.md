@@ -26,4 +26,4 @@ export function Chat({ messages, status, addToolApprovalResponse }: Props) {
 ```
 
 - Text and tool parts are kept. Reasoning, files, sources and data parts are left out.
-- It is written to the message shape in the AI SDK’s documentation and imports nothing from it.
+- Tested with AI SDK 7. It imports nothing from the SDK, which stays your app’s own dependency.

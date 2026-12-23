@@ -20,6 +20,8 @@ ssh -t deploy@66.179.208.194 sudo bash hooklink-setup/setup.sh
 
 nginx listens publicly; the server itself only on 127.0.0.1:4310, run by pm2 as `deploy`.
 
+After a release, set the new versions in `build.mjs` (and add the AI package once it is on npm), then deploy again.
+
 ## Connect a client
 
 ```bash
