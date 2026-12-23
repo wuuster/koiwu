@@ -305,7 +305,7 @@ export class Engine implements DataSource {
     delete col.column.suggestion; // the column object is already this column's own, as the open or the type change made it
     if (samples.length === 0) return;
     const scaleSuggestion = col.spec.type === 'decimal' ? this.fitScale(col, samples) : undefined;
-    const suggestion = suggestType(samples);
+    const suggestion = suggestType(samples, col.spec.type === 'decimal' ? col.spec.scale : 0);
     // A larger scale for a declared decimal column is more useful than "this looks like text", so it keeps its place.
     if (scaleSuggestion) col.column.suggestion = scaleSuggestion;
     else if (suggestion.type !== col.spec.type) {

@@ -409,27 +409,35 @@ export const INFERRED_MAX_SCALE = 20;
  * The scale a decimal column can take from its first rows: the most places among the values (`12.3456` has 4), but never so many
  * that a value with a long whole part stops fitting in 38 digits, and at most `INFERRED_MAX_SCALE`. Never below `floor`, since values
  * that fit at the floor must still fit. `complete` is false when that is fewer places than some value has, so no scale taken
- * from these rows makes every one of them valid.
+ * from these rows makes every one of them valid. A value whose whole part is too long for 38 digits even at `floor` is invalid
+ * whatever the scale, so it does not count against the places the others get.
  */
 export function fittingScale(samples: readonly string[], floor = 0): { scale: number; complete: boolean } {
   let places = 0;
   let whole = 0;
+  let tooLong = false;
   for (const sample of samples) {
     const v = trimSpaces(sample);
     const m = /^[+-]?([0-9]*)(?:\.([0-9]+))?$/.exec(v);
     if (!m || (m[1] === '' && m[2] === undefined)) continue;
-    whole = Math.max(whole, m[1]!.replace(/^0+/, '').length);
+    const digits = m[1]!.replace(/^0+/, '').length;
+    if (digits > DECIMAL_DIGITS - floor) {
+      tooLong = true;
+      continue;
+    }
+    whole = Math.max(whole, digits);
     places = Math.max(places, m[2]?.length ?? 0);
   }
   const scale = Math.max(floor, Math.min(places, INFERRED_MAX_SCALE, DECIMAL_DIGITS - whole));
-  return { scale, complete: scale >= places };
+  return { scale, complete: !tooLong && scale >= places };
 }
 
 /**
  * A guess at what a column holds, from some of its values. It is only ever offered, never applied.
  * Whole numbers with a leading zero (`007`, `01234`) are suggested as text: they are identifiers, not quantities.
+ * `scale` is a decimal column's own scale: values it already holds are not offered as floating point, even past `INFERRED_MAX_SCALE`.
  */
-export function suggestType(samples: readonly string[]): Suggestion {
+export function suggestType(samples: readonly string[], scale = 0): Suggestion {
   const values = samples.map(trimSpaces).filter((v) => v !== '');
   if (values.length === 0) return { type: 'text', reason: 'empty' };
   const all = (test: (v: string) => boolean) => values.every(test);
@@ -439,7 +447,7 @@ export function suggestType(samples: readonly string[]): Suggestion {
   if (all((v) => /^[+-]?(?:[0-9]+\.[0-9]+|\.[0-9]+)$/.test(v) || INTEGER.test(v))) {
     const places = Math.max(...values.map((v) => v.split('.')[1]?.length ?? 0));
     // A decimal holds few places beside a long whole part; values beyond what a scale can hold are better read as numbers.
-    if (fittingScale(values).complete) return { type: 'decimal', scale: places, reason: `every value is a decimal with up to ${places} places` };
+    if (fittingScale(values, scale).complete) return { type: 'decimal', scale: places, reason: `every value is a decimal with up to ${places} places` };
   }
   if (all((v) => NUMBER.test(v))) return { type: 'number', reason: 'every value is a number' };
   if (all((v) => parseDate(v) !== null)) return { type: 'date', reason: 'every value is an ISO date or time' };
