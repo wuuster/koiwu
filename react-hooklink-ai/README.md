@@ -331,13 +331,13 @@ Gzipped, without React, the core hooks or the data engine, which your app alread
 <!-- size:start -->
 | Import | Gzipped |
 |---|---:|
-| `useStreamAnnouncer` | 0.4 KB |
+| `useStreamAnnouncer` | 0.5 KB |
 | `ToolCall` | 0.9 KB |
 | `useDataAnswer` | 2.3 KB |
 | `useTextStream` | 0.7 KB |
-| `useStickToBottom` | 0.5 KB |
+| `useStickToBottom` | 0.7 KB |
 | `StreamingText` | 0.6 KB |
-| `MessageList` | 2.2 KB |
+| `MessageList` | 2.5 KB |
 | `fromAISDK` | 0.4 KB |
 | `useFormSuggestions` | 1.1 KB |
 | `styles.css` | 1.0 KB |

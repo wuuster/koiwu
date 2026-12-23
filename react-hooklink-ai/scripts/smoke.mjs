@@ -20,6 +20,7 @@ assert.ok(pack.files.some((file) => file.path === 'dist/mcp.js'), 'dist/mcp.js i
 const input = [
   { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } },
   { jsonrpc: '2.0', method: 'notifications/initialized' },
+  { jsonrpc: '2.0', method: 'tools/call', params: null },
   { jsonrpc: '2.0', id: 2, method: 'tools/list' },
 ].map((message) => `${JSON.stringify(message)}\n`).join('');
 const run = spawnSync(process.execPath, [`${root}dist/mcp.js`], { input, encoding: 'utf8', timeout: 10_000 });

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useAnnouncer } from '@koiwu/react-hooklink';
 import { StreamingText } from './StreamingText';
 import { ToolCall, type ToolCallData } from './ToolCall';
 import { useStickToBottom } from './useStickToBottom';
@@ -60,10 +61,18 @@ export interface MessageListProps {
  */
 export function MessageList({ messages, status = 'idle', announce = 'sentence', doneMessage, onApprove, onDeny, describe, renderText, showSystem = false, labels, className }: MessageListProps) {
   const { ref, atBottom, scrollToBottom } = useStickToBottom();
+  // Held so that the live region is in the page before anything has to be said in it.
+  useAnnouncer();
   const roles = { ...LABELS.roles, ...labels?.roles };
   const shown = showSystem ? messages : messages.filter((m) => m.role !== 'system');
   const last = shown.at(-1);
   const answering = last?.role === 'assistant' ? last : undefined;
+  // Text can arrive already finished, in one update with the tool call after it. It is new, and so to be
+  // spoken, when it was not there at the start and belongs to the answer seen streaming.
+  const [atStart] = useState(() => new Map(messages.map((m) => [m.id, m.parts.length])));
+  const [since, setSince] = useState<string | null>(null);
+  if (status === 'streaming' && since !== (last?.id ?? '')) setSince(last?.id ?? '');
+  const streamed = status === 'streaming' || (status === 'done' && (since === last?.id || since === (shown.at(-2)?.id ?? '')));
   return (
     <div className={className} data-hl="message-list">
       {/* Focusable so that the keyboard can scroll it. It is not a live region: that would read every token. */}
@@ -94,6 +103,7 @@ export function MessageList({ messages, status = 'idle', announce = 'sentence', 
                     key={index}
                     text={part.text}
                     status={said}
+                    fromStart={streamed && message === answering && index >= (atStart.get(message.id) ?? 0)}
                     doneMessage={last ? doneMessage : ''}
                     // The row below says it, whether or not any text had arrived.
                     errorMessage=""

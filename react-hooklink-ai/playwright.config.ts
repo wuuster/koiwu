@@ -16,7 +16,7 @@ export default defineConfig({
   ],
   webServer: {
     // The core and this package are built, and an app is built against them.
-    command: '(cd ../react-hooklink && npm run build) && npm run build && npx vite build --config e2e/app/vite.config.ts && npx vite preview --config e2e/app/vite.config.ts',
+    command: '(cd ../react-hooklink && npm run build) && (cd ../react-hooklink-data && npm run build) && npm run build && npx vite build --config e2e/app/vite.config.ts && npx vite preview --config e2e/app/vite.config.ts',
     url: `http://localhost:${port}`,
     timeout: 120_000,
   },

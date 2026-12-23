@@ -23,8 +23,12 @@ export function handle(line: string, root: string, version: string, load?: typeo
     return failure(null, -32700, 'Parse error');
   }
   if (typeof message !== 'object' || message === null || Array.isArray(message)) return failure(null, -32600, 'Invalid request');
-  const { id, method, params = {} } = message;
+  const { id, method } = message;
   if (id === undefined) return null;
+  // A client's own reply to the server: nothing is due.
+  if (method === undefined && ('result' in message || 'error' in message)) return null;
+  // What a caller sends is not trusted to have the shape the protocol gives it.
+  const params: Record<string, unknown> = typeof message.params === 'object' && message.params !== null ? message.params : {};
   const reply = (result: object) => ({ jsonrpc: '2.0', id, result });
   switch (method) {
     case 'initialize': {
@@ -42,7 +46,7 @@ export function handle(line: string, root: string, version: string, load?: typeo
     case 'tools/call': {
       const args = (params['arguments'] ?? {}) as Record<string, unknown>;
       try {
-        const { text, isError } = callTool(root, String(params['name']), args, load);
+        const { text, isError } = callTool(root, typeof params['name'] === 'string' ? params['name'] : '', args, load);
         return reply({ content: [{ type: 'text', text }], ...(isError ? { isError } : {}) });
       } catch (error) {
         return reply({ content: [{ type: 'text', text: `The tool failed: ${(error as Error).message}` }], isError: true });
