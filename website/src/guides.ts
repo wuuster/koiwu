@@ -4,10 +4,10 @@ import { newGuides, type NewGuideName } from './newGuides';
 /** The pages beside the hook pages: what 1.2 brought, and the two packages that arrived with it. */
 export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks' | 'versions' | 'whats-new' | 'components' | 'data-table' | 'charts' | 'dashboard' | 'data-engine' | 'changelog' | NewGuideName;
 
-export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog', 'debounce-search-input', 'validate-form-zod', 'open-large-csv', 'inspector', 'contribute', 'vs-react-hook-form', 'vs-tanstack-table'];
+export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog', 'debounce-search-input', 'validate-form-zod', 'open-large-csv', 'inspector', 'contribute', 'vs-react-hook-form', 'vs-tanstack-table', 'agent-evals'];
 
 /** The guides that open with live demos of the two packages, which are loaded on demand. */
-export const demoGuides: GuideName[] = ['components', 'data-table', 'charts', 'dashboard', 'data-engine'];
+export const demoGuides: GuideName[] = ['components', 'data-table', 'charts', 'dashboard', 'data-engine', 'agent-evals'];
 export const isGuideName = (value: string): value is GuideName => (guideNames as string[]).includes(value);
 
 export type Block =

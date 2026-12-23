@@ -8,6 +8,7 @@ import { DashboardLab } from './dashboard';
 import { dataDemos, plainDemos } from './docs';
 import { DataLab, Lab } from './Lab';
 import { EngineLab } from './engine';
+export { EvalsPage } from './evals';
 import { FormsLab } from './forms';
 import { ShowcaseProvider, SourcePanel } from './Showcase';
 import { TableLab } from './table';
