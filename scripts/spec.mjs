@@ -1,0 +1,195 @@
+// Builds each package's docs/spec.json: every export with its kind, import path, signature, summary, example,
+// docs page, and the traps and review notes written by hand in spec/notes/<package>.json. See spec/README.md.
+//
+//   node scripts/spec.mjs            write docs/spec.json in every package
+//   node scripts/spec.mjs --check    fail if a spec is out of date, invalid, or a note names an export that isn't there
+//
+// It reads the type declarations in each package's dist/, which is what an app gets from npm, so build the
+// packages first (core and data before ui and ai, as CI does).
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+export const SPEC_VERSION = 1;
+export const PACKAGES = ['react-hooklink', 'react-hooklink-ui', 'react-hooklink-data', 'react-hooklink-ai'];
+
+/** The import paths of a package that hold code, with the declaration file each one points to. */
+export function entries(pkg) {
+  const out = [];
+  for (const [sub, target] of Object.entries(pkg.exports ?? {})) {
+    if (typeof target !== 'object' || !target.import || !target.types) continue;
+    out.push({ import: sub === '.' ? pkg.name : `${pkg.name}/${sub.slice(2)}`, sub, types: target.types });
+  }
+  return out;
+}
+
+/** The stylesheet that sits beside an entry, such as `forms.css` beside `./forms`, if the package exports one. */
+export function stylesheetFor(pkg, sub) {
+  const sheet = sub === '.' ? './styles.css' : `${sub}.css`;
+  return pkg.exports?.[sheet] ? `${pkg.name}/${sheet.slice(2)}` : undefined;
+}
+
+/** The first paragraph of a doc comment, on one line. */
+export function firstParagraph(text) {
+  const para = text.trim().split(/\n\s*\n/)[0] ?? '';
+  return para.replace(/\s*\n\s*/g, ' ').trim();
+}
+
+/** `@example` text without its code fence. */
+export function exampleCode(text) {
+  const m = /```[a-z]*\n([\s\S]*?)\n?```/.exec(text);
+  return (m ? m[1] : text).replace(/\s+$/, '');
+}
+
+/** `@see node_modules/@koiwu/<pkg>/docs/x.md` as a path inside the package: `docs/x.md`. */
+export function docsPath(see, name) {
+  // TypeScript splits a @see tag at a name it can look up, so `node_modules /@koiwu/...` comes back with a space.
+  see = see.replace(/\s+/g, '');
+  const m = new RegExp(`node_modules/${name.replace('/', '\\/')}/((?:docs/[^\\s#]+|AGENTS|README)\\.md)`).exec(see);
+  return m?.[1];
+}
+
+export function kindOf(name, flags, callable) {
+  if (flags.class) return 'class';
+  if (flags.typeOnly) return 'type';
+  if (/^use[A-Z0-9]/.test(name)) return 'hook';
+  if (/^[A-Z]/.test(name) && callable) return 'component';
+  return flags.function ? 'function' : 'constant';
+}
+
+// The parts of JSON Schema that spec/schema.json uses: enough to check a spec without a dependency.
+export function validate(schema, value, path = '', root = schema) {
+  if (schema.$ref) return validate(root.$defs[schema.$ref.replace('#/$defs/', '')], value, path, root);
+  const errors = [];
+  const at = path || 'spec';
+  if ('const' in schema && value !== schema.const) errors.push(`${at} must be ${JSON.stringify(schema.const)}`);
+  if (schema.enum && !schema.enum.includes(value)) errors.push(`${at} must be one of ${schema.enum.join(', ')}`);
+  if (schema.type === 'string') {
+    if (typeof value !== 'string') return [...errors, `${at} must be text`];
+    if (schema.minLength && value.length < schema.minLength) errors.push(`${at} is empty`);
+    if (schema.pattern && !new RegExp(schema.pattern).test(value)) errors.push(`${at} does not match ${schema.pattern}`);
+  }
+  if (schema.type === 'array') {
+    if (!Array.isArray(value)) return [...errors, `${at} must be a list`];
+    value.forEach((item, i) => errors.push(...validate(schema.items, item, `${at}[${i}]`, root)));
+  }
+  if (schema.type === 'object') {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return [...errors, `${at} must be an object`];
+    for (const key of schema.required ?? []) if (!(key in value)) errors.push(`${at}.${key} is missing`);
+    for (const [key, v] of Object.entries(value)) {
+      const sub = schema.properties?.[key];
+      if (sub) errors.push(...validate(sub, v, `${at}.${key}`, root));
+      else if (schema.additionalProperties === false) errors.push(`${at}.${key} is not a spec field`);
+    }
+  }
+  return errors;
+}
+
+async function buildSpec(dir, ts) {
+  const pkg = JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8'));
+  const notesFile = join(ROOT, 'spec', 'notes', `${dir}.json`);
+  const notes = existsSync(notesFile) ? JSON.parse(readFileSync(notesFile, 'utf8')) : {};
+  const problems = [];
+  const list = entries(pkg);
+  const files = list.map((e) => join(ROOT, dir, e.types));
+  for (const f of files) if (!existsSync(f)) problems.push(`${dir}: ${f.slice(ROOT.length + 1)} is missing; build the package first`);
+  if (problems.length) return { problems };
+
+  const program = ts.createProgram(files, { module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, strict: true, skipLibCheck: true, noEmit: true });
+  const checker = program.getTypeChecker();
+  const exportsOut = [];
+  const seen = new Set();
+
+  for (const entry of list) {
+    const source = program.getSourceFile(join(ROOT, dir, entry.types));
+    const moduleSymbol = source && checker.getSymbolAtLocation(source);
+    if (!moduleSymbol) {
+      problems.push(`${dir}: ${entry.types} has no exports`);
+      continue;
+    }
+    for (const exported of checker.getExportsOfModule(moduleSymbol)) {
+      const name = exported.getName();
+      const symbol = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
+      const decls = symbol.getDeclarations() ?? [];
+      if (!decls.length) continue;
+      const f = symbol.flags;
+      const flags = {
+        class: Boolean(f & ts.SymbolFlags.Class),
+        function: Boolean(f & ts.SymbolFlags.Function),
+        typeOnly: !(f & ts.SymbolFlags.Value),
+      };
+      const valueType = flags.typeOnly ? undefined : checker.getTypeOfSymbolAtLocation(symbol, decls[0]);
+      const callable = Boolean(valueType && valueType.getCallSignatures().length);
+      const kind = kindOf(name, flags, callable);
+
+      const signature = decls
+        .map((d) => {
+          const node = ts.isVariableDeclaration(d) ? d.parent.parent : d;
+          let text = node.getText().replace(/^declare\s+/, '');
+          if (ts.isVariableDeclaration(d)) text = text.replace(/;$/, '');
+          return text.replace(/;$/, '');
+        })
+        .join('\n');
+
+      const doc = ts.displayPartsToString(symbol.getDocumentationComment(checker));
+      const tags = symbol.getJsDocTags(checker);
+      const tag = (t) => tags.find((x) => x.name === t);
+      const tagText = (t) => ts.displayPartsToString(tag(t)?.text ?? []);
+      const item = { name, kind, import: entry.import, status: tag('deprecated') ? 'deprecated' : tag('experimental') ? 'experimental' : 'stable', signature };
+      const summary = firstParagraph(doc);
+      if (summary) item.summary = summary;
+      if (tag('example')) item.example = exampleCode(tagText('example'));
+      const docs = tags.filter((x) => x.name === 'see').map((x) => docsPath(ts.displayPartsToString(x.text ?? []), pkg.name)).find(Boolean);
+      if (docs) item.docs = docs;
+      if (kind === 'component') {
+        const sheet = stylesheetFor(pkg, entry.sub);
+        if (sheet) item.stylesheet = sheet;
+      }
+
+      const note = notes[name];
+      if (note) {
+        if (note.summary && !item.summary) item.summary = note.summary;
+        for (const key of ['status', 'serverRendering', 'traps', 'review', 'deprecated', 'stylesheet']) if (key in note) item[key] = note[key];
+      }
+      const key = `${entry.import} ${name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      exportsOut.push(item);
+    }
+  }
+
+  for (const name of Object.keys(notes)) {
+    if (name.startsWith('$')) continue;
+    if (!exportsOut.some((e) => e.name === name)) problems.push(`spec/notes/${dir}.json has notes for "${name}", which ${pkg.name} does not export`);
+  }
+  exportsOut.sort((a, b) => a.import.localeCompare(b.import) || a.name.localeCompare(b.name));
+  const spec = { specVersion: SPEC_VERSION, package: pkg.name, version: pkg.version, exports: exportsOut };
+  const schema = JSON.parse(readFileSync(join(ROOT, 'spec', 'schema.json'), 'utf8'));
+  problems.push(...validate(schema, spec).map((e) => `${dir}/docs/spec.json: ${e}`));
+  return { spec, problems };
+}
+
+async function main() {
+  const check = process.argv.includes('--check');
+  const { default: ts } = await import('typescript');
+  const problems = [];
+  for (const dir of PACKAGES) {
+    const { spec, problems: found } = await buildSpec(dir, ts);
+    problems.push(...found);
+    if (!spec) continue;
+    const path = join(ROOT, dir, 'docs', 'spec.json');
+    const text = `${JSON.stringify(spec, null, 2)}\n`;
+    const now = existsSync(path) ? readFileSync(path, 'utf8') : null;
+    if (now === text) continue;
+    if (check) problems.push(`${dir}/docs/spec.json is out of date; build the packages and run node scripts/spec.mjs`);
+    else writeFileSync(path, text);
+  }
+  if (problems.length) {
+    console.error(problems.map((p) => `- ${p}`).join('\n'));
+    process.exit(1);
+  }
+  console.log(check ? 'The specs are up to date.' : 'Wrote docs/spec.json in each package.');
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

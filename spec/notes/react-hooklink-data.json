@@ -1,0 +1,17 @@
+{
+  "$comment": "Hand-written parts of @koiwu/react-hooklink-data's spec, by export. The traps match the MCP server's check_snippet, and the lint plugin will reuse their ids. scripts/spec.mjs adds them to docs/spec.json.",
+  "ColumnSpec": {
+    "traps": [{ "id": "decimal-without-scale", "text": "A decimal column with no scale has its scale guessed from the first rows, and later values with more places are invalid and left out of sums. Declare { type: 'decimal', scale: N }." }],
+    "review": ["Every decimal column declares its scale."]
+  },
+  "useDataSummary": {
+    "traps": [{ "id": "sum-as-number", "text": "A sum or mean comes back as exact text. Turning it into a JavaScript number with Number() or parseFloat rounds it: show the text." }],
+    "review": ["Sums and means are shown as the text the engine returns, not passed through Number()."]
+  },
+  "useDataSummaries": {
+    "traps": [{ "id": "sum-as-number", "text": "A sum or mean comes back as exact text. Turning it into a JavaScript number with Number() or parseFloat rounds it: show the text." }]
+  },
+  "useDataGroups": {
+    "traps": [{ "id": "sum-as-number", "text": "Group sums and means come back as exact text. Turning them into JavaScript numbers rounds them: show the text." }]
+  }
+}

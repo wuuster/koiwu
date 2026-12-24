@@ -1,0 +1,33 @@
+name: Hooklink spec
+
+# Each package's docs/spec.json is generated from its type declarations and spec/notes/. This fails when a
+# committed spec is out of date, doesn't match spec/schema.json, or a note names an export that isn't there.
+on:
+  push:
+    branches: [master]
+    paths: ['react-hooklink*/**', 'spec/**', 'scripts/spec*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+  pull_request:
+    paths: ['react-hooklink*/**', 'spec/**', 'scripts/spec*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  spec:
+    name: Spec is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - name: Build the packages the spec is read from
+        run: |
+          npm run build --workspace react-hooklink
+          npm run build --workspace react-hooklink-data
+          npm run build --workspace react-hooklink-ui
+          npm run build --workspace react-hooklink-ai
+      - run: node --test scripts/spec.test.mjs
+      - run: node scripts/spec.mjs --check

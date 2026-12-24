@@ -1,0 +1,101 @@
+{
+  "$comment": "Hand-written parts of @koiwu/react-hooklink's spec: traps, review notes and server rendering, by export. Written from docs/gotchas.md and docs/server-rendering.md; keep them in step. scripts/spec.mjs adds them to docs/spec.json.",
+  "useDebounce": {
+    "traps": [{ "id": "unstable-value", "text": "Values are compared with Object.is, so a new object or array on every render never settles. Pass a primitive, state, or a value from useMemo." }],
+    "review": ["The value passed in is a primitive, state, or comes from useMemo."]
+  },
+  "useThrottle": {
+    "traps": [{ "id": "unstable-value", "text": "Values are compared with Object.is, so a new object or array on every render counts as a change every time. Pass a primitive, state, or a value from useMemo." }],
+    "review": ["The value passed in is a primitive, state, or comes from useMemo."]
+  },
+  "usePrevious": {
+    "traps": [{ "id": "unstable-value", "text": "Values are compared with Object.is, so a new object or array on every render is a new value every time. Pass a primitive, state, or a value from useMemo." }]
+  },
+  "useAsync": {
+    "serverRendering": "Reports loading.",
+    "traps": [{ "id": "unstable-deps", "text": "The dependency list is read the way useEffect reads it, so a new object or array in it on every render runs the work on every render." }],
+    "review": ["Every dependency is a primitive, state, or comes from useMemo."]
+  },
+  "useElementSize": {
+    "serverRendering": "Width and height are zero.",
+    "traps": [{ "id": "ref-read-while-rendering", "text": "Take ref out as you call it (const { ref, width } = useElementSize()). Writing size.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports." }]
+  },
+  "useIntersectionObserver": {
+    "serverRendering": "Returns false.",
+    "traps": [{ "id": "ref-read-while-rendering", "text": "Take ref out as you call it. Writing result.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports." }]
+  },
+  "useFocusVisible": {
+    "serverRendering": "Returns false.",
+    "traps": [{ "id": "ref-read-while-rendering", "text": "Take ref out as you call it. Writing result.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports." }]
+  },
+  "useLocalStorage": {
+    "serverRendering": "Starts from the initial value.",
+    "traps": [{ "id": "saved-state-is-json", "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked, so data from an older version of the app can come back." }],
+    "review": ["The saved value is plain JSON, and data from an older version is checked where that matters."]
+  },
+  "useSessionStorage": {
+    "serverRendering": "Starts from the initial value.",
+    "traps": [{ "id": "saved-state-is-json", "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked." }]
+  },
+  "usePersistedState": {
+    "serverRendering": "Starts from the initial value.",
+    "traps": [{ "id": "saved-state-is-json", "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked, so data from an older version of the app can come back." }]
+  },
+  "useGlobalState": {
+    "serverRendering": "Starts from the initial value.",
+    "traps": [{ "id": "first-initial-value-wins", "text": "One value is kept per key for the page, and the first component to reach the screen decides its initial value. Give each key one initial value and one type everywhere." }],
+    "review": ["Every call with the same key passes the same initial value and type."]
+  },
+  "useURLState": { "serverRendering": "Starts from the initial value." },
+  "useMediaQuery": { "serverRendering": "Returns its second argument, so pass the answer the server should render." },
+  "useCookie": { "serverRendering": "Returns its second argument." },
+  "useOnlineStatus": { "serverRendering": "Returns its argument, true by default." },
+  "usePageVisibility": { "serverRendering": "Returns its argument, true by default." },
+  "useScroll": { "serverRendering": "Returns zero." },
+  "useWindowSize": { "serverRendering": "Returns zero." },
+  "useElement": { "serverRendering": "Returns null." },
+  "useIdle": { "serverRendering": "Returns false." },
+  "useReducedMotion": { "serverRendering": "Returns its argument, true by default." },
+  "useRovingTabIndex": { "serverRendering": "Starts from initialIndex." },
+  "useFocusTrap": {
+    "serverRendering": "Does nothing until the page has loaded.",
+    "traps": [
+      { "id": "no-escape-close", "text": "It keeps Tab inside and returns focus when active turns off, but it does not close on Escape. Add useKeyStroke('esc', close)." },
+      { "id": "no-aria", "text": "It adds no ARIA. The element needs role=\"dialog\", aria-modal=\"true\" and a name." }
+    ],
+    "review": ["A native <dialog> with showModal() wasn't enough here.", "Escape closes the modal, and the element has role, aria-modal and a name."]
+  },
+  "useInert": {
+    "serverRendering": "Does nothing until the page has loaded.",
+    "traps": [{ "id": "modal-placement", "text": "It only makes what sits beside the modal inert, never what the modal sits inside. Render the modal next to the page content or in a portal." }]
+  },
+  "useAnnouncer": {
+    "serverRendering": "The function it returns does nothing on the server.",
+    "traps": [{ "id": "announce-in-render", "text": "Call the function from an event handler or an effect, not while rendering." }]
+  },
+  "useForm": {
+    "serverRendering": "Renders the initial values.",
+    "traps": [
+      { "id": "spread-field-props", "text": "Spread all of form.field(path) on the input, and form.errorProps(path) on the element that shows the message, or the message is not tied to the input." },
+      { "id": "focus-needs-ref", "text": "A failed submit focuses the first invalid field only if its input got the ref from form.field." }
+    ],
+    "review": ["Every input spreads form.field(path), and every message element spreads form.errorProps(path).", "Rules for each item of a list use * in the path, such as lines.*.amount."]
+  },
+  "useFieldArray": {
+    "traps": [{ "id": "index-as-key", "text": "Use item.key as the React key, not the index: the index moves when an item is removed, and an item's messages go with its key." }],
+    "review": ["The list renders with key={item.key}."]
+  },
+  "useDirtyState": {
+    "traps": [{ "id": "mark-clean-event", "text": "markClean(value) takes the value that was saved. Passing markClean straight to onClick gives it the click event." }]
+  },
+  "useAutoSave": {
+    "traps": [{ "id": "no-retry", "text": "A failed save is not retried by itself: the next change, or flush(), tries again." }],
+    "review": ["A failed save is shown to the person, since it isn't retried until the next change."]
+  },
+  "inspector": {
+    "summary": "Developer tools that copy the values your hooks hold so you can look at them. Nothing is collected before enable() is called.",
+    "status": "experimental",
+    "traps": [{ "id": "inspector-in-production", "text": "inspector.enable() copies hook values, cookies and saved data included. Call it only behind a development check your bundler removes, such as import.meta.env.DEV." }],
+    "review": ["inspector.enable() sits behind a development-only check."]
+  }
+}

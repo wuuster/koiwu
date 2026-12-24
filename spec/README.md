@@ -52,7 +52,7 @@ spec of the code it is working with.
 | `exports[].status` | `stable`, `experimental` or `deprecated`. The stability promise covers `stable` exports only. |
 | `exports[].signature` | Its declaration as the package's type declarations give it. |
 | `exports[].summary` | The first paragraph of its doc comment. |
-| `exports[].example` | Its `@example` code, which type checks against the package in the repository's tests. |
+| `exports[].example` | Its `@example` code from the doc comment. |
 | `exports[].docs` | The docs page for it, as a path inside the package. |
 | `exports[].stylesheet` | The stylesheet a component needs, such as `@koiwu/react-hooklink-ui/forms.css`. |
 | `exports[].serverRendering` | What it returns or does on the server, where there is no window. |
@@ -64,10 +64,25 @@ Fields that don't apply to an export are left out rather than set to `null`.
 
 ## Where it comes from
 
-The spec is generated from the source and the type declarations, so it can't drift from the code: the names,
-kinds, signatures, summaries, examples and docs links come from there. The traps and review notes are written by
-hand, once per export, and kept with the generator. The repository's checks fail when a committed spec is out of
-date.
+`scripts/spec.mjs` generates the spec from each package's type declarations in `dist/`, which is what an app gets
+from npm, so it can't drift from the code: names, kinds, import paths, signatures, summaries, examples, docs links
+and stylesheets come from there. The traps, review notes and server rendering lines are written by hand in
+[`notes/`](notes), one file per package, keyed by export name. A note for an export that doesn't exist fails the
+check.
+
+```sh
+# build core and data first, then ui and ai, as CI does
+npm run build --workspace react-hooklink
+npm run build --workspace react-hooklink-data
+npm run build --workspace react-hooklink-ui
+npm run build --workspace react-hooklink-ai
+
+node scripts/spec.mjs            # write docs/spec.json in every package
+node scripts/spec.mjs --check    # fail if one is out of date or doesn't match schema.json
+node --test scripts/spec.test.mjs
+```
+
+The `Hooklink spec` workflow runs the check and the tests on every pull request that touches a package.
 
 ## Versioning
 
