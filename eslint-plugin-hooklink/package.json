@@ -1,0 +1,39 @@
+{
+  "name": "@koiwu/eslint-plugin-hooklink",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ESLint rules for the Hooklink packages: the mistakes that compile and look right, caught where they are written.",
+  "license": "MIT",
+  "author": {
+    "name": "Koiwu Beyan",
+    "url": "https://koiwu.com"
+  },
+  "homepage": "https://hooklink.github.io/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wuuster/koiwu.git",
+    "directory": "eslint-plugin-hooklink"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0 || ^10.0.0"
+  },
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin",
+    "hooklink",
+    "react"
+  ]
+}
