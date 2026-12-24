@@ -106,13 +106,13 @@ export function ComponentDemo({ name }: { name: ComponentName }) {
   const Plain = plainDemos[name] ?? aiDemos[name];
   const WithDataDemo = dataDemos[name] ?? aiDataDemos[name];
   const hint = hints[name];
-  if (Plain) return <div className="labs lib"><Lab id={`c-${name}`} title={name} hint={hint}><Plain /></Lab></div>;
+  if (Plain) return <div className="labs lib"><Lab single id={`c-${name}`} title={name} hint={hint}><Plain /></Lab></div>;
   if (!WithDataDemo) return null;
   return (
     <ShowcaseProvider>
       <SourcePanel />
       <div className="labs">
-        <DataLab id={`c-${name}`} wide title={name} hint={hint}>{(data) => <WithDataDemo data={data} />}</DataLab>
+        <DataLab single id={`c-${name}`} wide title={name} hint={hint}>{(data) => <WithDataDemo data={data} />}</DataLab>
       </div>
     </ShowcaseProvider>
   );

@@ -73,7 +73,7 @@ export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) 
         <button className="close-menu" onClick={onClose}>Close menu</button>
         <button className="find-doc" onClick={find} aria-haspopup="dialog"><Icon id="search"/>Search docs <kbd>{modifier} K</kbd></button>
         <div className="package-tabs" role="group" aria-label="Package">
-          {sections.map(item => <button key={item} aria-pressed={tab === item} onClick={e => {
+          {sections.map(item => <button key={item} data-package={item} aria-pressed={tab === item} onClick={e => {
             const aside = e.currentTarget.closest('aside');
             if (aside) scrolls.current[tab] = aside.scrollTop;
             setTab(item);
@@ -84,7 +84,7 @@ export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) 
       </div>
       <div className="drawer-links"><a href={REPOSITORY}>GitHub</a><a href={NPM_URL}>npm</a></div>
       {sections.map(section => (
-        <nav key={section} hidden={section !== tab} aria-label={section + ' documentation'}>
+        <nav key={section} data-package={section} hidden={section !== tab} aria-label={section + ' documentation'}>
           <div className="guide-list">
             <h2>Guides</h2>
             {topics[section].map(guide)}

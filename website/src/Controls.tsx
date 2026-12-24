@@ -16,6 +16,8 @@ const paths = {
   menu:'M4 6h16M4 12h16M4 18h16',
   link:'M9 15l6-6 M10 6l2-2a5.66 5.66 0 0 1 8 8l-3 3 M14 18l-2 2a5.66 5.66 0 0 1-8-8l3-3',
   arrow:'M4 12h16m-7-7 7 7-7 7',
+  pause:'M9 5v14M15 5v14',
+  play:'M7 5l12 7-12 7Z',
   code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
   reset:'M4 5v6h6M4 11a8 8 0 1 1 2 7',
   copy:'M9 9h11v12H9zM15 6V3H4v12h2',
@@ -31,4 +33,14 @@ export function Copy({value, label, description}:{value:string;label:string;desc
     if (await copy(value)) { announce('Copied to the clipboard'); track('copy', {kind: 'snippet'}); }
     else window.prompt('Copy this text',value);
   }}><span className="copy-text">{copied?'Copied':label}</span><Icon id={copied?'check':'copy'}/></button>
+}
+
+/** A header link that copies the command which adds Hooklink's docs server to Claude Code. */
+export function McpCopy({command}:{command:string}){
+  const {copy, copied}=useClipboard(1800);
+  const announce=useAnnouncer();
+  return <button type="button" className="link mcp-copy" title={`Copy: ${command}`} aria-label={copied?'Copied':`Copy the MCP command: ${command}`} onClick={async()=>{
+    if (await copy(command)) { announce('Copied to the clipboard'); track('copy', {kind: 'snippet'}); }
+    else window.prompt('Copy this text',command);
+  }}>{copied?'Copied':<><span className="mcp-short">MCP</span><span className="mcp-long">{command}</span></>}<Icon id={copied?'check':'copy'}/></button>
 }

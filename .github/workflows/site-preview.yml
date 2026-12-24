@@ -38,10 +38,10 @@ jobs:
           npm run build -w react-hooklink-ui
           npm run build -w react-hooklink-ai
       - run: npx playwright install --with-deps chromium
+      # A preview build marks every page "noindex, nofollow" and writes a robots.txt that disallows everything.
       - run: npm run build -w hooklink-site
-      - name: Keep the preview out of search results
-        run: |
-          printf 'User-agent: *\nDisallow: /\n' > website/dist/robots.txt
+        env:
+          VITE_PREVIEW: '1'
       - uses: actions/upload-artifact@v7
         with:
           name: site-preview

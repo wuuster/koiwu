@@ -6,7 +6,7 @@ import { Copy, Icon } from './Controls';
 import { LiveExample } from './LiveExample';
 import { Link } from './router';
 import type { Route } from './seo';
-import { ADD_MCP, PACKAGE } from './seo';
+import { PACKAGE } from './seo';
 import './hero-slider.css';
 
 /** How long a slide stays before the next, in milliseconds. */
@@ -25,7 +25,7 @@ interface SlideState {
 const [SlideProvider, useSlide] = createStrictContext<SlideState>('HeroSlide');
 export { useSlide };
 
-type Accent = 'violet' | 'teal' | 'blue' | 'amber';
+type Accent = 'violet' | 'pink' | 'teal' | 'blue' | 'amber';
 
 /** The live parts of slides 2 to 5. They load in the browser, the first time their slide is shown. */
 const previews = {
@@ -39,7 +39,7 @@ interface PackageSlide {
   tab: string;
   accent: Accent;
   pill: string;
-  pkg: string;
+  tagline: string;
   title: ReactNode;
   lede: string;
   chips: string[];
@@ -51,9 +51,9 @@ const packageSlides: PackageSlide[] = [
   {
     id: 'core',
     tab: 'Core',
-    accent: 'violet',
+    accent: 'pink',
     pill: 'Core',
-    pkg: PACKAGE,
+    tagline: 'React Hooks',
     title: <>Typed hooks for <em>every React app.</em></>,
     lede: 'State, saved state, timers, browser APIs, forms and accessibility for React 18 and 19, with no dependencies besides React. Safe to render on the server.',
     chips: ['Zero dependencies', 'SSR-safe', 'sideEffects: false', 'AGENTS.md inside'],
@@ -65,11 +65,11 @@ const packageSlides: PackageSlide[] = [
     tab: 'AI',
     accent: 'teal',
     pill: 'AI',
-    pkg: '@koiwu/react-hooklink-ai',
+    tagline: 'AI Experiences',
     title: <>AI answers people <em>can follow and trust.</em></>,
     lede: 'Streamed text read aloud in whole sentences, tool calls that wait for a person to approve, and figures about your data calculated by the data engine, not the model. Bring your own model and SDK.',
     chips: ['useStreamAnnouncer', 'ToolCall', 'useDataAnswer', 'hooklink-mcp'],
-    install: ADD_MCP,
+    install: 'npm i @koiwu/react-hooklink-ai',
     cta: { label: 'Read the AI guide', to: 'ai' },
   },
   {
@@ -77,7 +77,7 @@ const packageSlides: PackageSlide[] = [
     tab: 'Data',
     accent: 'blue',
     pill: 'Data',
-    pkg: '@koiwu/react-hooklink-data',
+    tagline: 'Precise Data',
     title: <>Open a 100 MB CSV. <em>The page keeps up.</em></>,
     lede: 'A Web Worker opens CSV, TSV, NDJSON and JSON files of 100 MB or more, so people can sort, filter, sum, edit and export them without freezing the page.',
     chips: ['Web Worker', 'Exact decimals', 'Undo and redo', 'Memory budget'],
@@ -89,7 +89,7 @@ const packageSlides: PackageSlide[] = [
     tab: 'UI',
     accent: 'amber',
     pill: 'UI',
-    pkg: '@koiwu/react-hooklink-ui',
+    tagline: 'Accessible Components',
     title: <>Forms, tables, charts. <em>Built on real HTML.</em></>,
     lede: '24 accessible form components, a data table and eight charts that read big files through the data engine. One stylesheet you can override without !important.',
     chips: ['axe-tested in 3 browsers', 'Light and dark', 'Typed field names'],
@@ -146,7 +146,7 @@ function PackageSlideView({ slide, mounted }: { slide: PackageSlide; mounted: bo
   return (
     <>
       {/* The first slide's pill, in the same place on every slide. */}
-      <p className="eyebrow"><i />{slide.pill} · {slide.pkg}</p>
+      <p className="eyebrow"><i />Hooklink {slide.pill} · {slide.tagline}</p>
       <div className="slide-pkg">
       <div className="slide-copy">
         <h2>{slide.title}</h2>
@@ -167,27 +167,41 @@ function PackageSlideView({ slide, mounted }: { slide: PackageSlide; mounted: bo
 
 /**
  * The home page's banner: five slides, the current hero first, then Core, AI, Data and UI. It moves on
- * every {@link SLIDE_MS} ms; a dot jumps to its slide, and any click holds it for a few seconds. Every slide is the same height.
+ * every {@link SLIDE_MS} ms. It holds still while a mouse is over it, while the keyboard is in it, for a few
+ * seconds after any click, and for as long as Pause is on. The tabs, Previous and Next choose a slide.
  */
 export function HeroSlider({ first }: { first: ReactNode }) {
-  const slides = [{ tab: 'Hooklink', accent: 'violet' as Accent }, ...packageSlides];
+  const slides = [{ tab: 'Overview', accent: 'violet' as Accent }, ...packageSlides];
   const wide = useMediaQuery(WIDE);
   const [{ index, seen }, setShown] = useState({ index: 0, seen: [0] });
+  const paused = useBoolean(false);
+  const hovered = useBoolean(false);
+  const focused = useBoolean(false);
 
   const show = (next: number) => setShown((now) => ({ index: next, seen: now.seen.includes(next) ? now.seen : [...now.seen, next] }));
 
-  // Counted in ticks so that a click can hold the banner and then carry on where it was.
+  // Counted in ticks so that a hold can stop the banner and then carry on where it was.
   const left = useRef(SLIDE_MS);
   const heldUntil = useRef(0);
-  const jump = (next: number) => { left.current = SLIDE_MS; show(next); };
+  const jump = (next: number) => { left.current = SLIDE_MS; show((next + slides.length) % slides.length); };
   useInterval(() => {
     if (Date.now() < heldUntil.current) return;
     left.current -= TICK_MS;
-    if (left.current <= 0) jump((index + 1) % slides.length);
-  }, TICK_MS);
+    if (left.current <= 0) jump(index + 1);
+  }, paused.value || hovered.value || focused.value ? null : TICK_MS);
 
   return (
-    <section className="hero-slider" aria-roledescription="carousel" aria-label="Hooklink packages" onClickCapture={() => { heldUntil.current = Date.now() + CLICK_HOLD_MS; }}>
+    <section
+      className="hero-slider"
+      aria-roledescription="carousel"
+      aria-label="Hooklink packages"
+      onClickCapture={() => { heldUntil.current = Date.now() + CLICK_HOLD_MS; }}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') hovered.setTrue(); }}
+      onPointerLeave={hovered.setFalse}
+      // Only for the keyboard: a button keeps focus after a mouse click, which would hold the banner for good.
+      onFocus={(e) => { if (e.target.matches(':focus-visible')) focused.setTrue(); }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) focused.setFalse(); }}
+    >
       <div className="slides">
         {slides.map((slide, i) => (
           <div
@@ -206,10 +220,22 @@ export function HeroSlider({ first }: { first: ReactNode }) {
           </div>
         ))}
       </div>
-      <div className="slide-dots">
-        {slides.map((slide, i) => (
-          <button key={slide.tab} type="button" data-accent={slide.accent} aria-label={`Show slide ${i + 1}: ${slide.tab}`} aria-current={i === index || undefined} onClick={() => jump(i)} />
-        ))}
+      <div className="slide-controls" role="group" aria-label="Choose a slide">
+        <div className="slide-tabs">
+          {slides.map((slide, i) => (
+            <button key={slide.tab} type="button" data-accent={slide.accent} aria-current={i === index || undefined} onClick={() => jump(i)}>{slide.tab}</button>
+          ))}
+        </div>
+        <div className="slide-steps">
+          <button type="button" className="slide-previous" aria-label="Previous slide" title="Previous" onClick={() => jump(index - 1)}><Icon id="arrow" /></button>
+          <button
+            type="button"
+            aria-label={paused.value ? 'Start rotating slides' : 'Pause rotating slides'}
+            title={paused.value ? 'Play' : 'Pause'}
+            onClick={() => { heldUntil.current = 0; paused.toggle(); }}
+          ><Icon id={paused.value ? 'play' : 'pause'} /></button>
+          <button type="button" aria-label="Next slide" title="Next" onClick={() => jump(index + 1)}><Icon id="arrow" /></button>
+        </div>
       </div>
     </section>
   );

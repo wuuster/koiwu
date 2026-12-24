@@ -1,3 +1,4 @@
+import { Icon } from '../Controls';
 import { useEffect, useMemo } from 'react';
 import { useClipboard, useIntersectionObserver, useMediaQuery, useReducedMotion, useURLState } from '@koiwu/react-hooklink';
 import type { ColumnSpec, ColumnType } from '@koiwu/react-hooklink-data';
@@ -248,9 +249,12 @@ function PointerLine() {
   const { copy, copied, error } = useClipboard();
 
   return (
-    <div className="ev-pointer">
-      <code>{agentLine}</code>
-      <button onClick={() => copy(agentLine)}>{copied ? 'Copied' : 'Copy the line'}</button>
+    <div className="copybox">
+      <div>
+        <strong>AGENTS.md or CLAUDE.md</strong>
+        <button className="copybox-copy" aria-label={copied ? 'Copied' : 'Copy the line'} title="Copy the line" onClick={() => copy(agentLine)}><Icon id={copied ? 'check' : 'copy'} /></button>
+      </div>
+      <p>{agentLine}</p>
       {error != null && <p role="alert">Copying didn’t work here. Select the line and copy it.</p>}
     </div>
   );

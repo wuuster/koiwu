@@ -8,7 +8,18 @@ aside nav[hidden]{display:none}
 .find-doc kbd{position:static;translate:none;margin-left:auto;background:var(--base);font:var(--text-label)/1.5 var(--mono)}
 .package-tabs{margin-top:12px;display:flex;gap:3px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .package-tabs button{flex:1;padding:7px 0;border:0;border-radius:8px;background:none;font-weight:600}
-.package-tabs button[aria-pressed=true]{background:var(--highlight);color:var(--violet);box-shadow:inset 0 0 0 1.5px var(--violet);font-weight:800}
+/* Each package has the colour its slide has in the home banner. */
+#hooks nav[data-package] h2{color:var(--tab)}
+.package-tabs button[data-package]{color:var(--tab)}
+.package-tabs button[data-package][aria-pressed=true]{background:color-mix(in srgb,var(--tab) 14%,transparent);box-shadow:inset 0 0 0 1.5px var(--tab);font-weight:800}
+#hooks [data-package=Core]{--tab:#ff4fa3}
+#hooks [data-package=AI]{--tab:#5ce6bb}
+#hooks [data-package=Data]{--tab:#5aaeff}
+#hooks [data-package=UI]{--tab:#ff9b80}
+:root[data-hl-theme=light] #hooks [data-package=Core]{--tab:#b01262}
+:root[data-hl-theme=light] #hooks [data-package=AI]{--tab:#0f7b66}
+:root[data-hl-theme=light] #hooks [data-package=Data]{--tab:#175998}
+:root[data-hl-theme=light] #hooks [data-package=UI]{--tab:#9a4a12}
 .guide-list{margin-top:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .guide-list h2{margin-top:12px}
 .guide-list a{font:500 var(--text-small)/1.5 var(--sans);color:var(--text)}
@@ -172,11 +183,16 @@ article[data-expanded],.lab[data-expanded]{position:fixed;z-index:65;inset:0;wid
 .page-tools+.docs-footer{margin-top:20px}
 .helpful,.page-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .helpful{color:var(--secondary);gap:8px 12px}
-.helpful button{min-height:36px;padding:4px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.helpful button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}
+.helpful button svg{width:22px;height:22px;stroke-width:3}
+.helpful .yes{color:#4ade80}.helpful .no{color:#ff6b6b}
+:root[data-hl-theme="light"] .helpful .yes{color:#15803d}:root[data-hl-theme="light"] .helpful .no{color:#c81e1e}
+.helpful button:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
 .page-tools a{text-underline-offset:4px}
-.page-actions .page-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:1px solid var(--edge);border-radius:10px;background:var(--panel);color:var(--ink);font-family:inherit;text-decoration:none;cursor:pointer}
-.page-actions .page-action{font-size:var(--text-small);font-weight:600;line-height:1.4}
-.page-actions .page-action:hover,.page-actions .page-action[aria-expanded=true]{background:var(--selected);border-color:var(--violet)}
+.page-actions .page-action{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 0;border:0;border-radius:4px;background:none;color:var(--ink);font-family:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;cursor:pointer}
+.page-actions .page-action{font-size:var(--text-small);font-weight:400;line-height:1.4}
+.page-actions .page-action:hover,.page-actions .page-action[aria-expanded=true]{color:var(--violet)}
+.page-actions{column-gap:24px}
 .page-tools svg{width:16px;height:16px;flex:none}
 .share{position:relative}
 .share ul{position:absolute;bottom:calc(100% + 8px);left:0;z-index:30;width:min(16rem,calc(100vw - 40px));margin:0;padding:8px;list-style:none;background:var(--panel);border:1px solid var(--edge);border-radius:12px;box-shadow:var(--shadow)}
@@ -186,18 +202,18 @@ article[data-expanded],.lab[data-expanded]{position:fixed;z-index:65;inset:0;wid
 .share li:first-child{padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .share li a svg{color:var(--secondary)}
 .updated{margin:0;color:var(--secondary)}
-@media(max-width:480px){.page-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.page-actions .page-action{width:100%;padding:10px 8px;gap:6px;font-size:var(--text-small)}.share .page-action svg:last-child{display:none}}
+@media(max-width:480px){.page-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}.share .page-action svg:last-child{display:none}}
 
 .facts a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 /* The home page's highlight line: one link at a time, with Pause and Next beside it. */
 
-.hero .new-in{margin:30px auto 0}
+.hero .new-in{margin:30px auto 0;border:0;background:transparent;box-shadow:none}
 
 /* The wordmark, its link icon and the version are gold; darker on the light theme to stay readable. */
 :root{--gold:#f5c451}
 :root[data-hl-theme="light"]{--gold:#855c00}
 header .brand,header .brand svg{color:var(--gold)}
-header .brand sup{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+header .brand sup{color:var(--gold);border:0;background:none;padding:0}
 /* Both commands on one row. Neither wraps: the longer one gets the space left over and ends in an ellipsis. */
 .hero .installs{display:flex;gap:10px;margin:22px 0 0}
 .hero .installs .copy{flex:1 1 auto;min-width:0;height:auto;min-height:44px;padding:8px 12px;gap:8px;font-size:var(--text-label)}

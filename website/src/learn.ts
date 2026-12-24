@@ -74,7 +74,7 @@ export const learn = {
       {type:'h',text:'2. Add a toggle'},
       {type:'p',text:'Save this as `Details.tsx` and render `<Details />` in your app. In a React Server Components project, add `"use client"` above the imports.'},
       {type:'example',name:'Details',code:starter},
-      ...(agentLine ? [{type:'h' as const,text:'With a coding agent'},{type:'p' as const,text:'Add this line to your app’s `AGENTS.md` or `CLAUDE.md`, so the agent reads the docs that match your installed version.'},{type:'code' as const,code:agentLine},{type:'copy' as const,value:agentLine}] : []),
+      ...(agentLine ? [{type:'h' as const,text:'With a coding agent'},{type:'p' as const,text:'Add this line to your app’s `AGENTS.md` or `CLAUDE.md`, so the agent reads the docs that match your installed version.'},{type:'copy' as const,title:'AGENTS.md or CLAUDE.md',value:agentLine}] : []),
       {type:'h',text:'Give your coding agent the docs'},
       {type:'p',text:'To let an agent look things up as it works, add the MCP server. It reads the versions you installed. The hosted one needs nothing installed.'},
       {type:'code',code:'claude mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp\nclaude mcp add --transport http hooklink https://hooklink.org/mcp'},

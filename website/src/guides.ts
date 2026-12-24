@@ -20,7 +20,7 @@ export type Block =
   | { type: 'example'; name:string; code:string }
   | { type: 'command'; code:string }
   | { type: 'code'; code: string }
-  | { type: 'copy'; value: string }
+  | { type: 'copy'; title: string; value: string }
   | { type: 'table'; head: string[]; rows: string[][] };
 
 export interface Guide {

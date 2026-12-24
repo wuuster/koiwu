@@ -54,7 +54,7 @@ aside h2, .category, .labs-title, .home h2, .note h2,
 .nav-section a { font-family: var(--mono); }
 header .link, .toolbar button, .lab-head button, .snippet .copy,
 .editor .editor-bar button, .recipe > div button { font-size: var(--text-small); line-height: var(--leading-ui); font-weight: 500; }
-.page-actions .page-action { font-size: var(--text-small); line-height: var(--leading-ui); font-weight: 600; }
+.page-actions .page-action { font-size: var(--text-small); line-height: var(--leading-ui); font-weight: 400; }
 .catalog li a, .index-list b { font-size: var(--text-small); line-height: var(--leading-ui); }
 .catalog li a span, .index-list span { font-size: var(--text-small); line-height: var(--leading-ui); margin-top: var(--space-2); }
 .lab-head h3, .spot-top a { font-size: var(--text-body); line-height: var(--leading-heading); font-weight: 600; }
@@ -94,7 +94,7 @@ pre code, :is(.prose, .guidance, .reference, .lib) pre code { font-size: inherit
 .maintainer { line-height:var(--leading-body); }
 .maintainer p { margin:0; line-height:var(--leading-body); }
 .maintainer .maintainer-role { color:var(--secondary); }
-.page-tools .updated { margin:0; }
+.page-tools .updated { margin:0; color:var(--secondary); font-size:.75rem; }
 
 .about .creator-name { margin:0 0 var(--space-2); font-size:var(--text-body); line-height:var(--leading-heading); color:var(--ink); letter-spacing:-.025em; }
 .about .creator-credit { color:var(--text); margin-bottom:.25rem; }

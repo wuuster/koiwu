@@ -47,8 +47,8 @@ for (const route of routes) {
   if (h1s !== 1) problems.push(`${where}: ${h1s} <h1> elements, expected 1`);
   if (route !== '404') {
     if (!html.includes(`<link data-hooklink-meta rel="canonical" href="${site}${route ? route + '/' : ''}">`)) problems.push(`${where}: canonical link missing or wrong`);
-    if (title.length > 70) problems.push(`${where}: title is ${title.length} characters, over 70`);
-    if (description.length < 100 || description.length > 160) problems.push(`${where}: description is ${description.length} characters, outside 100-160`);
+    if (title.length >= 60) problems.push(`${where}: title is ${title.length} characters, not under 60`);
+    if (description.length < 120 || description.length > 160) problems.push(`${where}: description is ${description.length} characters, outside 120-160`);
     for (const [kind, value] of [['title', title], ['description', description]]) {
       if (seen[kind].has(value)) problems.push(`${where}: same ${kind} as ${seen[kind].get(value)}`);
       seen[kind].set(value, where);
@@ -56,7 +56,7 @@ for (const route of routes) {
   }
   const schemas = Array.from(head.matchAll(/<script [^>]*type="application\/ld\+json">(.+?)<\/script>/g), m => JSON.parse(m[1]));
   if (route === '404') {
-    if (schemas.length || head.includes('rel="canonical"') || !head.includes('content="noindex"')) problems.push('404: invalid indexing tags');
+    if (schemas.length || head.includes('rel="canonical"') || !head.includes('content="noindex')) problems.push('404: invalid indexing tags');
   } else if (route) {
     const article = schemas.find(x => x['@type'] === 'TechArticle');
     const crumbs = schemas.find(x => x['@type'] === 'BreadcrumbList');
@@ -79,6 +79,12 @@ if (problems.length) {
 for (const [name, pages] of Object.entries(perPackage)) {
   fs.writeFileSync(path.join(dist, `llms-${name}.txt`), pages.join('\n'));
 }
+index.push('', '## MCP server', '',
+  'Gives a coding agent these docs as tools.', '',
+  `- [MCP server](${site}mcp-server/): run it locally; it reads the versions you installed.`,
+  `- [Hosted MCP server](${site}hosted-mcp/): the released docs, nothing to install.`, '',
+  '    claude mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp',
+  '    claude mcp add --transport http hooklink https://hooklink.org/mcp');
 index.push('', '## AI', '', ...ai, '', '## Full text', '', ...['core', 'ui', 'data', 'ai'].map((name) => `- [${name} package](${site}llms-${name}.txt)`), `- [everything](${site}llms-full.txt)`);
 fs.writeFileSync(path.join(dist, 'llms.txt'), index.join('\n') + '\n');
 fs.writeFileSync(path.join(dist, 'llms-full.txt'), chapters.join('\n'));
@@ -89,6 +95,8 @@ fs.writeFileSync(
     .map(({ url, date }) => `  <url><loc>${url}</loc>${date ? `<lastmod>${date}</lastmod>` : ''}</url>`)
     .join('\n')}\n</urlset>\n`,
 );
-fs.writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`);
+// A preview build (VITE_PREVIEW) is closed to crawlers; the published site is open.
+const preview = Boolean(process.env.VITE_PREVIEW);
+fs.writeFileSync(`${dist}/robots.txt`, preview ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`);
 
 console.log(`Drew ${routes.length} pages, a sitemap of ${urls.length} addresses and robots.txt.`);

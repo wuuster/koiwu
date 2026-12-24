@@ -32,6 +32,13 @@ const demoTitles: Partial<Record<GuideName, string>> = { 'agent-evals': 'The res
 
 const packageNames = { ui: '@koiwu/react-hooklink-ui', data: '@koiwu/react-hooklink-data' } as const;
 
+const isCommand = /^(npm|npx|yarn|pnpm|claude|hooklink) /;
+
+/** Each command is its own line with its own copy icon. */
+function Commands({ code }: { code: string }) {
+  return code.split('\n').map((line) => <Snippet key={line} label={line.includes('install') ? 'Install command' : 'Command'} code={line}/>);
+}
+
 function Blocks({ blocks }: { blocks: Block[] }) {
   return blocks.map((block, i) => {
     switch (block.type) {
@@ -44,16 +51,19 @@ function Blocks({ blocks }: { blocks: Block[] }) {
       case 'list':
         return <ul key={i}>{block.items.map((item) => <li key={item}><Inline text={item} /></li>)}</ul>;
       case 'command':
-        return <Snippet key={i} label="Install command" code={block.code}/>;
+        return <Commands key={i} code={block.code}/>;
       case 'example':
         return <section className="recipe" key={i}>
           <div><strong>{block.name}.tsx</strong><Edit name={block.name} code={block.code}/><Copy label="Copy" value={block.code}/></div>
           <Code numbered code={block.code}/>
         </section>;
       case 'code':
-        return <Code key={i} code={block.code} />;
+        return block.code.split('\n').every((line) => isCommand.test(line)) ? <Commands key={i} code={block.code}/> : <Code key={i} code={block.code} />;
       case 'copy':
-        return <p key={i}><Copy label="Copy the line" value={block.value}/></p>;
+        return <div key={i} className="copybox" role="group" aria-label={block.title}>
+          <div><strong>{block.title}</strong><Copy label="Copy" value={block.value} description={`Copy the line for ${block.title}`}/></div>
+          <p>{block.value}</p>
+        </div>;
       case 'table':
         return (
           <div key={i} className="table-wrap" tabIndex={0} role="region" aria-label="Table, scrolls sideways">

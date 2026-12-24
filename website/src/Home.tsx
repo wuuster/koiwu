@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { catalog, groups, names } from './catalog';
-import { Copy } from './Controls';
+import { Copy, Icon } from './Controls';
 import { Inline } from './Inline';
 import { descriptionOf, introOf } from './library';
 import { version, releaseLine } from './versions';
@@ -9,7 +9,6 @@ import { HeroSlider } from './HeroSlider';
 import type { Route } from './seo';
 import { componentDocs, type ComponentDoc, type ComponentName, packageOfEntry } from './components';
 import { ADD_MCP, PACKAGE } from './seo';
-import sizes from '../.generated/size.json';
 
 const firstSentence = (text = '') => text.split(/(?<=\.) /)[0]!;
 
@@ -49,19 +48,10 @@ function Hero() {
     <section className="hero">
       <HeroSlider
         first={<>
-          <p className="eyebrow"><i />Hooklink {version} · React + TypeScript · Built for agents and AI apps</p>
+          <p className="eyebrow"><i />Hooklink · React. TypeScript. AI-ready.</p>
           <h1 tabIndex={-1}>The React toolkit for <em>developers and AI agents.</em></h1>
-          <div className="lede-pair">
-            <p className="lede">
-              Hooks, forms, tables and charts for React, now with a package for AI features: streamed chat that screen readers follow,
-              tool calls a person approves, and exact answers about your data. Every package ships its docs inside, so Claude Code, Codex and
-              other agents use Hooklink the way it’s documented.
-            </p>
-            <p className="lede lede-note">
-              The hooks package is tree-shakable (<code>sideEffects: false</code>) with no dependencies beyond React, so your app ships only what you import.
-              <code>useBoolean</code> alone adds under 1&nbsp;kB gzipped, and every export together is about {Math.round(sizes.all / 1000)}&nbsp;kB.
-            </p>
-          </div>
+          <p className="lede">Lightweight hooks. Accessible interfaces. Precise data. AI-ready components.</p>
+          <p className="hero-start"><Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link></p>
         </>}
       />
       <div className="installs">

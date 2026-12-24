@@ -1,4 +1,7 @@
-import { version, releaseLine } from './versions';
+import { packageVersions, releaseLine } from './versions';
+import { aiGuideNames } from './aiGuides';
+import { notes } from './hookNotes';
+import { documentsAccessibility, type Facts, pageDescription, pageTitle } from './metaText';
 import { updatedOn } from './updated';
 import site from '../site.json';
 import { type HookName, hookCount, names } from './catalog';
@@ -307,7 +310,7 @@ export const pages: Record<HookName, Page> = {
 const count = hookCount;
 
 const home = {
-  title: `Hooklink ${releaseLine} | TypeScript React Hooks, Forms, Tables and Charts`,
+  title: `Hooklink ${releaseLine}: React hooks, forms, data and AI tools`,
   description: `Try ${count} typed React hooks and helpers with live examples. Explore Hooklink ${releaseLine} forms, accessible components, data tables and charts with TypeScript code.`,
 };
 
@@ -319,19 +322,56 @@ const missing = {
 /** Name the public API accurately in search results. */
 const kind = (name: string) => name === 'FormPathError' ? 'class' : name.startsWith('use') ? 'React hook' : 'React helper';
 
-export function metaFor(route: Route) {
-  if (route === '') return home;
-  if (route === '404') return missing;
+/** Which package a page belongs to. It names the page's title and picks its version and llms file. */
+export function packageOf(route: Route): 'core' | 'ui' | 'data' | 'ai' | '' {
+  if ((aiGuideNames as string[]).includes(route)) return 'ai';
+  if (isComponentName(route)) return packageOfEntry(componentDocs[route].entry);
+  if (route === 'data-engine' || route === 'open-large-csv') return 'data';
+  if (['components', 'data-table', 'charts', 'dashboard'].includes(route)) return 'ui';
+  return route ? 'core' : '';
+}
+
+const PACKAGE_NAMES = { core: 'Core', ui: 'UI', data: 'Data', ai: 'AI', '': 'Core' } as const;
+
+/** What a page is called and said to do, before it is shaped for search. */
+function source(route: Exclude<Route, '' | '404'>): { name: string; does: string; heading: string; description: string; facts: Facts } {
   if (route in guides) {
     const guide = guides[route as GuideName];
-    return { title: `${guide.title}: ${guide.does} | ${SITE_NAME}`, description: guide.description };
+    const text = JSON.stringify(guide);
+    return {
+      name: guide.title, does: guide.does, heading: `${guide.title}: ${guide.does}`, description: guide.description,
+      facts: { noun: 'guide', typescript: /TypeScript|\.tsx\b|from '@koiwu/.test(text), accessibility: documentsAccessibility(text) },
+    };
   }
   if (isComponentName(route)) {
     const doc = componentDocs[route];
-    return { title: `${route}: ${doc.does} | ${SITE_NAME}`, description: doc.description };
+    return {
+      name: route, does: doc.does, heading: `${route}: ${doc.does}`, description: doc.description,
+      facts: { noun: /^(use|from)[A-Z]/.test(route) ? (route.startsWith('use') ? 'hook' : 'helper') : 'component', typescript: true, accessibility: documentsAccessibility(JSON.stringify(doc)) },
+    };
   }
   const { does, description } = pages[route as HookName];
-  return { title: `${route} ${kind(route)}: ${does} | ${SITE_NAME}`, description };
+  return {
+    name: route, does, heading: `${route} ${kind(route)}: ${does}`, description,
+    facts: { noun: route.startsWith('use') ? 'hook' : 'helper', typescript: true, accessibility: documentsAccessibility(description + JSON.stringify(notes[route as HookName])) },
+  };
+}
+
+export function metaFor(route: Route) {
+  if (route === '') return home;
+  if (route === '404') return missing;
+  const page = source(route);
+  return {
+    title: pageTitle(page.name, page.does, PACKAGE_NAMES[packageOf(route)]),
+    description: pageDescription(page.description, page.facts),
+  };
+}
+
+/** The words on a page's share picture. They are not shortened for search, so the pictures stay as they were. */
+export function cardFor(route: Route) {
+  if (route === '' || route === '404') return { heading: metaFor(route).title.split(' | ')[0]!, line: metaFor(route).description };
+  const { heading, description } = source(route);
+  return { heading, line: description };
 }
 
 export const urlFor = (route: Route) => SITE_URL + (route && route !== '404' ? route + '/' : '');
@@ -387,13 +427,15 @@ function structuredData(route: Route): object[] {
       mainEntityOfPage: urlFor(route),
       image: shareImageFor(route),
       ...(updatedOn(route) ? { dateModified: updatedOn(route) } : {}),
-      version,
+      // The version of the package this page belongs to, from that package's package.json.
+      version: packageVersions[packageOf(route) || 'core'],
       inLanguage: 'en',
       about: entry
         ? { '@type': 'SoftwareSourceCode', name: PACKAGE + '-' + packageOfEntry(entry), programmingLanguage: 'TypeScript' }
         : { '@id': SITE_URL + '#library' },
       isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
       author,
+      publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL, logo: { '@type': 'ImageObject', url: SITE_URL + 'apple-touch-icon.png' } },
     },
     {
       '@context': 'https://schema.org',
@@ -414,7 +456,9 @@ export function headTags(route: Route) {
   const tags: string[] = [
     `<meta name="description" content="${escapeHtml(description)}">`,
     '<meta name="author" content="Koiwu Beyan">',
-    route === '404' ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">',
+    // A preview build is for review only, so none of its pages may be listed.
+    import.meta.env.VITE_PREVIEW ? '<meta name="robots" content="noindex, nofollow">'
+      : route === '404' ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">',
     ...(route === '404' ? [] : [`<link rel="canonical" href="${url}">`, `<link rel="alternate" type="text/markdown" href="${SITE_URL}${route || 'index'}.md">`]),
     `<meta property="og:site_name" content="${SITE_NAME}">`,
     `<meta property="og:type" content="${route === '' || route === '404' ? 'website' : 'article'}">`,

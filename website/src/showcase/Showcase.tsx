@@ -62,11 +62,13 @@ export function SourcePanel() {
   const percent = building ? 0 : Math.round(progress * 100);
 
   return (
-    <section className="source-panel lib" aria-label="Data source">
+    <section className="lab data-source" aria-label="Data source">
+      <div className="lab-head"><h3>Sample size</h3></div>
+      <p className="lab-hint">Built in your browser and read by a worker. Nothing is uploaded.</p>
+      <div className="source-panel lib">
       <div className="source-controls">
         <StateSwitch
           label="Sample size"
-          hint="Built in your browser and read by a worker. Nothing is uploaded."
           options={sizeOptions}
           value={size}
           disabled={!isSample}
@@ -94,6 +96,7 @@ export function SourcePanel() {
             {isSample ? 'built-in sample' : `${ownFiles.length} file${ownFiles.length === 1 ? '' : 's'} of yours`}
           </p>
         )}
+      </div>
       </div>
     </section>
   );

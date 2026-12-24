@@ -2,7 +2,7 @@ import { Copy } from './Controls';
 
 export function Snippet({ code, label }: { code: string; label: string }) {
   return (
-    <div className="snippet" role="group" aria-label={label}>
+    <div className={'snippet' + (code.trimEnd().includes('\n') ? '' : ' one-line')} role="group" aria-label={label}>
       <Code code={code} />
       <Copy label="Copy" value={code} description={`Copy ${label.toLowerCase()}`} />
     </div>

@@ -5,7 +5,7 @@ import { useAsync, useForm } from '@koiwu/react-hooklink';
 import { StreamingText, ToolCall, useTextStream, type ToolCallData } from '@koiwu/react-hooklink-ai';
 import '@koiwu/react-hooklink-ai/styles.css';
 import { useDataSource, type UseDataSource } from '@koiwu/react-hooklink-data/react';
-import { StateSwitch, SubmitButton, Switch, TextField } from '@koiwu/react-hooklink-ui/forms';
+import { SubmitButton, TextField } from '@koiwu/react-hooklink-ui/forms';
 import '@koiwu/react-hooklink-ui/forms.css';
 import { DataTable, type ColumnConfig } from '@koiwu/react-hooklink-ui/table';
 import '@koiwu/react-hooklink-ui/table.css';
@@ -30,10 +30,10 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 const shown = ['id', 'date', 'city', 'amount'];
 const hidden = ['category', 'channel', 'customer', 'status', 'quantity', 'unit_price', 'discount', 'rating', 'express'];
 const columns: Record<string, ColumnConfig> = {
-  id: { header: 'Order', width: 56, align: 'end' },
-  date: { header: 'Date', width: 82 },
-  city: { header: 'City', width: 62 },
-  amount: { header: 'Amount', width: 76, align: 'end', render: (text) => (text ? money.format(Number(text)) : '') },
+  id: { header: 'Order', width: 48, align: 'end' },
+  date: { header: 'Date', width: 80 },
+  city: { header: 'City', width: 56 },
+  amount: { header: 'Amount', width: 88, align: 'end', render: (text) => (text ? money.format(Number(text)) : '') },
 };
 
 const megabytes = (bytes: number) => (bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0);
@@ -57,35 +57,28 @@ export function DataPreview() {
       <dl className="slide-stats">
         <div><dt>Rows</dt><dd>{ready ? rowCount.toLocaleString() : '…'}</dd></div>
         <div><dt>Columns</dt><dd>{ready ? fileColumns.length : '…'}</dd></div>
-        <div><dt>Memory used</dt><dd>{ready ? `${megabytes(memory.used)} MB` : '…'}</dd></div>
+        {ready && memory.used >= 100_000 && <div><dt>Memory used</dt><dd>{megabytes(memory.used)} MB</dd></div>}
       </dl>
       <DataTable
         data={data}
         label="Orders, largest first"
         columns={Object.fromEntries(shown.map((key) => [key, columns[key]!]))}
         defaultColumnState={{ hidden }}
-        initialState={{ pageSize: 5, sort: [{ column: 'amount', direction: 'desc' }] }}
-        pageSizes={[5]}
+        initialState={{ pageSize: 3, sort: [{ column: 'amount', direction: 'desc' }] }}
+        pageSizes={[3]}
       />
-      <p className="slide-note">Built in your browser and sorted in a worker. Nothing is uploaded.</p>
     </Window>
   );
 }
 
 // ---- UI: a form bound to core's useForm, and a chart over the same orders ----
 
-const digest = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'off', label: 'Off' },
-];
-
 /** Slide 5: real form components and a chart. The form only checks what you type; it sends nothing. */
 export function UIPreview() {
   const data = useOrders();
   const [done, setDone] = useState('');
   const form = useForm({
-    initialValues: { email: '', updates: true, digest: 'weekly' },
+    initialValues: { email: '' },
     fields: {
       email: { validate: (value) => (/^\S+@\S+\.\S+$/.test(String(value)) ? undefined : 'Enter an email address like you@example.com') },
     },
@@ -99,8 +92,6 @@ export function UIPreview() {
     <Window title="SignUp.tsx" tag="forms · charts">
       <form {...form.formProps} className="slide-form">
         <TextField form={form} name="email" type="email" label="Email" autoComplete="off" required />
-        <Switch form={form} name="updates" label="Product updates" />
-        <StateSwitch form={form} name="digest" label="Digest" options={digest} />
         <SubmitButton form={form}>{form.submitting ? 'Checking…' : 'Sign up'}</SubmitButton>
         <p role="status" className="slide-note">{done}</p>
       </form>
@@ -118,7 +109,6 @@ export function UIPreview() {
 
 // ---- AI: a streamed answer screen readers hear in sentences, and a tool call that waits for a person ----
 
-const QUESTION = 'Email the Q4 summary to the finance team.';
 const REPLY =
   'I’ve drafted the summary for the finance team. The totals come from your orders file, added up by the data engine and not by me. ' +
   'I’ll send it once you approve.';
@@ -169,7 +159,6 @@ export function AIPreview() {
 
   return (
     <Window title="assistant" tag="Your model, your SDK">
-      <p className="slide-bubble">{QUESTION}</p>
       {/* Not read out: the timer brings this slide in, so nobody asked for it. */}
       <StreamingText className="slide-answer" text={text} status={status} announce="off" />
       {status === 'done' && (
