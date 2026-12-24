@@ -190,20 +190,15 @@ article[data-expanded],.lab[data-expanded]{position:fixed;z-index:65;inset:0;wid
 
 .facts a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 /* The home page's highlight line: one link at a time, with Pause and Next beside it. */
-.highlights{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin:16px auto 0;font-size:var(--text-small)}
-.highlights a{font-weight:600;color:var(--inline)}
-.highlights button{font:inherit;font-size:var(--text-label);padding:3px 10px;border:1px solid var(--edge);border-radius:99px;background:transparent;color:var(--secondary);cursor:pointer}
-.highlights button:hover{color:var(--text)}
 
-.hero .new-in{max-width:780px;margin:30px auto 0}
-.home-demo{margin-top:34px;text-align:left}
+.hero .new-in{margin:30px auto 0}
 
-.hero .installs{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:22px}
-.hero .installs .copy{display:flex;align-items:center;justify-content:center;height:auto;min-height:48px;width:min(100%,40rem);padding-block:10px;overflow-wrap:anywhere}
-.hero .installs .copy svg{flex:none}
-.hero .installs + .actions{margin-top:12px}
 /* The wordmark, its link icon and the version are gold; darker on the light theme to stay readable. */
 :root{--gold:#f5c451}
 :root[data-hl-theme="light"]{--gold:#855c00}
 header .brand,header .brand svg{color:var(--gold)}
 header .brand sup{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+/* Both commands on one row. Neither wraps: the longer one gets the space left over and ends in an ellipsis. */
+.hero .installs{display:flex;gap:10px;margin:22px 0 0}
+.hero .installs .copy{flex:1 1 auto;min-width:0;height:auto;min-height:44px;padding:8px 12px;gap:8px;font-size:var(--text-label)}
+@media(max-width:600px){.hero .installs{flex-direction:column}.hero .installs .copy{justify-content:space-between}}

@@ -30,10 +30,10 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 const shown = ['id', 'date', 'city', 'amount'];
 const hidden = ['category', 'channel', 'customer', 'status', 'quantity', 'unit_price', 'discount', 'rating', 'express'];
 const columns: Record<string, ColumnConfig> = {
-  id: { header: 'Order', width: 80, align: 'end' },
-  date: { header: 'Date', width: 110 },
-  city: { header: 'City', width: 100 },
-  amount: { header: 'Amount', width: 120, align: 'end', render: (text) => (text ? money.format(Number(text)) : '') },
+  id: { header: 'Order', width: 56, align: 'end' },
+  date: { header: 'Date', width: 82 },
+  city: { header: 'City', width: 62 },
+  amount: { header: 'Amount', width: 76, align: 'end', render: (text) => (text ? money.format(Number(text)) : '') },
 };
 
 const megabytes = (bytes: number) => (bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0);
@@ -64,8 +64,8 @@ export function DataPreview() {
         label="Orders, largest first"
         columns={Object.fromEntries(shown.map((key) => [key, columns[key]!]))}
         defaultColumnState={{ hidden }}
-        initialState={{ pageSize: 6, sort: [{ column: 'amount', direction: 'desc' }] }}
-        pageSizes={[6]}
+        initialState={{ pageSize: 5, sort: [{ column: 'amount', direction: 'desc' }] }}
+        pageSizes={[5]}
       />
       <p className="slide-note">Built in your browser and sorted in a worker. Nothing is uploaded.</p>
     </Window>
@@ -96,7 +96,7 @@ export function UIPreview() {
   });
 
   return (
-    <Window title="SignUp.tsx · preview" tag="forms · charts">
+    <Window title="SignUp.tsx" tag="forms · charts">
       <form {...form.formProps} className="slide-form">
         <TextField form={form} name="email" type="email" label="Email" autoComplete="off" required />
         <Switch form={form} name="updates" label="Product updates" />
@@ -106,11 +106,11 @@ export function UIPreview() {
       </form>
       <BarChart
         data={data}
-        label="Sales by city, top five"
+        label="Sales by city, top three"
         groupBy="city"
         measures={[{ column: 'amount', fn: 'sum', label: 'Sales' }]}
-        limit={5}
-        height={170}
+        limit={3}
+        height={100}
       />
     </Window>
   );
@@ -152,7 +152,7 @@ const firstCall: ToolCallData = {
 
 /** Slide 3: the answer streams in when the slide is first shown; the email waits for Approve, and is never sent. */
 export function AIPreview() {
-  const { active, chosen } = useSlide();
+  const { active } = useSlide();
   const { text, status, start } = useTextStream();
   const [call, setCall] = useState<ToolCallData>(firstCall);
 
@@ -170,8 +170,8 @@ export function AIPreview() {
   return (
     <Window title="assistant" tag="Your model, your SDK">
       <p className="slide-bubble">{QUESTION}</p>
-      {/* Read out in sentences only when the person chose this slide; a slide the timer brings in stays quiet. */}
-      <StreamingText className="slide-answer" text={text} status={status} announce={chosen ? 'sentence' : 'off'} />
+      {/* Not read out: the timer brings this slide in, so nobody asked for it. */}
+      <StreamingText className="slide-answer" text={text} status={status} announce="off" />
       {status === 'done' && (
         <ToolCall
           call={call}

@@ -7,7 +7,7 @@
 .ai-log p{margin:0}
 .ai-log:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
 .ai-with-heard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,15rem);gap:16px;align-items:start;text-align:left}
-.ai-heard{margin:0;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:var(--text-small);color:var(--secondary)}
+.ai-heard{margin:0;padding:var(--space-4) 0;font-size:var(--text-small);color:var(--secondary)}
 .ai-heard figcaption{font-weight:600;color:var(--text);margin-bottom:6px}
 .ai-heard ol{margin:0;padding-left:1.25em}
 .ai-heard p{margin:0}

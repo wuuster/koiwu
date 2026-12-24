@@ -9,6 +9,8 @@ import { type GuideName, guides } from './guides';
 export const SITE_URL = site.url;
 export const SITE_NAME = 'Hooklink';
 export const PACKAGE = '@koiwu/react-hooklink';
+/** Gives Claude Code Hooklink's docs from the hosted MCP server; nothing to install. */
+export const ADD_MCP = 'claude mcp add --transport http hooklink https://hooklink.org/mcp';
 export const REPOSITORY = 'https://github.com/wuuster/koiwu/tree/master/react-hooklink';
 export const NPM_URL = 'https://www.npmjs.com/package/@koiwu/react-hooklink';
 export const SHARE_IMAGE = { path: 'og.png', width: 1200, height: 630, alt: 'Hooklink: small, typed React hooks for state, storage, timers, the browser and accessibility' };
