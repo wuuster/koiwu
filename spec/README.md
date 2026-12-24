@@ -51,7 +51,7 @@ spec of the code it is working with.
 | `exports[].kind` | `hook`, `component`, `function`, `class`, `constant` or `type`. |
 | `exports[].import` | The import path that has it, such as `@koiwu/react-hooklink-ui/forms`. |
 | `exports[].entry` | A path that loads this export alone, such as `@koiwu/react-hooklink/useDebounce`. Bundlers that drop unused code don't need it; React Native's Metro does, since it loads the whole module an import names. Core only, for now. |
-| `exports[].status` | `stable`, `experimental` or `deprecated`. The stability promise covers `stable` exports only. |
+| `exports[].status` | `stable`, `experimental` or `deprecated`. The [stability promise](../STABILITY.md) covers `stable` exports, and deprecated ones until a major release removes them. |
 | `exports[].signature` | Its declaration as the package's type declarations give it. |
 | `exports[].summary` | The first paragraph of its doc comment. |
 | `exports[].example` | Its `@example` code from the doc comment. |
@@ -98,5 +98,8 @@ caught there.
 
 ## Versioning
 
-The spec is published with each release of each package. A `specVersion` change is listed in the changelog of
-every package, and the old format stays readable for at least one minor release.
+The spec is published with each release of each package. Within a major version it stays `specVersion` 1: new
+optional fields may be added, and no field changes meaning or goes away, so read it in a way that ignores fields it
+doesn't know. A new `specVersion` comes only with a major release, and is listed in the changelog of every package.
+What else the packages promise, and how CI checks it against the spec, is in [STABILITY.md](../STABILITY.md).
+[REVIEWING.md](../REVIEWING.md) shows how a reviewer uses the spec's `review`, `traps` and `sensitive` fields.

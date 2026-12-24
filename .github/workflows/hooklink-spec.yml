@@ -5,9 +5,9 @@ name: Hooklink 1.6 checks
 on:
   push:
     branches: [master]
-    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
   pull_request:
-    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
 
 permissions:
   contents: read
@@ -31,6 +31,25 @@ jobs:
           npm run build --workspace react-hooklink-ai
       - run: node --test scripts/spec.test.mjs
       - run: node scripts/spec.mjs --check
+
+  # The stability promise (STABILITY.md): no stable export or import path goes away outside a major release.
+  stability:
+    name: Stability promise
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test scripts/spec-diff.test.mjs
+      - name: Compare the specs with the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/spec-diff.mjs "origin/$BASE_REF"
 
   lint-plugin:
     name: Lint plugin

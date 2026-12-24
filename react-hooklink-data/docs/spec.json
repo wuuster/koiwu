@@ -20,7 +20,10 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
         }
-      }
+      },
+      "review": [
+        "A caught AbortError is treated as a cancel, not shown as a failure."
+      ]
     },
     {
       "name": "AggregateRow",
@@ -110,7 +113,10 @@
           "note": "Built on Web Workers, which React Native doesn't have. Use createInlineSource from @koiwu/react-hooklink-data/engine."
         }
       },
-      "client": true
+      "client": true,
+      "review": [
+        "dispose() is called when the source is no longer used, which ends the worker and frees its memory."
+      ]
     },
     {
       "name": "createWorkerTransport",
@@ -124,7 +130,10 @@
           "status": "web-only",
           "note": "Built on Web Workers, which React Native doesn't have. Use createInlineSource from @koiwu/react-hooklink-data/engine."
         }
-      }
+      },
+      "review": [
+        "The app's build serves the worker file that sits next to this one in the package."
+      ]
     },
     {
       "name": "DataError",
@@ -264,7 +273,10 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
         }
-      }
+      },
+      "review": [
+        "It is caught and shown to the person, so a file that is too big doesn't break the page."
+      ]
     },
     {
       "name": "OpenOptions",
@@ -383,7 +395,10 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
         }
-      }
+      },
+      "review": [
+        "A request that ends this way is reported or retried, not left waiting."
+      ]
     },
     {
       "name": "AbortError",
@@ -396,7 +411,10 @@
         "reactNative": {
           "status": "works"
         }
-      }
+      },
+      "review": [
+        "A caught AbortError is treated as a cancel, not shown as a failure."
+      ]
     },
     {
       "name": "AggregateRow",
@@ -485,7 +503,10 @@
           "status": "needs-changes",
           "note": "Opening a file fails with React Native's Blob, which has no arrayBuffer(); it needs a bytes adapter."
         }
-      }
+      },
+      "review": [
+        "The file is small enough to open on the main thread, or createDataSource is used instead."
+      ]
     },
     {
       "name": "DataError",
@@ -648,7 +669,10 @@
         "reactNative": {
           "status": "works"
         }
-      }
+      },
+      "review": [
+        "It is caught and shown to the person, so a file that is too big doesn't break the page."
+      ]
     },
     {
       "name": "OpenOptions",
@@ -724,7 +748,10 @@
         "reactNative": {
           "status": "works"
         }
-      }
+      },
+      "review": [
+        "A request that ends this way is reported or retried, not left waiting."
+      ]
     },
     {
       "name": "AggregateRow",
@@ -1041,7 +1068,10 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
-      }
+      },
+      "review": [
+        "null is passed for the spec while there is nothing to draw yet."
+      ]
     },
     {
       "name": "UseChartData",
@@ -1064,7 +1094,10 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
-      }
+      },
+      "review": [
+        "There are at most 12 specs, and they share one query."
+      ]
     },
     {
       "name": "UseChartDataSet",
@@ -1093,6 +1126,9 @@
           "id": "sum-as-number",
           "text": "Group sums and means come back as exact text. Turning them into JavaScript numbers rounds them: show the text."
         }
+      ],
+      "review": [
+        "Sums and means are shown as the text the engine returns, not passed through Number()."
       ]
     },
     {
@@ -1116,7 +1152,10 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
-      }
+      },
+      "review": [
+        "Cells the engine refused, with their reasons, are shown to the person."
+      ]
     },
     {
       "name": "UseDataHistory",
@@ -1139,7 +1178,10 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
-      }
+      },
+      "review": [
+        "It is called where the source should live as long as the component that shows it."
+      ]
     },
     {
       "name": "UseDataSource",
@@ -1168,6 +1210,9 @@
           "id": "sum-as-number",
           "text": "A sum or mean comes back as exact text. Turning it into a JavaScript number with Number() or parseFloat rounds it: show the text."
         }
+      ],
+      "review": [
+        "Sums and means are shown as the text the engine returns, not passed through Number()."
       ]
     },
     {
@@ -1223,7 +1268,10 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
-      }
+      },
+      "review": [
+        "loading, stale and error are shown, since the rows on screen stay from the earlier query until the new ones arrive."
+      ]
     },
     {
       "name": "UseDataView",
@@ -1246,7 +1294,10 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
-      }
+      },
+      "review": [
+        "Its values are what is handed to useDataView, not a copy kept by hand."
+      ]
     },
     {
       "name": "UseDataViewState",
@@ -1275,6 +1326,10 @@
           "kind": "browser-storage",
           "note": "Saves the view, its filter values included, as text in localStorage by default."
         }
+      ],
+      "review": [
+        "restore() runs in an effect or an event handler, not during render.",
+        "It is fine for the filter values to be kept in localStorage on this device."
       ]
     },
     {

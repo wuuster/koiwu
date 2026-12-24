@@ -28,6 +28,9 @@
         "id": "sum-as-number",
         "text": "A sum or mean comes back as exact text. Turning it into a JavaScript number with Number() or parseFloat rounds it: show the text."
       }
+    ],
+    "review": [
+      "Sums and means are shown as the text the engine returns, not passed through Number()."
     ]
   },
   "useDataGroups": {
@@ -36,10 +39,16 @@
         "id": "sum-as-number",
         "text": "Group sums and means come back as exact text. Turning them into JavaScript numbers rounds them: show the text."
       }
+    ],
+    "review": [
+      "Sums and means are shown as the text the engine returns, not passed through Number()."
     ]
   },
   "createDataSource": {
-    "client": true
+    "client": true,
+    "review": [
+      "dispose() is called when the source is no longer used, which ends the worker and frees its memory."
+    ]
   },
   "useSavedView": {
     "sensitive": [
@@ -47,6 +56,65 @@
         "kind": "browser-storage",
         "note": "Saves the view, its filter values included, as text in localStorage by default."
       }
+    ],
+    "review": [
+      "restore() runs in an effect or an event handler, not during render.",
+      "It is fine for the filter values to be kept in localStorage on this device."
+    ]
+  },
+  "AbortError": {
+    "review": [
+      "A caught AbortError is treated as a cancel, not shown as a failure."
+    ]
+  },
+  "createInlineSource": {
+    "review": [
+      "The file is small enough to open on the main thread, or createDataSource is used instead."
+    ]
+  },
+  "createWorkerTransport": {
+    "review": [
+      "The app's build serves the worker file that sits next to this one in the package."
+    ]
+  },
+  "MemoryBudgetError": {
+    "review": [
+      "It is caught and shown to the person, so a file that is too big doesn't break the page."
+    ]
+  },
+  "WorkerTerminatedError": {
+    "review": [
+      "A request that ends this way is reported or retried, not left waiting."
+    ]
+  },
+  "useChartData": {
+    "review": [
+      "null is passed for the spec while there is nothing to draw yet."
+    ]
+  },
+  "useChartDataSet": {
+    "review": [
+      "There are at most 12 specs, and they share one query."
+    ]
+  },
+  "useDataHistory": {
+    "review": [
+      "Cells the engine refused, with their reasons, are shown to the person."
+    ]
+  },
+  "useDataSource": {
+    "review": [
+      "It is called where the source should live as long as the component that shows it."
+    ]
+  },
+  "useDataView": {
+    "review": [
+      "loading, stale and error are shown, since the rows on screen stay from the earlier query until the new ones arrive."
+    ]
+  },
+  "useDataViewState": {
+    "review": [
+      "Its values are what is handed to useDataView, not a copy kept by hand."
     ]
   }
 }
