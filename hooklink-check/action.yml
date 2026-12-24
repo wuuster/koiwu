@@ -24,6 +24,9 @@ inputs:
   skip:
     description: Steps to leave out (lint, types, accessibility), comma-separated.
     default: ''
+  strict:
+    description: Fail on warnings too, with every lint rule and accessibility finding counted.
+    default: 'false'
   comment:
     description: Keep one comment on the pull request with the report. Needs pull-requests write permission.
     default: 'true'
@@ -52,6 +55,7 @@ runs:
         INPUT_URL: ${{ inputs.url }}
         INPUT_STYLESHEETS: ${{ inputs.stylesheets }}
         INPUT_SKIP: ${{ inputs.skip }}
+        INPUT_STRICT: ${{ inputs.strict }}
         INPUT_COMMENT: ${{ inputs.comment }}
         INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
         INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}

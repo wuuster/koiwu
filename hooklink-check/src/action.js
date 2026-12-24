@@ -18,6 +18,7 @@ export function optionsFrom(env) {
       ...(env.INPUT_URL ? { url: env.INPUT_URL } : {}),
       stylesheets: list(env.INPUT_STYLESHEETS),
       skip: list(env.INPUT_SKIP),
+      ...(env.INPUT_STRICT === 'true' ? { strict: true } : {}),
     },
     comment: env.INPUT_COMMENT !== 'false',
     failOnError: env.INPUT_FAIL_ON_ERROR !== 'false',

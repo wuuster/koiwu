@@ -4,18 +4,23 @@ import { isHooklink, specsFor } from '../spec.js';
 // yet; this keeps an export that can't work there out of a native app.
 const NATIVE_FILE = /\.(?:native|ios|android)\.[cm]?[jt]sx?$/;
 
-export default {
+// Two rules share this: web only is an error in the recommended preset, since it crashes or never works, and
+// needs changes is a warning, since it can work with the change the note names.
+export function nativeRule(status) {
+  const webOnly = status === 'web-only';
+  return {
   meta: {
-    type: 'problem',
-    docs: { description: 'Keep web-only Hooklink exports out of React Native code', url: 'https://github.com/wuuster/koiwu/blob/master/eslint-plugin-hooklink/README.md#no-web-only-in-native' },
-    schema: [{ type: 'object', properties: { needsChanges: { type: 'boolean' } }, additionalProperties: false }],
+    type: webOnly ? 'problem' : 'suggestion',
+    docs: webOnly
+      ? { description: 'Keep web-only Hooklink exports out of React Native code', url: 'https://github.com/wuuster/koiwu/blob/master/eslint-plugin-hooklink/README.md#no-web-only-in-native' }
+      : { description: 'Warn on Hooklink exports that need changes to work in React Native', url: 'https://github.com/wuuster/koiwu/blob/master/eslint-plugin-hooklink/README.md#native-needs-changes' },
+    schema: [],
     messages: {
       webOnly: '{{name}} from {{source}} is web only and doesn\'t work in React Native: {{note}}',
       needsChanges: '{{name}} from {{source}} needs changes to work in React Native: {{note}}',
     },
   },
   create(context) {
-    const reportChanges = context.options[0]?.needsChanges ?? true;
     const filename = context.filename ?? '';
     let native = context.settings?.hooklink?.platform === 'react-native' || NATIVE_FILE.test(filename);
     const imports = [];
@@ -32,11 +37,13 @@ export default {
             if (s.type !== 'ImportSpecifier' || s.importKind === 'type') continue;
             const name = s.imported.name ?? s.imported.value;
             const rn = spec.find(node.source.value, name)?.platforms?.reactNative;
-            if (rn?.status === 'web-only') context.report({ node: s, messageId: 'webOnly', data: { name, source: node.source.value, note: rn.note ?? '' } });
-            else if (rn?.status === 'needs-changes' && reportChanges) context.report({ node: s, messageId: 'needsChanges', data: { name, source: node.source.value, note: rn.note ?? '' } });
+            if (rn?.status === status) context.report({ node: s, messageId: webOnly ? 'webOnly' : 'needsChanges', data: { name, source: node.source.value, note: rn.note ?? '' } });
           }
         }
       },
     };
   },
-};
+  };
+}
+
+export default nativeRule('web-only');

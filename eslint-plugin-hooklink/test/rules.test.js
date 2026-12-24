@@ -90,8 +90,13 @@ tester.run('prefer-use-debounce', rules['prefer-use-debounce'], {
 });
 
 describe('the plugin', () => {
-  it('turns every rule on in the recommended config', () => {
-    assert.deepEqual(Object.keys(plugin.configs.recommended.rules).sort(), Object.keys(rules).map((r) => `hooklink/${r}`).sort());
+  it('turns every rule on in both presets: recommended with errors only for wrong results and crashes, strict all errors', () => {
+    const all = Object.keys(rules).map((r) => `hooklink/${r}`).sort();
+    assert.deepEqual(Object.keys(plugin.configs.recommended.rules).sort(), all);
+    const errors = Object.entries(plugin.configs.recommended.rules).filter(([, level]) => level === 'error').map(([rule]) => rule).sort();
+    assert.deepEqual(errors, ['hooklink/decimal-without-scale', 'hooklink/no-browser-only-in-ssr', 'hooklink/no-web-only-in-native', 'hooklink/sum-as-number']);
+    assert.deepEqual(Object.keys(plugin.configs.strict.rules).sort(), all);
+    assert.ok(Object.values(plugin.configs.strict.rules).every((level) => level === 'error'));
   });
 
   it('carries the version in package.json', () => {

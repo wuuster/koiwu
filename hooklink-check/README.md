@@ -4,9 +4,12 @@ One command that checks code built with Hooklink and says pass or fail. It runs 
 
 | Step | What it runs | Fails on |
 | --- | --- | --- |
-| `lint` | The Hooklink lint rules from `@koiwu/eslint-plugin-hooklink` on the project's source | Any error from those rules, or a file that can't be read |
+| `lint` | The Hooklink lint rules from `@koiwu/eslint-plugin-hooklink`, with its `recommended` preset, on the project's source | Any error from those rules, or a file that can't be read |
 | `types` | The project's own TypeScript, with its `tsconfig.json`, writing nothing | Any type error |
 | `accessibility` | axe-core in a real browser on a page of the running app (WCAG 2.0, 2.1 and 2.2, A and AA rules) | Any serious or critical violation |
+
+Warnings are listed and don't fail the check. With `--strict`, they do: the lint step uses the plugin's `strict`
+preset, where every rule is an error, and every accessibility finding counts.
 
 A step that can't run, because what it needs isn't installed, is reported as not run, and that fails the check
 too: a pass means every step was checked. A step with nothing to check, such as no `tsconfig.json` or no `--url`,
@@ -35,6 +38,7 @@ npx hooklink-check --markdown           # the report as Markdown, for a pull req
 | `--url <url>` | A page of the running app to test for accessibility. |
 | `--stylesheet <import>` | A Hooklink stylesheet the app imports once at its root, so files that only use the components aren't reported. Repeat it for each one. |
 | `--skip <steps>` | Steps to leave out: `lint`, `types`, `accessibility`. |
+| `--strict` | Fail on warnings too. |
 | `--json` | Print the report as JSON. |
 | `--markdown` | Print the report as Markdown. |
 
@@ -99,6 +103,7 @@ Pin a released tag or a commit instead of the branch once 1.6 is released.
 | `url` | none | A page of the running app to test for accessibility; start the app in an earlier step |
 | `stylesheets` | none | Hooklink stylesheets the app imports once at its root |
 | `skip` | none | Steps to leave out |
+| `strict` | `false` | Fail on warnings too |
 | `comment` | `true` | Keep one comment on the pull request with the report |
 | `fail-on-error` | `true` | Fail the job when the check fails |
 

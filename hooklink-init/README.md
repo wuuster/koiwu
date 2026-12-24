@@ -16,7 +16,7 @@ it once 1.5 is merged.
 | `.cursor/rules/hooklink.mdc` | A Cursor rule that is always on, with the pointer line |
 | `.mcp.json` | The `hooklink` MCP server for Claude Code |
 | `.cursor/mcp.json` | The `hooklink` MCP server for Cursor |
-| `eslint.config.js` (or `.mjs`, `.ts`, `.mts`) | Turns on the Hooklink lint rules: one import and `hooklink.configs.recommended` at the end of the exported list, and `@koiwu/eslint-plugin-hooklink` installed as a dev dependency |
+| `eslint.config.js` (or `.mjs`, `.ts`, `.mts`) | Turns on the Hooklink lint rules with the `recommended` preset: one import and `hooklink.configs.recommended` at the end of the exported list, and `@koiwu/eslint-plugin-hooklink` installed as a dev dependency |
 
 It shows every change first and asks before it writes. Where no one can answer, as in CI, it changes nothing
 unless you pass `--yes`.

@@ -16,6 +16,7 @@ Options:
   --url <url>            A page of the running app to test with axe-core
   --stylesheet <import>  A Hooklink stylesheet the app imports once at its root (repeatable)
   --skip <steps>         Steps to leave out: lint, types, accessibility
+  --strict               Fail on warnings too: every lint rule and accessibility finding counts
   --json                 Print the report as JSON
   --markdown             Print the report as Markdown, for a pull request comment
   --help                 Show this`;
@@ -33,6 +34,7 @@ export function parseArgs(argv) {
     if (arg === '--help' || arg === '-h') options.help = true;
     else if (arg === '--json') options.json = true;
     else if (arg === '--markdown') options.markdown = true;
+    else if (arg === '--strict') options.strict = true;
     else if (arg === '--src') options.dirs = value().split(',').filter(Boolean);
     else if (arg === '--project') options.project = value();
     else if (arg === '--url') options.url = value();

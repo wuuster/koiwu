@@ -26,23 +26,38 @@ export default [
 The rules read the import statements in each file, so they need no type information and work with any parser
 that ESLint can use for your files, such as `typescript-eslint` for TypeScript.
 
+## Presets
+
+| Preset | Use it for |
+| --- | --- |
+| `recommended` | Every project. Errors only for code that gives wrong numbers or crashes; the rest are warnings, which still show in the editor and in an agent's lint output without blocking a first build. `hooklink init` turns this one on. |
+| `strict` | A team that wants CI to enforce every rule: all of them are errors. |
+
+```js
+export default [hooklink.configs.strict];
+```
+
 ## Rules
 
 | Rule | In `recommended` | What it catches |
 | --- | --- | --- |
 | [`decimal-without-scale`](#decimal-without-scale) | error | A decimal column with no scale |
 | [`sum-as-number`](#sum-as-number) | error | A sum or mean from the data engine turned into a JavaScript number |
-| [`inspector-in-production`](#inspector-in-production) | error | `inspector.enable()` outside a development-only check |
-| [`missing-stylesheet`](#missing-stylesheet) | warn | Components used without their stylesheet |
-| [`prefer-use-debounce`](#prefer-use-debounce) | warn | A debounce written by hand in `useEffect` |
-| [`no-web-only-in-native`](#no-web-only-in-native) | error | A web-only export in React Native code, or one that needs changes there |
 | [`no-browser-only-in-ssr`](#no-browser-only-in-ssr) | error | A Hooklink hook called in a React Server Component |
-| [`no-deep-import`](#no-deep-import) | error | An import from a package's own files instead of its entry points |
-| [`no-deprecated`](#no-deprecated) | warn | An export the spec marks as deprecated |
+| [`no-web-only-in-native`](#no-web-only-in-native) | error | A web-only export in React Native code |
+| [`inspector-in-production`](#inspector-in-production) | warn | `inspector.enable()` outside a development-only check |
+| [`no-deep-import`](#no-deep-import) | warn | An import from a package's own files instead of its entry points |
+| [`missing-stylesheet`](#missing-stylesheet) | warn | Components used without their stylesheet |
+| [`native-needs-changes`](#native-needs-changes) | warn | An export that needs changes to work in React Native |
+| [`prefer-use-debounce`](#prefer-use-debounce) | warn | A debounce written by hand in `useEffect` |
 | [`prefer-built-in-hook`](#prefer-built-in-hook) | warn | An interval, event listener, media query or saved state written by hand |
+| [`no-deprecated`](#no-deprecated) | warn | An export the spec marks as deprecated |
 
-The last five read the specs the project has installed (`node_modules/@koiwu/*/docs/spec.json`), so they follow the
-version in use: a package without a spec, such as 1.5 or older, is left alone by the rules that need one.
+In `strict`, every rule is an error.
+
+The rules from `no-browser-only-in-ssr` on in the list below read the specs the project has installed
+(`node_modules/@koiwu/*/docs/spec.json`), so they follow the version in use: a package without a spec, such as
+1.5 or older, is left alone by the rules that need one.
 
 ### decimal-without-scale
 
@@ -113,8 +128,8 @@ label, isn't reported.
 
 ### no-web-only-in-native
 
-Uses each export's `platforms.reactNative` from the spec, which comes from the React Native check in issue 22:
-web only is reported, and so is needs changes, with what to change (turn that off with `{ needsChanges: false }`).
+Uses each export's `platforms.reactNative` from the spec, which comes from the React Native check in issue 22,
+and reports the exports that are web only. Exports that work with a change are `native-needs-changes`.
 A file counts as React Native code when it imports `react-native`, is named `*.native.*`, `*.ios.*` or
 `*.android.*`, or the settings say `hooklink: { platform: 'react-native' }`. Hooklink doesn't support React Native
 yet; this keeps code that can't work there out of a native app.
@@ -124,6 +139,11 @@ import { View } from 'react-native';
 import { useLocalStorage } from '@koiwu/react-hooklink'; // reported: web only, there is no localStorage
 import { useDebounce } from '@koiwu/react-hooklink'; // fine: works in React Native
 ```
+
+### native-needs-changes
+
+The same check as `no-web-only-in-native`, for exports that work in React Native with a change, which the message
+names, such as using `onChangeText` with `useForm`. A warning, since the code can work.
 
 ### no-browser-only-in-ssr
 

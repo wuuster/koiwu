@@ -42,14 +42,18 @@ tester.run('no-web-only-in-native', rules['no-web-only-in-native'], {
   valid: [
     "import { useLocalStorage } from '@koiwu/react-hooklink';",
     "import { View } from 'react-native';\nimport { useDebounce } from '@koiwu/react-hooklink';",
-    { code: "import { View } from 'react-native';\nimport { useWindowSize } from '@koiwu/react-hooklink';", options: [{ needsChanges: false }] },
+    "import { View } from 'react-native';\nimport { useWindowSize } from '@koiwu/react-hooklink';",
     "import { View } from 'react-native';\nimport type { TextField } from '@koiwu/react-hooklink-ui/forms';",
   ],
   invalid: [
     { code: "import { View } from 'react-native';\nimport { useLocalStorage } from '@koiwu/react-hooklink';", errors: [{ messageId: 'webOnly' }] },
-    { code: "import { useWindowSize } from '@koiwu/react-hooklink';", filename: 'Screen.native.tsx', errors: [{ messageId: 'needsChanges' }] },
     { code: "import { TextField } from '@koiwu/react-hooklink-ui/forms';", settings: { hooklink: { specs, platform: 'react-native' } }, errors: [{ messageId: 'webOnly' }] },
   ],
+});
+
+tester.run('native-needs-changes', rules['native-needs-changes'], {
+  valid: ["import { View } from 'react-native';\nimport { useLocalStorage, useDebounce } from '@koiwu/react-hooklink';", "import { useWindowSize } from '@koiwu/react-hooklink';"],
+  invalid: [{ code: "import { useWindowSize } from '@koiwu/react-hooklink';", filename: 'Screen.native.tsx', errors: [{ message: 'useWindowSize from @koiwu/react-hooklink needs changes to work in React Native: Use useWindowDimensions.' }] }],
 });
 
 tester.run('no-browser-only-in-ssr', rules['no-browser-only-in-ssr'], {

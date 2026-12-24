@@ -31,6 +31,16 @@ describe('hooklink check', () => {
     assert.equal(types.problems[0].line, 4);
   });
 
+  it('passes with warnings, and fails on them with strict', async () => {
+    const report = await check(fixture('warn'), { skip: ['accessibility'] });
+    const lint = report.steps.find((s) => s.name === 'lint');
+    assert.equal(report.passed, true, JSON.stringify(lint));
+    assert.deepEqual(lint.problems.map((p) => [p.rule, p.severity]), [['hooklink/prefer-built-in-hook', 'warning']]);
+    const strict = await check(fixture('warn'), { skip: ['accessibility'], strict: true });
+    assert.equal(strict.passed, false);
+    assert.equal(strict.steps.find((s) => s.name === 'lint').problems[0].severity, 'error');
+  });
+
   it('reports a step it cannot run as not run, which fails the check', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'hooklink-check-'));
     mkdirSync(join(dir, 'src'));
@@ -54,6 +64,7 @@ describe('hooklink check', () => {
     assert.equal(step.summary, '1 serious or critical, 1 other.');
     const mild = await accessibilityStep(root, { url: 'http://localhost:5173', open: async () => [(await open())[1]] });
     assert.equal(mild.status, PASS);
+    assert.equal((await accessibilityStep(root, { url: 'http://localhost:5173', open: async () => [(await open())[1]], strict: true })).status, FAIL);
   });
 
   it('prints a report that names each step and problem', async () => {
@@ -85,9 +96,9 @@ it('tests a page with axe-core in a real browser', { skip: !hasBrowser && 'no br
 
 describe('the command', () => {
   it('reads its options', () => {
-    assert.deepEqual(parseArgs(['app', '--src', 'src,lib', '--url', 'http://localhost:3000', '--stylesheet', '@koiwu/react-hooklink-ui/forms.css', '--skip', 'types', '--json']), {
+    assert.deepEqual(parseArgs(['app', '--src', 'src,lib', '--url', 'http://localhost:3000', '--stylesheet', '@koiwu/react-hooklink-ui/forms.css', '--skip', 'types', '--json', '--strict']), {
       root: 'app',
-      options: { dirs: ['src', 'lib'], url: 'http://localhost:3000', stylesheets: ['@koiwu/react-hooklink-ui/forms.css'], skip: ['types'], json: true },
+      options: { dirs: ['src', 'lib'], url: 'http://localhost:3000', stylesheets: ['@koiwu/react-hooklink-ui/forms.css'], skip: ['types'], json: true, strict: true },
     });
     assert.throws(() => parseArgs(['--skip', 'tests']), /There is no step "tests"/);
     assert.throws(() => parseArgs(['--url']), /--url needs a value/);

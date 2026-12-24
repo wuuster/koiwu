@@ -63,8 +63,11 @@ async function loadPlugin() {
   }
 }
 
-/** The Hooklink lint rules on the project's source files, with the plugin's recommended settings. */
-export async function lintStep(root, { dirs = ['src'], stylesheets = [] } = {}) {
+/**
+ * The Hooklink lint rules on the project's source files, with the plugin's recommended preset: errors fail the
+ * step and warnings are listed. With `strict`, every rule is an error.
+ */
+export async function lintStep(root, { dirs = ['src'], stylesheets = [], strict = false } = {}) {
   const eslint = await importFromProject(root, 'eslint');
   if (!eslint?.Linter) return { name: 'lint', status: NOT_RUN, summary: 'ESLint is not installed in this project. Install eslint as a dev dependency.' };
   const files = sourceFiles(root, dirs);
@@ -76,7 +79,7 @@ export async function lintStep(root, { dirs = ['src'], stylesheets = [] } = {}) 
   const config = [
     { files: ['**/*.{js,jsx,mjs,cjs}'], languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } }, sourceType: 'module' } },
     ...(parser ? [{ files: ['**/*.{ts,tsx,mts,cts}'], languageOptions: { parser, parserOptions: { ecmaFeatures: { jsx: true } } } }] : []),
-    { files: ['**/*'], ...plugin.configs.recommended, settings: { hooklink: { stylesheets } } },
+    { files: ['**/*'], ...(strict ? plugin.configs.strict : plugin.configs.recommended), settings: { hooklink: { stylesheets } } },
   ];
   const problems = [];
   let skipped = 0;
@@ -122,9 +125,9 @@ export function typesStep(root, { project = 'tsconfig.json' } = {}) {
 
 /**
  * axe-core in a real browser on a page of the running app, through the project's Playwright. Only serious and
- * critical violations fail the step; the others are listed as warnings.
+ * critical violations fail the step; the others are listed as warnings, and fail it too with `strict`.
  */
-export async function accessibilityStep(root, { url, open = openWithPlaywright } = {}) {
+export async function accessibilityStep(root, { url, open = openWithPlaywright, strict = false } = {}) {
   if (!url) return { name: 'accessibility', status: SKIPPED, summary: 'No page to test. Pass --url with a page of the running app, such as http://localhost:5173.' };
   const axe = fromProject(root, 'axe-core/axe.min.js');
   if (!axe) return { name: 'accessibility', status: NOT_RUN, summary: 'axe-core is not installed in this project. Install axe-core as a dev dependency.' };
@@ -137,6 +140,7 @@ export async function accessibilityStep(root, { url, open = openWithPlaywright }
   const problems = violations.flatMap((v) =>
     v.nodes.map((n) => ({ file: url, line: 0, column: 0, rule: v.id, severity: v.impact === 'serious' || v.impact === 'critical' ? 'error' : 'warning', message: `${v.help} (${v.impact}): ${n.target.join(' ')}` })),
   );
+  if (strict) for (const p of problems) p.severity = 'error';
   const errors = problems.filter((p) => p.severity === 'error').length;
   return { name: 'accessibility', status: errors ? FAIL : PASS, summary: `${errors} serious or critical, ${problems.length - errors} other.`, problems };
 }
@@ -165,7 +169,7 @@ export async function check(root, options = {}) {
   if (!options.skip?.includes('types')) steps.push(typesStep(root, options));
   if (!options.skip?.includes('accessibility')) steps.push(await accessibilityStep(root, options));
   const passed = steps.every((s) => s.status === PASS || s.status === SKIPPED);
-  return { tool: 'hooklink check', version: 1, root, passed, steps };
+  return { tool: 'hooklink check', version: 1, root, strict: Boolean(options.strict), passed, steps };
 }
 
 const MARK = { [PASS]: 'PASS', [FAIL]: 'FAIL', [NOT_RUN]: 'NOT RUN', [SKIPPED]: 'SKIP' };
