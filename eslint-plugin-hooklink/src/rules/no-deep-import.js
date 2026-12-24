@@ -4,6 +4,14 @@ import { isHooklink, specsFor } from '../spec.js';
 // bundler that follows the export map may refuse them. The spec's entries list the public paths.
 const INTERNAL = /\/(?:dist|src|lib|build|internal)(?:\/|$)|\.[cm]?js$|\.d\.ts$/;
 
+/** The entry points to suggest: the package's own, and one example of the paths that load a single export. */
+function describe(entries, spec, pkg) {
+  const single = new Set((spec.specs.find((s) => s.package === pkg)?.exports ?? []).map((e) => e.entry).filter(Boolean));
+  const main = [...entries].filter((e) => !single.has(e));
+  if (!single.size) return main.join(', ');
+  return `${main.join(', ')}, or a path that loads one export, such as ${[...single].sort()[0]}`;
+}
+
 export default {
   meta: {
     type: 'problem',
@@ -23,7 +31,7 @@ export default {
       const found = spec.entriesOf(source);
       if (!found) return;
       if (found.entries) {
-        if (!found.entries.has(source)) context.report({ node, messageId: 'deep', data: { source, pkg: found.pkg, entries: [...found.entries].join(', ') } });
+        if (!found.entries.has(source)) context.report({ node, messageId: 'deep', data: { source, pkg: found.pkg, entries: describe(found.entries, spec, found.pkg) } });
       } else if (INTERNAL.test(source.slice(found.pkg.length))) {
         context.report({ node, messageId: 'internal', data: { source, pkg: found.pkg } });
       }

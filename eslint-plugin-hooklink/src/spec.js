@@ -38,6 +38,8 @@ export function specsFor(context) {
     entries.set(spec.package, new Set(spec.entries ?? []));
     for (const e of spec.exports ?? []) {
       exports.set(`${e.import} ${e.name}`, e);
+      // The same export, loaded alone from its own path (`@koiwu/react-hooklink/useDebounce`).
+      if (e.entry) exports.set(`${e.entry} ${e.name}`, e);
       for (const id of e.replaces ?? []) replaces.set(id, e);
     }
   }

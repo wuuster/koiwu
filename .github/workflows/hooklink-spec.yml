@@ -58,8 +58,18 @@ jobs:
       # Like the plugin, the check isn't a workspace yet: it uses the tools the packages install.
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # hooklink size measures the built packages.
+      - name: Build the packages
+        run: |
+          npm run build --workspace react-hooklink
+          npm run build --workspace react-hooklink-data
+          npm run build --workspace react-hooklink-ui
+          npm run build --workspace react-hooklink-ai
       - run: npm test
         working-directory: hooklink-check
+      # The docs site is a real Hooklink app: its table goes in the job summary.
+      - name: hooklink size on the docs site
+        run: node hooklink-check/src/size-cli.js website
 
   init:
     name: hooklink init

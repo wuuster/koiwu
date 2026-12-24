@@ -60,6 +60,11 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./dist/each/*.d.ts",
+      "import": "./dist/each/*.js"
     }
   },
   "files": [

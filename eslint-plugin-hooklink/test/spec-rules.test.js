@@ -15,11 +15,11 @@ const specs = [
     specVersion: 1,
     package: '@koiwu/react-hooklink',
     version: '1.6.0',
-    entries: ['@koiwu/react-hooklink'],
+    entries: ['@koiwu/react-hooklink', '@koiwu/react-hooklink/useLocalStorage'],
     exports: [
       { name: 'useDebounce', kind: 'hook', import: '@koiwu/react-hooklink', status: 'stable', signature: 'x', client: true, replaces: ['debounce-effect'], platforms: { reactNative: { status: 'works' } } },
       { name: 'useWindowSize', kind: 'hook', import: '@koiwu/react-hooklink', status: 'stable', signature: 'x', client: true, platforms: { reactNative: { status: 'needs-changes', note: 'Use useWindowDimensions.' } } },
-      { name: 'useLocalStorage', kind: 'hook', import: '@koiwu/react-hooklink', status: 'stable', signature: 'x', client: true, summary: 'State saved in localStorage.', replaces: ['local-storage-state'], platforms: { reactNative: { status: 'web-only', note: 'There is no localStorage.' } } },
+      { name: 'useLocalStorage', kind: 'hook', import: '@koiwu/react-hooklink', entry: '@koiwu/react-hooklink/useLocalStorage', status: 'stable', signature: 'x', client: true, summary: 'State saved in localStorage.', replaces: ['local-storage-state'], platforms: { reactNative: { status: 'web-only', note: 'There is no localStorage.' } } },
       { name: 'useInterval', kind: 'hook', import: '@koiwu/react-hooklink', status: 'stable', signature: 'x', client: true, summary: 'Calls a function on an interval.', replaces: ['interval-effect'] },
       { name: 'useEventListener', kind: 'hook', import: '@koiwu/react-hooklink', status: 'stable', signature: 'x', client: true, summary: 'Adds an event listener.', replaces: ['event-listener-effect'] },
       { name: 'useOldThing', kind: 'hook', import: '@koiwu/react-hooklink', status: 'deprecated', signature: 'x', client: true, deprecated: { use: 'useNewThing', removedIn: '2.0.0' } },
@@ -47,6 +47,7 @@ tester.run('no-web-only-in-native', rules['no-web-only-in-native'], {
   ],
   invalid: [
     { code: "import { View } from 'react-native';\nimport { useLocalStorage } from '@koiwu/react-hooklink';", errors: [{ messageId: 'webOnly' }] },
+    { code: "import { View } from 'react-native';\nimport { useLocalStorage } from '@koiwu/react-hooklink/useLocalStorage';", errors: [{ messageId: 'webOnly' }] },
     { code: "import { TextField } from '@koiwu/react-hooklink-ui/forms';", settings: { hooklink: { specs, platform: 'react-native' } }, errors: [{ messageId: 'webOnly' }] },
   ],
 });
@@ -78,8 +79,13 @@ tester.run('no-deep-import', rules['no-deep-import'], {
     "import { x } from '@koiwu/react-hooklink-data/engine';",
     "import { x } from 'some-other-package/dist/x.js';",
     "import css from '@koiwu/react-hooklink-ui/forms.css?raw';",
+    "import { useLocalStorage } from '@koiwu/react-hooklink/useLocalStorage';",
   ],
   invalid: [
+    {
+      code: "import { useDebounce } from '@koiwu/react-hooklink/useDebounc';",
+      errors: [{ message: "'@koiwu/react-hooklink/useDebounc' is not a public entry point of @koiwu/react-hooklink, so it can break in any release. Import from @koiwu/react-hooklink, or a path that loads one export, such as @koiwu/react-hooklink/useLocalStorage." }],
+    },
     { code: "import { useDebounce } from '@koiwu/react-hooklink/dist/index.js';", errors: [{ messageId: 'deep' }] },
     { code: "import { TextField } from '@koiwu/react-hooklink-ui/src/forms/text';", errors: [{ messageId: 'deep' }] },
     { code: "export * from '@koiwu/react-hooklink-ui/table';", errors: [{ messageId: 'deep' }] },
@@ -117,6 +123,7 @@ describe('with the specs installed in node_modules', () => {
   it('finds web-only exports from the React Native check', () => {
     assert.deepEqual(lint("import { View } from 'react-native';\nimport { useLocalStorage, useDebounce } from '@koiwu/react-hooklink';", 'a.tsx'), ['hooklink/no-web-only-in-native']);
     assert.deepEqual(lint("import { DataTable } from '@koiwu/react-hooklink-ui/table';\nimport '@koiwu/react-hooklink-ui/table.css';", 'Screen.native.tsx'), ['hooklink/no-web-only-in-native']);
+    assert.deepEqual(lint("import { useLocalStorage } from '@koiwu/react-hooklink/useLocalStorage';\nimport { useDebounce } from '@koiwu/react-hooklink/useDebounce';", 'Screen.native.tsx'), ['hooklink/no-web-only-in-native']);
   });
 
   it('knows the real entry points', () => {

@@ -19,6 +19,18 @@ test('entries lists only the import paths that hold code', () => {
   assert.equal(stylesheetFor(pkg, './table'), undefined);
 });
 
+test('a pattern in the export map gives one path per built file', () => {
+  const core = { name: '@koiwu/react-hooklink', exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' }, './*': { types: './dist/each/*.d.ts', import: './dist/each/*.js' } } };
+  const found = entries(core, 'react-hooklink');
+  assert.deepEqual(found[0], { import: '@koiwu/react-hooklink', sub: '.', types: './dist/index.d.ts' });
+  // Run after a build: the core package's dist/each/ holds one declaration file per path.
+  const debounce = found.find((e) => e.import === '@koiwu/react-hooklink/useDebounce');
+  assert.deepEqual(debounce, { import: '@koiwu/react-hooklink/useDebounce', sub: './useDebounce', types: './dist/each/useDebounce.d.ts', each: true });
+  assert.ok(!found.some((e) => e.import.endsWith('.d') || e.import.includes('chunk')));
+  // Without the folder, the pattern can't be listed, and the generator says the package needs building.
+  assert.equal(entries(core, 'no-such-folder').at(-1).missing, true);
+});
+
 test('doc comment parts', () => {
   assert.equal(firstParagraph('Returns a value\nonce it settles.\n\nMore.'), 'Returns a value once it settles.');
   assert.equal(exampleCode('```tsx\nconst a = 1;\n```'), 'const a = 1;');

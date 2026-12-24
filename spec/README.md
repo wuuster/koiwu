@@ -46,10 +46,11 @@ spec of the code it is working with.
 | --- | --- |
 | `specVersion` | The format of this file. It goes up only when a field changes meaning or goes away; new optional fields don't change it. |
 | `package`, `version` | The package and version the spec describes. |
-| `entries` | Every public import path of the package, code and stylesheets. Anything else is a deep import. |
+| `entries` | Every public import path of the package, code and stylesheets, including the paths that load one export. Anything else is a deep import. |
 | `exports[].name` | The export's name, as imported. |
 | `exports[].kind` | `hook`, `component`, `function`, `class`, `constant` or `type`. |
 | `exports[].import` | The import path that has it, such as `@koiwu/react-hooklink-ui/forms`. |
+| `exports[].entry` | A path that loads this export alone, such as `@koiwu/react-hooklink/useDebounce`. Bundlers that drop unused code don't need it; React Native's Metro does, since it loads the whole module an import names. Core only, for now. |
 | `exports[].status` | `stable`, `experimental` or `deprecated`. The stability promise covers `stable` exports only. |
 | `exports[].signature` | Its declaration as the package's type declarations give it. |
 | `exports[].summary` | The first paragraph of its doc comment. |

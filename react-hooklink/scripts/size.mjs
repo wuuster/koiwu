@@ -61,14 +61,6 @@ const exceptions = {
       'hidden by CSS (which needs the same hidden-content check the focus trap uses), renumbered or hidden by a ' +
       'style rule as the window changes size. A smaller version left a group with no way in by keyboard.',
   },
-  useAutoSave: {
-    max: 1060,
-    reason:
-      'Saves never overlap and one trailing save carries the latest value; a failed value is not sent again by the timer or on ' +
-      'unmount, but a newer one is, even when the failure arrives late; saving on unmount reads the options as they are when the ' +
-      'component goes, and a turned-off hook saves nothing. Each rule is a fix for a lost or repeated write, found by review. ' +
-      'Measured 1,048 bytes, 24 over, with room kept so a fix of a few bytes does not need the limit moved again; the 1,021 byte version before the fourth review could not hold them.',
-  },
   useForm: {
     max: 6100,
     reason:

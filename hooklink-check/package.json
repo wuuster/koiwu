@@ -2,7 +2,7 @@
   "name": "@koiwu/hooklink-check",
   "version": "0.1.0",
   "private": true,
-  "description": "One command that checks code built with Hooklink: the Hooklink lint rules, a type check and an accessibility test, with a pass or fail report.",
+  "description": "One command that checks code built with Hooklink: the Hooklink lint rules, a type check and an accessibility test, with a pass or fail report. hooklink-size shows what each Hooklink import costs.",
   "license": "MIT",
   "author": {
     "name": "Koiwu Beyan",
@@ -16,11 +16,13 @@
   },
   "type": "module",
   "bin": {
-    "hooklink-check": "./src/cli.js"
+    "hooklink-check": "./src/cli.js",
+    "hooklink-size": "./src/size-cli.js"
   },
   "exports": {
     ".": "./src/check.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./size": "./src/size.js"
   },
   "files": [
     "src",
@@ -38,6 +40,7 @@
     "eslint",
     "typescript",
     "accessibility",
-    "axe"
+    "axe",
+    "bundle-size"
   ]
 }

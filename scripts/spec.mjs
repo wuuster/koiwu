@@ -7,7 +7,7 @@
 //
 // It reads the type declarations in each package's dist/, which is what an app gets from npm, so build the
 // packages first (core and data before ui and ai, as CI does).
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,12 +15,30 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SPEC_VERSION = 1;
 export const PACKAGES = ['react-hooklink', 'react-hooklink-ui', 'react-hooklink-data', 'react-hooklink-ai'];
 
-/** The import paths of a package that hold code, with the declaration file each one points to. */
-export function entries(pkg) {
+/**
+ * The import paths of a package that hold code, with the declaration file each one points to. A pattern such as
+ * `"./*": { "types": "./dist/each/*.d.ts" }` gives one path per built file, so it needs the package's folder (`dir`,
+ * relative to the repository) to list them; those paths are marked `each`, as they repeat exports of the main entry.
+ */
+export function entries(pkg, dir) {
   const out = [];
   for (const [sub, target] of Object.entries(pkg.exports ?? {})) {
     if (typeof target !== 'object' || !target.import || !target.types) continue;
-    out.push({ import: sub === '.' ? pkg.name : `${pkg.name}/${sub.slice(2)}`, sub, types: target.types });
+    if (!sub.includes('*')) {
+      out.push({ import: sub === '.' ? pkg.name : `${pkg.name}/${sub.slice(2)}`, sub, types: target.types });
+      continue;
+    }
+    const [before, after] = target.types.split('*');
+    const folder = join(ROOT, dir ?? '', before);
+    if (!dir || !existsSync(folder)) {
+      out.push({ import: `${pkg.name}/${sub.slice(2)}`, sub, types: target.types, missing: true });
+      continue;
+    }
+    for (const file of readdirSync(folder).filter((f) => f.endsWith(after)).sort()) {
+      const name = file.slice(0, -after.length);
+      const path = sub.replace('*', name);
+      out.push({ import: `${pkg.name}/${path.slice(2)}`, sub: path, types: before + file, each: true });
+    }
   }
   return out;
 }
@@ -93,8 +111,9 @@ async function buildSpec(dir, ts) {
   const notes = existsSync(notesFile) ? JSON.parse(readFileSync(notesFile, 'utf8')) : {};
   const native = JSON.parse(readFileSync(join(ROOT, 'spec', 'notes', 'react-native.json'), 'utf8'));
   const problems = [];
-  const list = entries(pkg);
-  const files = list.map((e) => join(ROOT, dir, e.types));
+  const list = entries(pkg, dir);
+  for (const e of list) if (e.missing) problems.push(`${dir}: ${join(dir, e.types)} matches no file; build the package first`);
+  const files = list.filter((e) => !e.missing).map((e) => join(ROOT, dir, e.types));
   for (const f of files) if (!existsSync(f)) problems.push(`${dir}: ${f.slice(ROOT.length + 1)} is missing; build the package first`);
   if (problems.length) return { problems };
 
@@ -112,6 +131,12 @@ async function buildSpec(dir, ts) {
     }
     for (const exported of checker.getExportsOfModule(moduleSymbol)) {
       const name = exported.getName();
+      // A path of its own for one export: note it on the export the main entry already listed.
+      const main = entry.each && exportsOut.find((e) => e.name === name && e.import === pkg.name);
+      if (main) {
+        main.entry ??= entry.import;
+        continue;
+      }
       const symbol = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
       const decls = symbol.getDeclarations() ?? [];
       if (!decls.length) continue;
@@ -177,10 +202,14 @@ async function buildSpec(dir, ts) {
   }
   exportsOut.sort((a, b) => a.import.localeCompare(b.import) || a.name.localeCompare(b.name));
   // Every import path an app may use, code and stylesheets: anything else is a deep import.
-  const entryPaths = Object.keys(pkg.exports ?? {})
-    .filter((sub) => sub !== './package.json')
-    .map((sub) => (sub === '.' ? pkg.name : `${pkg.name}/${sub.slice(2)}`))
-    .sort();
+  const entryPaths = [
+    ...new Set([
+      ...Object.keys(pkg.exports ?? {})
+        .filter((sub) => sub !== './package.json' && !sub.includes('*'))
+        .map((sub) => (sub === '.' ? pkg.name : `${pkg.name}/${sub.slice(2)}`)),
+      ...list.filter((e) => e.each).map((e) => e.import),
+    ]),
+  ].sort();
   const spec = { specVersion: SPEC_VERSION, package: pkg.name, version: pkg.version, entries: entryPaths, exports: exportsOut };
   const schema = JSON.parse(readFileSync(join(ROOT, 'spec', 'schema.json'), 'utf8'));
   problems.push(...validate(schema, spec).map((e) => `${dir}/docs/spec.json: ${e}`));

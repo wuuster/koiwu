@@ -110,10 +110,40 @@ Pin a released tag or a commit instead of the branch once 1.6 is released.
 The output `passed` is `true` or `false`. A pull request from a fork gets a read-only token, so it can't be commented
 on; the report is still in the job summary and the log.
 
+## Size of each import (hooklink size)
+
+`hooklink-size` shows what each Hooklink import costs the app. It reads the imports in the project's source,
+bundles each one the way an app bundler would, with React left out, and prints two sizes in gzipped bytes:
+
+- **Gzipped:** with unused code dropped, as Vite, webpack, Rollup, esbuild and Next.js build it.
+- **Metro:** as React Native's Metro builds it. Metro keeps the whole module an import names, so an import from
+  `@koiwu/react-hooklink` loads all of it. **Metro alone** is the same import from the path that loads only that
+  export, such as `@koiwu/react-hooklink/useDebounce`.
+
+```sh
+npx hooklink-size                        # the imports in src/
+npx hooklink-size --src src,app          # other source folders
+npx hooklink-size --all                  # every export of the installed Hooklink packages
+npx hooklink-size --only useForm,DataTable
+npx hooklink-size --json                 # or --markdown
+```
+
+```text
+Import           From                            Gzipped   Metro  Metro alone
+DataTable        @koiwu/react-hooklink-ui/table   12,220  12,640
+useForm          @koiwu/react-hooklink             5,925  16,825        6,003
+useDebounce      @koiwu/react-hooklink               126  16,825          209
+```
+
+Where a package's spec sets a size budget for an export, the table shows it, and the command exits 1 when an import
+is over it. In GitHub Actions the table is also added to the job summary. Like the check, it uses the project's own
+esbuild and TypeScript (TypeScript only to read the imports; without it a plain reading is used).
+
 ## Tests
 
 ```sh
 cd hooklink-check && npm test
 ```
 
-The accessibility test in a real browser runs only where Chromium is installed for Playwright.
+Build the packages first (`npm run build --workspace react-hooklink` and the others), since the size tests measure
+them. The accessibility test in a real browser runs only where Chromium is installed for Playwright.

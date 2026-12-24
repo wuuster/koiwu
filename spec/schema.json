@@ -35,7 +35,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[a-z0-9.-]+)?$"
+        "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[A-Za-z0-9.-]+)?$"
       }
     }
   },
@@ -67,7 +67,12 @@
         },
         "import": {
           "type": "string",
-          "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[a-z0-9.-]+)?$"
+          "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[A-Za-z0-9.-]+)?$"
+        },
+        "entry": {
+          "type": "string",
+          "description": "An import path that loads this export alone, such as @koiwu/react-hooklink/useDebounce, for bundlers that don't drop unused code (React Native's Metro).",
+          "pattern": "^@koiwu/react-hooklink(-[a-z]+)?/[A-Za-z0-9.-]+$"
         },
         "status": {
           "enum": [
