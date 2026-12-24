@@ -2,6 +2,11 @@
   "specVersion": 1,
   "package": "@koiwu/react-hooklink-ai",
   "version": "0.1.0",
+  "entries": [
+    "@koiwu/react-hooklink-ai",
+    "@koiwu/react-hooklink-ai/data",
+    "@koiwu/react-hooklink-ai/styles.css"
+  ],
   "exports": [
     {
       "name": "AISDKMessage",
@@ -207,7 +212,8 @@
       "status": "stable",
       "signature": "function useFormSuggestions<Name extends string>(fields: Record<Name, SuggestionField>, { model, onAccept, readyMessage, errorMessage, labels }: FormSuggestionsOptions<Name>): UseFormSuggestions<Name>",
       "summary": "Suggestions for a form's fields from your model. Nothing is written into the form until the person accepts it, field by field or all at once.",
-      "docs": "docs/use-form-suggestions.md"
+      "docs": "docs/use-form-suggestions.md",
+      "client": true
     },
     {
       "name": "UseFormSuggestions",
@@ -223,7 +229,8 @@
       "status": "stable",
       "signature": "function useStickToBottom({ threshold }?: StickToBottomOptions): UseStickToBottom",
       "summary": "Keeps a scrolling element at its end while content grows, until the person scrolls up to read, and again once they return to the end. It never animates, so nothing moves on its own.",
-      "docs": "docs/use-stick-to-bottom.md"
+      "docs": "docs/use-stick-to-bottom.md",
+      "client": true
     },
     {
       "name": "UseStickToBottom",
@@ -239,7 +246,8 @@
       "status": "stable",
       "signature": "function useStreamAnnouncer(text: string, { status, mode, doneMessage, errorMessage, fromStart, container }: StreamAnnouncerOptions): void",
       "summary": "Tells screen readers about text that arrives in pieces, such as a model's answer, without reading it token by token. Show the text in an ordinary element with no `aria-live`; this does the speaking.",
-      "docs": "docs/use-stream-announcer.md"
+      "docs": "docs/use-stream-announcer.md",
+      "client": true
     },
     {
       "name": "useTextStream",
@@ -248,7 +256,8 @@
       "status": "stable",
       "signature": "function useTextStream({ throttleMs }?: TextStreamOptions): UseTextStream",
       "summary": "Reads a plain text stream into state, such as a model's answer: characters split between chunks are joined, renders are throttled, and `stop` aborts the request.",
-      "docs": "docs/use-text-stream.md"
+      "docs": "docs/use-text-stream.md",
+      "client": true
     },
     {
       "name": "UseTextStream",
@@ -329,7 +338,8 @@
       "status": "stable",
       "signature": "function useDataAnswer(data: DataSource | {\n    source: DataSource | null;\n} | null | undefined, { model, maxGroups }: DataAnswerOptions): UseDataAnswer",
       "summary": "Answers a question about data with figures the data engine computes. The model writes a query from the column names and types; it never sees a row and never adds up a number.",
-      "docs": "docs/use-data-answer.md"
+      "docs": "docs/use-data-answer.md",
+      "client": true
     },
     {
       "name": "UseDataAnswer",

@@ -46,6 +46,7 @@ spec of the code it is working with.
 | --- | --- |
 | `specVersion` | The format of this file. It goes up only when a field changes meaning or goes away; new optional fields don't change it. |
 | `package`, `version` | The package and version the spec describes. |
+| `entries` | Every public import path of the package, code and stylesheets. Anything else is a deep import. |
 | `exports[].name` | The export's name, as imported. |
 | `exports[].kind` | `hook`, `component`, `function`, `class`, `constant` or `type`. |
 | `exports[].import` | The import path that has it, such as `@koiwu/react-hooklink-ui/forms`. |
@@ -56,6 +57,9 @@ spec of the code it is working with.
 | `exports[].docs` | The docs page for it, as a path inside the package. |
 | `exports[].stylesheet` | The stylesheet a component needs, such as `@koiwu/react-hooklink-ui/forms.css`. |
 | `exports[].serverRendering` | What it returns or does on the server, where there is no window. |
+| `exports[].client` | `true` when it can only run in a client component, never in a React Server Component: every hook, and `createDataSource`. |
+| `exports[].platforms.reactNative` | `works`, `needs-changes` or `web-only` in React Native, with a note, from the React Native check (issue 22). Missing where it wasn't checked. This is not a promise of React Native support. |
+| `exports[].replaces` | Ids of hand-written patterns this export does, such as `interval-effect` for `useInterval`. |
 | `exports[].traps` | Mistakes that compile and look right, each with a stable `id` that the lint plugin and `hooklink check` reuse. |
 | `exports[].review` | What a reviewer should check in a diff that uses it. |
 | `exports[].deprecated` | For a deprecated export: what to use instead, and the release it goes away in. |
@@ -66,9 +70,9 @@ Fields that don't apply to an export are left out rather than set to `null`.
 
 `scripts/spec.mjs` generates the spec from each package's type declarations in `dist/`, which is what an app gets
 from npm, so it can't drift from the code: names, kinds, import paths, signatures, summaries, examples, docs links
-and stylesheets come from there. The traps, review notes and server rendering lines are written by hand in
-[`notes/`](notes), one file per package, keyed by export name. A note for an export that doesn't exist fails the
-check.
+and stylesheets come from there. The traps, review notes, server rendering lines and `replaces` ids are written
+by hand in [`notes/`](notes), one file per package, keyed by export name. The React Native results are in
+`notes/react-native.json`, keyed by import path. A note for an export that doesn't exist fails the check.
 
 ```sh
 # build core and data first, then ui and ai, as CI does

@@ -2,6 +2,11 @@
   "specVersion": 1,
   "package": "@koiwu/react-hooklink-data",
   "version": "0.2.1",
+  "entries": [
+    "@koiwu/react-hooklink-data",
+    "@koiwu/react-hooklink-data/engine",
+    "@koiwu/react-hooklink-data/react"
+  ],
   "exports": [
     {
       "name": "AbortError",
@@ -9,7 +14,13 @@
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
       "signature": "class AbortError extends DataError {\n    constructor();\n}",
-      "summary": "Work was cancelled on purpose. Not a failure."
+      "summary": "Work was cancelled on purpose. Not a failure.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
+        }
+      }
     },
     {
       "name": "AggregateRow",
@@ -92,7 +103,14 @@
       "status": "stable",
       "signature": "function createDataSource(files: File[], options?: OpenOptions & SourceOptions): DataSource",
       "summary": "Opens files in a Web Worker. Returns at once; follow progress with `subscribe` and `getSnapshot`. Call `dispose()` when done: it ends the worker and frees its memory.",
-      "docs": "docs/data-engine.md"
+      "docs": "docs/data-engine.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Built on Web Workers, which React Native doesn't have. Use createInlineSource from @koiwu/react-hooklink-data/engine."
+        }
+      },
+      "client": true
     },
     {
       "name": "createWorkerTransport",
@@ -100,14 +118,26 @@
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
       "signature": "function createWorkerTransport(): Transport",
-      "summary": "A Web Worker running the engine. The worker file sits next to this one in the package."
+      "summary": "A Web Worker running the engine. The worker file sits next to this one in the package.",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Built on Web Workers, which React Native doesn't have. Use createInlineSource from @koiwu/react-hooklink-data/engine."
+        }
+      }
     },
     {
       "name": "DataError",
       "kind": "class",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "class DataError extends Error implements ErrorInfo {\n    readonly code: ErrorCode;\n    readonly file?: string;\n    readonly row?: number;\n    readonly column?: string;\n    constructor(code: ErrorCode, message: string, where?: Partial<Pick<ErrorInfo, 'file' | 'row' | 'column'>>);\n    toJSON(): ErrorInfo;\n}"
+      "signature": "class DataError extends Error implements ErrorInfo {\n    readonly code: ErrorCode;\n    readonly file?: string;\n    readonly row?: number;\n    readonly column?: string;\n    constructor(code: ErrorCode, message: string, where?: Partial<Pick<ErrorInfo, 'file' | 'row' | 'column'>>);\n    toJSON(): ErrorInfo;\n}",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
+        }
+      }
     },
     {
       "name": "DataRow",
@@ -228,7 +258,13 @@
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
       "signature": "class MemoryBudgetError extends DataError {\n    constructor(message: string);\n}",
-      "summary": "The work would not fit the memory budget. Thrown before anything is allocated."
+      "summary": "The work would not fit the memory budget. Thrown before anything is allocated.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
+        }
+      }
     },
     {
       "name": "OpenOptions",
@@ -327,7 +363,13 @@
       "kind": "class",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "class WorkerSource implements DataSource {\n    private readonly factory;\n    readonly capabilities: DataSourceCapabilities;\n    private transport;\n    private snapshot;\n    private readonly listeners;\n    private readonly pending;\n    private readonly cancelled;\n    private readonly exportWaiters;\n    private nextId;\n    private restarts;\n    private raw;\n    private restoring;\n    private disposed;\n    private gaveUp;\n    private gate;\n    private readonly log;\n    private logBytes;\n    private logLost;\n    private readonly cancelGraceMs;\n    private readonly maxRestarts;\n    /** What was opened, as it was when it was opened: a replacement worker opens this, not whatever the caller has changed since. */\n    private readonly files;\n    private readonly options;\n    constructor(files: File[], options: OpenOptions, factory: TransportFactory, source?: SourceOptions);\n    private spawn;\n    private receive;\n    private emit;\n    /** The worker's snapshot, except that a source whose edits are still being brought back is not ready yet. */\n    private compose;\n    /** The worker crashed, broke, or would not stop. Replace it, and bring the edits back, or give up. */\n    private failed;\n    /** Waits for the new worker to be ready, then replays what was edited. */\n    private restore;\n    private send;\n    private request;\n    private remember;\n    subscribe(listener: () => void): () => boolean;\n    getSnapshot(): Snapshot;\n    getRows(query: Query, range: {\n        offset: number;\n        limit: number;\n        columns?: string[];\n    }, options?: RequestOptions): Promise<Rows>;\n    stats(column: string, query: Query, options?: RequestOptions & {\n        unique?: boolean;\n        meanScale?: number;\n    }): Promise<Stats & {\n        revision: number;\n    }>;\n    aggregate(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{\n        revision: number;\n        groups: AggregateRow[];\n        truncated: boolean;\n    }>;\n    chart(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;\n    readonly edit: {\n        apply: (patches: Patch[], options?: {\n            revision?: number;\n        }) => Promise<EditResult>;\n        undo: () => Promise<EditResult>;\n        redo: () => Promise<EditResult>;\n    };\n    setColumnType(column: string, spec: ColumnSpec | ColumnType): Promise<void>;\n    export(query: Query, options?: ExportOptions): ReadableStream<Uint8Array>;\n    dispose(): void;\n}"
+      "signature": "class WorkerSource implements DataSource {\n    private readonly factory;\n    readonly capabilities: DataSourceCapabilities;\n    private transport;\n    private snapshot;\n    private readonly listeners;\n    private readonly pending;\n    private readonly cancelled;\n    private readonly exportWaiters;\n    private nextId;\n    private restarts;\n    private raw;\n    private restoring;\n    private disposed;\n    private gaveUp;\n    private gate;\n    private readonly log;\n    private logBytes;\n    private logLost;\n    private readonly cancelGraceMs;\n    private readonly maxRestarts;\n    /** What was opened, as it was when it was opened: a replacement worker opens this, not whatever the caller has changed since. */\n    private readonly files;\n    private readonly options;\n    constructor(files: File[], options: OpenOptions, factory: TransportFactory, source?: SourceOptions);\n    private spawn;\n    private receive;\n    private emit;\n    /** The worker's snapshot, except that a source whose edits are still being brought back is not ready yet. */\n    private compose;\n    /** The worker crashed, broke, or would not stop. Replace it, and bring the edits back, or give up. */\n    private failed;\n    /** Waits for the new worker to be ready, then replays what was edited. */\n    private restore;\n    private send;\n    private request;\n    private remember;\n    subscribe(listener: () => void): () => boolean;\n    getSnapshot(): Snapshot;\n    getRows(query: Query, range: {\n        offset: number;\n        limit: number;\n        columns?: string[];\n    }, options?: RequestOptions): Promise<Rows>;\n    stats(column: string, query: Query, options?: RequestOptions & {\n        unique?: boolean;\n        meanScale?: number;\n    }): Promise<Stats & {\n        revision: number;\n    }>;\n    aggregate(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{\n        revision: number;\n        groups: AggregateRow[];\n        truncated: boolean;\n    }>;\n    chart(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;\n    readonly edit: {\n        apply: (patches: Patch[], options?: {\n            revision?: number;\n        }) => Promise<EditResult>;\n        undo: () => Promise<EditResult>;\n        redo: () => Promise<EditResult>;\n    };\n    setColumnType(column: string, spec: ColumnSpec | ColumnType): Promise<void>;\n    export(query: Query, options?: ExportOptions): ReadableStream<Uint8Array>;\n    dispose(): void;\n}",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Built on Web Workers, which React Native doesn't have. Use createInlineSource from @koiwu/react-hooklink-data/engine."
+        }
+      }
     },
     {
       "name": "WorkerTerminatedError",
@@ -335,7 +377,13 @@
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
       "signature": "class WorkerTerminatedError extends DataError {\n    constructor(message?: string);\n}",
-      "summary": "The worker stopped, or was stopped, while a request was waiting for it."
+      "summary": "The worker stopped, or was stopped, while a request was waiting for it.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
+        }
+      }
     },
     {
       "name": "AbortError",
@@ -343,7 +391,12 @@
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
       "signature": "class AbortError extends DataError {\n    constructor();\n}",
-      "summary": "Work was cancelled on purpose. Not a failure."
+      "summary": "Work was cancelled on purpose. Not a failure.",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "AggregateRow",
@@ -426,14 +479,25 @@
       "status": "stable",
       "signature": "function createInlineSource(files: Array<Blob & {\n    name?: string;\n}>, options?: OpenOptions): Engine",
       "summary": "Opens files in this thread. Returns at once; follow progress with `subscribe` and `getSnapshot`.",
-      "docs": "docs/testing.md"
+      "docs": "docs/testing.md",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Opening a file fails with React Native's Blob, which has no arrayBuffer(); it needs a bytes adapter."
+        }
+      }
     },
     {
       "name": "DataError",
       "kind": "class",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "class DataError extends Error implements ErrorInfo {\n    readonly code: ErrorCode;\n    readonly file?: string;\n    readonly row?: number;\n    readonly column?: string;\n    constructor(code: ErrorCode, message: string, where?: Partial<Pick<ErrorInfo, 'file' | 'row' | 'column'>>);\n    toJSON(): ErrorInfo;\n}"
+      "signature": "class DataError extends Error implements ErrorInfo {\n    readonly code: ErrorCode;\n    readonly file?: string;\n    readonly row?: number;\n    readonly column?: string;\n    constructor(code: ErrorCode, message: string, where?: Partial<Pick<ErrorInfo, 'file' | 'row' | 'column'>>);\n    toJSON(): ErrorInfo;\n}",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "DataRow",
@@ -461,7 +525,12 @@
       "kind": "constant",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "const DEFAULT_LIMITS: Readonly<Limits>"
+      "signature": "const DEFAULT_LIMITS: Readonly<Limits>",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "Direction",
@@ -482,7 +551,13 @@
       "kind": "class",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "class Engine implements DataSource {\n    readonly capabilities: DataSourceCapabilities;\n    private readonly options;\n    private readonly limits;\n    private readonly budget;\n    private readonly cache;\n    private readonly edits;\n    private readonly issues;\n    private readonly lifetime;\n    private readonly windDown;\n    private readonly columnFlights;\n    private readonly viewFlights;\n    private readonly views;\n    private readonly listeners;\n    private readonly offPressure;\n    private segments;\n    private rowStarts;\n    private cols;\n    private byKey;\n    private revision;\n    private editEpoch;\n    private tick;\n    private disposed;\n    private preview;\n    private snapshot;\n    private lastProgress;\n    private idColumn;\n    private appendedFileColumn;\n    private warnings;\n    constructor(options?: OpenOptions);\n    subscribe(listener: () => void): () => boolean;\n    getSnapshot(): Snapshot;\n    private makeSnapshot;\n    private publish;\n    /**\n     * The memory figure in a snapshot is read when the snapshot is made, so after something that allocates (a column, a\n     * sorted view) a new snapshot is made if the figure has moved by enough to matter.\n     */\n    private noteMemory;\n    private get totalRows();\n    private setProgress;\n    private check;\n    /** For everything that needs the whole file indexed. While opening, only pages from the beginning are served. */\n    private ready;\n    /** Reads the files and resolves when the source is ready. Rejects (and shows the error) when it cannot. */\n    open(files: EngineFile[]): Promise<void>;\n    private load;\n    private releaseSegment;\n    private makeColumn;\n    /** The first rows of the first file, so something can be shown before the whole file is indexed. */\n    private makePreview;\n    /** Looks at the first rows of every column: how big its text is, what type it looks like, and some counts. */\n    private sampleColumns;\n    /** Sets a decimal column's scale and the column's suggestion from its first rows, replacing whatever was there. */\n    private fitColumn;\n    /**\n     * A decimal column given no scale takes the most places in its first rows, and never fewer than 2, so values that would have\n     * been valid at the old default of 2 still are. A column given a scale keeps it, and is offered a larger one when its first rows need it.\n     */\n    private fitScale;\n    private checkIds;\n    private locate;\n    private fileOf;\n    private recordOfRow;\n    private pickerFor;\n    /** The text of these columns for these rows (global row numbers, in the order given), with edits applied. */\n    private readCells;\n    private cellText;\n    /** Visits every row in order with the text of these columns (edits applied). Sliced and cancellable. */\n    private scanColumns;\n    private colIndex;\n    private columnData;\n    private noteWarnings;\n    private reclaimViews;\n    private dropView;\n    private storeView;\n    private normalize;\n    private versionKey;\n    /** The row numbers a query selects, in order. Null means every row in file order. */\n    private rowsFor;\n    private filterRows;\n    private searchRows;\n    private sortRows;\n    getRows(query: Query, range: {\n        offset: number;\n        limit: number;\n        columns?: string[];\n    }, options?: RequestOptions): Promise<Rows>;\n    private previewRows;\n    stats(column: string, query: Query, options?: RequestOptions & {\n        unique?: boolean;\n        meanScale?: number;\n    }): Promise<Stats & {\n        revision: number;\n    }>;\n    aggregate(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{\n        revision: number;\n        groups: AggregateRow[];\n        truncated: boolean;\n    }>;\n    /** One column's values as numbers, in the order of the rows a query matches (NaN where missing or not a number). With `whole`, a decimal is its whole units of the last place, not divided by its scale. */\n    private numbers;\n    /** The whole units of a column kept as BigInts, for the rows a query matches (`null` where there is no value). */\n    private bigUnits;\n    /** Counts the missing and the invalid values among the rows a query matches. */\n    private countStates;\n    chart(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;\n    private typeQueue;\n    private typesPending;\n    /**\n     * Changes made together finish in the order they were asked for. A lone change starts at once, as it always did, so an edit\n     * being read at the time still sees the type change and is refused.\n     */\n    setColumnType(column: string, spec: ColumnSpec | ColumnType): Promise<void>;\n    private changeColumnType;\n    /** Edits, undo and redo run one at a time, so each is read, checked and committed against the data the one before left. */\n    private editQueue;\n    private serial;\n    readonly edit: {\n        apply: (patches: Patch[], options?: {\n            revision?: number;\n        }) => Promise<EditResult>;\n        undo: () => Promise<EditResult>;\n        redo: () => Promise<EditResult>;\n    };\n    private applyEdits;\n    /** Keeps built columns and cached views honest after cells changed. */\n    private afterEdit;\n    export(query: Query, options?: ExportOptions): ReadableStream<Uint8Array>;\n    private dropAll;\n    dispose(): void;\n}"
+      "signature": "class Engine implements DataSource {\n    readonly capabilities: DataSourceCapabilities;\n    private readonly options;\n    private readonly limits;\n    private readonly budget;\n    private readonly cache;\n    private readonly edits;\n    private readonly issues;\n    private readonly lifetime;\n    private readonly windDown;\n    private readonly columnFlights;\n    private readonly viewFlights;\n    private readonly views;\n    private readonly listeners;\n    private readonly offPressure;\n    private segments;\n    private rowStarts;\n    private cols;\n    private byKey;\n    private revision;\n    private editEpoch;\n    private tick;\n    private disposed;\n    private preview;\n    private snapshot;\n    private lastProgress;\n    private idColumn;\n    private appendedFileColumn;\n    private warnings;\n    constructor(options?: OpenOptions);\n    subscribe(listener: () => void): () => boolean;\n    getSnapshot(): Snapshot;\n    private makeSnapshot;\n    private publish;\n    /**\n     * The memory figure in a snapshot is read when the snapshot is made, so after something that allocates (a column, a\n     * sorted view) a new snapshot is made if the figure has moved by enough to matter.\n     */\n    private noteMemory;\n    private get totalRows();\n    private setProgress;\n    private check;\n    /** For everything that needs the whole file indexed. While opening, only pages from the beginning are served. */\n    private ready;\n    /** Reads the files and resolves when the source is ready. Rejects (and shows the error) when it cannot. */\n    open(files: EngineFile[]): Promise<void>;\n    private load;\n    private releaseSegment;\n    private makeColumn;\n    /** The first rows of the first file, so something can be shown before the whole file is indexed. */\n    private makePreview;\n    /** Looks at the first rows of every column: how big its text is, what type it looks like, and some counts. */\n    private sampleColumns;\n    /** Sets a decimal column's scale and the column's suggestion from its first rows, replacing whatever was there. */\n    private fitColumn;\n    /**\n     * A decimal column given no scale takes the most places in its first rows, and never fewer than 2, so values that would have\n     * been valid at the old default of 2 still are. A column given a scale keeps it, and is offered a larger one when its first rows need it.\n     */\n    private fitScale;\n    private checkIds;\n    private locate;\n    private fileOf;\n    private recordOfRow;\n    private pickerFor;\n    /** The text of these columns for these rows (global row numbers, in the order given), with edits applied. */\n    private readCells;\n    private cellText;\n    /** Visits every row in order with the text of these columns (edits applied). Sliced and cancellable. */\n    private scanColumns;\n    private colIndex;\n    private columnData;\n    private noteWarnings;\n    private reclaimViews;\n    private dropView;\n    private storeView;\n    private normalize;\n    private versionKey;\n    /** The row numbers a query selects, in order. Null means every row in file order. */\n    private rowsFor;\n    private filterRows;\n    private searchRows;\n    private sortRows;\n    getRows(query: Query, range: {\n        offset: number;\n        limit: number;\n        columns?: string[];\n    }, options?: RequestOptions): Promise<Rows>;\n    private previewRows;\n    stats(column: string, query: Query, options?: RequestOptions & {\n        unique?: boolean;\n        meanScale?: number;\n    }): Promise<Stats & {\n        revision: number;\n    }>;\n    aggregate(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{\n        revision: number;\n        groups: AggregateRow[];\n        truncated: boolean;\n    }>;\n    /** One column's values as numbers, in the order of the rows a query matches (NaN where missing or not a number). With `whole`, a decimal is its whole units of the last place, not divided by its scale. */\n    private numbers;\n    /** The whole units of a column kept as BigInts, for the rows a query matches (`null` where there is no value). */\n    private bigUnits;\n    /** Counts the missing and the invalid values among the rows a query matches. */\n    private countStates;\n    chart(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;\n    private typeQueue;\n    private typesPending;\n    /**\n     * Changes made together finish in the order they were asked for. A lone change starts at once, as it always did, so an edit\n     * being read at the time still sees the type change and is refused.\n     */\n    setColumnType(column: string, spec: ColumnSpec | ColumnType): Promise<void>;\n    private changeColumnType;\n    /** Edits, undo and redo run one at a time, so each is read, checked and committed against the data the one before left. */\n    private editQueue;\n    private serial;\n    readonly edit: {\n        apply: (patches: Patch[], options?: {\n            revision?: number;\n        }) => Promise<EditResult>;\n        undo: () => Promise<EditResult>;\n        redo: () => Promise<EditResult>;\n    };\n    private applyEdits;\n    /** Keeps built columns and cached views honest after cells changed. */\n    private afterEdit;\n    export(query: Query, options?: ExportOptions): ReadableStream<Uint8Array>;\n    private dropAll;\n    dispose(): void;\n}",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Opening a file fails with React Native's Blob, which has no arrayBuffer(); it needs a bytes adapter."
+        }
+      }
     },
     {
       "name": "EngineFile",
@@ -568,7 +643,12 @@
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
       "signature": "class MemoryBudgetError extends DataError {\n    constructor(message: string);\n}",
-      "summary": "The work would not fit the memory budget. Thrown before anything is allocated."
+      "summary": "The work would not fit the memory budget. Thrown before anything is allocated.",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "OpenOptions",
@@ -639,7 +719,12 @@
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
       "signature": "class WorkerTerminatedError extends DataError {\n    constructor(message?: string);\n}",
-      "summary": "The worker stopped, or was stopped, while a request was waiting for it."
+      "summary": "The worker stopped, or was stopped, while a request was waiting for it.",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "AggregateRow",
@@ -842,7 +927,13 @@
       "status": "stable",
       "signature": "const MAX_SUMMARY_COLUMNS = 100",
       "summary": "Most columns summarized at once when none are named: a very wide file does not start hundreds of passes.",
-      "docs": "docs/queries.md"
+      "docs": "docs/queries.md",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      }
     },
     {
       "name": "OpenOptions",
@@ -943,7 +1034,14 @@
       "status": "stable",
       "signature": "function useChartData(data: UseDataSource, spec: ChartSpec | null, query?: Query): UseChartData",
       "summary": "The numbers a chart draws, reduced by the engine: a downsampled line, histogram bins, a scatter sample or candles. The source is asked again when the spec, the query or the data changes, and an old answer never replaces a newer one. Pass `null` for a spec to wait.",
-      "docs": "docs/queries.md"
+      "docs": "docs/queries.md",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      }
     },
     {
       "name": "UseChartData",
@@ -959,7 +1057,14 @@
       "status": "stable",
       "signature": "function useChartDataSet(data: UseDataSource, specs: ChartSpec[], query?: Query): UseChartDataSet",
       "summary": "`useChartData` for several specs at once (the lines of one chart), sharing a query. At most 12.",
-      "docs": "docs/queries.md"
+      "docs": "docs/queries.md",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      }
     },
     {
       "name": "UseChartDataSet",
@@ -976,6 +1081,13 @@
       "signature": "function useDataGroups(data: UseDataSource, spec: AggregateSpec | null, query?: Query): UseDataGroups",
       "summary": "Counts, sums, means, minimums and maximums for each value of a column, for the rows a query matches (a bar chart or a donut).",
       "docs": "docs/queries.md",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      },
       "traps": [
         {
           "id": "sum-as-number",
@@ -997,7 +1109,14 @@
       "status": "stable",
       "signature": "function useDataHistory(data: UseDataSource): UseDataHistory",
       "summary": "Editing and its undo history. The file is never changed: edits are an overlay on the engine's side, and `useDataView` reloads when one lands. Each call returns the engine's answer (including cells it refused, with the reason) and rejects only when the call itself failed.",
-      "docs": "docs/editing-and-export.md"
+      "docs": "docs/editing-and-export.md",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      }
     },
     {
       "name": "UseDataHistory",
@@ -1013,7 +1132,14 @@
       "status": "stable",
       "signature": "function useDataSource(files: File[] | null | undefined, options?: DataSourceOptions): UseDataSource",
       "summary": "Opens files and keeps the source alive for as long as the component uses it.",
-      "docs": "docs/data-engine.md"
+      "docs": "docs/data-engine.md",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      }
     },
     {
       "name": "UseDataSource",
@@ -1030,6 +1156,13 @@
       "signature": "function useDataSummaries(data: UseDataSource, columns?: string[], query?: Query, options?: {\n    unique?: boolean;\n}): UseDataSummaries",
       "summary": "`useDataSummary` for several columns at once (all of them, up to 100, when none are named).",
       "docs": "docs/queries.md",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      },
       "traps": [
         {
           "id": "sum-as-number",
@@ -1052,6 +1185,13 @@
       "signature": "function useDataSummary(data: UseDataSource, column: string | null, query?: Query, options?: {\n    unique?: boolean;\n}): UseDataSummary",
       "summary": "Count, missing, invalid, min, max and exact sums for one column of the rows a query matches.",
       "docs": "docs/queries.md",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      },
       "traps": [
         {
           "id": "sum-as-number",
@@ -1076,7 +1216,14 @@
       "status": "stable",
       "signature": "function useDataView(data: UseDataSource, query: Query, page: Page): UseDataView",
       "summary": "One page of rows for a query. Changing the query or page cancels the earlier request, so an old answer never replaces a newer one; the rows on screen stay until the new ones arrive. Editing, undoing or changing a column type reloads the page.",
-      "docs": "docs/queries.md"
+      "docs": "docs/queries.md",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      }
     },
     {
       "name": "UseDataView",
@@ -1092,7 +1239,14 @@
       "status": "stable",
       "signature": "function useDataViewState(options?: DataViewStateOptions): UseDataViewState",
       "summary": "The state of a table or chart view: page, sort, filters, search and selection, as plain data to hand to `useDataView`. Changing the filters or search returns to the first page and clears the selection; changing the sort returns to the first page and keeps it.",
-      "docs": "docs/queries.md"
+      "docs": "docs/queries.md",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      }
     },
     {
       "name": "UseDataViewState",
@@ -1108,7 +1262,14 @@
       "status": "stable",
       "signature": "function useSavedView(state: UseDataViewState, options: SavedViewOptions): UseSavedView",
       "summary": "Keeps the sort, page size, chosen filters and your own settings (column widths, chart choices) between visits, and puts them back when asked. Nothing is read or written until you call `save` or `restore` (or turn on `autoSave`), so a server-rendered page and its first client render match; call `restore()` in an effect or an event handler. What is read back is checked, since storage can hold anything: a value that is not what was written is ignored.",
-      "docs": "docs/chart-data.md"
+      "docs": "docs/chart-data.md",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+        }
+      }
     },
     {
       "name": "UseSavedView",

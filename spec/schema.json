@@ -4,50 +4,176 @@
   "description": "Every export of one Hooklink package: what it is for, how to call it and what goes wrong with it. See spec/README.md.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["specVersion", "package", "version", "exports"],
+  "required": [
+    "specVersion",
+    "package",
+    "version",
+    "exports"
+  ],
   "properties": {
-    "$schema": { "type": "string" },
-    "specVersion": { "const": 1 },
-    "package": { "type": "string", "pattern": "^@koiwu/react-hooklink(-[a-z]+)?$" },
-    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
-    "exports": { "type": "array", "items": { "$ref": "#/$defs/export" } }
+    "$schema": {
+      "type": "string"
+    },
+    "specVersion": {
+      "const": 1
+    },
+    "package": {
+      "type": "string",
+      "pattern": "^@koiwu/react-hooklink(-[a-z]+)?$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+    },
+    "exports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/export"
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[a-z0-9.-]+)?$"
+      }
+    }
   },
   "$defs": {
     "export": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "kind", "import", "status", "signature"],
+      "required": [
+        "name",
+        "kind",
+        "import",
+        "status",
+        "signature"
+      ],
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "kind": { "enum": ["hook", "component", "function", "class", "constant", "type"] },
-        "import": { "type": "string", "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[a-z0-9.-]+)?$" },
-        "status": { "enum": ["stable", "experimental", "deprecated"] },
-        "signature": { "type": "string", "minLength": 1 },
-        "summary": { "type": "string" },
-        "example": { "type": "string" },
-        "docs": { "type": "string", "pattern": "^(docs/.+\\.md|AGENTS\\.md|README\\.md)$" },
-        "stylesheet": { "type": "string", "pattern": "^@koiwu/react-hooklink-[a-z]+/[a-z]+\\.css$" },
-        "serverRendering": { "type": "string" },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "hook",
+            "component",
+            "function",
+            "class",
+            "constant",
+            "type"
+          ]
+        },
+        "import": {
+          "type": "string",
+          "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[a-z0-9.-]+)?$"
+        },
+        "status": {
+          "enum": [
+            "stable",
+            "experimental",
+            "deprecated"
+          ]
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "example": {
+          "type": "string"
+        },
+        "docs": {
+          "type": "string",
+          "pattern": "^(docs/.+\\.md|AGENTS\\.md|README\\.md)$"
+        },
+        "stylesheet": {
+          "type": "string",
+          "pattern": "^@koiwu/react-hooklink-[a-z]+/[a-z]+\\.css$"
+        },
+        "serverRendering": {
+          "type": "string"
+        },
         "traps": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "text"],
+            "required": [
+              "id",
+              "text"
+            ],
             "properties": {
-              "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-              "text": { "type": "string", "minLength": 1 }
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
             }
           }
         },
-        "review": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "review": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "deprecated": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["use"],
+          "required": [
+            "use"
+          ],
           "properties": {
-            "use": { "type": "string" },
-            "removedIn": { "type": "string" }
+            "use": {
+              "type": "string"
+            },
+            "removedIn": {
+              "type": "string"
+            }
+          }
+        },
+        "client": {
+          "type": "boolean"
+        },
+        "replaces": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        },
+        "platforms": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reactNative": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "enum": [
+                    "works",
+                    "needs-changes",
+                    "web-only"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
           }
         }
       }

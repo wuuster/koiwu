@@ -90,6 +90,7 @@ async function buildSpec(dir, ts) {
   const pkg = JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8'));
   const notesFile = join(ROOT, 'spec', 'notes', `${dir}.json`);
   const notes = existsSync(notesFile) ? JSON.parse(readFileSync(notesFile, 'utf8')) : {};
+  const native = JSON.parse(readFileSync(join(ROOT, 'spec', 'notes', 'react-native.json'), 'utf8'));
   const problems = [];
   const list = entries(pkg);
   const files = list.map((e) => join(ROOT, dir, e.types));
@@ -142,6 +143,10 @@ async function buildSpec(dir, ts) {
       if (tag('example')) item.example = exampleCode(tagText('example'));
       const docs = tags.filter((x) => x.name === 'see').map((x) => docsPath(ts.displayPartsToString(x.text ?? []), pkg.name)).find(Boolean);
       if (docs) item.docs = docs;
+      // A hook can only be called in a client component: never in a React Server Component.
+      if (kind === 'hook') item.client = true;
+      const rn = native[entry.import]?.[name];
+      if (rn) item.platforms = { reactNative: rn };
       if (kind === 'component') {
         const sheet = stylesheetFor(pkg, entry.sub);
         if (sheet) item.stylesheet = sheet;
@@ -150,7 +155,7 @@ async function buildSpec(dir, ts) {
       const note = notes[name];
       if (note) {
         if (note.summary && !item.summary) item.summary = note.summary;
-        for (const key of ['status', 'serverRendering', 'traps', 'review', 'deprecated', 'stylesheet']) if (key in note) item[key] = note[key];
+        for (const key of ['status', 'client', 'serverRendering', 'traps', 'review', 'replaces', 'deprecated', 'stylesheet']) if (key in note) item[key] = note[key];
       }
       const key = `${entry.import} ${name}`;
       if (seen.has(key)) continue;
@@ -163,8 +168,19 @@ async function buildSpec(dir, ts) {
     if (name.startsWith('$')) continue;
     if (!exportsOut.some((e) => e.name === name)) problems.push(`spec/notes/${dir}.json has notes for "${name}", which ${pkg.name} does not export`);
   }
+  for (const [imp, names] of Object.entries(native)) {
+    if (imp.startsWith('$') || !(imp === pkg.name || imp.startsWith(`${pkg.name}/`))) continue;
+    for (const name of Object.keys(names)) {
+      if (!exportsOut.some((e) => e.import === imp && e.name === name)) problems.push(`spec/notes/react-native.json lists ${imp} ${name}, which isn't exported there`);
+    }
+  }
   exportsOut.sort((a, b) => a.import.localeCompare(b.import) || a.name.localeCompare(b.name));
-  const spec = { specVersion: SPEC_VERSION, package: pkg.name, version: pkg.version, exports: exportsOut };
+  // Every import path an app may use, code and stylesheets: anything else is a deep import.
+  const entryPaths = Object.keys(pkg.exports ?? {})
+    .filter((sub) => sub !== './package.json')
+    .map((sub) => (sub === '.' ? pkg.name : `${pkg.name}/${sub.slice(2)}`))
+    .sort();
+  const spec = { specVersion: SPEC_VERSION, package: pkg.name, version: pkg.version, entries: entryPaths, exports: exportsOut };
   const schema = JSON.parse(readFileSync(join(ROOT, 'spec', 'schema.json'), 'utf8'));
   problems.push(...validate(schema, spec).map((e) => `${dir}/docs/spec.json: ${e}`));
   return { spec, problems };

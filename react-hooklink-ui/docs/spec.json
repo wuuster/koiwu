@@ -2,6 +2,14 @@
   "specVersion": 1,
   "package": "@koiwu/react-hooklink-ui",
   "version": "0.2.1",
+  "entries": [
+    "@koiwu/react-hooklink-ui/charts",
+    "@koiwu/react-hooklink-ui/charts.css",
+    "@koiwu/react-hooklink-ui/forms",
+    "@koiwu/react-hooklink-ui/forms.css",
+    "@koiwu/react-hooklink-ui/table",
+    "@koiwu/react-hooklink-ui/table.css"
+  ],
   "exports": [
     {
       "name": "AreaChart",
@@ -11,6 +19,12 @@
       "signature": "function AreaChart(props: Omit<LineChartProps, 'area'>): react.JSX.Element",
       "summary": "`LineChart` with the area under each line filled.",
       "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
     },
     {
@@ -21,6 +35,12 @@
       "signature": "function BarChart({ data, state, groupBy, measures, stacked, limit, sort, ...base }: BarChartProps): react.JSX.Element",
       "summary": "Horizontal bars, one per value of a column, from a count, sum, mean, minimum or maximum. Choosing a bar filters the shared view.",
       "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
     },
     {
@@ -38,6 +58,12 @@
       "signature": "function CandlestickChart({ data, state, time, open, high, low, close, volume, bucket, timeZone, ...base }: CandlestickChartProps): react.JSX.Element",
       "summary": "Open, high, low and close for each period. A period with no records is a gap, not a flat candle. Candles are made from records in time order: open is the earliest record's open, close the latest record's close.",
       "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
     },
     {
@@ -75,7 +101,13 @@
       "kind": "constant",
       "import": "@koiwu/react-hooklink-ui/charts",
       "status": "stable",
-      "signature": "const defaultChartLabels: ChartLabels"
+      "signature": "const defaultChartLabels: ChartLabels",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./charts entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "DonutChart",
@@ -85,6 +117,12 @@
       "signature": "function DonutChart({ data, state, groupBy, measure, slices, ...base }: DonutChartProps): react.JSX.Element",
       "summary": "A ring of shares: the biggest values of a column, and the rest together. Choosing a slice filters the shared view.",
       "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
     },
     {
@@ -102,6 +140,12 @@
       "signature": "function Histogram({ data, state, column, bins, ...base }: HistogramProps): react.JSX.Element",
       "summary": "How many rows fall in each equal-width bin of a number column. Choosing bins, or typing two values, filters the shared view to that range.",
       "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
     },
     {
@@ -119,6 +163,12 @@
       "signature": "function LineChart({ data, state, x, y, buckets, area, ...base }: LineChartProps): react.JSX.Element",
       "summary": "Lines over a date, time or number. Big data is reduced in the worker so every spike and dip is kept. Choosing two points on the line, or typing two values, filters the shared view to that range.",
       "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
     },
     {
@@ -136,6 +186,12 @@
       "signature": "function ScatterChart({ data, state, x, y, limit, ...base }: ScatterChartProps): react.JSX.Element",
       "summary": "One dot per row, up to a limit; beyond it an even sample (with the extremes of both axes) is drawn and the chart says how many of how many. Choosing a range on x filters the shared view.",
       "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
     },
     {
@@ -153,6 +209,12 @@
       "signature": "function Sparkline({ data, state, x, y, label, width, height, className }: SparklineProps): react.JSX.Element",
       "summary": "A tiny line with no axes, for a table cell or a stat card. Its numbers are in its text alternative; it has no table view of its own.",
       "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
     },
     {
@@ -170,6 +232,12 @@
       "signature": "function StatCard({ data, state, column, fn, title, unit, trend, ...base }: StatCardProps): react.JSX.Element",
       "summary": "One headline number for the rows the shared view matches, with an optional sparkline. The number is exact, as the engine computes it.",
       "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
     },
     {
@@ -185,7 +253,14 @@
       "import": "@koiwu/react-hooklink-ui/charts",
       "status": "stable",
       "signature": "function useLinkedQuery(state: UseDataViewState | undefined, own: string[]): Query",
-      "summary": "The query for a chart that is linked to a shared view: every filter and the search, except the filters on the columns the chart itself lets a person choose. A chart that hid its own choice would show only what is chosen and leave nothing to change the choice to."
+      "summary": "The query for a chart that is linked to a shared view: every filter and the search, except the filters on the columns the chart itself lets a person choose. A chart that hid its own choice would show only what is chosen and leave nothing to change the choice to.",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./charts entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "Binding",
@@ -203,6 +278,12 @@
       "signature": "function Checkbox<T extends object>(props: CheckboxProps<T>): react.JSX.Element",
       "summary": "A checkbox with its label. Bound to a form it holds a boolean.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -213,6 +294,12 @@
       "signature": "function CheckboxGroup<T extends object>(props: CheckboxGroupProps<T>): ReactNode",
       "summary": "Pick any number of options. Bound to a form it holds a list of the chosen values.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -259,6 +346,12 @@
       "signature": "function Combobox<T extends object>(props: ComboboxProps<T>): react.ReactNode",
       "summary": "A text input with a list of options that narrows as the person types, following the ARIA combobox pattern: arrow keys move through the list, Enter chooses, Escape closes, and the number of results is announced. The value is the chosen option's `value`, or the text itself with `allowCustom`.",
       "docs": "docs/components/combobox.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -298,6 +391,12 @@
       "signature": "function CurrencyField<T extends object>(props: CurrencyFieldProps<T>): react.ReactNode",
       "summary": "An amount of money. The value is a decimal string such as `\"12.50\"` and never a floating point number, so cents cannot drift: `\"0.10\"` stays `\"0.10\"`. It allows only as many places as the currency has, and fills them in when the field is left.",
       "docs": "docs/components/numbers-and-money.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -320,7 +419,12 @@
       "import": "@koiwu/react-hooklink-ui/forms",
       "status": "stable",
       "signature": "const cx: (...names: (string | false | null | undefined)[]) => string | undefined",
-      "summary": "Joins class names, leaving out what is empty."
+      "summary": "Joins class names, leaving out what is empty.",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "DateField",
@@ -330,6 +434,12 @@
       "signature": "function DateField<T extends object>({ type, ...props }: DateFieldProps<T>): react.JSX.Element",
       "summary": "The browser's own date (or time, month, week) picker, with a label, hint and message. The value is the text the browser gives: `YYYY-MM-DD` for a date, empty when nothing is chosen. It is never a `Date`, so a time zone cannot move it a day.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -347,6 +457,12 @@
       "signature": "function ErrorSummary<T extends object>({ form, title, labels, headingLevel, className, classNames }: ErrorSummaryProps<T>): react.JSX.Element | null",
       "summary": "Lists what needs fixing, each message a link that moves focus to its field. It shows only while there is something to fix, and does not take focus: after a failed submit, the form already moves it to the first invalid field.",
       "docs": "docs/components/errors.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -371,6 +487,12 @@
       "signature": "function Field({ label, hint, error, required, disabled, readOnly, id, errorId, labelId: givenLabelId, kind, inline, className, classNames, children, }: FieldProps): react.JSX.Element",
       "summary": "The label, hint and message around a control, wired together. Every component of the package uses it, and you can use it around your own control.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -403,6 +525,12 @@
       "signature": "function FileDrop<T extends object>(props: FileDropProps<T>): ReactNode",
       "summary": "Choose files with a button, or drop them on the area. The button is always there, so nobody has to drag. Files that do not fit `accept`, `maxSize` or `maxFiles` are turned away with a message, and the list of chosen files can be edited with its remove buttons. Bound to a form it holds a `File[]`.",
       "docs": "docs/components/filedrop.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -433,7 +561,12 @@
       "status": "stable",
       "signature": "function formatSize(bytes: number): string",
       "summary": "1536 becomes \"1.5 KB\".",
-      "docs": "docs/components/filedrop.md"
+      "docs": "docs/components/filedrop.md",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "matchesAccept",
@@ -442,7 +575,12 @@
       "status": "stable",
       "signature": "function matchesAccept(file: {\n    name: string;\n    type: string;\n}, accept: string | undefined): boolean",
       "summary": "Whether a file fits an `accept` string such as `image/*,.pdf`, as the browser's own file picker reads it.",
-      "docs": "docs/components/filedrop.md"
+      "docs": "docs/components/filedrop.md",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "normalizeDecimal",
@@ -451,7 +589,12 @@
       "status": "stable",
       "signature": "function normalizeDecimal(text: string, digits: number, allowNegative?: boolean): string",
       "summary": "Turns what was typed into the decimal string it stands for, with exactly `digits` places: `12` and `12.` and `12.5` become `12.00` and `12.50` for 2 places. Text with no digits is empty, and minus zero has no minus. The value never passes through a floating point number.",
-      "docs": "docs/components/numbers-and-money.md"
+      "docs": "docs/components/numbers-and-money.md",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "NumberField",
@@ -461,6 +604,12 @@
       "signature": "function NumberField<T extends object>(props: NumberFieldProps<T>): react.ReactNode",
       "summary": "A number input. It is a text input with the `spinbutton` role rather than `type=\"number\"`, so what is typed is never lost to the browser's own rules: no scroll-wheel changes, no letters, the same behaviour in every browser. Arrow keys step, and `min` and `max` apply when the field is left. Bound to a form it holds a number, or `undefined` when empty. For money, use `CurrencyField`.",
       "docs": "docs/components/numbers-and-money.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -491,7 +640,12 @@
       "status": "stable",
       "signature": "function pageItems(page: number, count: number, siblings?: number, boundaries?: number): (number | 'gap')[]",
       "summary": "The page numbers to show: the first and last `boundaries`, the `siblings` on each side of the current page, and `'gap'` where pages are left out. A gap that would hide a single page shows that page instead, so a gap always saves space.",
-      "docs": "docs/components/progress-loading-steps-and-pages.md"
+      "docs": "docs/components/progress-loading-steps-and-pages.md",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "Pagination",
@@ -501,6 +655,12 @@
       "signature": "function Pagination({ page: requested, pageCount, onPageChange, href, siblings, boundaries, label, previousLabel, nextLabel, pageLabel, className, classNames, }: PaginationProps): react.JSX.Element | null",
       "summary": "Page links for a list that has several pages, as a navigation landmark. The current page says so (`aria-current=\"page\"`), Previous and Next stay focusable at the ends so focus is not lost, and nothing is shown when there is a single page.",
       "docs": "docs/components/progress-loading-steps-and-pages.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -525,6 +685,12 @@
       "signature": "function PasswordField<T extends object>({ showLabel, classNames, ...props }: PasswordFieldProps<T>): ReactNode",
       "summary": "A password input with a button to show what was typed.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -542,6 +708,12 @@
       "signature": "function ProgressBar({ label, value, max, formatValue, showValue, className, classNames, ...root }: ProgressBarProps): react.JSX.Element",
       "summary": "A progress bar: the native `<progress>` element with a visible name. With no `value` it is indeterminate, and with reduced motion it stops animating.",
       "docs": "docs/components/progress-loading-steps-and-pages.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -566,6 +738,12 @@
       "signature": "function RadioGroup<T extends object>(props: RadioGroupProps<T>): ReactNode",
       "summary": "Pick one of several options, with native radio buttons: arrow keys, right-to-left and submission work as the browser does them.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -590,6 +768,12 @@
       "signature": "function SearchField<T extends object>(props: SearchFieldProps<T>): react.ReactNode",
       "summary": "A search input with a button that empties it. Escape empties it too, and Enter calls `onSearch`. Wrap it in `<search>` (or `role=\"search\"`) when it searches the whole site.",
       "docs": "docs/components/search.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -614,6 +798,12 @@
       "signature": "function Select<T extends object>(props: SelectProps<T>): ReactNode",
       "summary": "A native select menu with its label, hint and message.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -638,6 +828,12 @@
       "signature": "function Skeleton({ shape, lines, label, className, classNames, ...root }: SkeletonProps): react.JSX.Element",
       "summary": "A grey placeholder shaped like what is coming. It is hidden from screen readers unless you give it a `label`, and holds still with reduced motion. Size it with CSS (`width`, `height`) or with `className`, which keeps the stylesheet free of inline styles.",
       "docs": "docs/components/progress-loading-steps-and-pages.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -662,6 +858,12 @@
       "signature": "function Slider<T extends object>(props: SliderProps<T>): react.ReactNode",
       "summary": "A slider for a number in a range, with the browser's own keyboard behaviour (arrows, Page keys, Home and End, and the reverse direction in right-to-left pages). Bound to a form it holds a number.",
       "docs": "docs/components/slider.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -685,7 +887,12 @@
       "status": "stable",
       "signature": "const STATE_SWITCH_MAX = 7",
       "summary": "The most states a `StateSwitch` can show.",
-      "docs": "docs/components.md"
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      }
     },
     {
       "name": "StateSwitch",
@@ -695,6 +902,12 @@
       "signature": "function StateSwitch<T extends object>(props: StateSwitchProps<T>): ReactNode",
       "summary": "A switch with 2 to 7 states, as a group of radio buttons: ARIA's `switch` role has only on and off, and native radios give arrow keys, right-to-left behaviour and form submission.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -726,6 +939,12 @@
       "signature": "function Steps({ steps, current, onStepChange, label, completedLabel, orientation, className, classNames, }: StepsProps): react.JSX.Element",
       "summary": "Where a person is in a form or process with steps: an ordered list, with `aria-current=\"step\"` on the current one and \"completed\" read after each finished step. It pairs with `useMultiStepForm`: `<Steps steps={...} current={wizard.index} />`.",
       "docs": "docs/components/progress-loading-steps-and-pages.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -750,6 +969,12 @@
       "signature": "function SubmitButton<T extends object>({ form, onClick, className, children, ...button }: SubmitButtonProps<T>): react.JSX.Element",
       "summary": "The button that submits a form. While the form is submitting it says so (`aria-busy`) and does nothing when pressed, but it stays focusable: a `disabled` button drops the focus the person had.",
       "docs": "docs/components/errors.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -767,6 +992,12 @@
       "signature": "function Switch<T extends object>(props: SwitchProps<T>): react.JSX.Element",
       "summary": "An on-or-off switch. For more than two states, use `StateSwitch`.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -791,6 +1022,12 @@
       "signature": "function TextArea<T extends object>(props: TextAreaProps<T>): ReactNode",
       "summary": "A multi-line text input with its label, hint and message.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -808,6 +1045,12 @@
       "signature": "function TextField<T extends object>({ type, ...props }: TextFieldProps<T>): react.JSX.Element",
       "summary": "A text input with its label, hint and message. With `form` and `name` it reads and writes that field of a `useForm` form, and renders again only when that field changes.",
       "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -832,6 +1075,12 @@
       "signature": "function Tooltip({ content, children, placement, delay, open, onOpenChange, className, classNames }: TooltipProps): react.JSX.Element",
       "summary": "A short description of an element, shown on hover and focus. It follows WCAG 1.4.13: the pointer can move onto the tooltip without it closing, it stays until the pointer or focus leaves, and Escape dismisses it. The element is described by the tooltip (`aria-describedby`), not named by it, so it still needs its own name.",
       "docs": "docs/components/tooltip.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
     },
     {
@@ -862,7 +1111,13 @@
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
       "signature": "function checkValue(column: Pick<Column, 'type' | 'scale'>, text: string): string | undefined",
-      "summary": "Whether text is a fair value for a column of this type: the message to show if it is not. An empty value is always fine (it is a missing value). The engine decides what a value is; this is only so that a person is told at once, before the edit is made, rather than finding a cell marked invalid."
+      "summary": "Whether text is a fair value for a column of this type: the message to show if it is not. An empty value is always fine (it is a missing value). The engine decides what a value is; this is only so that a person is told at once, before the edit is made, rather than finding a cell marked invalid.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "ColumnConfig",
@@ -880,6 +1135,12 @@
       "signature": "function ColumnFilter({ column, header, filter, onChange, labels, className, classNames }: ColumnFilterProps): react.JSX.Element",
       "summary": "A filter for one column: how to compare, and what to compare with. The comparison offered fits the column's type. Typing waits for a pause before the table is asked, so that a long file is not searched for every key.",
       "docs": "docs/table.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders an HTML table and measures DOM elements."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/table.css"
     },
     {
@@ -912,6 +1173,12 @@
       "signature": "function DataFilters({ data, state, columns, label, labels, className, classNames }: DataFiltersProps): react.JSX.Element",
       "summary": "The column filters of the table, on their own, for a page that puts them somewhere else.",
       "docs": "docs/table.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders an HTML table and measures DOM elements."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/table.css"
     },
     {
@@ -936,6 +1203,12 @@
       "signature": "function DataTable({ data, label, state: given, initialState, columns: configs, columnState, defaultColumnState, onColumnStateChange, mode, pageSizes, rowHeight, editable, selectable, toolbar, exportName, labels, className, classNames, }: DataTableProps): react.JSX.Element",
       "summary": "A table of the rows in a data source, for files of any size. Shows a page at a time, or scrolls through all of them; sorts, filters and searches in the worker; chooses and edits rows; and says in words what changes.",
       "docs": "docs/table.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders an HTML table and measures DOM elements."
+        }
+      },
       "stylesheet": "@koiwu/react-hooklink-ui/table.css"
     },
     {
@@ -957,14 +1230,26 @@
       "kind": "constant",
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
-      "signature": "const DEFAULT_WIDTH = 160"
+      "signature": "const DEFAULT_WIDTH = 160",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "defaultLabels",
       "kind": "constant",
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
-      "signature": "const defaultLabels: TableLabels"
+      "signature": "const defaultLabels: TableLabels",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "Geometry",
@@ -979,7 +1264,13 @@
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
       "signature": "const isScaled: ({ total, rowHeight }: Pick<Geometry, \"total\" | \"rowHeight\">) => boolean",
-      "summary": "True when the rows are too many to give each its own pixels."
+      "summary": "True when the rows are too many to give each its own pixels.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "MAX_PINNED",
@@ -987,7 +1278,13 @@
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
       "signature": "const MAX_PINNED = 6",
-      "summary": "Pinned columns beyond this many scroll like the rest."
+      "summary": "Pinned columns beyond this many scroll like the rest.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "MAX_SPACER",
@@ -995,21 +1292,39 @@
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
       "signature": "const MAX_SPACER = 10000000",
-      "summary": "The tallest scroll area made, in pixels. Under every browser's limit."
+      "summary": "The tallest scroll area made, in pixels. Under every browser's limit.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "MAX_WIDTH",
       "kind": "constant",
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
-      "signature": "const MAX_WIDTH = 800"
+      "signature": "const MAX_WIDTH = 800",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "MIN_WIDTH",
       "kind": "constant",
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
-      "signature": "const MIN_WIDTH = 64"
+      "signature": "const MIN_WIDTH = 64",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "operatorsFor",
@@ -1018,7 +1333,13 @@
       "status": "stable",
       "signature": "const operatorsFor: (type: Column[\"type\"]) => readonly Operator[]",
       "summary": "The ways a column of this type can be filtered.",
-      "docs": "docs/table.md"
+      "docs": "docs/table.md",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "resolveColumns",
@@ -1026,7 +1347,13 @@
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
       "signature": "function resolveColumns(columns: Column[], state: ColumnState, configs?: Record<string, ColumnConfig>): ShownColumn[]",
-      "summary": "The columns to show, in order: pinned ones first, then the rest in the order of the file."
+      "summary": "The columns to show, in order: pinned ones first, then the rest in the order of the file.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "rowAt",
@@ -1034,7 +1361,13 @@
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
       "signature": "function rowAt(scrollTop: number, g: Geometry): {\n    first: number;\n    offset: number;\n}",
-      "summary": "The first row to show, and how many pixels of it are scrolled off the top."
+      "summary": "The first row to show, and how many pixels of it are scrolled off the top.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "scrollTopFor",
@@ -1042,7 +1375,13 @@
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
       "signature": "function scrollTopFor(row: number, g: Geometry): number",
-      "summary": "The scroll position that puts a row at the top of the body. The inverse of `rowAt`."
+      "summary": "The scroll position that puts a row at the top of the body. The inverse of `rowAt`.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      }
     },
     {
       "name": "ShownColumn",
