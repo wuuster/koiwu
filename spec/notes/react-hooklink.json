@@ -1,5 +1,9 @@
 {
   "$comment": "Hand-written parts of @koiwu/react-hooklink's spec: traps, review notes and server rendering, by export. Written from docs/gotchas.md and docs/server-rendering.md; keep them in step. scripts/spec.mjs adds them to docs/spec.json.",
+  "$size": {
+    "budget": 1024,
+    "$comment": "The gzipped bytes one export may add to an app that bundles it alone with unused code dropped, React left out, as react-hooklink/scripts/size.mjs measures it. Every export gets this budget unless its own size says otherwise, with a reason. An exception goes as soon as the export fits again."
+  },
   "useDebounce": {
     "traps": [
       {
@@ -181,7 +185,11 @@
     "serverRendering": "Returns its argument, true by default."
   },
   "useRovingTabIndex": {
-    "serverRendering": "Starts from initialIndex."
+    "serverRendering": "Starts from initialIndex.",
+    "size": {
+      "budget": 1250,
+      "reason": "A group has to keep one usable Tab stop whatever happens to its items: they can be removed, disabled, hidden by CSS (which needs the same hidden-content check the focus trap uses), renumbered or hidden by a style rule as the window changes size. A smaller version left a group with no way in by keyboard. Measured 1,174 bytes in 1.6."
+    }
   },
   "useFocusTrap": {
     "serverRendering": "Does nothing until the page has loaded.",
@@ -198,7 +206,11 @@
     "review": [
       "A native <dialog> with showModal() wasn't enough here.",
       "Escape closes the modal, and the element has role, aria-modal and a name."
-    ]
+    ],
+    "size": {
+      "budget": 1750,
+      "reason": "Keeping focus inside needs the tabbable-element finder (radio groups, hidden and inert content), a stack so nested traps hand control back, recovery when the focused element is removed, and focus restoration. Each is behaviour a smaller trap gets wrong, and the review chose correctness over size. Measured 1,690 bytes in 1.6."
+    }
   },
   "useInert": {
     "serverRendering": "Does nothing until the page has loaded.",
@@ -233,7 +245,11 @@
     "review": [
       "Every input spreads form.field(path), and every message element spreads form.errorProps(path).",
       "Rules for each item of a list use * in the path, such as lines.*.amount."
-    ]
+    ],
+    "size": {
+      "budget": 5900,
+      "reason": "One engine behind every form hook: path-safe nested values (no prototype writes), stable keys for list items so messages follow their items, per-field subscriptions so one keystroke renders one field, numbered checks so a late answer never overwrites a newer one, server errors dropped when their field changed, and focus on the first invalid field. Field-array edits now load only with useFieldArray. Checking is about 1,000 of its bytes; making it load only when used would make a field's message appear after a wait instead of on blur, so it stays. Measured 5,733 bytes in 1.6."
+    }
   },
   "useFieldArray": {
     "traps": [

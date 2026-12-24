@@ -74,6 +74,16 @@
           "description": "An import path that loads this export alone, such as @koiwu/react-hooklink/useDebounce, for bundlers that don't drop unused code (React Native's Metro).",
           "pattern": "^@koiwu/react-hooklink(-[a-z]+)?/[A-Za-z0-9.-]+$"
         },
+        "size": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["budget"],
+          "description": "The most gzipped bytes this export may add to an app that bundles it alone, unused code dropped and React left out. CI fails the package when it is over. reason says why an export has more than its package's usual budget.",
+          "properties": {
+            "budget": { "type": "integer", "minimum": 1 },
+            "reason": { "type": "string", "minLength": 1 }
+          }
+        },
         "status": {
           "enum": [
             "stable",

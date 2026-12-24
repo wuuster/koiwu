@@ -178,10 +178,12 @@ async function buildSpec(dir, ts) {
         if (sheet) item.stylesheet = sheet;
       }
 
+      // A package's usual size budget applies to each of its exports that has code.
+      if (notes.$size && kind !== 'type') item.size = { budget: notes.$size.budget };
       const note = notes[name];
       if (note) {
         if (note.summary && !item.summary) item.summary = note.summary;
-        for (const key of ['status', 'client', 'serverRendering', 'sensitive', 'traps', 'review', 'replaces', 'deprecated', 'stylesheet']) if (key in note) item[key] = note[key];
+        for (const key of ['status', 'client', 'serverRendering', 'sensitive', 'traps', 'review', 'replaces', 'deprecated', 'stylesheet', 'size']) if (key in note) item[key] = note[key];
       }
       const key = `${entry.import} ${name}`;
       if (seen.has(key)) continue;
@@ -190,8 +192,9 @@ async function buildSpec(dir, ts) {
     }
   }
 
-  for (const name of Object.keys(notes)) {
+  for (const [name, note] of Object.entries(notes)) {
     if (name.startsWith('$')) continue;
+    if (note.size && notes.$size && note.size.budget > notes.$size.budget && !note.size.reason) problems.push(`spec/notes/${dir}.json raises ${name}'s size budget without a reason`);
     if (!exportsOut.some((e) => e.name === name)) problems.push(`spec/notes/${dir}.json has notes for "${name}", which ${pkg.name} does not export`);
   }
   for (const [imp, names] of Object.entries(native)) {

@@ -1,6 +1,6 @@
 // Reports what each export costs an app that imports only it, and fails if
 // unused code stops being left out. Run `npm run build` first.
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'esbuild';
@@ -44,34 +44,16 @@ if (process.env.GITHUB_STEP_SUMMARY) {
 }
 console.log(`\nAn unused import adds ${nothing.minified} bytes.`);
 
-// Exceptions to the 1,024 byte rule. Each one needs a reason, and has to go as
-// soon as the export fits again, so a raised limit can never be silent.
-const exceptions = {
-  useFocusTrap: {
-    max: 1750,
-    reason:
-      'Keeping focus inside needs the tabbable-element finder (radio groups, hidden and inert content), ' +
-      'a stack so nested traps hand control back, recovery when the focused element is removed, ' +
-      'and focus restoration. Each is behaviour a smaller trap gets wrong, and the review chose correctness over size.',
-  },
-  useRovingTabIndex: {
-    max: 1250,
-    reason:
-      'A group has to keep one usable Tab stop whatever happens to its items: they can be removed, disabled, ' +
-      'hidden by CSS (which needs the same hidden-content check the focus trap uses), renumbered or hidden by a ' +
-      'style rule as the window changes size. A smaller version left a group with no way in by keyboard.',
-  },
-  useForm: {
-    max: 6100,
-    reason:
-      'One engine behind every form hook: path-safe nested values (no prototype writes), stable keys for list items so ' +
-      'messages follow their items, per-field subscriptions so one keystroke renders one field, numbered checks so a ' +
-      'late answer never overwrites a newer one, server errors dropped when their field changed, and focus on the ' +
-      'first invalid field. useField, useWatch and useFieldArray share it and each fit alone. ' +
-      'Measured 5,956 bytes; the plan estimated 3 to 5 KB for all form hooks, so this is above it. ' +
-      'To be trimmed once the components use the hooks and the API is frozen.',
-  },
-};
+// The budgets are in the spec: spec/notes/react-hooklink.json gives every export the same budget, and a few their
+// own, each with a reason. An exception has to go as soon as the export fits again, so a raised limit can never be
+// silent. The spec generator copies them into docs/spec.json, where hooklink-size and agents read them.
+const notes = JSON.parse(readFileSync(new URL('../../spec/notes/react-hooklink.json', import.meta.url), 'utf8'));
+const LIMIT = notes.$size.budget;
+const exceptions = Object.fromEntries(
+  Object.entries(notes)
+    .filter(([name, note]) => !name.startsWith('$') && note.size && note.size.budget !== LIMIT)
+    .map(([name, note]) => [name, { max: note.size.budget, reason: note.size.reason }]),
+);
 
 // Limits, so that a change that bloats the package fails the checks.
 const problems = [];
@@ -79,7 +61,7 @@ for (const [name, { max, reason }] of Object.entries(exceptions)) {
   const row = rows.find((candidate) => candidate.name === name);
   if (!row) problems.push(`${name} has a size exception but is not exported.`);
   else if (!reason) problems.push(`The size exception for ${name} has no reason.`);
-  else if (row.gzipped <= 1024) problems.push(`${name} now fits in 1,024 bytes: remove its exception.`);
+  else if (row.gzipped <= LIMIT) problems.push(`${name} now fits in ${LIMIT} bytes: remove its size from spec/notes/react-hooklink.json.`);
   else if (row.gzipped > max) problems.push(`${name} is ${row.gzipped} bytes gzipped (exception ${max}).`);
 }
 if (nothing.minified > 0) {
@@ -91,8 +73,8 @@ if (canary.minified > 120) {
   problems.push(`useElement alone is ${canary.minified} bytes (limit 120): unused code is included.`);
 }
 for (const row of rows) {
-  if (row.gzipped > 1024 && !exceptions[row.name]) {
-    problems.push(`${row.name} is ${row.gzipped} bytes gzipped (limit 1024).`);
+  if (row.gzipped > LIMIT && !exceptions[row.name]) {
+    problems.push(`${row.name} is ${row.gzipped} bytes gzipped (limit ${LIMIT}).`);
   }
 }
 for (const [name, { max, reason }] of Object.entries(exceptions)) {

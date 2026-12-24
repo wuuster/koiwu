@@ -64,6 +64,7 @@ spec of the code it is working with.
 | `exports[].replaces` | Ids of hand-written patterns this export does, such as `interval-effect` for `useInterval`. |
 | `exports[].traps` | Mistakes that compile and look right, each with a stable `id` that the lint plugin and `hooklink check` reuse. |
 | `exports[].review` | What a reviewer should check in a diff that uses it. |
+| `exports[].size` | Core only: `budget`, the most gzipped bytes the export may add to an app that bundles it alone (unused code dropped, React left out), and `reason` where it has more than core's usual 1,024. Core's CI fails when an export is over its budget, and `hooklink-size` shows the budgets beside an app's imports. They are written in `spec/notes/react-hooklink.json`. |
 | `exports[].deprecated` | For a deprecated export: what to use instead, and the release it goes away in. |
 
 Fields that don't apply to an export are left out rather than set to `null`.

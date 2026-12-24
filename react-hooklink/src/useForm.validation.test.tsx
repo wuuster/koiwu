@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { listOps } from './formLists';
 import type { StandardIssue, StandardSchema } from './formStore';
 import { useFieldArray } from './useFieldArray';
 import { useForm, type FormOptions } from './useForm';
@@ -139,7 +140,7 @@ describe('field names with unusual characters', () => {
     });
     await act(async () => void (await result.current.validate()));
     expect(result.current.errors).toEqual({ 'a[k1]': 'odd key', '%2e': 'escaped' });
-    act(() => result.current.store.append('a', 'more'));
+    act(() => listOps(result.current.store, 'a').append('more'));
     expect(result.current.errors).toEqual({ 'a[k1]': 'odd key', '%2e': 'escaped' });
     expect(result.current.getValue('50%' as never)).toBe('half');
   });

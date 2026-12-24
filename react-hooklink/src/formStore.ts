@@ -317,7 +317,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     emit();
   }
 
-  // ---- lists ----
+  // ---- lists: the edits themselves are in formLists.ts, so a form with no list doesn't carry them ----
 
   function editList(path: string, edit: (items: unknown[], keys: string[], arrayId: string) => void) {
     const segments = requirePath(path);
@@ -333,43 +333,6 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     errorsVersion++;
     emit();
   }
-
-  const lists = {
-    append: (path: string, value: unknown) => editList(path, (items, keys) => (items.push(value), keys.push(newKey()))),
-    prepend: (path: string, value: unknown) => editList(path, (items, keys) => (items.unshift(value), keys.unshift(newKey()))),
-    insert: (path: string, index: number, value: unknown) =>
-      editList(path, (items, keys) => {
-        const at = Math.max(0, Math.min(index, items.length));
-        items.splice(at, 0, value);
-        keys.splice(at, 0, newKey());
-      }),
-    remove: (path: string, index: number) =>
-      editList(path, (items, keys, arrayId) => {
-        if (!(index >= 0 && index < items.length)) return;
-        items.splice(index, 1);
-        const [gone] = keys.splice(index, 1);
-        dropUnder(`${arrayId}[${gone}]`, true);
-      }),
-    move: (path: string, from: number, to: number) =>
-      editList(path, (items, keys) => {
-        if (!(from >= 0 && from < items.length && to >= 0 && to < items.length)) return;
-        items.splice(to, 0, ...items.splice(from, 1));
-        keys.splice(to, 0, ...keys.splice(from, 1));
-      }),
-    swap: (path: string, a: number, b: number) =>
-      editList(path, (items, keys) => {
-        if (!(a >= 0 && a < items.length && b >= 0 && b < items.length)) return;
-        [items[a], items[b]] = [items[b], items[a]];
-        [keys[a], keys[b]] = [keys[b] as string, keys[a] as string];
-      }),
-    replace: (path: string, next: readonly unknown[]) =>
-      editList(path, (items, keys, arrayId) => {
-        dropUnder(arrayId, false);
-        items.length = 0;
-        items.push(...next);
-        keys.length = 0; // new items, new identities
-      }),
-  };
 
   // ---- validation ----
 
@@ -668,7 +631,10 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     reset,
     resetField,
     reinitialize,
-    ...lists,
+    // for useFieldArray
+    editList,
+    newKey,
+    dropUnder,
     // checking and sending
     validateField,
     validate,

@@ -135,8 +135,8 @@ useForm          @koiwu/react-hooklink             5,925  16,825        6,003
 useDebounce      @koiwu/react-hooklink               126  16,825          209
 ```
 
-Where a package's spec sets a size budget for an export, the table shows it, and the command exits 1 when an import
-is over it. In GitHub Actions the table is also added to the job summary. Like the check, it uses the project's own
+Where a package's spec sets a size budget for an export (core does, for every export), the table shows it, and the
+command exits 1 when an import is over it. In GitHub Actions the table is also added to the job summary. Like the check, it uses the project's own
 esbuild and TypeScript (TypeScript only to read the imports; without it a plain reading is used).
 
 ## Tests

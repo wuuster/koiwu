@@ -139,6 +139,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/createReducerHook"
     },
     {
@@ -155,6 +158,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/createSelectableContext"
     },
     {
@@ -170,6 +176,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "entry": "@koiwu/react-hooklink/createStrictContext"
     },
@@ -281,6 +290,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useForm"
     },
     {
@@ -325,6 +337,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "summary": "Developer tools that copy the values your hooks hold so you can look at them. Nothing is collected before enable() is called.",
       "sensitive": [
@@ -522,6 +537,9 @@
           "note": "Crashes: it builds DOM live regions. Use AccessibilityInfo.announceForAccessibility."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "serverRendering": "The function it returns does nothing on the server.",
       "traps": [
         {
@@ -546,6 +564,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useArray"
     },
     {
@@ -562,6 +583,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "serverRendering": "Reports loading.",
       "traps": [
@@ -590,6 +614,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useAsyncReducer"
     },
     {
@@ -606,6 +633,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "sensitive": [
         {
@@ -639,6 +669,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useBoolean"
     },
     {
@@ -657,6 +690,9 @@
           "note": "Listens for document pointer events."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useClickOutside"
     },
     {
@@ -674,6 +710,9 @@
           "status": "needs-changes",
           "note": "copy() returns false: there is no navigator.clipboard."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "sensitive": [
         {
@@ -707,6 +746,9 @@
           "note": "Reads and writes document.cookie, which React Native doesn't have."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "serverRendering": "Returns its second argument.",
       "sensitive": [
         {
@@ -730,6 +772,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "traps": [
         {
@@ -760,6 +805,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useDerivedState"
     },
     {
@@ -777,6 +825,9 @@
           "status": "needs-changes",
           "note": "Crashes when warnOnLeave is on and the value is dirty."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "traps": [
         {
@@ -801,6 +852,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "serverRendering": "Returns null.",
       "entry": "@koiwu/react-hooklink/useElement"
     },
@@ -819,6 +873,9 @@
           "status": "needs-changes",
           "note": "Reports 0 by 0, since there is no ResizeObserver. Read onLayout instead."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "serverRendering": "Width and height are zero.",
       "traps": [
@@ -844,6 +901,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useEventCallback"
     },
     {
@@ -861,6 +921,9 @@
           "status": "web-only",
           "note": "Adds listeners to window or DOM nodes."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "replaces": [
         "event-listener-effect"
@@ -882,6 +945,9 @@
           "status": "needs-changes",
           "note": "Pass field.onChange to onChangeText; spreading it on a TextInput stores the whole event."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "entry": "@koiwu/react-hooklink/useField"
     },
@@ -907,6 +973,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "traps": [
         {
@@ -934,6 +1003,10 @@
           "status": "web-only",
           "note": "Moves DOM focus and handles the Tab key."
         }
+      },
+      "size": {
+        "budget": 1750,
+        "reason": "Keeping focus inside needs the tabbable-element finder (radio groups, hidden and inert content), a stack so nested traps hand control back, recovery when the focused element is removed, and focus restoration. Each is behaviour a smaller trap gets wrong, and the review chose correctness over size. Measured 1,690 bytes in 1.6."
       },
       "serverRendering": "Does nothing until the page has loaded.",
       "traps": [
@@ -968,6 +1041,9 @@
           "note": "Reads DOM focus and keyboard events."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "serverRendering": "Returns false.",
       "traps": [
         {
@@ -992,6 +1068,10 @@
           "status": "needs-changes",
           "note": "Spreading form.field() on a TextInput stores the whole event; pass field.onChange to onChangeText instead. Focusing the first invalid field is untested on native views."
         }
+      },
+      "size": {
+        "budget": 5900,
+        "reason": "One engine behind every form hook: path-safe nested values (no prototype writes), stable keys for list items so messages follow their items, per-field subscriptions so one keystroke renders one field, numbered checks so a late answer never overwrites a newer one, server errors dropped when their field changed, and focus on the first invalid field. Field-array edits now load only with useFieldArray. Checking is about 1,000 of its bytes; making it load only when used would make a field's message appear after a wait instead of on blur, so it stays. Measured 5,733 bytes in 1.6."
       },
       "serverRendering": "Renders the initial values.",
       "traps": [
@@ -1025,6 +1105,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useFormState"
     },
     {
@@ -1041,6 +1124,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "serverRendering": "Starts from the initial value.",
       "traps": [
@@ -1070,6 +1156,9 @@
           "note": "Crashes on window.addEventListener."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "serverRendering": "Returns false.",
       "entry": "@koiwu/react-hooklink/useIdle"
     },
@@ -1088,6 +1177,9 @@
           "status": "web-only",
           "note": "Sets the DOM inert attribute."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "serverRendering": "Does nothing until the page has loaded.",
       "traps": [
@@ -1114,6 +1206,9 @@
           "note": "There is no IntersectionObserver."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "serverRendering": "Returns false.",
       "traps": [
         {
@@ -1138,6 +1233,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "replaces": [
         "interval-effect"
       ],
@@ -1159,6 +1257,9 @@
           "note": "Listens for keyboard events on window."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useKeyStroke"
     },
     {
@@ -1176,6 +1277,9 @@
           "status": "web-only",
           "note": "There is no localStorage."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "serverRendering": "Starts from the initial value.",
       "sensitive": [
@@ -1214,6 +1318,9 @@
           "note": "There are no CSS media queries."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "serverRendering": "Returns its second argument, so pass the answer the server should render.",
       "replaces": [
         "match-media-effect"
@@ -1235,6 +1342,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useMultiStepForm"
     },
     {
@@ -1251,6 +1361,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "entry": "@koiwu/react-hooklink/useObjectState"
     },
@@ -1269,6 +1382,9 @@
           "status": "needs-changes",
           "note": "Crashes on window.addEventListener. Use NetInfo."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "serverRendering": "Returns its argument, true by default.",
       "entry": "@koiwu/react-hooklink/useOnlineStatus"
@@ -1289,6 +1405,9 @@
           "note": "Crashes: there is no document. Use AppState."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "serverRendering": "Returns its argument, true by default.",
       "entry": "@koiwu/react-hooklink/usePageVisibility"
     },
@@ -1307,6 +1426,9 @@
           "status": "needs-changes",
           "note": "Crashes on window.addEventListener, even with a custom storage."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "serverRendering": "Starts from the initial value.",
       "sensitive": [
@@ -1338,6 +1460,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "traps": [
         {
           "id": "unstable-value",
@@ -1362,6 +1487,9 @@
           "note": "Crashes on window.matchMedia. Use AccessibilityInfo.isReduceMotionEnabled."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "serverRendering": "Returns its argument, true by default.",
       "entry": "@koiwu/react-hooklink/useReducedMotion"
     },
@@ -1379,6 +1507,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "entry": "@koiwu/react-hooklink/useResettableState"
     },
@@ -1398,6 +1529,9 @@
           "note": "Reads document.activeElement."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useRestoreFocus"
     },
     {
@@ -1415,6 +1549,10 @@
           "status": "web-only",
           "note": "Works with tabIndex and DOM order."
         }
+      },
+      "size": {
+        "budget": 1250,
+        "reason": "A group has to keep one usable Tab stop whatever happens to its items: they can be removed, disabled, hidden by CSS (which needs the same hidden-content check the focus trap uses), renumbered or hidden by a style rule as the window changes size. A smaller version left a group with no way in by keyboard. Measured 1,174 bytes in 1.6."
       },
       "serverRendering": "Starts from initialIndex.",
       "entry": "@koiwu/react-hooklink/useRovingTabIndex"
@@ -1435,6 +1573,9 @@
           "note": "Listens for scroll events on window or elements."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "serverRendering": "Returns zero.",
       "entry": "@koiwu/react-hooklink/useScroll"
     },
@@ -1454,6 +1595,9 @@
           "note": "Styles document.body."
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useScrollLock"
     },
     {
@@ -1471,6 +1615,9 @@
           "status": "web-only",
           "note": "There is no sessionStorage."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "serverRendering": "Starts from the initial value.",
       "sensitive": [
@@ -1502,6 +1649,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useStateMachine"
     },
     {
@@ -1519,6 +1669,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useStateRef"
     },
     {
@@ -1535,6 +1688,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "traps": [
         {
@@ -1562,6 +1718,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useTimeout"
     },
     {
@@ -1579,6 +1738,9 @@
           "status": "web-only",
           "note": "Reads location and history."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "serverRendering": "Starts from the initial value.",
       "sensitive": [
@@ -1604,6 +1766,9 @@
           "status": "works"
         }
       },
+      "size": {
+        "budget": 1024
+      },
       "entry": "@koiwu/react-hooklink/useValidation"
     },
     {
@@ -1620,6 +1785,9 @@
         "reactNative": {
           "status": "works"
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "entry": "@koiwu/react-hooklink/useWatch"
     },
@@ -1638,6 +1806,9 @@
           "status": "needs-changes",
           "note": "Crashes on window.addEventListener. Use useWindowDimensions from react-native."
         }
+      },
+      "size": {
+        "budget": 1024
       },
       "serverRendering": "Returns zero.",
       "entry": "@koiwu/react-hooklink/useWindowSize"
