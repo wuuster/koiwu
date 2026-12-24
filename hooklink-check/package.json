@@ -1,0 +1,43 @@
+{
+  "name": "@koiwu/hooklink-check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One command that checks code built with Hooklink: the Hooklink lint rules, a type check and an accessibility test, with a pass or fail report.",
+  "license": "MIT",
+  "author": {
+    "name": "Koiwu Beyan",
+    "url": "https://koiwu.com"
+  },
+  "homepage": "https://hooklink.github.io/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wuuster/koiwu.git",
+    "directory": "hooklink-check"
+  },
+  "type": "module",
+  "bin": {
+    "hooklink-check": "./src/cli.js"
+  },
+  "exports": {
+    ".": "./src/check.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@koiwu/eslint-plugin-hooklink": "0.1.0"
+  },
+  "keywords": [
+    "hooklink",
+    "check",
+    "eslint",
+    "typescript",
+    "accessibility",
+    "axe"
+  ]
+}

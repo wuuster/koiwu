@@ -1,0 +1,67 @@
+# @koiwu/hooklink-check
+
+One command that checks code built with Hooklink and says pass or fail. It runs three steps:
+
+| Step | What it runs | Fails on |
+| --- | --- | --- |
+| `lint` | The Hooklink lint rules from `@koiwu/eslint-plugin-hooklink` on the project's source | Any error from those rules, or a file that can't be read |
+| `types` | The project's own TypeScript, with its `tsconfig.json`, writing nothing | Any type error |
+| `accessibility` | axe-core in a real browser on a page of the running app (WCAG 2.0, 2.1 and 2.2, A and AA rules) | Any serious or critical violation |
+
+A step that can't run, because what it needs isn't installed, is reported as not run, and that fails the check
+too: a pass means every step was checked. A step with nothing to check, such as no `tsconfig.json` or no `--url`,
+is skipped and doesn't fail it.
+
+It uses the ESLint, typescript-eslint, TypeScript, Playwright and axe-core that the project already has, so the
+check runs with the versions the project builds with and adds none of them. Global installs don't count.
+
+New in Hooklink 1.6. It is not on npm yet; `hooklink check` in `@koiwu/react-hooklink-ai`'s command line will run
+it once 1.5 is merged.
+
+## Use
+
+```sh
+npx hooklink-check                      # the project in this folder, linting src/
+npx hooklink-check app --src src,lib    # another folder, and other source folders
+npx hooklink-check --url http://localhost:5173 --stylesheet @koiwu/react-hooklink-ui/forms.css
+npx hooklink-check --json               # the report as JSON, for CI or an agent
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--src <folders>` | Folders to lint, comma-separated. Default `src`. |
+| `--project <file>` | The tsconfig to type check with. Default `tsconfig.json`. |
+| `--url <url>` | A page of the running app to test for accessibility. |
+| `--stylesheet <import>` | A Hooklink stylesheet the app imports once at its root, so files that only use the components aren't reported. Repeat it for each one. |
+| `--skip <steps>` | Steps to leave out: `lint`, `types`, `accessibility`. |
+| `--json` | Print the report as JSON. |
+
+It exits 0 when the check passes, 1 when it fails and 2 for an option it doesn't know.
+
+```text
+hooklink check: failed
+
+FAIL    lint: 1 file checked: 1 error, 0 warnings.
+        src/totals.ts:2:37 error hooklink/decimal-without-scale: "amount: 'decimal'" gives the column no scale, …
+FAIL    types: 1 type error.
+        src/totals.ts:4:14 error TS2322: Type 'string' is not assignable to type 'number'.
+SKIP    accessibility: No page to test. Pass --url with a page of the running app, such as http://localhost:5173.
+```
+
+From code:
+
+```js
+import { check, formatReport } from '@koiwu/hooklink-check';
+
+const report = await check('.', { dirs: ['src'], url: 'http://localhost:5173' });
+console.log(formatReport(report));
+process.exitCode = report.passed ? 0 : 1;
+```
+
+## Tests
+
+```sh
+cd hooklink-check && npm test
+```
+
+The accessibility test in a real browser runs only where Chromium is installed for Playwright.
