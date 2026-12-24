@@ -85,6 +85,12 @@
     ],
     "replaces": [
       "local-storage-state"
+    ],
+    "sensitive": [
+      {
+        "kind": "browser-storage",
+        "note": "Saves the value as plain JSON text in localStorage, which any script on the page can read and which stays after the tab closes. Keep tokens, card and account numbers out of it."
+      }
     ]
   },
   "useSessionStorage": {
@@ -94,6 +100,12 @@
         "id": "saved-state-is-json",
         "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked."
       }
+    ],
+    "sensitive": [
+      {
+        "kind": "browser-storage",
+        "note": "Saves the value as plain JSON text in sessionStorage, which any script on the page can read until the tab closes. Keep tokens, card and account numbers out of it."
+      }
     ]
   },
   "usePersistedState": {
@@ -102,6 +114,12 @@
       {
         "id": "saved-state-is-json",
         "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked, so data from an older version of the app can come back."
+      }
+    ],
+    "sensitive": [
+      {
+        "kind": "browser-storage",
+        "note": "Saves the value as plain JSON text in the storage it is given, localStorage by default. Keep tokens, card and account numbers out of it."
       }
     ]
   },
@@ -118,7 +136,13 @@
     ]
   },
   "useURLState": {
-    "serverRendering": "Starts from the initial value."
+    "serverRendering": "Starts from the initial value.",
+    "sensitive": [
+      {
+        "kind": "url",
+        "note": "Puts the value in the page address, which stays in browser history and server logs and goes with every shared link."
+      }
+    ]
   },
   "useMediaQuery": {
     "serverRendering": "Returns its second argument, so pass the answer the server should render.",
@@ -127,7 +151,13 @@
     ]
   },
   "useCookie": {
-    "serverRendering": "Returns its second argument."
+    "serverRendering": "Returns its second argument.",
+    "sensitive": [
+      {
+        "kind": "cookie",
+        "note": "Writes a cookie that any script on the page can read, since document.cookie can't set HttpOnly. SameSite is Lax unless set; Secure is on only when asked for or with SameSite None."
+      }
+    ]
   },
   "useOnlineStatus": {
     "serverRendering": "Returns its argument, true by default."
@@ -246,6 +276,12 @@
     ],
     "review": [
       "inspector.enable() sits behind a development-only check."
+    ],
+    "sensitive": [
+      {
+        "kind": "copies-values",
+        "note": "Once enabled, keeps copies of the values the hooks hold, cookies and saved data included."
+      }
     ]
   },
   "useInterval": {
@@ -256,6 +292,14 @@
   "useEventListener": {
     "replaces": [
       "event-listener-effect"
+    ]
+  },
+  "useClipboard": {
+    "sensitive": [
+      {
+        "kind": "clipboard",
+        "note": "Copies text to the system clipboard, where other apps can read it."
+      }
     ]
   }
 }

@@ -213,7 +213,13 @@
       "signature": "function useFormSuggestions<Name extends string>(fields: Record<Name, SuggestionField>, { model, onAccept, readyMessage, errorMessage, labels }: FormSuggestionsOptions<Name>): UseFormSuggestions<Name>",
       "summary": "Suggestions for a form's fields from your model. Nothing is written into the form until the person accepts it, field by field or all at once.",
       "docs": "docs/use-form-suggestions.md",
-      "client": true
+      "client": true,
+      "sensitive": [
+        {
+          "kind": "sent-to-model",
+          "note": "Sends the field names and labels, and the context you pass, to your model call."
+        }
+      ]
     },
     {
       "name": "UseFormSuggestions",
@@ -339,7 +345,13 @@
       "signature": "function useDataAnswer(data: DataSource | {\n    source: DataSource | null;\n} | null | undefined, { model, maxGroups }: DataAnswerOptions): UseDataAnswer",
       "summary": "Answers a question about data with figures the data engine computes. The model writes a query from the column names and types; it never sees a row and never adds up a number.",
       "docs": "docs/use-data-answer.md",
-      "client": true
+      "client": true,
+      "sensitive": [
+        {
+          "kind": "sent-to-model",
+          "note": "Sends the question and the data's column names and types to your model call. No row values are sent; the figures are computed in the page."
+        }
+      ]
     },
     {
       "name": "UseDataAnswer",

@@ -59,6 +59,7 @@ spec of the code it is working with.
 | `exports[].serverRendering` | What it returns or does on the server, where there is no window. |
 | `exports[].client` | `true` when it can only run in a client component, never in a React Server Component: every hook, and `createDataSource`. |
 | `exports[].platforms.reactNative` | `works`, `needs-changes` or `web-only` in React Native, with a note, from the React Native check (issue 22). Missing where it wasn't checked. This is not a promise of React Native support. |
+| `exports[].sensitive` | What sensitive data it handles, and where the data goes: `credential`, `money`, `browser-storage`, `cookie`, `url`, `clipboard`, `copies-values` or `sent-to-model`, each with a note. Only what the code shows is marked. |
 | `exports[].replaces` | Ids of hand-written patterns this export does, such as `interval-effect` for `useInterval`. |
 | `exports[].traps` | Mistakes that compile and look right, each with a stable `id` that the lint plugin and `hooklink check` reuse. |
 | `exports[].review` | What a reviewer should check in a diff that uses it. |
@@ -70,7 +71,7 @@ Fields that don't apply to an export are left out rather than set to `null`.
 
 `scripts/spec.mjs` generates the spec from each package's type declarations in `dist/`, which is what an app gets
 from npm, so it can't drift from the code: names, kinds, import paths, signatures, summaries, examples, docs links
-and stylesheets come from there. The traps, review notes, server rendering lines and `replaces` ids are written
+and stylesheets come from there. The traps, review notes, server rendering lines, `sensitive` marks and `replaces` ids are written
 by hand in [`notes/`](notes), one file per package, keyed by export name. The React Native results are in
 `notes/react-native.json`, keyed by import path. A note for an export that doesn't exist fails the check.
 

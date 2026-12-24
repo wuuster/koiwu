@@ -1,0 +1,19 @@
+{
+  "$comment": "Hand-written parts of @koiwu/react-hooklink-ui's spec, by export. scripts/spec.mjs adds them to docs/spec.json.",
+  "PasswordField": {
+    "sensitive": [
+      {
+        "kind": "credential",
+        "note": "Holds a password. The input has autocomplete=current-password and a button that shows the text."
+      }
+    ]
+  },
+  "CurrencyField": {
+    "sensitive": [
+      {
+        "kind": "money",
+        "note": "Holds an amount as an exact decimal string. Keep it a string; a JavaScript number rounds it."
+      }
+    ]
+  }
+}

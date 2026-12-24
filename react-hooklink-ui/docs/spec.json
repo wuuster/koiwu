@@ -397,7 +397,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "sensitive": [
+        {
+          "kind": "money",
+          "note": "Holds an amount as an exact decimal string. Keep it a string; a JavaScript number rounds it."
+        }
+      ]
     },
     {
       "name": "CurrencyFieldPart",
@@ -691,7 +697,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "sensitive": [
+        {
+          "kind": "credential",
+          "note": "Holds a password. The input has autocomplete=current-password and a button that shows the text."
+        }
+      ]
     },
     {
       "name": "PasswordFieldProps",

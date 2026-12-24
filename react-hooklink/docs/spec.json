@@ -245,6 +245,12 @@
         }
       },
       "summary": "Developer tools that copy the values your hooks hold so you can look at them. Nothing is collected before enable() is called.",
+      "sensitive": [
+        {
+          "kind": "copies-values",
+          "note": "Once enabled, keeps copies of the values the hooks hold, cookies and saved data included."
+        }
+      ],
       "traps": [
         {
           "id": "inspector-in-production",
@@ -554,7 +560,13 @@
           "status": "needs-changes",
           "note": "copy() returns false: there is no navigator.clipboard."
         }
-      }
+      },
+      "sensitive": [
+        {
+          "kind": "clipboard",
+          "note": "Copies text to the system clipboard, where other apps can read it."
+        }
+      ]
     },
     {
       "name": "UseContextSelector",
@@ -579,7 +591,13 @@
           "note": "Reads and writes document.cookie, which React Native doesn't have."
         }
       },
-      "serverRendering": "Returns its second argument."
+      "serverRendering": "Returns its second argument.",
+      "sensitive": [
+        {
+          "kind": "cookie",
+          "note": "Writes a cookie that any script on the page can read, since document.cookie can't set HttpOnly. SameSite is Lax unless set; Secure is on only when asked for or with SameSite None."
+        }
+      ]
     },
     {
       "name": "useDebounce",
@@ -1023,6 +1041,12 @@
         }
       },
       "serverRendering": "Starts from the initial value.",
+      "sensitive": [
+        {
+          "kind": "browser-storage",
+          "note": "Saves the value as plain JSON text in localStorage, which any script on the page can read and which stays after the tab closes. Keep tokens, card and account numbers out of it."
+        }
+      ],
       "traps": [
         {
           "id": "saved-state-is-json",
@@ -1142,6 +1166,12 @@
         }
       },
       "serverRendering": "Starts from the initial value.",
+      "sensitive": [
+        {
+          "kind": "browser-storage",
+          "note": "Saves the value as plain JSON text in the storage it is given, localStorage by default. Keep tokens, card and account numbers out of it."
+        }
+      ],
       "traps": [
         {
           "id": "saved-state-is-json",
@@ -1292,6 +1322,12 @@
         }
       },
       "serverRendering": "Starts from the initial value.",
+      "sensitive": [
+        {
+          "kind": "browser-storage",
+          "note": "Saves the value as plain JSON text in sessionStorage, which any script on the page can read until the tab closes. Keep tokens, card and account numbers out of it."
+        }
+      ],
       "traps": [
         {
           "id": "saved-state-is-json",
@@ -1388,7 +1424,13 @@
           "note": "Reads location and history."
         }
       },
-      "serverRendering": "Starts from the initial value."
+      "serverRendering": "Starts from the initial value.",
+      "sensitive": [
+        {
+          "kind": "url",
+          "note": "Puts the value in the page address, which stays in browser history and server logs and goes with every shared link."
+        }
+      ]
     },
     {
       "name": "useValidation",

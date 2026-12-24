@@ -175,6 +175,35 @@
               }
             }
           }
+        },
+        "sensitive": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "note"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "credential",
+                  "money",
+                  "browser-storage",
+                  "cookie",
+                  "url",
+                  "clipboard",
+                  "copies-values",
+                  "sent-to-model"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
         }
       }
     }

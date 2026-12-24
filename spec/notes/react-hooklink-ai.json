@@ -1,0 +1,19 @@
+{
+  "$comment": "Hand-written parts of @koiwu/react-hooklink-ai's spec, by export. scripts/spec.mjs adds them to docs/spec.json.",
+  "useDataAnswer": {
+    "sensitive": [
+      {
+        "kind": "sent-to-model",
+        "note": "Sends the question and the data's column names and types to your model call. No row values are sent; the figures are computed in the page."
+      }
+    ]
+  },
+  "useFormSuggestions": {
+    "sensitive": [
+      {
+        "kind": "sent-to-model",
+        "note": "Sends the field names and labels, and the context you pass, to your model call."
+      }
+    ]
+  }
+}

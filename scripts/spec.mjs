@@ -156,7 +156,7 @@ async function buildSpec(dir, ts) {
       const note = notes[name];
       if (note) {
         if (note.summary && !item.summary) item.summary = note.summary;
-        for (const key of ['status', 'client', 'serverRendering', 'traps', 'review', 'replaces', 'deprecated', 'stylesheet']) if (key in note) item[key] = note[key];
+        for (const key of ['status', 'client', 'serverRendering', 'sensitive', 'traps', 'review', 'replaces', 'deprecated', 'stylesheet']) if (key in note) item[key] = note[key];
       }
       const key = `${entry.import} ${name}`;
       if (seen.has(key)) continue;

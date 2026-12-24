@@ -40,5 +40,13 @@
   },
   "createDataSource": {
     "client": true
+  },
+  "useSavedView": {
+    "sensitive": [
+      {
+        "kind": "browser-storage",
+        "note": "Saves the view, its filter values included, as text in localStorage by default."
+      }
+    ]
   }
 }
