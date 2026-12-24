@@ -52,7 +52,7 @@ describe('hooklink init', () => {
   it('plans every change before making any', () => {
     const dir = project({ 'AGENTS.md': '# Agents\n' });
     const p = plan(dir);
-    assert.deepEqual(p.install, ['npm', 'install', '@koiwu/react-hooklink']);
+    assert.deepEqual(p.install, [['npm', 'install', '@koiwu/react-hooklink']]);
     assert.equal(p.mcp, 'hosted');
     assert.deepEqual(p.files.map((f) => [f.file, f.action]), [
       ['AGENTS.md', 'update'],
@@ -60,6 +60,7 @@ describe('hooklink init', () => {
       [join('.cursor', 'rules', 'hooklink.mdc'), 'create'],
       ['.mcp.json', 'create'],
       [join('.cursor', 'mcp.json'), 'create'],
+      ['eslint.config.js', 'skip'],
     ]);
     assert.equal(text(dir, 'AGENTS.md'), '# Agents\n');
     assert.match(formatPlan(p), /run {6}npm install @koiwu\/react-hooklink/);
@@ -78,8 +79,8 @@ describe('hooklink init', () => {
     // As if the packages were now installed.
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', dependencies: { '@koiwu/react-hooklink': '^1.5.0' } }));
     const again = plan(dir);
-    assert.equal(again.install, null);
-    assert.ok(again.files.every((f) => f.action === 'unchanged'), JSON.stringify(again.files.map((f) => f.action)));
+    assert.deepEqual(again.install, []);
+    assert.ok(again.files.every((f) => f.action === 'unchanged' || f.action === 'skip'), JSON.stringify(again.files.map((f) => f.action)));
     assert.match(formatPlan(again), /Nothing to change/);
   });
 
@@ -95,7 +96,7 @@ describe('hooklink init', () => {
   it('leaves alone what it should not touch', () => {
     const dir = project({ '.cursor/rules/hooklink.mdc': 'my own rule\n', '.mcp.json': '{ broken' });
     const p = plan(dir, { install: false });
-    assert.equal(p.install, null);
+    assert.deepEqual(p.install, []);
     assert.equal(p.files.find((f) => f.file.endsWith('hooklink.mdc')).action, 'skip');
     assert.equal(p.files.find((f) => f.file === '.mcp.json').action, 'skip');
     apply(p, noInstall);
@@ -106,14 +107,14 @@ describe('hooklink init', () => {
   it('picks the package manager from the lockfile, and adds only what is missing', () => {
     const dir = project({ 'pnpm-lock.yaml': '' });
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', dependencies: { '@koiwu/react-hooklink': '1.5.0' } }));
-    assert.deepEqual(plan(dir, { packages: ['core', 'ui'] }).install, ['pnpm', 'add', '@koiwu/react-hooklink-ui']);
-    assert.equal(plan(dir, { mcp: 'none', cursor: false }).files.length, 2);
+    assert.deepEqual(plan(dir, { packages: ['core', 'ui'] }).install, [['pnpm', 'add', '@koiwu/react-hooklink-ui']]);
+    assert.equal(plan(dir, { mcp: 'none', cursor: false, eslint: false }).files.length, 2);
   });
 });
 
 describe('the command', () => {
   it('reads its options', () => {
-    assert.deepEqual(parseArgs(['app', '--packages', 'core,ai', '--mcp', 'local', '--no-cursor', '--dry-run']), { root: 'app', options: { packages: ['core', 'ai'], mcp: 'local', cursor: false, dryRun: true } });
+    assert.deepEqual(parseArgs(['app', '--packages', 'core,ai', '--mcp', 'local', '--no-cursor', '--no-eslint', '--dry-run']), { root: 'app', options: { packages: ['core', 'ai'], mcp: 'local', cursor: false, eslint: false, dryRun: true } });
     assert.throws(() => parseArgs(['--packages', 'core,charts']), /There is no package "charts"/);
   });
 

@@ -16,6 +16,7 @@ it once 1.5 is merged.
 | `.cursor/rules/hooklink.mdc` | A Cursor rule that is always on, with the pointer line |
 | `.mcp.json` | The `hooklink` MCP server for Claude Code |
 | `.cursor/mcp.json` | The `hooklink` MCP server for Cursor |
+| `eslint.config.js` (or `.mjs`, `.ts`, `.mts`) | Turns on the Hooklink lint rules: one import and `hooklink.configs.recommended` at the end of the exported list, and `@koiwu/eslint-plugin-hooklink` installed as a dev dependency |
 
 It shows every change first and asks before it writes. Where no one can answer, as in CI, it changes nothing
 unless you pass `--yes`.
@@ -24,6 +25,12 @@ What's already in those files stays. In the Markdown files only the marked block
 only the `hooklink` server entry is, and the file's indentation is kept. A `hooklink.mdc` that Hooklink didn't
 write, or a JSON file that can't be read, is left alone and listed as skipped. Running it again replaces only
 Hooklink's parts, so a second run on a set-up project changes nothing.
+
+ESLint configs vary, so init only edits the newer flat config, and only where its `export default` is a list
+(`[...]`) or a call such as `defineConfig(...)` or `tseslint.config(...)`. Then the rules are on for every agent
+that runs ESLint, and a Hooklink mistake is reported while the code is written. An older `.eslintrc` file, a
+CommonJS config or one built another way is not edited: init prints the lines to add instead. A project with no
+ESLint is told so, and init doesn't install ESLint into it.
 
 The pointer line:
 
@@ -45,6 +52,7 @@ npx hooklink-init --yes                   # make them without asking
 | `--packages <list>` | `core`, `ui`, `data`, `ai`, comma-separated. Default: the ones already in `package.json`, or `core`. |
 | `--mcp <kind>` | `local` (the server in `@koiwu/react-hooklink-ai`, which reads the docs of the versions installed), `hosted` (`https://hooklink.org/mcp`, the docs of released versions, nothing to install) or `none`. Default: `local` with the AI package, `hosted` without it. |
 | `--no-cursor` | Leave out the two Cursor files. |
+| `--no-eslint` | Leave the ESLint config as it is. |
 | `--no-install` | Write the files, install nothing. |
 | `--dry-run` | Show the changes and stop. |
 | `--yes` | Make the changes without asking. |

@@ -9,7 +9,8 @@ import { apply, formatPlan, plan } from './init.js';
 const HELP = `Usage: hooklink-init [folder] [options]
 
 Sets a project up so coding agents use Hooklink: installs the packages, adds the pointer line to AGENTS.md and
-CLAUDE.md, adds a Cursor rule, and adds the Hooklink MCP server for Claude Code and Cursor. It shows every change
+CLAUDE.md, adds a Cursor rule, adds the Hooklink MCP server for Claude Code and Cursor, and turns on the Hooklink
+lint rules in eslint.config.js. It shows every change
 first and asks before it writes. Other content in those files is kept, and running it again is safe.
 
 Options:
@@ -17,6 +18,7 @@ Options:
   --mcp <kind>        local (the AI package's server), hosted (https://hooklink.org/mcp) or none
                       (default: local with the AI package, hosted without it)
   --no-cursor         Leave out .cursor/rules/hooklink.mdc and .cursor/mcp.json
+  --no-eslint         Leave the ESLint config as it is
   --no-install        Write the files but install nothing
   --dry-run           Show the changes and stop
   --yes               Make the changes without asking
@@ -40,6 +42,7 @@ export function parseArgs(argv) {
     } else if (arg === '--mcp') options.mcp = value();
     else if (arg === '--no-cursor') options.cursor = false;
     else if (arg === '--no-install') options.install = false;
+    else if (arg === '--no-eslint') options.eslint = false;
     else if (arg === '--dry-run') options.dryRun = true;
     else if (arg === '--yes' || arg === '-y') options.yes = true;
     else if (arg === '--json') options.json = true;
@@ -64,7 +67,7 @@ async function main() {
   const { options } = parsed;
   const json = () => JSON.stringify({ ...planned, files: planned.files.map(({ before, ...f }) => f) }, null, 2);
   console.log(options.json ? json() : formatPlan(planned));
-  const changes = planned.install || planned.files.some((f) => f.action === 'create' || f.action === 'update');
+  const changes = planned.install.length > 0 || planned.files.some((f) => f.action === 'create' || f.action === 'update');
   if (!changes || options.dryRun) return;
   if (!options.yes) {
     if (!process.stdin.isTTY) {

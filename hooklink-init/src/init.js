@@ -5,6 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { PLUGIN, eslintPlan } from './eslint.js';
 
 export const PACKAGES = {
   core: '@koiwu/react-hooklink',
@@ -68,9 +69,10 @@ export function packageManager(root) {
   return 'npm';
 }
 
-export function installCommand(manager, names) {
+export function installCommand(manager, names, { dev = false } = {}) {
   const verb = manager === 'npm' ? 'install' : 'add';
-  return [manager, verb, ...names];
+  const flag = !dev ? [] : manager === 'npm' ? ['--save-dev'] : manager === 'bun' ? ['-d'] : ['-D'];
+  return [manager, verb, ...flag, ...names];
 }
 
 const read = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : null);
@@ -119,8 +121,21 @@ export function plan(root, options = {}) {
       }
     }
   }
+  // The Hooklink lint rules, so an agent that runs ESLint is told about a Hooklink mistake as it writes it.
+  let lint = { kind: 'off' };
+  if (options.eslint !== false) {
+    lint = eslintPlan(root, pkg);
+    if (lint.kind === 'edit') add(lint.file, lint.before, lint.after, 'the Hooklink lint rules (hooklink.configs.recommended) at the end');
+    else if (lint.kind === 'manual') files.push({ file: lint.file, action: 'manual', before: lint.before ?? null, after: lint.before ?? null, note: `not edited, since ${lint.reason}. Add these lines yourself:`, how: lint.how });
+    else if (lint.kind === 'none') files.push({ file: 'eslint.config.js', action: 'skip', before: null, after: null, note: 'there is no ESLint in this project, so the Hooklink lint rules are left off; install ESLint to use them' });
+  }
   const manager = packageManager(root);
-  return { root, manager, mcp, packages: wanted, install: missing.length && options.install !== false ? installCommand(manager, missing) : null, files };
+  const install = [];
+  if (options.install !== false) {
+    if (missing.length) install.push(installCommand(manager, missing));
+    if ((lint.kind === 'edit' || lint.kind === 'manual') && !has.has(PLUGIN)) install.push(installCommand(manager, [PLUGIN], { dev: true }));
+  }
+  return { root, manager, mcp, packages: wanted, install, files };
 }
 
 /** Writes what the plan shows and runs its install command. `run` is replaceable for tests. */
@@ -131,21 +146,24 @@ export function apply(planned, { run = (cmd, cwd) => spawnSync(cmd[0], cmd.slice
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, f.after);
   }
-  if (planned.install) {
-    const result = run(planned.install, planned.root);
-    if (result?.status !== 0) return { ok: false, message: `${planned.install.join(' ')} stopped with code ${result?.status}. The files were written; install the packages yourself.` };
+  for (const cmd of planned.install) {
+    const result = run(cmd, planned.root);
+    if (result?.status !== 0) return { ok: false, message: `${cmd.join(' ')} stopped with code ${result?.status}. The files were written; install the packages yourself.` };
   }
   return { ok: true };
 }
 
-const SYMBOL = { create: '+ create', update: '~ update', unchanged: '  as is ', skip: '! skip  ' };
+const SYMBOL = { create: '+ create', update: '~ update', unchanged: '  as is ', skip: '! skip  ', manual: '! by hand' };
 
 export function formatPlan(planned) {
   const lines = ['hooklink init will:', ''];
-  if (planned.install) lines.push(`  run      ${planned.install.join(' ')}`);
-  else lines.push(`  install  nothing: ${planned.packages.join(', ')} already in package.json`);
-  for (const f of planned.files) lines.push(`  ${SYMBOL[f.action]} ${f.file}: ${f.note}`);
-  const changes = planned.files.filter((f) => f.action === 'create' || f.action === 'update').length + (planned.install ? 1 : 0);
+  for (const cmd of planned.install) lines.push(`  run      ${cmd.join(' ')}`);
+  if (!planned.install.length) lines.push(`  install  nothing: ${planned.packages.join(', ')} already in package.json`);
+  for (const f of planned.files) {
+    lines.push(`  ${SYMBOL[f.action]} ${f.file}: ${f.note}`);
+    if (f.how) lines.push('', ...f.how.split('\n').map((l) => (l ? `           ${l}` : '')), '');
+  }
+  const changes = planned.files.filter((f) => f.action === 'create' || f.action === 'update').length + planned.install.length;
   lines.push('', changes ? `${changes} change${changes === 1 ? '' : 's'}.` : 'Nothing to change: the project is already set up.');
   return lines.join('\n');
 }
