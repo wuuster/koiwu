@@ -86,7 +86,7 @@ function searchDocs(pages: Page[], query: string): string {
 }
 
 /** Runs one tool against the docs installed under `root`. The files are read each time, so an upgrade shows at once. */
-export function callTool(root: string, name: string, args: Record<string, unknown>): { text: string; isError?: boolean } {
+export function callTool(root: string, name: string, args: Record<string, unknown>, load: (root: string) => Page[] = loadPages): { text: string; isError?: boolean } {
   const spec = TOOLS.find((t) => t.name === name);
   if (!spec) return { text: `There is no tool "${name}".`, isError: true };
   const key = spec.inputSchema.required[0]!;
@@ -96,7 +96,7 @@ export function callTool(root: string, name: string, args: Record<string, unknow
     const found = checkSnippet(value);
     return { text: found.length ? found.map((f) => `- ${f}`).join('\n') : 'None of the known traps is in this code.' };
   }
-  const pages = loadPages(root);
+  const pages = load(root);
   if (!pages.length) return { text: `No Hooklink package is installed under ${root}.`, isError: true };
   if (name === 'find_hook') return { text: findHook(pages, value) };
   if (name === 'get_page') {

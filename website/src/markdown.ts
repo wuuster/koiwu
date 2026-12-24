@@ -1,6 +1,6 @@
 import { releases } from './changelog';
 import { isHookName, names } from './catalog';
-import { componentDocs, componentNames, importPaths, stylesFor, isComponentName } from './components';
+import { componentDocs, componentNames, importPaths, stylesFor, isComponentName, type ComponentDoc } from './components';
 import { guides, guideNames, isGuideName } from './guides';
 import { notes } from './hookNotes';
 import { descriptionOf, signatureOf, typesFor, version } from './library';
@@ -23,9 +23,9 @@ export function markdownFor(route: Route) {
     out.push(n.when, 'Since '+n.since, ...descriptionOf(route), '## API',code(signatureOf(route),'ts'),
       code(typesFor(route),'ts'), '## Example', code(samples[route]!),bullets(n.notes),links(n.related));
   } else if (isComponentName(route)) {
-    const d = componentDocs[route], path = importPaths[d.entry];
+    const d: ComponentDoc = componentDocs[route], path = importPaths[d.entry];
     out.push(d.lead,code([`import { ${route} } from '${path.from}';`, ...stylesFor(d.entry).map(css => `import '${css}';`)].join('\n')),code(labs['c-'+route]!),
-      table(['Name','Type','Description'],d.props),bullets(d.notes),links(d.related));
+      table(['Name','Type','Description'],d.props), ...(d.example ? ['## In your app', d.example.intro, code(d.example.code)] : []),bullets(d.notes),links(d.related));
   } else if (isGuideName(route)) {
     out.push(guides[route].lead);
     if (route === 'changelog') for (const release of releases) {

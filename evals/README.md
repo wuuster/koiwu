@@ -18,7 +18,7 @@ The plan first set a bar of 15 percentage points of pass rate, then briefly 15% 
 
 ## From 1.5
 
-The arms change: each release is compared with the one before.
+The arms change: a run compares a release with the one before.
 
 | Arm | What the agent has |
 |---|---|
@@ -38,7 +38,7 @@ node evals/report.mjs evals/results/claude-* --previous <1.3 bundled results fol
 
 Four more `ai` tasks cover the streaming, chat and form pieces: stopping a streamed answer, following it, filling a form from a model and `useChat` messages (held out). Unlike the first four, **they were written after the code they test**, by the same author, so read their results with that in mind.
 
-Agent runs cost money, and none has been made for 1.5: they are postponed until the AI work is complete, around 1.7. Not done yet: the second, plainer wording of the 1.3 development prompts (their hidden tests look for exact names and would need loosening first), and the check that Baseline does not already pass the AI tasks cheaply.
+Agent runs cost money, and none has been made for 1.5: runs happen as needed. Not done yet: the second, plainer wording of the 1.3 development prompts (their hidden tests look for exact names and would need loosening first), and the check that Baseline does not already pass the AI tasks cheaply.
 
 ## Results for 1.3
 
@@ -48,7 +48,7 @@ Agent runs cost money, and none has been made for 1.5: they are postponed until 
 - **Pointer:** 12.1% cheaper per task on the development tasks and 15.0% cheaper on the held-out ones, both clearly outside noise. That is why each README's Install section now shows the pointer line.
 - **Bundled:** 2.4% and 3.9% cheaper, within noise. Claude opened the bundled docs in about a third of runs without the pointer line.
 
-Each later release reruns the same tasks and compares against these numbers.
+Later runs, as needed, use the same tasks and compare against these numbers.
 
 ## Tasks
 

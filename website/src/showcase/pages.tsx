@@ -3,6 +3,7 @@ import '@koiwu/react-hooklink-ui/forms.css';
 import '@koiwu/react-hooklink-ui/table.css';
 import '@koiwu/react-hooklink-ui/charts.css';
 import type { ComponentName } from '../components';
+import { aiDataDemos, aiDemos, AiChat } from './ai';
 import { ChartsLab } from './charts';
 import { DashboardLab } from './dashboard';
 import { dataDemos, plainDemos } from './docs';
@@ -31,6 +32,15 @@ export const DataTablePage = () => <WithData own><TableLab /></WithData>;
 export const ChartsPage = () => <WithData><ChartsLab /></WithData>;
 export const EnginePage = () => <WithData own><EngineLab /></WithData>;
 export const DashboardPage = () => <WithData own><DashboardLab /></WithData>;
+
+/** The AI overview's demo: a scripted chat with a tool call, and what a screen reader is told. */
+export const AiOverview = () => (
+  <div className="labs lib">
+    <Lab id="ai-chat" title="A chat, built from the AI pieces" hint="Ask, then approve or deny the tool call. The model and the tool are scripted: no AI call is made, and nothing is deleted." wide>
+      <AiChat />
+    </Lab>
+  </div>
+);
 
 /** Give every example a concrete task before readers open the source. */
 const hints: Record<ComponentName, string> = {
@@ -80,12 +90,21 @@ const hints: Record<ComponentName, string> = {
   useChartDataSet: 'Check which chart results come back from one pass over the data.',
   useSavedView: 'Sort by amount, save the view, change the sort and restore the saved view.',
   useDataHistory: 'Increase the quantity, then undo and redo the edit.',
+  useTextStream: 'Press Ask, then Stop halfway. The text that arrived stays, and the status says it was stopped. The model is scripted: no AI call is made.',
+  StreamingText: 'Press Ask and read the panel: each sentence is told once it is complete. Switch to end or off and ask again. The model is scripted.',
+  useStickToBottom: 'Scroll the log up while it runs. It stays where you are, and Jump to latest takes you back and follows again.',
+  MessageList: 'Ask, then approve or deny the tool call. The panel lists what a screen reader is told. The model and the tool are scripted: nothing is deleted.',
+  fromAISDK: 'Approve or deny the call on the right, and watch the AI SDK’s part on the left change. The conversation is scripted.',
+  useStreamAnnouncer: 'Press Ask. The paragraph has no live region; the panel shows what the hook tells screen readers, sentence by sentence.',
+  ToolCall: 'Read the inputs, then approve or deny. The tool log stays empty until you approve. Nothing is sent: the tool is scripted.',
+  useDataAnswer: 'Ask a question. The scripted model writes the query shown, and the data engine computes every figure from the sample orders.',
+  useFormSuggestions: 'Press Suggest, then accept one value at a time or all of them. Nothing is written into the form until you accept. The model is scripted.',
 };
 
 /** The "Try it" card of a component page: its demo, and the code behind it. */
 export function ComponentDemo({ name }: { name: ComponentName }) {
-  const Plain = plainDemos[name];
-  const WithDataDemo = dataDemos[name];
+  const Plain = plainDemos[name] ?? aiDemos[name];
+  const WithDataDemo = dataDemos[name] ?? aiDataDemos[name];
   const hint = hints[name];
   if (Plain) return <div className="labs lib"><Lab id={`c-${name}`} title={name} hint={hint}><Plain /></Lab></div>;
   if (!WithDataDemo) return null;

@@ -1,0 +1,139 @@
+/* The home page banner. On wide screens it keeps one height; on narrow ones it is as tall as the slide
+   on screen, so no slide leaves an empty band. Each slide has an accent: violet, teal, blue or amber. */
+.hero-slider{--a1:#d3c4ff;--a2:#9a76ff;--a3:#5ce6bb;--a-ink:#120d22;margin:0 auto}
+.hero-slider [data-accent=violet]{--a1:#d3c4ff;--a2:#9a76ff;--a3:#b49aff}
+.hero-slider [data-accent=teal]{--a1:#c9fff0;--a2:#5ce6bb;--a3:#38c4d6}
+.hero-slider [data-accent=blue]{--a1:#c9e8ff;--a2:#5aaeff;--a3:#85caff}
+.hero-slider [data-accent=amber]{--a1:#ffe2a8;--a2:#ff9b80;--a3:#ffcf7a}
+:root[data-hl-theme=light] .hero-slider [data-accent=violet]{--a3:#6740bf}
+:root[data-hl-theme=light] .hero-slider [data-accent=teal]{--a2:#1f9c78;--a3:#0f7b66}
+:root[data-hl-theme=light] .hero-slider [data-accent=blue]{--a2:#2f7fd6;--a3:#175998}
+:root[data-hl-theme=light] .hero-slider [data-accent=amber]{--a2:#e0703f;--a3:#9a4a12}
+
+.hero-slider .slides{display:grid;position:relative;min-height:28.75rem}
+/* The banner starts close under the header. */
+main:has(.hero-slider){padding-top:12px}
+main .hero{padding-top:0}
+/* The first slide's words sit as far under its headline as on the others. */
+.hero .hero-slider h1{margin-bottom:0}
+.hero .hero-slider .lede:not(.lede-note){margin-top:14px}
+/* The first slide reads at the same size as the others. */
+.hero .hero-slider .lede:not(.lede-note){font-size:var(--text-small);line-height:1.55}
+.hero-slider .slide{grid-area:1/1;min-width:0;display:flex;flex-direction:column;justify-content:center;transition:opacity .45s ease,visibility 0s linear .45s;opacity:0;visibility:hidden}
+/* Every slide starts at the same height, with the pill centred. */
+.hero-slider .slide{justify-content:flex-start;padding-top:4px}
+.hero-slider .slide>.eyebrow{align-self:center}
+.hero-slider .slide+.slide{position:absolute;inset:0;overflow:hidden}
+.hero-slider .slide[data-active]{opacity:1;visibility:visible;transition:opacity .45s ease}
+@media (prefers-reduced-motion:reduce){.hero-slider .slide,.hero-slider .slide[data-active]{transition:none}}
+
+/* Slides 2 to 5: the words on the left, a live window on the right. One type scale: the title, small text
+   and label text. Class names are doubled where the site's own heading and control styles would win. */
+.slide-copy{min-width:0}
+.slide-pkg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,32px);align-items:center;text-align:left;min-height:0;flex:1;margin-top:16px}
+.hero-slider .slide-pkg h2{margin:0;font:800 var(--text-display)/1.1 var(--sans);letter-spacing:-.048em;text-transform:none;color:var(--ink);text-wrap:balance}
+.slide-pkg h2 em{font-style:normal;background:linear-gradient(100deg,var(--a1),var(--a2) 55%,var(--a3));-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-hl-theme=light] .slide-pkg h2 em{background:none;color:var(--a3)}
+.slide-lede{margin:14px 0 0;max-width:34em;font-size:var(--text-small);line-height:1.65;color:var(--secondary);text-wrap:pretty}
+.slide-chips{display:none;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.slide-chips li{padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font:var(--text-label) var(--mono);color:var(--secondary)}
+.slide-actions{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:10px;margin-top:16px}
+.hero-slider .slide-actions .copy{height:auto;min-height:42px;max-width:100%;padding:8px 12px;gap:8px;font:var(--text-label)/1.5 var(--mono);text-align:left;background:var(--panel);border-color:var(--edge)}
+.slide-actions .copy svg{flex:none}
+.hero-slider .slide-actions .cta{min-height:42px;padding:8px 18px;font-size:var(--text-small);box-shadow:none;background:linear-gradient(100deg,var(--a1),var(--a2));color:var(--a-ink);border-color:transparent}
+
+/* The live window. It takes the banner's height at most. */
+.slide-preview{min-width:0;min-height:0;max-height:100%;overflow:hidden}
+.slide-window{--text-label:.75rem;--text-small:.8125rem;--text-body:.875rem;border:1px solid var(--edge);border-radius:14px;background:var(--panel);box-shadow:var(--shadow);overflow:hidden;text-align:left;font-size:var(--text-label)}
+.slide-window>*:not(.slide-window-bar){margin:8px 14px}
+.slide-window-bar{display:flex;white-space:nowrap;align-items:center;gap:10px;margin:0;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel-head);font:var(--text-label) var(--mono);color:var(--muted)}
+.slide-window-bar span{display:flex;gap:5px}
+.slide-window-bar i{width:8px;height:8px;border-radius:50%;background:var(--edge)}
+.slide-window-bar b{margin-left:auto;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--a2) 18%,transparent);color:var(--a3);font-weight:600}
+/* The components inside, at the window's size rather than a full page's. */
+.hero-slider .slide-window :is(button,input,select){min-height:34px;height:auto;padding:4px 10px;border-radius:8px;font-size:var(--text-label)}
+.slide-window :is([data-hl] label,[data-hl] legend,[data-hl-part=label],[data-hl-part=title]){font-size:var(--text-label)}
+
+.slide-code pre{margin:0;padding:10px 12px;border-radius:8px;background:var(--inset);font-size:var(--text-label);line-height:1.5;overflow-x:auto;white-space:pre}
+.slide-live{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.hero-slider .slide-window .slide-clock{font-family:var(--mono);border-radius:99px;color:var(--ink)}
+.slide-count{font:700 var(--text-label) var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.slide-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;padding:0;list-style:none}
+.slide-groups li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-top:1px solid var(--line);color:var(--secondary);text-align:left}
+.slide-groups b{font-family:var(--mono);color:var(--a3)}
+
+.hero-slider .slide-stats{display:flex;flex-wrap:wrap;gap:4px 16px;border:0}
+.hero-slider .slide-stats div{display:flex;gap:6px;padding:0;border:0}
+.slide-stats dt{color:var(--muted)}
+.slide-stats dd{margin:0;font-family:var(--mono);font-weight:700;color:var(--a3)}
+.slide-note{color:var(--muted)}
+/* The chart's keyboard instructions are still read out, without taking a line of the window. */
+.slide-window [data-hl=chart] [data-hl-part=hint]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.slide-window [data-hl=chart] table :is(th,td){padding:3px 8px}
+.slide-note:empty{display:none}
+.slide-window [data-hl=table]{font-size:var(--text-label)}
+.slide-window [data-hl=table] :is([data-hl-part=toolbar],[data-hl-part=footer]){display:none}
+.slide-window [data-hl=table] :is(th,td){height:34px;padding:2px 5px}
+.hero-slider .slide-window [data-hl=table] th button{min-height:24px;padding:0 4px;border:0;background:none}
+
+.slide-bubble{margin-left:auto!important;width:fit-content;max-width:85%;padding:8px 14px;border-radius:12px 12px 4px 12px;background:var(--a1);color:var(--a-ink)}
+.slide-answer{line-height:1.65;color:var(--text);min-height:3em}
+.slide-window [data-hl=tool-call] :is(dt,dd){min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.slide-window :is([data-hl] button,[data-hl] label,[data-hl] th,[data-hl] td,[data-hl=tool-call] :is(p,h3,h4)),.slide-groups li,.slide-chips li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.slide-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:end}
+.slide-form>[data-hl=state-switch]{grid-column:1;min-width:max-content}
+.slide-form>p{grid-column:1/-1;margin:0}
+/* The site sizes every svg like an icon; the chart's is the drawing itself. */
+.slide-window [data-hl=chart] [data-hl-part=plot] svg{width:100%;height:auto;stroke:none}
+.slide-window [data-hl=chart] :is([data-hl-part=notes],[data-hl-part=note]){display:none}
+
+/* A circle for each slide; the one on screen takes the slide's colour. */
+.slide-dots{display:flex;justify-content:center;gap:4px;margin-top:8px}
+.hero-slider .slide-dots button{width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:50%;background:none}
+.slide-dots button::before{content:'';display:block;width:10px;height:10px;margin:7px;border-radius:50%;background:var(--edge)}
+.slide-dots button[aria-current]::before{background:var(--a2)}
+
+/* The first slide's two paragraphs: side by side and left aligned where there is room, else stacked. */
+@media (min-width:1000px){
+  .lede-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start;margin-top:14px;text-align:left}
+  .hero .hero-slider .lede-pair>.lede{margin:0;max-width:none}
+  /* The first slide is taller than its words: the headline and paragraphs sit midway between the pill and the dots. */
+  .hero .hero-slider h1{margin-top:auto}
+  .hero .hero-slider .lede-pair{margin-bottom:auto}
+  /* The dots carry their own space above, so both move down by half of it to even the two gaps. */
+  .hero .hero-slider h1,.hero .hero-slider .lede-pair{position:relative;top:7px}
+}
+
+/* The headline takes two lines on wide screens, sized to the banner's width (.hero is a container).
+   The other slides' titles use the same size. */
+@media (min-width:1000px){
+  .hero .hero-slider h1,.hero .hero-slider .slide-pkg h2{font-size:min(var(--text-display),6.6cqi)}
+  .hero .hero-slider h1{max-width:none}
+  .hero .hero-slider h1 em{display:block;white-space:nowrap}
+}
+
+/* Smaller two-column screens: the same layout a step tighter, so it still fits the height. */
+@media (min-width:1000px) and (max-width:1199px){
+  .slide-lede{margin-top:8px;line-height:1.45}
+  .slide-chips{margin-top:12px;gap:6px}
+  .slide-actions{margin-top:8px;gap:6px}
+  .hero-slider .slide-actions :is(.copy,.cta){min-height:36px}
+  .slide-pkg{margin-top:8px}
+}
+
+/* Narrow screens: the words alone, centred like the first slide and starting right under the pill. The live
+   windows are on each package's pages; HeroSlider does not load them at this width either (WIDE in HeroSlider.tsx). */
+@media (max-width:999px){
+  .slide-pkg{grid-template-columns:minmax(0,1fr);align-content:start;margin-top:22px;text-align:center}
+  .slide-copy{text-align:center}
+  .slide-lede{margin-inline:auto}
+  .slide-actions{align-items:center}
+  .slide-preview{display:none}
+  /* Only the slide on screen takes up room. The same space sits above it, above the dots and below them. */
+  .hero-slider .slides{min-height:0}
+  .hero-slider .slides>.slide[data-active]{position:relative;inset:auto}
+  .hero-slider .slides>.slide:not([data-active]){position:absolute;inset:0;overflow:hidden}
+  .hero .hero-slider+.installs{margin-top:8px}
+  .hero-slider .slides>.slide+.slide>.eyebrow{max-width:100%;white-space:nowrap;font-size:var(--text-label)}
+}

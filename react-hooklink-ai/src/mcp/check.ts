@@ -4,7 +4,9 @@ export function checkSnippet(code: string): string[] {
   const found: string[] = [];
   // A column spec `{ type: 'decimal' }` with no scale in the same braces, or the shorthand `amount: 'decimal'`.
   const specs = [...code.matchAll(/\{[^{}]*\btype\s*:\s*['"]decimal['"][^{}]*\}/g)].filter((m) => !/\bscale\b/.test(m[0]));
-  const shorthand = /\bcolumns\s*:\s*\{[^}]*?\b(?!type\b)\w+\s*:\s*['"]decimal['"]/.test(code);
+  // Each block is read up to its next brace and then searched, so that the time grows with the length of the
+  // code and not with its square: the public server runs this on whatever it is sent.
+  const shorthand = [...code.matchAll(/\bcolumns\s*:\s*\{([^{}]*)/g)].some((m) => /\b(?!type\b)\w+\s*:\s*['"]decimal['"]/.test(m[1]!));
   if (specs.length || shorthand) {
     found.push('A decimal column has no scale. It is then guessed from the first rows, and later values with more places are invalid and left out of sums. Declare { type: "decimal", scale: N }.');
   }
@@ -16,7 +18,7 @@ export function checkSnippet(code: string): string[] {
   if (/\binspector\.enable\(\)/.test(code) && !/import\.meta\.env\.DEV|NODE_ENV/.test(code)) {
     found.push('inspector.enable() is not behind a development check. It copies hook values, saved data included.');
   }
-  if (/(?:Number|parseFloat)\s*\([^)]*\b(?:sum|mean)\b/.test(code)) {
+  if (/(?:Number|parseFloat)\s*\([^)]{0,200}?\b(?:sum|mean)\b/.test(code)) {
     found.push('A sum or mean is turned into a JavaScript number, which rounds it. Show the text the engine returns.');
   }
   return found;

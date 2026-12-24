@@ -95,6 +95,7 @@ describe('useStickToBottom', () => {
     const grow = async (height: number) => {
       content.height = height;
       await act(async () => void element.append(document.createElement('p')));
+      await run(20); // pinned on the next frame
     };
     await grow(400);
     expect(element.scrollTop).toBe(300);
@@ -164,6 +165,31 @@ describe('MessageList', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
 
+  it('speaks the sentence just before a tool call, with no space after it', async () => {
+    const answer = (parts: Message['parts']): Message[] => [{ id: 'a', role: 'assistant', parts }];
+    const text = { type: 'text', text: 'I will check the file.' } as const;
+    const call = { type: 'tool', call: { id: 't', name: 'read', input: {}, state: 'running' } } as const;
+    const view = render(<MessageList messages={answer([{ type: 'text', text: '' }])} status="streaming" />);
+    view.rerender(<MessageList messages={answer([text])} status="streaming" />);
+    view.rerender(<MessageList messages={answer([text, call])} status="streaming" />);
+    await run(200);
+    expect(said()).toContain('I will check the file.');
+    expect(said()).not.toContain('Answer finished');
+  });
+
+  it('shows a failure even when no answer had started, and says what it is told after one', async () => {
+    const asked: Message[] = [{ id: 'u', role: 'user', parts: [{ type: 'text', text: 'Hi' }] }];
+    const view = render(<MessageList messages={asked} status="error" />);
+    expect(view.container.querySelector('[data-hl-part="error"][role="alert"]')!.textContent).toBe('The answer failed');
+    view.unmount();
+    const answer = (text: string): Message[] => [{ id: 'a', role: 'assistant', parts: [{ type: 'text', text }] }];
+    const stopped = render(<MessageList messages={answer('')} status="streaming" doneMessage="Answer stopped" />);
+    stopped.rerender(<MessageList messages={answer('Half')} status="streaming" doneMessage="Answer stopped" />);
+    stopped.rerender(<MessageList messages={answer('Half')} status="done" doneMessage="Answer stopped" />);
+    await run(400);
+    expect(said()).toContain('Answer stopped');
+  });
+
   it('passes the call to approve and deny', () => {
     const onApprove = vi.fn();
     const onDeny = vi.fn();
@@ -186,6 +212,7 @@ describe('MessageList', () => {
     act(() => void fireEvent.scroll(scroller));
     fireEvent.click(screen.getByRole('button', { name: 'Jump to latest' }));
     expect(scroller.scrollTop).toBe(300);
+    expect(document.activeElement).toBe(scroller);
   });
 
   it('renders on the server and has no axe violations', async () => {

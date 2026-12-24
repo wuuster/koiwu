@@ -26,4 +26,4 @@ export function Chat({ messages, status, addToolApprovalResponse }: Props) {
 ```
 
 - Text and tool parts are kept. Reasoning, files, sources and data parts are left out.
-- Tested with AI SDK 7. It imports nothing from the SDK, which stays your app’s own dependency.
+- Tested with AI SDK 7. Approvals need AI SDK 6 or later: on 5, tool calls show but never ask for approval. It imports nothing from the SDK, which stays your app’s own dependency.

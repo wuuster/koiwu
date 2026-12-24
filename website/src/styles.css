@@ -48,6 +48,9 @@ header .link:hover{background:var(--highlight);border-color:#8976bc}
 header .menu-button{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .copy{font:var(--text-small) var(--mono);gap:16px}
+/* A command never wraps: one with no room ends in an ellipsis, and copying still takes all of it. */
+.copy-text{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.copy svg{flex:none}
 .layout{display:grid;grid-template-columns:clamp(262px,17rem,325px) minmax(0,1fr);max-width:var(--canvas);margin:auto;overflow-x:clip}/* the hero's glow reaches past the page edge; clipped (not hidden), so nothing scrolls sideways and the sticky sidebar still sticks */
 aside{position:sticky;top:var(--top);height:calc(100svh - var(--top));overflow:auto;padding:0 16px 40px;scroll-padding-top:92px;border-right:1px solid var(--line)}
 aside input{width:100%;font-size:var(--text-small)}

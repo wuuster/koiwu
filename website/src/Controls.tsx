@@ -27,8 +27,8 @@ export function Icon({id}:{id:keyof typeof paths}){
 export function Copy({value, label, description}:{value:string;label:string;description?:string}){
   const {copy, copied}=useClipboard(1800);
   const announce=useAnnouncer();
-  return <button className="copy" title={description ?? "Copy to clipboard"} aria-label={description} onClick={async()=>{
+  return <button className="copy" title={description ?? `Copy: ${value}`} aria-label={description} onClick={async()=>{
     if (await copy(value)) { announce('Copied to the clipboard'); track('copy', {kind: 'snippet'}); }
     else window.prompt('Copy this text',value);
-  }}>{copied?'Copied':label}<Icon id={copied?'check':'copy'}/></button>
+  }}><span className="copy-text">{copied?'Copied':label}</span><Icon id={copied?'check':'copy'}/></button>
 }

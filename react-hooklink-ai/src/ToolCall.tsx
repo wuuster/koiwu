@@ -4,6 +4,8 @@ import { useAnnouncer } from '@koiwu/react-hooklink';
 export type ToolCallState = 'input-streaming' | 'awaiting-approval' | 'running' | 'done' | 'error' | 'denied';
 
 export interface ToolCallData {
+  /** Tells one call from the next when their names and inputs are the same. */
+  id?: string;
   name: string;
   input?: unknown;
   state: ToolCallState;
@@ -78,9 +80,15 @@ export function ToolCall<T extends ToolCallData = ToolCallData>({ call, describe
   const deny = labels?.deny ?? LABELS.deny;
 
   // What the person is being asked about. If it changes, an earlier click does not count for it.
-  const asked = `${call.name}\n${show(call.input)}\n${call.state}`;
+  const asked = `${call.id ?? ''}\n${call.name}\n${show(call.input)}\n${call.state}`;
   const [answered, setAnswered] = useState<string | null>(null);
   const locked = useRef<string | null>(null);
+  // An answer counts only while the call it was given to is the one shown.
+  useEffect(() => {
+    if (locked.current === null || locked.current === asked) return;
+    locked.current = null;
+    setAnswered(null);
+  }, [asked]);
 
   const before = useRef<ToolCallState | null>(null);
   const spoken = `${title}: ${states[call.state]}`;

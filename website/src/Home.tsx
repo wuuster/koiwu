@@ -1,43 +1,17 @@
 import { useSyncExternalStore } from 'react';
 import { catalog, groups, names } from './catalog';
-import { Explore } from './Explore';
-import { Copy, Icon } from './Controls';
+import { Copy } from './Controls';
 import { Inline } from './Inline';
 import { descriptionOf, introOf } from './library';
 import { version, releaseLine } from './versions';
 import { Link } from './router';
-import { PACKAGE } from './seo';
+import { HeroSlider } from './HeroSlider';
+import type { Route } from './seo';
+import { componentDocs, type ComponentDoc, type ComponentName, packageOfEntry } from './components';
+import { ADD_MCP, PACKAGE } from './seo';
+import sizes from '../.generated/size.json';
 
 const firstSentence = (text = '') => text.split(/(?<=\.) /)[0]!;
-
-const facts = [
-  'React 18 & 19',
-  'TypeScript',
-  'Tree-shakable',
-  'SSR compatible',
-  'MIT license',
-];
-
-/** The headline result of the 1.3 agent evals, linked to the page that shows the numbers. */
-function EvalsCallout() {
-  return (
-    <Link className="evals-callout" to="agent-evals">
-      <span className="evals-figure">
-        <strong>12–15%</strong>
-        <span>cheaper per task</span>
-      </span>
-      <span className="evals-copy">
-        <b>One line in <code>AGENTS.md</code> cut Claude Code’s cost</b>
-        <span className="evals-bars" aria-hidden="true">
-          <span>Before</span><i />
-          <span>With the line</span><i />
-        </span>
-        <span className="evals-note">Same pass rate · 360 eval runs</span>
-        <span className="evals-more">See the results <span aria-hidden="true">→</span></span>
-      </span>
-    </Link>
-  );
-}
 
 function NewIn() {
   return (
@@ -53,17 +27,18 @@ function NewIn() {
       </svg><span>{releaseLine}</span></div>
       <div>
         <p className="eyebrow-small">Version {version}</p>
-        <h2 id="new-in">Documentation alongside your code</h2>
+        <h2 id="new-in">AI pieces that people can trust</h2>
         <p>
-          Each package includes <code>AGENTS.md</code> and API guides for coding agents.
-          Explore the same hooks, forms, tables and charts here, with live TypeScript examples.
+          {releaseLine} adds <code>@koiwu/react-hooklink-ai</code>: streaming and chat components, an approval step for tool calls,
+          questions about your data and form suggestions. It has no runtime dependencies, and core keeps none. Coding agents can now
+          read Hooklink’s docs over MCP.
         </p>
         <p className="new-links">
-          <Link to="useForm">useForm</Link>
-          <Link to="components">Form components</Link>
-          <Link to="data-table">Data table</Link>
-          <Link to="charts">Charts</Link>
-          <Link to="dashboard">Live dashboard</Link>
+          <Link to="ai">AI overview</Link>
+          <Link to="MessageList">MessageList</Link>
+          <Link to="ToolCall">ToolCall</Link>
+          <Link to="useDataAnswer">useDataAnswer</Link>
+          <Link to="mcp-server">MCP server</Link>
         </p>
       </div>
     </section>
@@ -73,33 +48,55 @@ function NewIn() {
 function Hero() {
   return (
     <section className="hero">
-      <p className="eyebrow"><i />Hooklink {version} · React + TypeScript + Agent-ready</p>
-      <h1 tabIndex={-1}>Small, typed React hooks for <em>developers and coding agents.</em></h1>
-      <p className="lede">
-        Every package includes <code>AGENTS.md</code> and API guides, so Claude Code, Codex, and other agents use Hooklink the way it’s documented.
-      </p>
-      <p className="lede lede-note">
-        The hooks package is tree-shakable (<code>sideEffects: false</code>) with no dependencies beyond React, so your app ships only what you import.
-        <code>useBoolean</code> alone adds under 1&nbsp;kB gzipped, and every hook together is about 17&nbsp;kB.
-      </p>
-      <div className="actions">
-        <Copy label={`npm install ${PACKAGE}`} value={`npm install ${PACKAGE}`} />
-        <Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link>
-        <a className="cta ghost" href="#catalog">Browse hooks</a>
+      <HeroSlider
+        first={<>
+          <p className="eyebrow"><i />Hooklink {version} · React + TypeScript · Built for agents and AI apps</p>
+          <h1 tabIndex={-1}>Small, typed React hooks for <em>devs and AI coding agents.</em></h1>
+          <div className="lede-pair">
+            <p className="lede">
+              Hooks, forms, tables and charts for React, now with a package for AI features: streamed chat that screen readers follow,
+              tool calls a person approves, and exact answers about your data. Every package ships its docs inside, so Claude Code, Codex and
+              other agents use Hooklink the way it’s documented.
+            </p>
+            <p className="lede lede-note">
+              The hooks package is tree-shakable (<code>sideEffects: false</code>) with no dependencies beyond React, so your app ships only what you import.
+              <code>useBoolean</code> alone adds under 1&nbsp;kB gzipped, and every export together is about {Math.round(sizes.all / 1000)}&nbsp;kB.
+            </p>
+          </div>
+        </>}
+      />
+      <div className="installs">
+        <Copy label={`npm i ${PACKAGE}`} value={`npm i ${PACKAGE}`} />
+        <Copy label={ADD_MCP} value={ADD_MCP} />
       </div>
-      <ul className="facts">
-        {facts.map((fact) => <li key={fact}>{fact === 'Tree-shakable' ? <Link to="benchmarks">{fact}</Link> : fact}</li>)}
-      </ul>
-      <EvalsCallout />
-      <Explore />
-      <nav className="tracks" aria-label="Explore Hooklink">
-        <Link to="useForm">Forms</Link>
-        <Link to="useFocusTrap">Accessibility</Link>
-        <Link to="dashboard">Live dashboard</Link>
-        <Link to="benchmarks">Benchmarks</Link>
-      </nav>
+      <NewIn />
     </section>
   );
+}
+
+/** The components, charts and data hooks of the other packages, one section for each of their groups. */
+function PieceSections({ from }: { from: Array<'ui' | 'data' | 'ai'> }) {
+  const pieces = Object.entries(componentDocs) as Array<[ComponentName, ComponentDoc]>;
+  return from.map((pack) => {
+    const own = pieces.filter(([, doc]) => packageOfEntry(doc.entry) === pack);
+    return [...new Set(own.map(([, doc]) => doc.group))].map((group) => (
+      <section key={group}>
+        <h2>{{ ui: 'UI', data: 'Data', ai: 'AI' }[pack]} · {group}</h2>
+        <ul>
+          {own
+            .filter(([, doc]) => doc.group === group)
+            .map(([name, doc]) => (
+              <li key={name}>
+                <Link to={name}>
+                  {name}
+                  <span><Inline text={firstSentence(doc.lead)} /></span>
+                </Link>
+              </li>
+            ))}
+        </ul>
+      </section>
+    ));
+  });
 }
 
 function Catalog() {
@@ -123,6 +120,7 @@ function Catalog() {
           </ul>
         </section>
       ))}
+      <PieceSections from={['ui', 'data']} />
     </div>
   );
 }
@@ -161,7 +159,7 @@ export function Home() {
   return (
     <div className="page home">
       <Hero />
-      <NewIn />
+      <div className="catalog"><PieceSections from={['ai']} /></div>
       <Catalog />
       <About />
     </div>

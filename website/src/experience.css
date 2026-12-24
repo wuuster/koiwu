@@ -51,20 +51,6 @@ dialog::backdrop{background:#050511a8;backdrop-filter:blur(4px)}
 .hero .actions>*{min-height:45px}
 .hero .facts{gap:8px 18px;margin:16px auto 0}
 .hero .facts li{padding:0;border:0;border-radius:0;background:transparent;font-size:var(--text-small);color:var(--muted)}
-.evals-callout{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(18px,3vw,32px);max-width:780px;margin:26px auto 0;padding:20px clamp(16px,2.6vw,28px);text-align:left;text-decoration:none;color:var(--text);background:linear-gradient(125deg,var(--highlight),var(--panel) 62%);border:1px solid var(--rule);border-radius:20px;box-shadow:var(--shadow);transition:border-color .2s,transform .18s}
-.evals-callout:hover{border-color:var(--violet);transform:translateY(-2px)}
-.evals-figure{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--code-str)}
-.evals-figure strong{font-size:var(--text-title);line-height:1.05;letter-spacing:-.04em;font-weight:800;white-space:nowrap}
-.evals-figure span{font-size:var(--text-small);font-weight:600}
-.evals-copy{display:flex;flex-direction:column;gap:9px;min-width:0}
-.evals-copy b{font-size:var(--text-lead);line-height:1.35;color:var(--ink)}
-.evals-bars{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 10px;font-size:var(--text-label);color:var(--secondary)}
-.evals-bars i{width:100%;height:8px;border-radius:99px;background:var(--muted);box-shadow:none}
-.evals-bars i:last-child{width:86.5%;background:var(--code-str)}
-.evals-note{font-size:var(--text-small);color:var(--secondary)}
-.evals-more{font-size:var(--text-small);font-weight:700;color:var(--violet)}
-@media(max-width:600px){.evals-callout{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:18px}.evals-figure{flex-direction:row;align-items:baseline;gap:8px;justify-content:start}}
-@media(prefers-reduced-motion:reduce){.evals-callout{transition:none}.evals-callout:hover{transform:none}}
 .spotlight{position:relative;margin:26px auto 0;max-width:780px;padding:0 clamp(14px,2vw,24px) 22px;background:radial-gradient(ellipse at top right,#8052ef12,transparent 65%),var(--panel);border:1px solid var(--edge);border-radius:20px;box-shadow:var(--shadow);text-align:left}
 .spot-top{padding:13px 0;border-bottom:1px solid var(--line);justify-content:space-between}
 .spot-top a{font:600 var(--text-body)/1.4 var(--mono);letter-spacing:-.04em;color:var(--ink);min-width:0}
@@ -203,3 +189,16 @@ article[data-expanded],.lab[data-expanded]{position:fixed;z-index:65;inset:0;wid
 @media(max-width:480px){.page-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.page-actions .page-action{width:100%;padding:10px 8px;gap:6px;font-size:var(--text-small)}.share .page-action svg:last-child{display:none}}
 
 .facts a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+/* The home page's highlight line: one link at a time, with Pause and Next beside it. */
+
+.hero .new-in{margin:30px auto 0}
+
+/* The wordmark, its link icon and the version are gold; darker on the light theme to stay readable. */
+:root{--gold:#f5c451}
+:root[data-hl-theme="light"]{--gold:#855c00}
+header .brand,header .brand svg{color:var(--gold)}
+header .brand sup{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+/* Both commands on one row. Neither wraps: the longer one gets the space left over and ends in an ellipsis. */
+.hero .installs{display:flex;gap:10px;margin:22px 0 0}
+.hero .installs .copy{flex:1 1 auto;min-width:0;height:auto;min-height:44px;padding:8px 12px;gap:8px;font-size:var(--text-label)}
+@media(max-width:600px){.hero .installs{flex-direction:column}.hero .installs .copy{justify-content:space-between}}

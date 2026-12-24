@@ -1,0 +1,23 @@
+/* The AI demos: answers, a chat with a height to scroll in, a log, and the panel of what a screen reader is told. */
+.ai-answer{margin:0;min-height:4.5em;line-height:1.6;text-align:left}
+.ai-chat{max-height:420px;display:flex;flex-direction:column;min-width:0}
+/* In a page of demos the wheel must carry on to the page once the chat is at its end. */
+.ai-chat [data-hl-part=scroll]{overscroll-behavior:auto}
+.ai-log{height:160px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 12px;text-align:left;font:var(--text-small)/1.5 var(--mono)}
+.ai-log p{margin:0}
+.ai-log:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.ai-with-heard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,15rem);gap:16px;align-items:start;text-align:left}
+.ai-heard{margin:0;padding:var(--space-4) 0;font-size:var(--text-small);color:var(--secondary)}
+.ai-heard figcaption{font-weight:600;color:var(--text);margin-bottom:6px}
+.ai-heard ol{margin:0;padding-left:1.25em}
+.ai-heard p{margin:0}
+.ai-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;text-align:left}
+.ai-split figure{margin:0;min-width:0}
+.ai-split figcaption{font-weight:600;font-size:var(--text-small);margin-bottom:6px}
+.ai-split pre{margin:0;max-height:320px;overflow:auto;font-size:var(--text-label);border:1px solid var(--line);border-radius:10px;padding:10px}
+.ai-table{border-collapse:collapse;width:100%;font-size:var(--text-small);text-align:left}
+.ai-table th,.ai-table td{padding:4px 8px;border-bottom:1px solid var(--line)}
+.ai-table td{font-variant-numeric:tabular-nums}
+.ai-letter{margin:0;padding:8px 12px;border-left:3px solid var(--line);text-align:left;color:var(--secondary)}
+.ai-suggest{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+@media (max-width:760px){.ai-with-heard,.ai-split{grid-template-columns:minmax(0,1fr)}}

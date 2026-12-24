@@ -56,6 +56,16 @@ for (const name of Object.keys(await import('@koiwu/react-hooklink'))) {
 sizes.sort((a, b) => b[1] - a[1]);
 writeFileSync('.generated/sizes.json', JSON.stringify(sizes));
 
+// The same for each piece of the AI package, with React and the other Hooklink packages left out, as an app that has them already would see.
+const aiSizes = [];
+const aiPieces = { '@koiwu/react-hooklink-ai': ['useTextStream', 'StreamingText', 'useStickToBottom', 'MessageList', 'fromAISDK', 'useStreamAnnouncer', 'ToolCall', 'useFormSuggestions'], '@koiwu/react-hooklink-ai/data': ['useDataAnswer'] };
+for (const [from, pieces] of Object.entries(aiPieces)) for (const name of pieces) {
+  const input = resolve('.generated/measure.js');
+  writeFileSync(input, `import {${name} as api} from '${from}'; window.example = api;`);
+  aiSizes.push([name, gzipSync(await bundle(input, [], [/^react(\/|$)/, /^@koiwu\/react-hooklink(-data)?(\/|$)/]), { level: 9 }).length]);
+}
+writeFileSync('.generated/ai-sizes.json', JSON.stringify(aiSizes));
+
 // When each page's sources last changed, from git, for "Last updated", structured data and the sitemap.
 // A checkout without history (or without git) simply shows no dates.
 function changed(...paths) {
@@ -70,4 +80,4 @@ for (const file of readdirSync('../react-hooklink/src')) {
   const name = /^([A-Za-z]+)\.tsx?$/.exec(file)?.[1];
   if (name) hooks[name] = changed('../react-hooklink/src/' + file);
 }
-writeFileSync('.generated/updated.json', JSON.stringify({ site: changed('.'), ui: changed('../react-hooklink-ui/src'), data: changed('../react-hooklink-data/src'), hooks }));
+writeFileSync('.generated/updated.json', JSON.stringify({ site: changed('.'), ui: changed('../react-hooklink-ui/src'), data: changed('../react-hooklink-data/src'), ai: changed('../react-hooklink-ai/src'), hooks }));

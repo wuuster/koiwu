@@ -8,6 +8,8 @@ import * as charts from '@koiwu/react-hooklink-ui/charts';
 import * as table from '@koiwu/react-hooklink-ui/table';
 import * as data from '@koiwu/react-hooklink-data';
 import * as hooks from '@koiwu/react-hooklink-data/react';
+import * as ai from '@koiwu/react-hooklink-ai';
+import * as aiData from '@koiwu/react-hooklink-ai/data';
 import * as sample from '../src/showcase/sample';
 
 const modules = new Map(Object.entries({
@@ -18,6 +20,8 @@ const modules = new Map(Object.entries({
   '@koiwu/react-hooklink-ui/charts': charts,
   '@koiwu/react-hooklink-data': data,
   '@koiwu/react-hooklink-data/react': hooks,
+  '@koiwu/react-hooklink-ai': ai,
+  '@koiwu/react-hooklink-ai/data': aiData,
   './sample': sample,
 }));
 const report = err => {

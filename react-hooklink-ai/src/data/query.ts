@@ -39,7 +39,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 
 // A number too large to be exact would already have been rounded on its way here.
 const asText = (value: unknown, what: string): string => {
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return value.length > 1000 ? refuse(`${what} is over 1000 characters`) : value;
   if (typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER) return String(value);
   if (typeof value === 'boolean') return String(value);
   return refuse(`${what} must be text`);
@@ -79,6 +79,7 @@ export function validateQuery(input: unknown, columns: readonly Column[]): DataQ
         if (op === 'in') {
           const values = item['values'];
           if (!Array.isArray(values) || values.length === 0) refuse('"in" needs values');
+          if ((values as unknown[]).length > 100) refuse('"in" takes at most 100 values');
           out.values = (values as unknown[]).map((v) => asText(v, 'a value'));
         } else if (!BOOLEAN_OPS.includes(op) && !ANY_OPS.includes(op)) {
           out.value = asText(item['value'], `the value of ${op}`);

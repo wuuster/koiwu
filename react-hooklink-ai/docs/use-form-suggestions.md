@@ -36,4 +36,5 @@ export function Address({ letter }: { letter: string }) {
 
 - Nothing is written into the form until `accept`, `acceptAll` or the button from `acceptProps`.
 - Suggestions for fields you did not name, empty ones and values outside `options` are dropped.
-- The number ready is announced; no focus moves.
+- The number ready is announced, and so is a failed request; no focus moves.
+- The button from `acceptProps` is named “Use Boston for City”. If it shows other words, pass `labels.accept` so that its name starts with them.

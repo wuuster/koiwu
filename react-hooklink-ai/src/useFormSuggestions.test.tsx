@@ -29,7 +29,7 @@ describe('useFormSuggestions', () => {
     const { hook, onAccept } = setup(async () => ({ city: 'Oslo', size: 'M', note: 'Hi' }));
     await act(() => hook.result.current.suggest(''));
     const props = hook.result.current.acceptProps('city');
-    expect(props).toMatchObject({ type: 'button', 'aria-label': 'Use suggestion for City: Oslo' });
+    expect(props).toMatchObject({ type: 'button', 'aria-label': 'Use Oslo for City' });
     act(() => {
       props.onClick();
       props.onClick();
@@ -56,6 +56,18 @@ describe('useFormSuggestions', () => {
     const failing = setup(() => Promise.reject('offline'));
     await act(() => failing.hook.result.current.suggest(''));
     expect(failing.hook.result.current.error!.message).toBe('offline');
+  });
+
+  it('announces a failure and takes its own button label', async () => {
+    const failing = setup(() => Promise.reject(new Error('offline')));
+    await act(() => failing.hook.result.current.suggest(''));
+    await waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toContain('The suggestions failed'));
+    const { result } = renderHook(() =>
+      useFormSuggestions(fields, { model: async () => ({ city: 'Oslo' }), onAccept: () => {}, labels: { accept: (field, value) => `Bruk ${value} i ${field}` } }),
+    );
+    await act(() => result.current.suggest(''));
+    expect(result.current.acceptProps('city')['aria-label']).toBe('Bruk Oslo i City');
+    expect(result.current.acceptProps('gone' as 'city')['aria-label']).toBe('Bruk  i gone');
   });
 
   it('asks nothing on the server', () => {

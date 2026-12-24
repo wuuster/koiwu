@@ -23,3 +23,4 @@ export function Chat({ messages, busy }: { messages: Message[]; busy: boolean })
 - Give it a height, or it has nothing to scroll in.
 - `onApprove` and `onDeny` get the tool call; run the tool only from `onApprove`.
 - System messages are left out unless `showSystem` is set.
+- With `status="error"` it shows “The answer failed”. After the person stops an answer, pass `doneMessage="Answer stopped"`.

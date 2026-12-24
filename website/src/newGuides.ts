@@ -89,7 +89,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
         'The pass rate did not move. Claude already solves every development task without the docs, so there was no room to gain.',
         'The pointer line is what helps. Told where the docs are, Claude opens them more often and reaches a working answer with less work.',
         'The largest savings are where the traps are: the exact decimal total, the photo upload with limits, the paid-orders total and the country combobox.',
-        'One held-out task, checking a username against a server, failed in 4 of 5 Baseline runs and all 10 docs runs. The code passed the types and tests every time but did not use `useValidation`, though `AGENTS.md` lists it. Fixing that is part of the 1.4 work, with new held-out tasks.',
+        'One held-out task, checking a username against a server, failed in 4 of 5 Baseline runs and all 10 docs runs. The code passed the types and tests every time but did not use `useValidation`, though `AGENTS.md` lists it. Fixing that is planned, with new held-out tasks.',
       ] },
       { type: 'h', text: 'What was not measured' },
       { type: 'list', items: [
@@ -98,7 +98,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
         'The raw run records are kept private. The per-task summary on this page and in the repository is what was published.',
       ] },
       { type: 'h', text: 'Where Hooklink is headed' },
-      { type: 'p', text: 'Planned, not shipped, and plans can change. 1.4 adds a local MCP server, in `@koiwu/react-hooklink-ai`, with its own eval arm, and three AI pieces: `useDataAnswer`, where a model writes the query and the data engine computes the exact answer; `useStreamAnnouncer`, so screen readers hear sentences rather than every token; and `ToolCall`, an approval step that can’t be skipped by accident. It also lists the docs in the MCP registry and Context7, links a Markdown copy of every page, and puts examples in the type declarations. 1.5 looks at a hosted MCP server, a command-line tool for docs and search, and streaming and chat pieces with an adapter for the Vercel AI SDK. Each release reruns these evals.' },
+      { type: 'p', text: '1.5 adds an AI package with streaming and chat pieces, tool approvals and `useDataAnswer`, a local and a hosted MCP server, and a command line for the docs.' },
       { type: 'p', text: '[The full 1.3 results](https://github.com/wuuster/koiwu/blob/master/evals/history/1.3.md) and [the eval harness](https://github.com/wuuster/koiwu/tree/master/evals) are in the repository.' },
       { type: 'links', pages: ['getting-started', 'contribute'] },
     ],
@@ -208,7 +208,7 @@ export function Menu() {
         '[Read the contributing guide](https://github.com/wuuster/koiwu/blob/master/CONTRIBUTING.md) for setup, tests and how the docs are built',
       ] },
       { type: 'h', text: 'What is next' },
-      { type: 'p', text: '1.3 puts docs for coding agents inside each package. 1.4 and 1.5 look at serving those docs to agents over MCP. Plans can change.' },
+      { type: 'p', text: '1.3 puts docs for coding agents inside each package. 1.5 serves them over MCP and adds a package for apps that use AI models. Ideas for the AI pieces are especially welcome: open a feature request.' },
     ],
   },
 };

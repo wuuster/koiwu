@@ -1,3 +1,5 @@
+import { aiComponentDocs } from './aiComponents';
+
 /** One page for each component, table part, chart and data hook of the two packages. */
 export type Group =
   | 'Form fields'
@@ -6,9 +8,12 @@ export type Group =
   | 'Feedback and navigation'
   | 'Table'
   | 'Charts'
-  | 'Data hooks';
+  | 'Data hooks'
+  | 'Chat and streaming'
+  | 'Tools, data and forms';
 
-export type Entry = 'forms' | 'table' | 'charts' | 'data';
+/** `ai` is the AI package's components, which need its stylesheet; `aiHooks` its hooks and helpers; `aiData` its `/data` entry. */
+export type Entry = 'forms' | 'table' | 'charts' | 'data' | 'ai' | 'aiHooks' | 'aiData';
 
 /** What to import from, and the package it needs. */
 export const importPaths: Record<Entry, { from: string; css?: string }> = {
@@ -16,7 +21,14 @@ export const importPaths: Record<Entry, { from: string; css?: string }> = {
   table: { from: '@koiwu/react-hooklink-ui/table', css: '@koiwu/react-hooklink-ui/table.css' },
   charts: { from: '@koiwu/react-hooklink-ui/charts', css: '@koiwu/react-hooklink-ui/charts.css' },
   data: { from: '@koiwu/react-hooklink-data/react' },
+  ai: { from: '@koiwu/react-hooklink-ai', css: '@koiwu/react-hooklink-ai/styles.css' },
+  aiHooks: { from: '@koiwu/react-hooklink-ai' },
+  aiData: { from: '@koiwu/react-hooklink-ai/data' },
 };
+
+/** The package a page's install line and availability come from. */
+export const packageOfEntry = (entry: Entry): 'ui' | 'data' | 'ai' =>
+  entry === 'data' ? 'data' : entry === 'ai' || entry === 'aiHooks' || entry === 'aiData' ? 'ai' : 'ui';
 
 /** Styles needed by the examples, in import order, shared by HTML and Markdown. */
 export function stylesFor(entry: Entry): string[] {
@@ -38,6 +50,8 @@ export interface ComponentDoc {
   /** How to use it, and what to know. */
   notes: string[];
   related: string[];
+  /** Code for a real app, beside the live demo: what to write around the piece. */
+  example?: { intro: string; code: string };
 }
 
 const bound: [string, string, string] = ['form, name', 'Form<T>, Path<T>', 'Pass both to bind this control to a field managed by `useForm`. Omit both for a standalone control.'];
@@ -690,10 +704,14 @@ export const componentDocs = {
     ],
     related: ['DataTable', 'useDataSource'],
   },
+  ...aiComponentDocs,
 } satisfies Record<string, ComponentDoc>;
 
 export type ComponentName = keyof typeof componentDocs;
 export const componentNames = Object.keys(componentDocs) as ComponentName[];
 export const isComponentName = (value: string): value is ComponentName => Object.hasOwn(componentDocs, value);
 
-export const componentGroups: Group[] = ['Form fields', 'Choices', 'Form parts', 'Feedback and navigation', 'Table', 'Charts', 'Data hooks'];
+export const componentGroups: Group[] = ['Form fields', 'Choices', 'Form parts', 'Feedback and navigation', 'Table', 'Charts', 'Data hooks', 'Chat and streaming', 'Tools, data and forms'];
+
+/** The groups of the AI package, in the order its sidebar shows them. */
+export const aiGroups: Group[] = ['Chat and streaming', 'Tools, data and forms'];

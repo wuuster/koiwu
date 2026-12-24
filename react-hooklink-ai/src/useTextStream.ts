@@ -39,6 +39,8 @@ async function* pieces(source: TextSource, signal: AbortSignal): AsyncGenerator<
   const reader = (stream as ReadableStream<Uint8Array | string>).getReader();
   const cancel = () => void reader.cancel().catch(() => {});
   signal.addEventListener('abort', cancel);
+  // Stopped while the request was still out: no abort event is coming.
+  if (signal.aborted) cancel();
   try {
     for (;;) {
       const { done, value } = await reader.read();
@@ -48,6 +50,7 @@ async function* pieces(source: TextSource, signal: AbortSignal): AsyncGenerator<
   } finally {
     signal.removeEventListener('abort', cancel);
     cancel();
+    reader.releaseLock();
   }
 }
 

@@ -2,9 +2,9 @@
 :root {
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --text-label: .75rem;
-  --text-small: .875rem;
-  --text-body: 1rem;
-  --text-lead: 1.125rem;
+  --text-small: .8125rem;
+  --text-body: .875rem;
+  --text-lead: 1rem;
   --text-section: 1.375rem;
   --text-feature: 1.625rem;
   --text-title: clamp(1.75rem, calc(4.2vw * var(--scale, 1)), 2.75rem);
@@ -19,6 +19,9 @@
   --space-8: 2rem;
   --space-12: 3rem;
 }
+
+/* Text with no role of its own, such as in the live demos, reads at the body size. */
+body { font-size: var(--text-body); }
 
 /* Titles share a scale across guides and API pages; the homepage keeps its display treatment. */
 .page h1 { font-size: var(--text-title); line-height: 1.2; letter-spacing: -.03em; margin-block: var(--space-4) var(--space-3); }
@@ -88,15 +91,25 @@ pre code, :is(.prose, .guidance, .reference, .lib) pre code { font-size: inherit
 }
 
 /* Keep the date, author biography and profile links readable as separate groups. */
-.maintainer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-3) var(--space-6); }
+.maintainer { line-height:var(--leading-body); }
 .maintainer p { margin:0; line-height:var(--leading-body); }
-.maintainer-name { font-size:var(--text-body); font-weight:600; white-space:nowrap; }
-.maintainer .maintainer-role { margin-top:.25rem; color:var(--secondary); }
-.maintainer-links { display:flex; gap:var(--space-4); align-items:center; }
-.maintainer-links a { display:inline-flex; align-items:center; min-height:2rem; }
+.maintainer .maintainer-role { color:var(--secondary); }
+.page-tools .updated { margin:0; }
 
 .about .creator-name { margin:0 0 var(--space-2); font-size:var(--text-body); line-height:var(--leading-heading); color:var(--ink); letter-spacing:-.025em; }
 .about .creator-credit { color:var(--text); margin-bottom:.25rem; }
 
 /* Creator details use the same sizes on the homepage and documentation pages. */
 .about > p, .maintainer { font-size:var(--text-small); }
+
+/* Components read at one size everywhere, the same as in the home banner's windows. */
+:root [data-hl] { --hl-font-size: var(--text-label); font-size: var(--text-label); }
+:root [data-hl] :is(button, input, select, textarea, label, legend, th, td, dt, dd, p, li, h3, h4, caption) { font-size: var(--text-label); }
+.demo { font-size: var(--text-small); }
+
+/* A tool call is one box. Its inputs are a plain list inside it, not a second box. */
+:root [data-hl="tool-call"] { padding: var(--space-4); }
+:root [data-hl="tool-call"] > p { margin: 0 0 var(--space-3); }
+:root [data-hl="tool-call"] dl { margin: 0 0 var(--space-4); padding: 0; border: 0; }
+:root [data-hl="tool-call"] dl > div { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-3); padding: .2rem 0; border: 0; }
+:root [data-hl="tool-call"] [data-hl-part="actions"] { gap: var(--space-2); }

@@ -28,6 +28,13 @@ export interface FormSuggestionsOptions<Name extends string> {
   onAccept: (name: Name, value: string) => void;
   /** Announced when suggestions arrive. */
   readyMessage?: (count: number) => string;
+  /** Announced when the request fails. An empty string says nothing. */
+  errorMessage?: string;
+  /**
+   * `accept` names the button that accepts one suggestion. Keep the words the button shows at the start,
+   * so that someone using voice control can say what they see.
+   */
+  labels?: { accept?: (field: string, value: string) => string };
 }
 
 export interface UseFormSuggestions<Name extends string> {
@@ -85,14 +92,14 @@ const IDLE: State = { status: 'idle', error: null, values: {} };
  */
 export function useFormSuggestions<Name extends string>(
   fields: Record<Name, SuggestionField>,
-  { model, onAccept, readyMessage = (count) => (count === 1 ? '1 suggestion ready' : `${count || 'No'} suggestions ready`) }: FormSuggestionsOptions<Name>,
+  { model, onAccept, readyMessage = (count) => (count === 1 ? '1 suggestion ready' : `${count || 'No'} suggestions ready`), errorMessage = 'The suggestions failed', labels }: FormSuggestionsOptions<Name>,
 ): UseFormSuggestions<Name> {
   const [state, setState] = useState<State>(IDLE);
   const announce = useAnnouncer();
   const running = useRef<AbortController | null>(null);
-  const latest = useRef({ fields, model, onAccept, readyMessage });
+  const latest = useRef({ fields, model, onAccept, readyMessage, errorMessage });
   useEffect(() => {
-    latest.current = { fields, model, onAccept, readyMessage };
+    latest.current = { fields, model, onAccept, readyMessage, errorMessage };
   });
   useEffect(() => () => running.current?.abort(), []);
   // What is on offer now, so that two calls in one event do not accept a value twice.
@@ -124,6 +131,7 @@ export function useFormSuggestions<Name extends string>(
       } catch (error) {
         if (signal.aborted) return;
         offer({ status: 'error', values: {}, error: error instanceof Error ? error : new Error(String(error)) });
+        if (latest.current.errorMessage) announce(latest.current.errorMessage, 'assertive');
       }
     },
     [announce, offer],
@@ -131,12 +139,13 @@ export function useFormSuggestions<Name extends string>(
 
   const take = useCallback(
     (name: string) => {
-      const value = offered.current[name];
-      if (value === undefined) return undefined;
+      if (!Object.hasOwn(offered.current, name)) return undefined;
+      const value = offered.current[name]!;
       const { [name]: _taken, ...rest } = offered.current;
       offered.current = rest;
       setState((now) => ({ ...now, values: rest }));
-      return value;
+      // The fields may have changed since this was offered: a removed field or option is not written.
+      return Object.hasOwn(check({ [name]: value }, latest.current.fields), name) ? value : undefined;
     },
     [],
   );
@@ -154,9 +163,11 @@ export function useFormSuggestions<Name extends string>(
   const dismiss = useCallback((name: Name) => void take(name), [take]);
 
   const suggestions = state.values as Partial<Record<Name, string>>;
+  const label = labels?.accept ?? ((field: string, value: string) => `Use ${value} for ${field}`);
   const acceptProps = (name: Name) => ({
     type: 'button' as const,
-    'aria-label': `Use suggestion for ${fields[name].label}: ${suggestions[name] ?? ''}`,
+    // A field that has since been removed is named by its key rather than throwing while rendering.
+    'aria-label': label(fields[name]?.label ?? name, suggestions[name] ?? ''),
     onClick: () => accept(name),
   });
 

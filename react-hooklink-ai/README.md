@@ -211,6 +211,7 @@ export function Chat({ messages, busy }: { messages: Message[]; busy: boolean })
 - Give it a height, or it has nothing to scroll in.
 - `onApprove` and `onDeny` get the tool call; run the tool only from `onApprove`.
 - System messages are left out unless `showSystem` is set.
+- With `status="error"` it shows “The answer failed”. After the person stops an answer, pass `doneMessage="Answer stopped"`.
 
 ## fromAISDK
 
@@ -236,7 +237,7 @@ export function Chat({ messages, status, addToolApprovalResponse }: Props) {
 ```
 
 - Text and tool parts are kept. Reasoning, files, sources and data parts are left out.
-- Tested with AI SDK 7. It imports nothing from the SDK, which stays your app’s own dependency.
+- Tested with AI SDK 7. Approvals need AI SDK 6 or later: on 5, tool calls show but never ask for approval. It imports nothing from the SDK, which stays your app’s own dependency.
 
 ## useFormSuggestions
 
@@ -272,7 +273,8 @@ export function Address({ letter }: { letter: string }) {
 
 - Nothing is written into the form until `accept`, `acceptAll` or the button from `acceptProps`.
 - Suggestions for fields you did not name, empty ones and values outside `options` are dropped.
-- The number ready is announced; no focus moves.
+- The number ready is announced, and so is a failed request; no focus moves.
+- The button from `acceptProps` is named “Use Boston for City”. If it shows other words, pass `labels.accept` so that its name starts with them.
 
 ## Command line
 
@@ -329,14 +331,14 @@ Gzipped, without React, the core hooks or the data engine, which your app alread
 <!-- size:start -->
 | Import | Gzipped |
 |---|---:|
-| `useStreamAnnouncer` | 0.4 KB |
+| `useStreamAnnouncer` | 0.5 KB |
 | `ToolCall` | 0.9 KB |
-| `useDataAnswer` | 2.3 KB |
+| `useDataAnswer` | 2.4 KB |
 | `useTextStream` | 0.7 KB |
-| `useStickToBottom` | 0.5 KB |
+| `useStickToBottom` | 0.7 KB |
 | `StreamingText` | 0.6 KB |
-| `MessageList` | 2.1 KB |
+| `MessageList` | 2.5 KB |
 | `fromAISDK` | 0.4 KB |
-| `useFormSuggestions` | 1.0 KB |
-| `styles.css` | 0.9 KB |
+| `useFormSuggestions` | 1.1 KB |
+| `styles.css` | 1.0 KB |
 <!-- size:end -->

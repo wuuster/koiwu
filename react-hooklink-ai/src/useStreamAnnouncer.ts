@@ -11,6 +11,8 @@ export interface StreamAnnouncerOptions {
   doneMessage?: string;
   /** Said once, assertively, when the status becomes `'error'`. */
   errorMessage?: string;
+  /** Speak text that is already `'done'` when it first appears, such as a sentence that arrived in one update with what follows it. */
+  fromStart?: boolean;
   /** Passed to `useAnnouncer`: needed inside a modal. */
   container?: HTMLElement | null;
 }
@@ -33,13 +35,16 @@ const lastSentenceEnd = (text: string) => {
  */
 export function useStreamAnnouncer(
   text: string,
-  { status, mode = 'sentence', doneMessage = 'Answer finished', errorMessage = 'The answer failed', container }: StreamAnnouncerOptions,
+  { status, mode = 'sentence', doneMessage = 'Answer finished', errorMessage = 'The answer failed', fromStart = false, container }: StreamAnnouncerOptions,
 ): void {
   const announce = useAnnouncer({ container });
   const heard = useRef('');
   const streaming = useRef(false);
+  const fresh = useRef(true);
 
   useEffect(() => {
+    if (fresh.current && fromStart && status === 'done') streaming.current = true;
+    fresh.current = false;
     if (status === 'streaming') {
       // A new answer, or the same one asked for again: start from its beginning.
       if (!streaming.current || !text.startsWith(heard.current)) heard.current = '';
@@ -59,5 +64,5 @@ export function useStreamAnnouncer(
       if (rest) announce(rest);
       if (mode === 'sentence' && doneMessage) announce(doneMessage);
     } else if (status === 'error' && errorMessage) announce(errorMessage, 'assertive');
-  }, [text, status, mode, doneMessage, errorMessage, announce]);
+  }, [text, status, mode, doneMessage, errorMessage, fromStart, announce]);
 }

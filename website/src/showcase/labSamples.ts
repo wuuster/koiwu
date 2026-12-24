@@ -1,6 +1,8 @@
 import * as core from '@koiwu/react-hooklink';
 import * as dataEngine from '@koiwu/react-hooklink-data';
 import * as dataReact from '@koiwu/react-hooklink-data/react';
+import * as ai from '@koiwu/react-hooklink-ai';
+import * as aiData from '@koiwu/react-hooklink-ai/data';
 import * as charts from '@koiwu/react-hooklink-ui/charts';
 import * as forms from '@koiwu/react-hooklink-ui/forms';
 import * as table from '@koiwu/react-hooklink-ui/table';
@@ -17,6 +19,8 @@ const packages: Array<{ from: string; values: string[]; types: string[] }> = [
     types: ['UseDataSource', 'UseDataViewState', 'DataRow', 'Filter', 'Patch', 'Query', 'SortSpec', 'ChartSpec'],
   },
   { from: '@koiwu/react-hooklink-data', values: Object.keys(dataEngine), types: ['Column', 'DataSource'] },
+  { from: '@koiwu/react-hooklink-ai', values: Object.keys(ai), types: ['AISDKMessage', 'Message', 'MessageToolCall', 'StreamStatus', 'SuggestionRequest', 'ToolCallData'] },
+  { from: '@koiwu/react-hooklink-ai/data', values: Object.keys(aiData), types: ['DataAnswerRequest'] },
 ];
 const reactNames = ['CSSProperties', 'Fragment', 'memo', 'useCallback', 'useEffect', 'useId', 'useMemo', 'useRef', 'useState', 'FormEvent', 'ReactNode'];
 const reactTypes = new Set(['CSSProperties', 'FormEvent', 'ReactNode']);
