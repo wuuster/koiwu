@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { catalog, groups, names, isHookName } from './catalog';
 import { aiGroups, componentDocs, componentGroups, componentNames, isComponentName, packageOfEntry } from './components';
 import { Icon } from './Controls';
@@ -7,7 +7,7 @@ import { guides, isGuideName, type GuideName } from './guides';
 import { Link } from './router';
 import { NPM_URL, REPOSITORY, type Route } from './seo';
 
-const sections = ['Core', 'UI', 'Data', 'AI'] as const;
+const sections = ['Core', 'AI', 'Data', 'UI'] as const;
 type Section = typeof sections[number];
 const topics: Record<Section, GuideName[]> = {
   Core: ['getting-started', 'recipes', 'debounce-search-input', 'validate-form-zod', 'compare', 'vs-react-hook-form', 'benchmarks', 'agent-evals', 'inspector', 'contribute'],
@@ -15,7 +15,7 @@ const topics: Record<Section, GuideName[]> = {
   Data: ['data-engine', 'open-large-csv', 'vs-tanstack-table', 'dashboard', 'benchmarks'],
   AI: ['ai'],
 };
-function packageFor(route: Route): Section {
+export function packageFor(route: Route): Section {
   if (isComponentName(route)) return ({ ui: 'UI', data: 'Data', ai: 'AI' } as const)[packageOfEntry(componentDocs[route].entry)];
   if ((aiGuideNames as string[]).includes(route)) return 'AI';
   if (route === 'data-engine') return 'Data';
@@ -47,6 +47,8 @@ interface Props {
 }
 export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) {
   const [tab, setTab] = useState(() => packageFor(route));
+  /** Where each package's list was scrolled to, so switching back returns there. */
+  const scrolls = useRef<Partial<Record<Section, number>>>({});
   // The server cannot know the keyboard, so the Mac sign is drawn first and corrected in the browser.
   const [modifier, setModifier] = useState('⌘');
   useEffect(() => { if (!/Mac|iPhone|iPad/.test(navigator.platform)) setModifier('Ctrl'); }, []);
@@ -72,8 +74,11 @@ export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) 
         <button className="find-doc" onClick={find} aria-haspopup="dialog"><Icon id="search"/>Search docs <kbd>{modifier} K</kbd></button>
         <div className="package-tabs" role="group" aria-label="Package">
           {sections.map(item => <button key={item} aria-pressed={tab === item} onClick={e => {
+            const aside = e.currentTarget.closest('aside');
+            if (aside) scrolls.current[tab] = aside.scrollTop;
             setTab(item);
-            e.currentTarget.closest('aside')?.scrollTo(0,0);
+            // After the other list is shown, so it is tall enough to scroll.
+            requestAnimationFrame(() => aside?.scrollTo(0, scrolls.current[item] ?? 0));
           }}>{item}</button>)}
         </div>
       </div>

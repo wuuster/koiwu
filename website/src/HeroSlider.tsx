@@ -67,7 +67,7 @@ const packageSlides: PackageSlide[] = [
     pill: 'AI',
     pkg: '@koiwu/react-hooklink-ai',
     title: <>AI answers people <em>can follow and trust.</em></>,
-    lede: 'Streamed text read aloud in whole sentences, tool calls that wait for a person to approve, and figures about your data that the model cannot get wrong. Bring your own model and SDK.',
+    lede: 'Streamed text read aloud in whole sentences, tool calls that wait for a person to approve, and figures about your data calculated by the data engine, not the model. Bring your own model and SDK.',
     chips: ['useStreamAnnouncer', 'ToolCall', 'useDataAnswer', 'hooklink-mcp'],
     install: ADD_MCP,
     cta: { label: 'Read the AI guide', to: 'ai' },

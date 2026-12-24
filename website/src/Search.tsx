@@ -7,6 +7,7 @@ import { samples } from './samples';
 import { go } from './router';
 import { pages, type Route } from './seo';
 import { Icon } from './Controls';
+import { packageFor } from './Sidebar';
 
 interface Entry { id: Route; title: string; section: string; text: string }
 function buildIndex(examples: Record<string,string>): Entry[] {
@@ -77,7 +78,7 @@ export function Search({ open, onOpen, onClose }: {open: boolean; onOpen: () => 
         <p role="status">{!term ? 'Quick links' : results.length ? results.length + ' results' : 'No results. Try “form” or “chart”.'}</p>
         <div role="listbox" id="results" aria-label="Search results">
           {results.map((r,i) => <div key={r.id} id={'result-'+i} role="option" aria-selected={i===index}
-            onClick={() => choose(r)}><span>{r.title}</span><small>{r.section}</small></div>)}
+            onClick={() => choose(r)}><span>{r.title}</span><small>{packageFor(r.id)} · {r.section}</small></div>)}
         </div>
         <div className="search-help">↑ ↓ Navigate &nbsp; · &nbsp; Enter Open &nbsp; · &nbsp; Esc Close</div>
       </div>

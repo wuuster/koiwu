@@ -1,6 +1,6 @@
 # @koiwu/react-hooklink-ai
 
-AI pieces for React apps: figures about your data that the model cannot get wrong, screen reader announcements for streamed text, a tool approval step, and a local MCP server for the Hooklink docs. It is not a chat client: bring your own model and SDK.
+AI pieces for React apps: figures about your data calculated by the data engine, not the model, screen reader announcements for streamed text, a tool approval step, and a local MCP server for the Hooklink docs. It is not a chat client: bring your own model and SDK.
 
 ## Install
 

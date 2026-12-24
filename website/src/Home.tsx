@@ -27,11 +27,10 @@ function NewIn() {
       </svg><span>{releaseLine}</span></div>
       <div>
         <p className="eyebrow-small">Version {version}</p>
-        <h2 id="new-in">AI pieces that people can trust</h2>
+        <h2 id="new-in">Introducing Hooklink AI</h2>
         <p>
-          {releaseLine} adds <code>@koiwu/react-hooklink-ai</code>: streaming and chat components, an approval step for tool calls,
-          questions about your data and form suggestions. It has no runtime dependencies, and core keeps none. Coding agents can now
-          read Hooklink’s docs over MCP.
+          <code>@koiwu/react-hooklink-ai</code> brings accessible AI streaming, a person’s approval before tools run, answers about your
+          data calculated by the data engine, and developer docs your coding agent reads over MCP. Bring your own model and SDK.
         </p>
         <p className="new-links">
           <Link to="ai">AI overview</Link>
@@ -51,7 +50,7 @@ function Hero() {
       <HeroSlider
         first={<>
           <p className="eyebrow"><i />Hooklink {version} · React + TypeScript · Built for agents and AI apps</p>
-          <h1 tabIndex={-1}>Small, typed React hooks for <em>devs and AI coding agents.</em></h1>
+          <h1 tabIndex={-1}>The React toolkit for <em>developers and AI agents.</em></h1>
           <div className="lede-pair">
             <p className="lede">
               Hooks, forms, tables and charts for React, now with a package for AI features: streamed chat that screen readers follow,
@@ -120,7 +119,7 @@ function Catalog() {
           </ul>
         </section>
       ))}
-      <PieceSections from={['ui', 'data']} />
+      <PieceSections from={['ai', 'data', 'ui']} />
     </div>
   );
 }
@@ -159,7 +158,6 @@ export function Home() {
   return (
     <div className="page home">
       <Hero />
-      <div className="catalog"><PieceSections from={['ai']} /></div>
       <Catalog />
       <About />
     </div>
