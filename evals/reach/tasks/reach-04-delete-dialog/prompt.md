@@ -1,0 +1,1 @@
+Show a short list of saved items, each with a delete button. Deleting asks for confirmation in a dialog first. While the dialog is open, keyboard users must not be able to tab out of it, Escape closes it, and afterwards focus goes back to the button that opened it.

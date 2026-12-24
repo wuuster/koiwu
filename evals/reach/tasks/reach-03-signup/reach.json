@@ -1,0 +1,1 @@
+{"id": "reach-03-signup", "area": "forms", "fits": ["useForm", "useField", "useValidation", "TextField", "PasswordField", "ErrorSummary", "SubmitButton"]}

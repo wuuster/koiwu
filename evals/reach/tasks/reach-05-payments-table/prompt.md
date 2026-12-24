@@ -1,0 +1,1 @@
+Let the person pick a CSV file of payments (columns id, date, customer, amount, with amounts like 1234.5678) and show it in a table they can sort and filter by customer. Under the table, show the exact total of the amounts for the rows that are showing, with no rounding error.

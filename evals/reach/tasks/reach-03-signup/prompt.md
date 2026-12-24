@@ -1,0 +1,1 @@
+Build a sign-up form with a name, an email address and a password of at least 12 characters. When a field is left with something wrong in it, say what is wrong next to that field, and don't send the form until everything is right. Screen reader users need to hear the messages too.

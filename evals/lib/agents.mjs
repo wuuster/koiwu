@@ -164,7 +164,7 @@ export const agents = {
   /** Claude Code in headless mode. */
   claude: {
     version: () => sh('claude', ['--version'], { check: false }).stdout.trim(),
-    async run({ appDir, prompt, model, timeoutMs, mcpServer }) {
+    async run({ appDir, prompt, model, timeoutMs, mcpServer, pluginDir }) {
       const args = [
         '-p',
         prompt,
@@ -180,6 +180,8 @@ export const agents = {
         '--strict-mcp-config',
       ];
       if (mcpServer) args.push('--mcp-config', JSON.stringify({ mcpServers: { hooklink: { command: process.execPath, args: [mcpServer, '--root', appDir] } } }));
+      // A plugin folder for this run only, such as the Claude Code plugin in the default-reach measure.
+      if (pluginDir) args.push('--plugin-dir', pluginDir);
       if (model) args.push('--model', model);
       const result = await run('claude', args, { cwd: appDir, env: offlineEnv(), timeoutMs });
       const parsed = parseClaude(result.stdout);
