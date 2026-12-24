@@ -1,4 +1,4 @@
-name: Hooklink spec, lint plugin, check and init
+name: Hooklink spec, lint plugin, check, init and action
 
 # Each package's docs/spec.json is generated from its type declarations and spec/notes/. This fails when a
 # committed spec is out of date, doesn't match spec/schema.json, or a note names an export that isn't there.
@@ -73,3 +73,31 @@ jobs:
       # No dependencies: it uses only Node.
       - run: npm test
         working-directory: hooklink-init
+
+  # The action as another repository would use it, on a clean and a broken project, without commenting.
+  action:
+    name: hooklink check action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - id: good
+        uses: ./hooklink-check
+        with:
+          working-directory: hooklink-check/test/fixtures/good
+          comment: 'false'
+      - id: bad
+        uses: ./hooklink-check
+        with:
+          working-directory: hooklink-check/test/fixtures/bad
+          comment: 'false'
+          fail-on-error: 'false'
+      - name: The clean project passed and the broken one didn't
+        env:
+          GOOD: ${{ steps.good.outputs.passed }}
+          BAD: ${{ steps.bad.outputs.passed }}
+        run: test "$GOOD" = true && test "$BAD" = false

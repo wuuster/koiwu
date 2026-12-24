@@ -25,6 +25,7 @@ npx hooklink-check                      # the project in this folder, linting sr
 npx hooklink-check app --src src,lib    # another folder, and other source folders
 npx hooklink-check --url http://localhost:5173 --stylesheet @koiwu/react-hooklink-ui/forms.css
 npx hooklink-check --json               # the report as JSON, for CI or an agent
+npx hooklink-check --markdown           # the report as Markdown, for a pull request comment
 ```
 
 | Option | Meaning |
@@ -35,6 +36,7 @@ npx hooklink-check --json               # the report as JSON, for CI or an agent
 | `--stylesheet <import>` | A Hooklink stylesheet the app imports once at its root, so files that only use the components aren't reported. Repeat it for each one. |
 | `--skip <steps>` | Steps to leave out: `lint`, `types`, `accessibility`. |
 | `--json` | Print the report as JSON. |
+| `--markdown` | Print the report as Markdown. |
 
 It exits 0 when the check passes, 1 when it fails and 2 for an option it doesn't know.
 
@@ -57,6 +59,51 @@ const report = await check('.', { dirs: ['src'], url: 'http://localhost:5173' })
 console.log(formatReport(report));
 process.exitCode = report.passed ? 0 : 1;
 ```
+
+## On pull requests (GitHub Action)
+
+The action in this folder runs the check on a pull request, writes the report to the job summary, and keeps one
+comment on the pull request up to date with it. Install the project's packages first, since the check uses them.
+
+```yaml
+# .github/workflows/hooklink.yml
+name: Hooklink check
+on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write # for the comment; leave it out with comment: false
+
+jobs:
+  hooklink:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: wuuster/koiwu/hooklink-check@hooklink-1.6
+        with:
+          src: src
+          stylesheets: '@koiwu/react-hooklink-ui/forms.css'
+```
+
+Pin a released tag or a commit instead of the branch once 1.6 is released.
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `working-directory` | `.` | The project's folder |
+| `src` | `src` | Folders to lint, comma-separated |
+| `project` | `tsconfig.json` | The tsconfig to type check with |
+| `url` | none | A page of the running app to test for accessibility; start the app in an earlier step |
+| `stylesheets` | none | Hooklink stylesheets the app imports once at its root |
+| `skip` | none | Steps to leave out |
+| `comment` | `true` | Keep one comment on the pull request with the report |
+| `fail-on-error` | `true` | Fail the job when the check fails |
+
+The output `passed` is `true` or `false`. A pull request from a fork gets a read-only token, so it can't be commented
+on; the report is still in the job summary and the log.
 
 ## Tests
 

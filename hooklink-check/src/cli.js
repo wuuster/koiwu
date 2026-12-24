@@ -3,7 +3,7 @@
 //                [--stylesheet @koiwu/react-hooklink-ui/forms.css]... [--skip lint,types,accessibility] [--json]
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { check, formatReport } from './check.js';
+import { check, formatMarkdown, formatReport } from './check.js';
 
 const HELP = `Usage: hooklink-check [folder] [options]
 
@@ -17,6 +17,7 @@ Options:
   --stylesheet <import>  A Hooklink stylesheet the app imports once at its root (repeatable)
   --skip <steps>         Steps to leave out: lint, types, accessibility
   --json                 Print the report as JSON
+  --markdown             Print the report as Markdown, for a pull request comment
   --help                 Show this`;
 
 export function parseArgs(argv) {
@@ -31,6 +32,7 @@ export function parseArgs(argv) {
     };
     if (arg === '--help' || arg === '-h') options.help = true;
     else if (arg === '--json') options.json = true;
+    else if (arg === '--markdown') options.markdown = true;
     else if (arg === '--src') options.dirs = value().split(',').filter(Boolean);
     else if (arg === '--project') options.project = value();
     else if (arg === '--url') options.url = value();
@@ -56,7 +58,7 @@ async function main() {
     return;
   }
   const report = await check(parsed.root, parsed.options);
-  console.log(parsed.options.json ? JSON.stringify(report, null, 2) : formatReport(report));
+  console.log(parsed.options.json ? JSON.stringify(report, null, 2) : parsed.options.markdown ? formatMarkdown(report) : formatReport(report));
   process.exitCode = report.passed ? 0 : 1;
 }
 

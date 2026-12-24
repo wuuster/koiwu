@@ -181,3 +181,22 @@ export function formatReport(report, { limit = 50 } = {}) {
   return out.join('\n');
 }
 
+
+const ICON = { [PASS]: 'Pass', [FAIL]: 'Fail', [NOT_RUN]: 'Not run', [SKIPPED]: 'Skipped' };
+const cell = (text) => String(text).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+
+/** The report as Markdown, for a pull request comment or a job summary. Problems sit in code blocks, as text. */
+export function formatMarkdown(report, { limit = 50, marker = '' } = {}) {
+  const out = [];
+  if (marker) out.push(marker);
+  out.push(`### Hooklink check ${report.passed ? 'passed' : 'failed'}`, '', '| Step | Result | Summary |', '| --- | --- | --- |');
+  for (const step of report.steps) out.push(`| ${step.name} | ${ICON[step.status]} | ${cell(step.summary)} |`);
+  for (const step of report.steps) {
+    const problems = step.problems ?? [];
+    if (!problems.length) continue;
+    const lines = problems.slice(0, limit).map((p) => `${p.file}${p.line ? `:${p.line}:${p.column}` : ''} ${p.severity} ${p.rule}: ${p.message}`.replace(/`{3,}/g, "'''"));
+    if (problems.length > limit) lines.push(`and ${problems.length - limit} more`);
+    out.push('', `<details${step.status === FAIL ? ' open' : ''}><summary>${step.name}: ${problems.length} found</summary>`, '', '```text', ...lines, '```', '', '</details>');
+  }
+  return `${out.join('\n')}\n`;
+}
