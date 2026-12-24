@@ -25,7 +25,13 @@
           "note": "Draws DOM SVG."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "BarChart",
@@ -41,7 +47,16 @@
           "note": "Draws DOM SVG."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "review": [
+        "Its numbers come from the engine through the shared view, not from rows reshaped in React."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "BarChartProps",
@@ -64,7 +79,13 @@
           "note": "Draws DOM SVG."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "CandlestickChartProps",
@@ -123,7 +144,13 @@
           "note": "Draws DOM SVG."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "DonutChartProps",
@@ -146,7 +173,13 @@
           "note": "Draws DOM SVG."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "HistogramProps",
@@ -169,7 +202,16 @@
           "note": "Draws DOM SVG."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "review": [
+        "Its numbers come from the engine through the shared view, not from rows reshaped in React."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "LineChartProps",
@@ -192,7 +234,13 @@
           "note": "Draws DOM SVG."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "ScatterChartProps",
@@ -215,7 +263,13 @@
           "note": "Draws DOM SVG."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "SparklineProps",
@@ -238,7 +292,16 @@
           "note": "Draws DOM SVG."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/charts.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "review": [
+        "The number is shown as the engine's exact text, not passed through Number()."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "StatCardProps",
@@ -284,7 +347,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "CheckboxGroup",
@@ -300,7 +369,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "CheckboxGroupPart",
@@ -352,7 +427,17 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "review": [
+        "Options from a server pass filter={false} and come from onInputChange.",
+        "A list longer than limit (100) is narrowed by the text or fetched, since only limit options are drawn."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "ComboboxOption",
@@ -403,6 +488,20 @@
           "kind": "money",
           "note": "Holds an amount as an exact decimal string. Keep it a string; a JavaScript number rounds it."
         }
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        },
+        {
+          "id": "currency-as-number",
+          "text": "The value is a decimal string such as \"12.50\". Number() or parseFloat on it can lose a cent: keep the string, send it to the server as it is, or use a decimal library."
+        }
+      ],
+      "review": [
+        "The amount stays a string from the field to the server, never a JavaScript number.",
+        "currency is set, so the decimal places fit it (JPY has none)."
       ]
     },
     {
@@ -446,7 +545,20 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        },
+        {
+          "id": "date-as-date",
+          "text": "The value is the browser's text such as \"2026-12-17\", not a Date. For a date, new Date() on it reads midnight UTC, which shows the day before west of UTC: compare or send the text."
+        }
+      ],
+      "review": [
+        "The value is kept as the text the browser gives, and min and max are text of the same form."
+      ]
     },
     {
       "name": "DateFieldProps",
@@ -469,7 +581,16 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "review": [
+        "It is given the form and sits at the top of it; it isn't given focus by hand, since the form already moves focus to the first invalid field."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "ErrorSummaryPart",
@@ -499,7 +620,16 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "review": [
+        "Your own control inside it takes the ids Field gives, so its label, hint and message are read with it."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "FieldChrome",
@@ -537,7 +667,16 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "review": [
+        "accept, maxSize and maxFiles are set where the files have limits, and the server checks them again."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "FileDropPart",
@@ -616,7 +755,16 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "review": [
+        "An empty field (undefined, or null without a form) is handled, and min, max and step are set where the value has limits."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "NumberFieldPart",
@@ -667,7 +815,16 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "review": [
+        "With href, each page is a real link the app can serve; without it, onPageChange moves the page."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "PaginationPart",
@@ -703,6 +860,15 @@
           "kind": "credential",
           "note": "Holds a password. The input has autocomplete=current-password and a button that shows the text."
         }
+      ],
+      "review": [
+        "autoComplete is new-password on a form that sets a password, and the value isn't logged or kept in storage."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
       ]
     },
     {
@@ -726,7 +892,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "ProgressBarPart",
@@ -756,7 +928,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "RadioGroupPart",
@@ -786,7 +964,16 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "review": [
+        "It sits in a <search> element (or role=\"search\") when it searches the whole site."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "SearchFieldPart",
@@ -816,7 +1003,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "SelectPart",
@@ -846,7 +1039,16 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "review": [
+        "One Skeleton in a loading area has a label, so the area says it is loading; the rest are hidden."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "SkeletonPart",
@@ -876,7 +1078,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "SliderPart",
@@ -920,7 +1128,20 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        },
+        {
+          "id": "state-switch-options",
+          "text": "It shows 2 to 7 states, and throws a RangeError with fewer or more. For more, use a Select or a RadioGroup."
+        }
+      ],
+      "review": [
+        "It has 2 to 7 options, and a label that names the setting."
+      ]
     },
     {
       "name": "StateSwitchPart",
@@ -957,7 +1178,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "StepsPart",
@@ -987,7 +1214,16 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "review": [
+        "It is given the form, so it is busy while the form submits; it isn't disabled, which would drop focus."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "SubmitButtonProps",
@@ -1010,7 +1246,16 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "review": [
+        "It is for on or off; a setting with more states uses StateSwitch."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "SwitchPart",
@@ -1040,7 +1285,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "TextAreaProps",
@@ -1063,7 +1314,13 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "TextFieldPart",
@@ -1093,7 +1350,21 @@
           "note": "Renders HTML elements styled by CSS."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/forms.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled."
+        },
+        {
+          "id": "tooltip-is-not-a-name",
+          "text": "A tooltip is a description (aria-describedby), not a name: an icon-only button with a tooltip still needs its own aria-label. Touch screens never show it, so nothing needed to use the page goes in it."
+        }
+      ],
+      "review": [
+        "The element it describes has its own name, and is at least 24 by 24 CSS pixels.",
+        "Nothing in it is needed to use the page, since touch screens never show it."
+      ]
     },
     {
       "name": "TooltipPart",
@@ -1153,7 +1424,13 @@
           "note": "Renders an HTML table and measures DOM elements."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/table.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/table.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/table.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "ColumnFilterPart",
@@ -1191,7 +1468,13 @@
           "note": "Renders an HTML table and measures DOM elements."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/table.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/table.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/table.css, imported once at the app's root, it renders unstyled."
+        }
+      ]
     },
     {
       "name": "DataFiltersPart",
@@ -1226,6 +1509,16 @@
         {
           "kind": "writes-out",
           "note": "Its CSV export writes the rows the table's query matches, in the columns shown, to a file the person downloads."
+        }
+      ],
+      "review": [
+        "Money columns are decimal with their scale.",
+        "It has a label, and loading and error are left to the table, which says them in words."
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/table.css, imported once at the app's root, it renders unstyled."
         }
       ]
     },

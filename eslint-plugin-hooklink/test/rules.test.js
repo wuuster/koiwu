@@ -28,6 +28,38 @@ tester.run('decimal-without-scale', rules['decimal-without-scale'], {
   ],
 });
 
+const SS = "import { StateSwitch } from '@koiwu/react-hooklink-ui/forms';\n";
+tester.run('state-switch-options', rules['state-switch-options'], {
+  valid: [
+    `${SS}<StateSwitch label="Mode" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />;`,
+    `${SS}<StateSwitch label="Mode" options={modes} />;`,
+    `${SS}<StateSwitch label="Mode" options={[...modes]} />;`,
+    "import { StateSwitch } from './mine';\n<StateSwitch options={[]} />;",
+  ],
+  invalid: [
+    { code: `${SS}<StateSwitch label="Mode" options={[{ value: 'a', label: 'A' }]} />;`, errors: [{ message: 'StateSwitch shows 2 to 7 states and throws a RangeError with 1. For more, use a Select or a RadioGroup.' }] },
+    { code: `${SS}<StateSwitch options={['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']} />;`, errors: [{ messageId: 'count' }] },
+    { code: `import { StateSwitch as S } from '@koiwu/react-hooklink-ui/forms';\n<S label="Mode" options={[]} />;`, errors: [{ messageId: 'count' }] },
+  ],
+});
+
+const AI = "import { StreamingText, useStreamAnnouncer } from '@koiwu/react-hooklink-ai';\n";
+tester.run('stream-live-region', rules['stream-live-region'], {
+  valid: [
+    `${AI}function A({ text, status }) { useStreamAnnouncer(text, { status }); return <p>{text}</p>; }`,
+    `${AI}function A({ text, status }) { return <div><StreamingText text={text} status={status} /></div>; }`,
+    `${AI}function A({ text, status }) { return <div aria-live="polite"><StreamingText text={text} status={status} announce="off" /></div>; }`,
+    `${AI}function A({ text, status, count }) { useStreamAnnouncer(text, { status }); return <><p>{text}</p><p aria-live="polite">{count} results</p></>; }`,
+    `${AI}function A({ text }) { return <div aria-live="off"><StreamingText text={text} /></div>; }`,
+    "function A({ text }) { return <div aria-live=\"polite\">{text}</div>; }",
+  ],
+  invalid: [
+    { code: `${AI}function A({ text, status }) { return <div aria-live="polite"><StreamingText text={text} status={status} /></div>; }`, errors: [{ messageId: 'component' }] },
+    { code: `${AI}function A({ text, status }) { return <section role="log"><div><StreamingText text={text} status={status} /></div></section>; }`, errors: [{ messageId: 'component' }] },
+    { code: `${AI}function A({ answer, status }) { const view = <p role="alert">{answer.text}</p>; useStreamAnnouncer(answer.text, { status }); return view; }`, errors: [{ message: 'answer is spoken by useStreamAnnouncer. Shown inside a live region it is read again, token by token: show it in an element without aria-live or a live role.' }] },
+  ],
+});
+
 tester.run('missing-stylesheet', rules['missing-stylesheet'], {
   valid: [
     "import { TextField } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css';",
@@ -94,7 +126,7 @@ describe('the plugin', () => {
     const all = Object.keys(rules).map((r) => `hooklink/${r}`).sort();
     assert.deepEqual(Object.keys(plugin.configs.recommended.rules).sort(), all);
     const errors = Object.entries(plugin.configs.recommended.rules).filter(([, level]) => level === 'error').map(([rule]) => rule).sort();
-    assert.deepEqual(errors, ['hooklink/decimal-without-scale', 'hooklink/no-browser-only-in-ssr', 'hooklink/no-web-only-in-native', 'hooklink/sum-as-number']);
+    assert.deepEqual(errors, ['hooklink/decimal-without-scale', 'hooklink/no-browser-only-in-ssr', 'hooklink/no-web-only-in-native', 'hooklink/state-switch-options', 'hooklink/sum-as-number']);
     assert.deepEqual(Object.keys(plugin.configs.strict.rules).sort(), all);
     assert.ok(Object.values(plugin.configs.strict.rules).every((level) => level === 'error'));
   });
@@ -106,10 +138,10 @@ describe('the plugin', () => {
 
   it('uses the same ids as the traps in the spec', () => {
     const ids = new Set();
-    for (const file of ['react-hooklink', 'react-hooklink-data']) {
+    for (const file of ['react-hooklink', 'react-hooklink-data', 'react-hooklink-ui', 'react-hooklink-ai']) {
       const notes = JSON.parse(readFileSync(new URL(`../../spec/notes/${file}.json`, import.meta.url), 'utf8'));
       for (const note of Object.values(notes)) for (const trap of note.traps ?? []) ids.add(trap.id);
     }
-    for (const rule of ['decimal-without-scale', 'inspector-in-production', 'sum-as-number']) assert.ok(ids.has(rule), rule);
+    for (const rule of ['decimal-without-scale', 'inspector-in-production', 'sum-as-number', 'state-switch-options', 'stream-live-region']) assert.ok(ids.has(rule), rule);
   });
 });

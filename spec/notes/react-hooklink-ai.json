@@ -6,6 +6,16 @@
         "kind": "sent-to-model",
         "note": "Sends the question and the data's column names and types to your model call. No row values are sent; the figures are computed in the page."
       }
+    ],
+    "traps": [
+      {
+        "id": "model-number",
+        "text": "The figures are in answer.rows, computed by the engine as exact text. A number in the model's own words wasn't computed: show the rows' figures."
+      }
+    ],
+    "review": [
+      "The figures shown are from answer.rows, as text, not from the model's reply.",
+      "answer.missing, answer.invalid and answer.truncated are shown when they aren't zero or false."
     ]
   },
   "useFormSuggestions": {
@@ -14,6 +24,84 @@
         "kind": "sent-to-model",
         "note": "Sends the field names and labels, and the context you pass, to your model call."
       }
+    ],
+    "review": [
+      "Suggestions go into the form only from accept, acceptAll or the button from acceptProps.",
+      "If the button shows other words, labels.accept makes its name start with them."
+    ]
+  },
+  "useStreamAnnouncer": {
+    "traps": [
+      {
+        "id": "stream-live-region",
+        "text": "Text that is announced by the hook (or StreamingText) and also shown inside aria-live or role=\"alert\" is read token by token, or twice. Show it in an ordinary element and let the hook speak it."
+      }
+    ],
+    "review": [
+      "The text is shown in an element with no aria-live or role=\"alert\".",
+      "status becomes 'done' or 'error' when the stream ends, so the end is said."
+    ]
+  },
+  "StreamingText": {
+    "traps": [
+      {
+        "id": "stream-live-region",
+        "text": "It speaks the text in sentences itself. Put inside aria-live or role=\"alert\", the text is read token by token, or twice: leave the live region out, or set announce=\"off\" when something else speaks it."
+      }
+    ],
+    "review": [
+      "No element around it has aria-live or role=\"alert\"."
+    ]
+  },
+  "ToolCall": {
+    "traps": [
+      {
+        "id": "tool-runs-before-approval",
+        "text": "The component runs nothing. Run the tool only from onApprove, and check on the server that the person approved: a button is not access control."
+      }
+    ],
+    "review": [
+      "The tool runs only from onApprove, and the server checks the approval itself.",
+      "describe names the action in words the person knows, such as \"send the email\", so the buttons say what they approve."
+    ]
+  },
+  "MessageList": {
+    "traps": [
+      {
+        "id": "tool-runs-before-approval",
+        "text": "onApprove and onDeny only report the person's choice. Run the tool only from onApprove, and check on the server that the person approved."
+      }
+    ],
+    "review": [
+      "It has a height, so it can scroll.",
+      "After the person stops an answer, doneMessage is \"Answer stopped\"."
+    ]
+  },
+  "fromAISDK": {
+    "traps": [
+      {
+        "id": "approval-id",
+        "text": "Answer an approval with the call's approvalId, as addToolApprovalResponse({ id: call.approvalId, approved }), not with the tool call's own id."
+      }
+    ],
+    "review": [
+      "The app uses AI SDK 6 or later where it needs approvals: on 5, tool calls show but never ask."
+    ]
+  },
+  "useTextStream": {
+    "review": [
+      "The signal start is given is passed to the request, so stop ends it.",
+      "The text kept after stop is shown as stopped, not as a finished answer."
+    ]
+  },
+  "useStickToBottom": {
+    "review": [
+      "The element has a height, overflow: auto and tabIndex={0}, and a name if it is a region."
+    ]
+  },
+  "validateQuery": {
+    "review": [
+      "A model's tool input is checked with it before anything runs, and a DataQueryError is shown, not ignored."
     ]
   }
 }

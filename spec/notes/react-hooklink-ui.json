@@ -6,6 +6,9 @@
         "kind": "credential",
         "note": "Holds a password. The input has autocomplete=current-password and a button that shows the text."
       }
+    ],
+    "review": [
+      "autoComplete is new-password on a form that sets a password, and the value isn't logged or kept in storage."
     ]
   },
   "CurrencyField": {
@@ -14,6 +17,16 @@
         "kind": "money",
         "note": "Holds an amount as an exact decimal string. Keep it a string; a JavaScript number rounds it."
       }
+    ],
+    "traps": [
+      {
+        "id": "currency-as-number",
+        "text": "The value is a decimal string such as \"12.50\". Number() or parseFloat on it can lose a cent: keep the string, send it to the server as it is, or use a decimal library."
+      }
+    ],
+    "review": [
+      "The amount stays a string from the field to the server, never a JavaScript number.",
+      "currency is set, so the decimal places fit it (JPY has none)."
     ]
   },
   "DataTable": {
@@ -22,6 +35,110 @@
         "kind": "writes-out",
         "note": "Its CSV export writes the rows the table's query matches, in the columns shown, to a file the person downloads."
       }
+    ],
+    "review": [
+      "Money columns are decimal with their scale.",
+      "It has a label, and loading and error are left to the table, which says them in words."
+    ]
+  },
+  "NumberField": {
+    "review": [
+      "An empty field (undefined, or null without a form) is handled, and min, max and step are set where the value has limits."
+    ]
+  },
+  "DateField": {
+    "traps": [
+      {
+        "id": "date-as-date",
+        "text": "The value is the browser's text such as \"2026-12-17\", not a Date. For a date, new Date() on it reads midnight UTC, which shows the day before west of UTC: compare or send the text."
+      }
+    ],
+    "review": [
+      "The value is kept as the text the browser gives, and min and max are text of the same form."
+    ]
+  },
+  "StateSwitch": {
+    "traps": [
+      {
+        "id": "state-switch-options",
+        "text": "It shows 2 to 7 states, and throws a RangeError with fewer or more. For more, use a Select or a RadioGroup."
+      }
+    ],
+    "review": [
+      "It has 2 to 7 options, and a label that names the setting."
+    ]
+  },
+  "Tooltip": {
+    "traps": [
+      {
+        "id": "tooltip-is-not-a-name",
+        "text": "A tooltip is a description (aria-describedby), not a name: an icon-only button with a tooltip still needs its own aria-label. Touch screens never show it, so nothing needed to use the page goes in it."
+      }
+    ],
+    "review": [
+      "The element it describes has its own name, and is at least 24 by 24 CSS pixels.",
+      "Nothing in it is needed to use the page, since touch screens never show it."
+    ]
+  },
+  "Combobox": {
+    "review": [
+      "Options from a server pass filter={false} and come from onInputChange.",
+      "A list longer than limit (100) is narrowed by the text or fetched, since only limit options are drawn."
+    ]
+  },
+  "FileDrop": {
+    "review": [
+      "accept, maxSize and maxFiles are set where the files have limits, and the server checks them again."
+    ]
+  },
+  "SearchField": {
+    "review": [
+      "It sits in a <search> element (or role=\"search\") when it searches the whole site."
+    ]
+  },
+  "SubmitButton": {
+    "review": [
+      "It is given the form, so it is busy while the form submits; it isn't disabled, which would drop focus."
+    ]
+  },
+  "ErrorSummary": {
+    "review": [
+      "It is given the form and sits at the top of it; it isn't given focus by hand, since the form already moves focus to the first invalid field."
+    ]
+  },
+  "Field": {
+    "review": [
+      "Your own control inside it takes the ids Field gives, so its label, hint and message are read with it."
+    ]
+  },
+  "Skeleton": {
+    "review": [
+      "One Skeleton in a loading area has a label, so the area says it is loading; the rest are hidden."
+    ]
+  },
+  "Switch": {
+    "review": [
+      "It is for on or off; a setting with more states uses StateSwitch."
+    ]
+  },
+  "Pagination": {
+    "review": [
+      "With href, each page is a real link the app can serve; without it, onPageChange moves the page."
+    ]
+  },
+  "BarChart": {
+    "review": [
+      "Its numbers come from the engine through the shared view, not from rows reshaped in React."
+    ]
+  },
+  "LineChart": {
+    "review": [
+      "Its numbers come from the engine through the shared view, not from rows reshaped in React."
+    ]
+  },
+  "StatCard": {
+    "review": [
+      "The number is shown as the engine's exact text, not passed through Number()."
     ]
   }
 }

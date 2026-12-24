@@ -37,7 +37,16 @@
       "status": "stable",
       "signature": "function fromAISDK(messages: readonly AISDKMessage[]): Message[]",
       "summary": "Turns `useChat` messages into the messages `MessageList` shows. Text and tool parts are kept; reasoning, files, sources and data parts are left out.",
-      "docs": "docs/from-ai-sdk.md"
+      "docs": "docs/from-ai-sdk.md",
+      "traps": [
+        {
+          "id": "approval-id",
+          "text": "Answer an approval with the call's approvalId, as addToolApprovalResponse({ id: call.approvalId, approved }), not with the tool call's own id."
+        }
+      ],
+      "review": [
+        "The app uses AI SDK 6 or later where it needs approvals: on 5, tool calls show but never ask."
+      ]
     },
     {
       "name": "Message",
@@ -54,7 +63,21 @@
       "signature": "function MessageList({ messages, status, announce, doneMessage, onApprove, onDeny, describe, renderText, showSystem, labels, className }: MessageListProps): react.JSX.Element",
       "summary": "A conversation: messages named by who wrote them, an answer spoken in sentences, tool calls with their approval step, and a list that follows new text until the person scrolls up. It holds no messages itself.",
       "docs": "docs/message-list.md",
-      "stylesheet": "@koiwu/react-hooklink-ai/styles.css"
+      "stylesheet": "@koiwu/react-hooklink-ai/styles.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ai/styles.css, imported once at the app's root, it renders unstyled."
+        },
+        {
+          "id": "tool-runs-before-approval",
+          "text": "onApprove and onDeny only report the person's choice. Run the tool only from onApprove, and check on the server that the person approved."
+        }
+      ],
+      "review": [
+        "It has a height, so it can scroll.",
+        "After the person stops an answer, doneMessage is \"Answer stopped\"."
+      ]
     },
     {
       "name": "MessageListLabels",
@@ -115,7 +138,20 @@
       "signature": "function StreamingText({ text, status, announce, render, className, ...options }: StreamingTextProps): react.JSX.Element",
       "summary": "Text that arrives in pieces, shown as it comes and spoken in whole sentences.",
       "docs": "docs/streaming-text.md",
-      "stylesheet": "@koiwu/react-hooklink-ai/styles.css"
+      "stylesheet": "@koiwu/react-hooklink-ai/styles.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ai/styles.css, imported once at the app's root, it renders unstyled."
+        },
+        {
+          "id": "stream-live-region",
+          "text": "It speaks the text in sentences itself. Put inside aria-live or role=\"alert\", the text is read token by token, or twice: leave the live region out, or set announce=\"off\" when something else speaks it."
+        }
+      ],
+      "review": [
+        "No element around it has aria-live or role=\"alert\"."
+      ]
     },
     {
       "name": "StreamingTextProps",
@@ -175,7 +211,21 @@
       "signature": "function ToolCall<T extends ToolCallData = ToolCallData>({ call, describe, onApprove, onDeny, labels, className, children }: ToolCallProps<T>): react.JSX.Element",
       "summary": "One tool call a model asked for, with its real inputs and, when it waits, an approval step.",
       "docs": "docs/tool-call.md",
-      "stylesheet": "@koiwu/react-hooklink-ai/styles.css"
+      "stylesheet": "@koiwu/react-hooklink-ai/styles.css",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ai/styles.css, imported once at the app's root, it renders unstyled."
+        },
+        {
+          "id": "tool-runs-before-approval",
+          "text": "The component runs nothing. Run the tool only from onApprove, and check on the server that the person approved: a button is not access control."
+        }
+      ],
+      "review": [
+        "The tool runs only from onApprove, and the server checks the approval itself.",
+        "describe names the action in words the person knows, such as \"send the email\", so the buttons say what they approve."
+      ]
     },
     {
       "name": "ToolCallData",
@@ -219,6 +269,10 @@
           "kind": "sent-to-model",
           "note": "Sends the field names and labels, and the context you pass, to your model call."
         }
+      ],
+      "review": [
+        "Suggestions go into the form only from accept, acceptAll or the button from acceptProps.",
+        "If the button shows other words, labels.accept makes its name start with them."
       ]
     },
     {
@@ -236,7 +290,10 @@
       "signature": "function useStickToBottom({ threshold }?: StickToBottomOptions): UseStickToBottom",
       "summary": "Keeps a scrolling element at its end while content grows, until the person scrolls up to read, and again once they return to the end. It never animates, so nothing moves on its own.",
       "docs": "docs/use-stick-to-bottom.md",
-      "client": true
+      "client": true,
+      "review": [
+        "The element has a height, overflow: auto and tabIndex={0}, and a name if it is a region."
+      ]
     },
     {
       "name": "UseStickToBottom",
@@ -253,7 +310,17 @@
       "signature": "function useStreamAnnouncer(text: string, { status, mode, doneMessage, errorMessage, fromStart, container }: StreamAnnouncerOptions): void",
       "summary": "Tells screen readers about text that arrives in pieces, such as a model's answer, without reading it token by token. Show the text in an ordinary element with no `aria-live`; this does the speaking.",
       "docs": "docs/use-stream-announcer.md",
-      "client": true
+      "client": true,
+      "traps": [
+        {
+          "id": "stream-live-region",
+          "text": "Text that is announced by the hook (or StreamingText) and also shown inside aria-live or role=\"alert\" is read token by token, or twice. Show it in an ordinary element and let the hook speak it."
+        }
+      ],
+      "review": [
+        "The text is shown in an element with no aria-live or role=\"alert\".",
+        "status becomes 'done' or 'error' when the stream ends, so the end is said."
+      ]
     },
     {
       "name": "useTextStream",
@@ -263,7 +330,11 @@
       "signature": "function useTextStream({ throttleMs }?: TextStreamOptions): UseTextStream",
       "summary": "Reads a plain text stream into state, such as a model's answer: characters split between chunks are joined, renders are throttled, and `stop` aborts the request.",
       "docs": "docs/use-text-stream.md",
-      "client": true
+      "client": true,
+      "review": [
+        "The signal start is given is passed to the request, so stop ends it.",
+        "The text kept after stop is shown as stopped, not as a finished answer."
+      ]
     },
     {
       "name": "UseTextStream",
@@ -351,6 +422,16 @@
           "kind": "sent-to-model",
           "note": "Sends the question and the data's column names and types to your model call. No row values are sent; the figures are computed in the page."
         }
+      ],
+      "traps": [
+        {
+          "id": "model-number",
+          "text": "The figures are in answer.rows, computed by the engine as exact text. A number in the model's own words wasn't computed: show the rows' figures."
+        }
+      ],
+      "review": [
+        "The figures shown are from answer.rows, as text, not from the model's reply.",
+        "answer.missing, answer.invalid and answer.truncated are shown when they aren't zero or false."
       ]
     },
     {
@@ -366,7 +447,10 @@
       "import": "@koiwu/react-hooklink-ai/data",
       "status": "stable",
       "signature": "function validateQuery(input: unknown, columns: readonly Column[]): DataQuery",
-      "summary": "Checks a model's tool input against the columns of the data. Throws `DataQueryError` for anything else."
+      "summary": "Checks a model's tool input against the columns of the data. Throws `DataQueryError` for anything else.",
+      "review": [
+        "A model's tool input is checked with it before anything runs, and a DataQueryError is shown, not ignored."
+      ]
     }
   ]
 }

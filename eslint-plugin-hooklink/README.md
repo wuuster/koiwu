@@ -1,7 +1,7 @@
 # @koiwu/eslint-plugin-hooklink
 
 ESLint rules for the Hooklink packages. Each one catches a mistake that compiles and looks right, at the moment it
-is written, whether a person or a coding agent wrote it. The first rules are named after the trap ids in each
+is written, whether a person or a coding agent wrote it. The first rules, and `state-switch-options` and `stream-live-region`, are named after the trap ids in each
 package's `docs/spec.json`, so the spec, this plugin and `hooklink check` name a mistake the same way; the others
 read the spec itself.
 
@@ -45,6 +45,7 @@ export default [hooklink.configs.strict];
 | [`sum-as-number`](#sum-as-number) | error | A sum or mean from the data engine turned into a JavaScript number |
 | [`no-browser-only-in-ssr`](#no-browser-only-in-ssr) | error | A Hooklink hook called in a React Server Component |
 | [`no-web-only-in-native`](#no-web-only-in-native) | error | A web-only export in React Native code |
+| [`state-switch-options`](#state-switch-options) | error | A `StateSwitch` with fewer than 2 or more than 7 options, which throws |
 | [`inspector-in-production`](#inspector-in-production) | warn | `inspector.enable()` outside a development-only check |
 | [`no-deep-import`](#no-deep-import) | warn | An import from a package's own files instead of its entry points |
 | [`missing-stylesheet`](#missing-stylesheet) | warn | Components used without their stylesheet |
@@ -52,6 +53,7 @@ export default [hooklink.configs.strict];
 | [`prefer-use-debounce`](#prefer-use-debounce) | warn | A debounce written by hand in `useEffect` |
 | [`prefer-built-in-hook`](#prefer-built-in-hook) | warn | An interval, event listener, media query or saved state written by hand |
 | [`no-deprecated`](#no-deprecated) | warn | An export the spec marks as deprecated |
+| [`stream-live-region`](#stream-live-region) | warn | Streamed text that Hooklink speaks, shown inside a live region as well |
 
 In `strict`, every rule is an error.
 
@@ -85,6 +87,35 @@ check your bundler removes from production builds: `import.meta.env.DEV`, `proce
 import { inspector } from '@koiwu/react-hooklink';
 
 if (import.meta.env.DEV) inspector.enable(); // fine
+```
+
+### state-switch-options
+
+`StateSwitch` shows 2 to 7 states and throws a `RangeError` with fewer or more, so the page breaks when it renders.
+Reports an `options` list written out in place with too few or too many items. A list built elsewhere isn't counted.
+
+```tsx
+import { StateSwitch } from '@koiwu/react-hooklink-ui/forms';
+
+<StateSwitch label="Heating" options={[{ value: 'on', label: 'On' }]} />; // reported: one option
+```
+
+For more than 7 states, use a `Select` or a `RadioGroup`.
+
+### stream-live-region
+
+`StreamingText` and `useStreamAnnouncer` speak streamed text in whole sentences. Shown inside an element with
+`aria-live`, or with the role `alert`, `status` or `log`, the same text is read again, token by token. Reports
+`StreamingText` inside such an element (unless it has `announce="off"`), and text passed to `useStreamAnnouncer` that
+is shown inside one.
+
+```tsx
+import { useStreamAnnouncer } from '@koiwu/react-hooklink-ai';
+
+export function Answer({ text, status }) {
+  useStreamAnnouncer(text, { status });
+  return <p aria-live="polite">{text}</p>; // reported: show it in a plain <p>
+}
 ```
 
 ### missing-stylesheet

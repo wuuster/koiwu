@@ -23,9 +23,11 @@ The lint rules catch these in the code itself, whatever the review below finds:
 | `sum-as-number` | error | An exact sum or mean turned into a JavaScript number |
 | `no-browser-only-in-ssr` | error | A hook, or another client-only export, in a React Server Component |
 | `no-web-only-in-native` | error | An export that can't work in React Native, in React Native code |
+| `state-switch-options` | error | A `StateSwitch` with fewer than 2 or more than 7 options, which throws when it renders |
 | `inspector-in-production` | warning | The inspector turned on outside development |
 | `missing-stylesheet` | warning | A component whose stylesheet isn't imported |
 | `prefer-use-debounce`, `prefer-built-in-hook` | warning | A timer, listener or storage effect written by hand that a hook does |
+| `stream-live-region` | warning | Streamed text that Hooklink speaks, shown inside a live region too, so it is read twice |
 | `no-deep-import`, `no-deprecated`, `native-needs-changes` | warning | An import path that isn't public, a deprecated export, an export that needs changes in React Native |
 
 ## 2. Read the spec for each export the change uses
@@ -44,7 +46,7 @@ against these fields:
   server, where there is no window.
 - **`status`**: an `experimental` export may change in a minor release; a `deprecated` one names what to use instead.
 
-Every export of core and every hook of the data package has `review` lines; the ui and ai packages get theirs next.
+Every export of core, the data package's hooks, and the components and hooks of the ui and ai packages that have something to check have `review` lines. Every ui and ai component with a stylesheet also carries the `missing-stylesheet` trap.
 
 ## 3. Then the usual
 

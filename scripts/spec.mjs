@@ -185,6 +185,10 @@ async function buildSpec(dir, ts) {
         if (note.summary && !item.summary) item.summary = note.summary;
         for (const key of ['status', 'client', 'serverRendering', 'sensitive', 'traps', 'review', 'replaces', 'deprecated', 'stylesheet', 'size']) if (key in note) item[key] = note[key];
       }
+      // A component with a stylesheet carries the trap the missing-stylesheet lint rule is named after.
+      if (item.stylesheet && !item.traps?.some((t) => t.id === 'missing-stylesheet')) {
+        item.traps = [{ id: 'missing-stylesheet', text: `Without ${item.stylesheet}, imported once at the app's root, it renders unstyled.` }, ...(item.traps ?? [])];
+      }
       const key = `${entry.import} ${name}`;
       if (seen.has(key)) continue;
       seen.add(key);

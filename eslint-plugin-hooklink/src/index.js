@@ -10,6 +10,8 @@ import noDeprecated from './rules/no-deprecated.js';
 import noWebOnlyInNative from './rules/no-web-only-in-native.js';
 import preferBuiltInHook from './rules/prefer-built-in-hook.js';
 import preferUseDebounce from './rules/prefer-use-debounce.js';
+import stateSwitchOptions from './rules/state-switch-options.js';
+import streamLiveRegion from './rules/stream-live-region.js';
 import sumAsNumber from './rules/sum-as-number.js';
 
 const rules = {
@@ -23,6 +25,8 @@ const rules = {
   'no-web-only-in-native': noWebOnlyInNative,
   'prefer-built-in-hook': preferBuiltInHook,
   'prefer-use-debounce': preferUseDebounce,
+  'state-switch-options': stateSwitchOptions,
+  'stream-live-region': streamLiveRegion,
   'sum-as-number': sumAsNumber,
 };
 
@@ -42,6 +46,7 @@ plugin.configs.recommended = {
     'hooklink/sum-as-number': 'error',
     'hooklink/no-browser-only-in-ssr': 'error',
     'hooklink/no-web-only-in-native': 'error',
+    'hooklink/state-switch-options': 'error',
     'hooklink/inspector-in-production': 'warn',
     'hooklink/no-deep-import': 'warn',
     'hooklink/missing-stylesheet': 'warn',
@@ -49,6 +54,7 @@ plugin.configs.recommended = {
     'hooklink/prefer-use-debounce': 'warn',
     'hooklink/prefer-built-in-hook': 'warn',
     'hooklink/no-deprecated': 'warn',
+    'hooklink/stream-live-region': 'warn',
   },
 };
 
