@@ -37,6 +37,21 @@
         "type": "string",
         "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[A-Za-z0-9.-]+)?$"
       }
+    },
+    "removed": {
+      "type": "array",
+      "description": "Exports removed before a major release because it was necessary, such as to fix a security problem, each with the release and the reason. The stability promise allows this only with the reason given here and in the changelog.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "import", "version", "reason"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "import": { "type": "string", "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[A-Za-z0-9.-]+)?$" },
+          "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
     }
   },
   "$defs": {

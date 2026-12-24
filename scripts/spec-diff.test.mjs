@@ -32,3 +32,11 @@ test('a changed signature is listed for a person to judge, and additions are cou
   assert.deepEqual(result.changed, ['useA from @koiwu/react-hooklink']);
   assert.deepEqual(result.added, ['useB from @koiwu/react-hooklink']);
 });
+
+test('an export removed early with a reason in the spec is allowed, and listed', () => {
+  const before = spec('1.6.0', [e('useA'), e('useB')]);
+  const after = { ...spec('1.7.0', [e('useB')]), removed: [{ name: 'useA', import: '@koiwu/react-hooklink', version: '1.7.0', reason: 'It could leak a token, and no safe fix kept its behaviour.' }] };
+  const result = diff(before, after);
+  assert.deepEqual(result.breaking, []);
+  assert.deepEqual(result.removedEarly, ['useA from @koiwu/react-hooklink: It could leak a token, and no safe fix kept its behaviour.']);
+});

@@ -47,6 +47,7 @@ spec of the code it is working with.
 | `specVersion` | The format of this file. It goes up only when a field changes meaning or goes away; new optional fields don't change it. |
 | `package`, `version` | The package and version the spec describes. |
 | `entries` | Every public import path of the package, code and stylesheets, including the paths that load one export. Anything else is a deep import. |
+| `removed` | Exports taken out before a major release because they had to be, such as for a security fix, each with `name`, `import`, `version` and `reason`. Written as `$removed` in the package's notes. Missing when there are none. |
 | `exports[].name` | The export's name, as imported. |
 | `exports[].kind` | `hook`, `component`, `function`, `class`, `constant` or `type`. |
 | `exports[].import` | The import path that has it, such as `@koiwu/react-hooklink-ui/forms`. |

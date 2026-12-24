@@ -10,7 +10,7 @@ New in Hooklink 1.6. It covers `@koiwu/react-hooklink` from 1.6.0, and `@koiwu/r
 ## What doesn't break in a minor or patch release
 
 Versions follow [semantic versioning](https://semver.org). Within one major version (1.x), a minor or patch release
-doesn't break these:
+doesn't break these, except where [an export has to go sooner](#when-an-export-has-to-go-sooner):
 
 - **Stable exports.** Every export that `docs/spec.json` lists with `"status": "stable"`: it stays, under the same
   name and import path, and code that type checks and works against its documented signature keeps doing both. New
@@ -44,7 +44,7 @@ doesn't break these:
 - A fix that makes an export do what its docs already said, when it didn't. If code may rely on the old behaviour,
   the changelog says so in its own line.
 - A security fix, when a safe fix can't keep the old behaviour. The changelog and the security advisory say what
-  changed and why.
+  changed and why. If the fix removes an export, it follows [When an export has to go sooner](#when-an-export-has-to-go-sooner).
 
 ## How a breaking change is made
 
@@ -52,14 +52,22 @@ doesn't break these:
    `"status": "deprecated"` with `deprecated.use` and `deprecated.removedIn`, the `no-deprecated` lint rule warns where
    it is used, and it warns once in development (never in production). It keeps working as before.
 2. **Keep it for a while.** A deprecated export stays at least until the next major release, and at least 6 months
-   after the release that deprecated it, whichever is later.
+   after the release that deprecated it, whichever is later. That is the usual window; it can be longer when people
+   need more time to move.
 3. **Remove it in a major.** The major's changelog lists every removal with what replaces it, and a codemod does the
    change where it is mechanical.
 
 ## Long-term support
 
 When 2.0 is released, the last 1.x minor gets security fixes, and fixes for bugs that lose or corrupt data, for 12
-months. Each of those is a patch release.
+months. Each of those is a patch release. That is the usual period; it can be longer when necessary.
+
+## When an export has to go sooner
+
+An export can be removed before a major release, or before its 6 months are up, when that is necessary, such as when
+it can't be kept safe. The changelog says why, in its own line, and so does the spec: the export is listed in
+`removed` with the release and the reason (written as `$removed` in `spec/notes/<package>.json`). The CI check below
+accepts a removal only when it is listed there.
 
 ## Packages before 1.0
 
@@ -73,7 +81,7 @@ minor release (0.2 to 0.3) counts as a major: it may break things, and deprecate
   committed spec is out of date.
 - On every pull request, `scripts/spec-diff.mjs` compares the specs with the base branch. It fails when a stable or
   deprecated export, or an import path, is gone, or a stable export became experimental, unless the version is a
-  major (in 0.x, a minor). It lists every changed signature for the reviewer to judge, since a changed signature can be
+  major (in 0.x, a minor) or the spec lists the export as removed early, with its reason. It lists every changed signature for the reviewer to judge, since a changed signature can be
   compatible, such as a new optional option.
 - `scripts/check-core-deps.mjs` fails when core gains a dependency, and `react-hooklink/scripts/size.mjs` fails when an
   export is over its budget.

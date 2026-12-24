@@ -214,6 +214,11 @@ async function buildSpec(dir, ts) {
     ]),
   ].sort();
   const spec = { specVersion: SPEC_VERSION, package: pkg.name, version: pkg.version, entries: entryPaths, exports: exportsOut };
+  // An export taken out before a major release because it had to be (STABILITY.md), with the reason.
+  if (Array.isArray(notes.$removed) && notes.$removed.length) {
+    spec.removed = notes.$removed;
+    for (const r of notes.$removed) if (exportsOut.some((e) => e.name === r.name && e.import === r.import)) problems.push(`spec/notes/${dir}.json lists ${r.name} from ${r.import} as removed, but it is still exported`);
+  }
   const schema = JSON.parse(readFileSync(join(ROOT, 'spec', 'schema.json'), 'utf8'));
   problems.push(...validate(schema, spec).map((e) => `${dir}/docs/spec.json: ${e}`));
   return { spec, problems };

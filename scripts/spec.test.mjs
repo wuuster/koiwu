@@ -51,6 +51,9 @@ test('kinds', () => {
 test('the schema accepts a good spec and names what is wrong with a bad one', () => {
   const good = { specVersion: 1, package: '@koiwu/react-hooklink', version: '1.6.0', exports: [{ name: 'useDebounce', kind: 'hook', import: '@koiwu/react-hooklink', status: 'stable', signature: 'function useDebounce<T>(value: T, delay: number): T', traps: [{ id: 'unstable-value', text: 'x' }] }] };
   assert.deepEqual(validate(schema, good), []);
+  const removed = [{ name: 'useOld', import: '@koiwu/react-hooklink', version: '1.7.0', reason: 'A security fix.' }];
+  assert.deepEqual(validate(schema, { ...good, removed }), []);
+  assert.deepEqual(validate(schema, { ...good, removed: [{ ...removed[0], version: 'soon', reason: undefined }] }).length > 0, true);
   const bad = { ...good, specVersion: 2, exports: [{ ...good.exports[0], kind: 'widget', extra: true, traps: [{ id: 'Bad Id', text: 'x' }] }] };
   assert.deepEqual(validate(schema, bad), [
     'spec.specVersion must be 1',

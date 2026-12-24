@@ -5,7 +5,8 @@
 //   node scripts/spec-diff.mjs v1.5.0 --json      the same, as JSON
 //
 // It fails (exit 1) when a stable export or a public import path is gone, or a stable export became experimental,
-// unless the package's major version went up (0.x: its minor). It lists, without failing, every export whose
+// unless the package's major version went up (0.x: its minor), or the spec's `removed` list gives the reason it had
+// to go early (from `$removed` in spec/notes/<package>.json). It lists, without failing, every export whose
 // signature changed, since a changed signature can be compatible (a new optional option) or not, and that takes a
 // person to judge. A package with no spec at the earlier commit is skipped.
 import { execFileSync } from 'node:child_process';
@@ -32,11 +33,16 @@ export function diff(before, after) {
   const breaking = [];
   const changed = [];
   const added = [];
+  // Removed early because it had to be, such as for a security fix, with the reason in the spec and the changelog.
+  const early = new Map((after.removed ?? []).map((r) => [`${r.import} ${r.name}`, r]));
+  const removedEarly = [];
   for (const [id, old] of was) {
     const next = now.get(id);
     if (!next) {
+      const documented = early.get(id);
+      if (documented) removedEarly.push(`${old.name} from ${old.import}: ${documented.reason}`);
       // An experimental export may go in any release; a stable or deprecated one only in a major.
-      if (old.status !== 'experimental') breaking.push(`${old.name} is gone from ${old.import}${old.status === 'stable' ? ' without being deprecated first' : ''}`);
+      else if (old.status !== 'experimental') breaking.push(`${old.name} is gone from ${old.import}${old.status === 'stable' ? ' without being deprecated first' : ''}`);
       continue;
     }
     if (old.status === 'stable' && next.status === 'experimental') breaking.push(`${old.name} from ${old.import} went from stable to experimental`);
@@ -46,7 +52,7 @@ export function diff(before, after) {
   const entriesNow = new Set(after.entries ?? []);
   for (const entry of before.entries ?? []) if (!entriesNow.has(entry)) breaking.push(`the import path ${entry} is gone`);
   const allowed = mayBreak(before.version, after.version);
-  return { package: after.package, from: before.version, to: after.version, allowed, breaking, changed, added };
+  return { package: after.package, from: before.version, to: after.version, allowed, breaking, removedEarly, changed, added };
 }
 
 function specAt(ref, dir) {
@@ -82,9 +88,10 @@ function main() {
         continue;
       }
       const head = `${r.package} ${r.from} to ${r.to}:`;
-      if (!r.breaking.length && !r.changed.length && !r.added.length) console.log(`${head} no change to its exports.`);
+      if (!r.breaking.length && !r.removedEarly.length && !r.changed.length && !r.added.length) console.log(`${head} no change to its exports.`);
       else console.log(head);
       for (const b of r.breaking) console.log(`  ${r.allowed ? 'removed (allowed in this release)' : 'BREAKING'}: ${b}`);
+      for (const e of r.removedEarly) console.log(`  removed early, with a reason: ${e}`);
       for (const c of r.changed) console.log(`  signature changed, check it is compatible: ${c}`);
       if (r.added.length) console.log(`  added: ${r.added.length} export${r.added.length === 1 ? '' : 's'}`);
     }
