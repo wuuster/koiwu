@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hooklink": {
+      "type": "http",
+      "url": "https://hooklink.org/mcp"
+    }
+  }
+}

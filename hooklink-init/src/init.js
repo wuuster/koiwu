@@ -57,6 +57,43 @@ export function withServer(text, entry) {
   return `${JSON.stringify(next, null, indent ?? 2)}\n`;
 }
 
+export const TOML_START = '# hooklink:start';
+export const TOML_END = '# hooklink:end';
+
+/** The Hooklink server in Codex's config.toml format, between Hooklink's markers. */
+export function codexBlock(mcp) {
+  const body =
+    mcp === 'local'
+      ? `command = "npx"\nargs = ["-p", "${PACKAGES.ai}", "hooklink-mcp"]`
+      : `url = "${HOSTED_URL}"`;
+  return `${TOML_START}\n[mcp_servers.hooklink]\n${body}\n${TOML_END}`;
+}
+
+/**
+ * Adds or updates the Hooklink server in a Codex `config.toml`. Only the marked block is Hooklink's: a hooklink
+ * server written anywhere else in the file is the project's own, so the file is left alone (this throws).
+ */
+export function withCodexServer(text, mcp) {
+  const blockText = codexBlock(mcp);
+  if (text === null || !text.trim()) return `${blockText}\n`;
+  const start = text.indexOf(TOML_START);
+  const end = text.indexOf(TOML_END, start);
+  const outside = start >= 0 && end > start ? text.slice(0, start) + text.slice(end + TOML_END.length) : text;
+  // [mcp_servers.hooklink], [mcp_servers.hooklink.env], `mcp_servers.hooklink.url = ...` or `hooklink = { ... }`
+  // under [mcp_servers]: a server Hooklink did not write.
+  const lines = outside.split('\n');
+  let table = '';
+  for (const line of lines) {
+    const header = /^\s*\[\s*([^\]]+?)\s*\]/.exec(line);
+    if (header) table = header[1].replace(/\s+/g, '');
+    const key = /^\s*([A-Za-z0-9_."-]+)\s*=/.exec(line)?.[1].replace(/"/g, '');
+    const full = key ? (table ? `${table}.${key}` : key) : table;
+    if (/^mcp_servers\.hooklink(\.|$)/.test(full)) throw new Error('it already names a hooklink server outside Hooklink\'s markers');
+  }
+  if (start >= 0 && end > start) return text.slice(0, start) + blockText + text.slice(end + TOML_END.length);
+  return `${text.replace(/\n*$/, '')}\n\n${blockText}\n`;
+}
+
 /** Cursor's rule file. It is Hooklink's own file, so it is only replaced when it carries Hooklink's mark. */
 export function cursorRule() {
   return ['---', 'description: Hooklink packages in this project', 'alwaysApply: true', '---', '', block(), ''].join('\n');
@@ -119,6 +156,17 @@ export function plan(root, options = {}) {
       } catch (error) {
         files.push({ file, action: 'skip', before, after: before, note: `it can't be read as JSON (${error.message}), so it is left alone` });
       }
+    }
+  }
+  // Codex reads a project's .codex/config.toml once the project is trusted. Added when the project already has a
+  // .codex folder, or when asked for.
+  if (mcp !== 'none' && (options.codex === true || (options.codex !== false && existsSync(join(root, '.codex'))))) {
+    const file = join('.codex', 'config.toml');
+    const before = read(join(root, file));
+    try {
+      add(file, before, withCodexServer(before, mcp), `the ${mcp} Hooklink MCP server for Codex, between hooklink markers (Codex reads it once you trust the project)`);
+    } catch (error) {
+      files.push({ file, action: 'skip', before, after: before, note: `${error.message}, so it is left alone` });
     }
   }
   // The Hooklink lint rules, so an agent that runs ESLint is told about a Hooklink mistake as it writes it.

@@ -1,0 +1,26 @@
+# Hooklink plugin for Claude Code
+
+A Claude Code plugin for projects that use Hooklink. It adds:
+
+- the hosted Hooklink MCP server, `https://hooklink.org/mcp` (`find_hook`, `get_page`, `search_docs`, `check_snippet`);
+- the skill `/hooklink:use-hooklink`, which has Claude read the installed packages' `AGENTS.md` and `docs/spec.json` before it uses an export. Its first paragraph is the pointer line that `hooklink init` writes, the one change with a measured saving in Hooklink's evals;
+- the skill `/hooklink:check-hooklink`, which runs the Hooklink lint rules and the type check and reviews a diff against the spec's traps and review notes.
+
+Claude runs both skills on its own when they fit; you can also call them by name.
+
+New in Hooklink 1.6. It isn't listed in a plugin marketplace yet. To try it from a clone of the repository:
+
+```sh
+claude plugin validate ./hooklink-claude-plugin
+claude --plugin-dir ./hooklink-claude-plugin
+```
+
+In a project that already has `@koiwu/react-hooklink-ai`, the local MCP server answers from the versions you have installed and sends nothing off your machine; `hooklink init` sets that up instead of the hosted one. `check_snippet` on the hosted server sends the code you pass it to hooklink.org.
+
+## Tests
+
+```sh
+node --test hooklink-claude-plugin/test.mjs
+```
+
+They check the manifest, the MCP config and each skill's frontmatter, and that the first skill still carries the pointer line `hooklink init` writes.

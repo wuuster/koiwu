@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// hooklink-init [folder] [--packages core,ui,data,ai] [--mcp local|hosted|none] [--no-cursor] [--no-install]
+// hooklink-init [folder] [--packages core,ui,data,ai] [--mcp local|hosted|none] [--codex] [--no-cursor] [--no-install]
 //               [--dry-run] [--yes] [--json]
 import { realpathSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
@@ -9,14 +9,15 @@ import { apply, formatPlan, plan } from './init.js';
 const HELP = `Usage: hooklink-init [folder] [options]
 
 Sets a project up so coding agents use Hooklink: installs the packages, adds the pointer line to AGENTS.md and
-CLAUDE.md, adds a Cursor rule, adds the Hooklink MCP server for Claude Code and Cursor, and turns on the Hooklink
-lint rules in eslint.config.js. It shows every change
-first and asks before it writes. Other content in those files is kept, and running it again is safe.
+CLAUDE.md, adds a Cursor rule, adds the Hooklink MCP server for Claude Code, Cursor and (with --codex) Codex, and
+turns on the Hooklink lint rules in eslint.config.js. It shows every change first and asks before it writes. Other content in those files is kept, and running it again is safe.
 
 Options:
   --packages <list>   Which packages: core, ui, data, ai, comma-separated (default: those in package.json, or core)
   --mcp <kind>        local (the AI package's server), hosted (https://hooklink.org/mcp) or none
                       (default: local with the AI package, hosted without it)
+  --codex             Add the MCP server to .codex/config.toml for Codex too (done anyway when .codex/ exists)
+  --no-codex          Leave .codex/config.toml as it is
   --no-cursor         Leave out .cursor/rules/hooklink.mdc and .cursor/mcp.json
   --no-eslint         Leave the ESLint config as it is
   --no-install        Write the files but install nothing
@@ -41,6 +42,8 @@ export function parseArgs(argv) {
       for (const p of options.packages) if (!['core', 'ui', 'data', 'ai'].includes(p)) throw new Error(`There is no package "${p}". Packages: core, ui, data, ai.`);
     } else if (arg === '--mcp') options.mcp = value();
     else if (arg === '--no-cursor') options.cursor = false;
+    else if (arg === '--codex') options.codex = true;
+    else if (arg === '--no-codex') options.codex = false;
     else if (arg === '--no-install') options.install = false;
     else if (arg === '--no-eslint') options.eslint = false;
     else if (arg === '--dry-run') options.dryRun = true;

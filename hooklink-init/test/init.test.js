@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { END, HOSTED_URL, POINTER, START, apply, formatPlan, plan, withBlock, withServer } from '../src/init.js';
+import { END, HOSTED_URL, POINTER, START, apply, formatPlan, plan, withBlock, withCodexServer, withServer } from '../src/init.js';
 import { parseArgs } from '../src/cli.js';
 
 const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
@@ -45,6 +45,41 @@ describe('the MCP config', () => {
   it('refuses a file that is not a JSON object', () => {
     assert.throws(() => withServer('[]', {}), /not a JSON object/);
     assert.throws(() => withServer('{ nope', {}));
+  });
+});
+
+describe("Codex's config.toml", () => {
+  it('adds the server between markers at the end, and replaces only that block later', () => {
+    const before = 'model = "o3"\n\n[mcp_servers.other]\ncommand = "other"\n';
+    const once = withCodexServer(before, 'hosted');
+    assert.equal(once, `${before}\n# hooklink:start\n[mcp_servers.hooklink]\nurl = "${HOSTED_URL}"\n# hooklink:end\n`);
+    assert.equal(withCodexServer(once, 'hosted'), once);
+    const local = withCodexServer(once, 'local');
+    assert.ok(local.startsWith(before));
+    assert.match(local, /\[mcp_servers\.hooklink\]\ncommand = "npx"\nargs = \["-p", "@koiwu\/react-hooklink-ai", "hooklink-mcp"\]\n# hooklink:end\n$/);
+  });
+
+  it('leaves a hooklink server the project wrote itself', () => {
+    for (const own of ['[mcp_servers.hooklink]\nurl = "x"\n', '[mcp_servers]\nhooklink = { url = "x" }\n', 'mcp_servers.hooklink.url = "x"\n', '[ mcp_servers.hooklink.env ]\nA = "b"\n']) {
+      assert.throws(() => withCodexServer(own, 'hosted'), /outside Hooklink's markers/, own);
+    }
+    assert.doesNotThrow(() => withCodexServer('[mcp_servers.hooklinks]\nurl = "x"\n', 'hosted'));
+  });
+
+  it('is written when the project has a .codex folder or --codex is given, and not otherwise', () => {
+    const file = (p) => p.files.find((f) => f.file === join('.codex', 'config.toml'));
+    assert.equal(file(plan(project(), { install: false })), undefined);
+    assert.equal(file(plan(project(), { install: false, codex: true })).action, 'create');
+    const dir = project({ '.codex/config.toml': 'model = "o3"\n' });
+    const p = plan(dir, { install: false });
+    assert.equal(file(p).action, 'update');
+    assert.equal(file(plan(dir, { install: false, codex: false })), undefined);
+    assert.equal(file(plan(dir, { install: false, mcp: 'none' })), undefined);
+    apply(p, noInstall);
+    assert.match(text(dir, '.codex/config.toml'), /^model = "o3"\n\n# hooklink:start\n\[mcp_servers\.hooklink\]\nurl = /);
+    assert.equal(file(plan(dir, { install: false })).action, 'unchanged');
+    const own = project({ '.codex/config.toml': '[mcp_servers.hooklink]\nurl = "mine"\n' });
+    assert.equal(file(plan(own, { install: false })).action, 'skip');
   });
 });
 
@@ -115,6 +150,8 @@ describe('hooklink init', () => {
 describe('the command', () => {
   it('reads its options', () => {
     assert.deepEqual(parseArgs(['app', '--packages', 'core,ai', '--mcp', 'local', '--no-cursor', '--no-eslint', '--dry-run']), { root: 'app', options: { packages: ['core', 'ai'], mcp: 'local', cursor: false, eslint: false, dryRun: true } });
+    assert.deepEqual(parseArgs(['--codex']).options, { codex: true });
+    assert.deepEqual(parseArgs(['--no-codex']).options, { codex: false });
     assert.throws(() => parseArgs(['--packages', 'core,charts']), /There is no package "charts"/);
   });
 
@@ -126,5 +163,22 @@ describe('the command', () => {
     assert.equal(spawnSync(process.execPath, [cli, dir, '--no-install', '--yes']).status, 0);
     assert.match(text(dir, 'AGENTS.md'), /This app uses Hooklink/);
     assert.equal(spawnSync(process.execPath, [cli, join(dir, 'nowhere')]).status, 2);
+  });
+});
+
+describe('the install links', () => {
+  it('are the ones the AI package README shows, and carry the hosted server', async () => {
+    const { cursorLink, hostedLinks, vscodeLink } = await import('../src/links.js');
+    const readme = readFileSync(new URL('../../react-hooklink-ai/README.md', import.meta.url), 'utf8');
+    const links = hostedLinks();
+    assert.ok(readme.includes(`](${links.cursor})`), 'the Cursor link in the README');
+    assert.ok(readme.includes(`](${links.vscode})`), 'the VS Code link in the README');
+    // Cursor: the server without its name, as base64.
+    const config = new URL(cursorLink('hooklink', { url: HOSTED_URL })).searchParams.get('config');
+    assert.deepEqual(JSON.parse(Buffer.from(config, 'base64').toString()), { url: HOSTED_URL });
+    // VS Code: a vscode: link inside the redirect, whose query is the server with its name.
+    const inner = new URL(vscodeLink('hooklink', { type: 'http', url: HOSTED_URL })).searchParams.get('url');
+    assert.ok(inner.startsWith('vscode:mcp/install?'));
+    assert.deepEqual(JSON.parse(decodeURIComponent(inner.slice('vscode:mcp/install?'.length))), { name: 'hooklink', type: 'http', url: HOSTED_URL });
   });
 });

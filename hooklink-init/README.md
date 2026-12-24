@@ -14,8 +14,9 @@ it once 1.5 is merged.
 | `package.json` | Installs the Hooklink packages the project doesn't have yet, with its own package manager (npm, pnpm, yarn or bun, from the lockfile) |
 | `AGENTS.md`, `CLAUDE.md` | Adds the pointer line between `<!-- hooklink:start -->` and `<!-- hooklink:end -->`, at the end; creates the file if there is none |
 | `.cursor/rules/hooklink.mdc` | A Cursor rule that is always on, with the pointer line |
-| `.mcp.json` | The `hooklink` MCP server for Claude Code |
+| `.mcp.json` | The `hooklink` MCP server for Claude Code, which VS Code also reads |
 | `.cursor/mcp.json` | The `hooklink` MCP server for Cursor |
+| `.codex/config.toml` | The `hooklink` MCP server for Codex, between `# hooklink:start` and `# hooklink:end`. Only when the project has a `.codex/` folder or you pass `--codex`; Codex reads it once you trust the project. A `hooklink` server the project wrote itself is left alone. |
 | `eslint.config.js` (or `.mjs`, `.ts`, `.mts`) | Turns on the Hooklink lint rules with the `recommended` preset: one import and `hooklink.configs.recommended` at the end of the exported list, and `@koiwu/eslint-plugin-hooklink` installed as a dev dependency |
 
 It shows every change first and asks before it writes. Where no one can answer, as in CI, it changes nothing
@@ -51,6 +52,8 @@ npx hooklink-init --yes                   # make them without asking
 | --- | --- |
 | `--packages <list>` | `core`, `ui`, `data`, `ai`, comma-separated. Default: the ones already in `package.json`, or `core`. |
 | `--mcp <kind>` | `local` (the server in `@koiwu/react-hooklink-ai`, which reads the docs of the versions installed), `hosted` (`https://hooklink.org/mcp`, the docs of released versions, nothing to install) or `none`. Default: `local` with the AI package, `hosted` without it. |
+| `--codex` | Add the server to `.codex/config.toml` for Codex, even where there is no `.codex/` folder yet. |
+| `--no-codex` | Leave `.codex/config.toml` as it is. |
 | `--no-cursor` | Leave out the two Cursor files. |
 | `--no-eslint` | Leave the ESLint config as it is. |
 | `--no-install` | Write the files, install nothing. |
