@@ -1,0 +1,151 @@
+// hooklink init: sets a project up so coding agents reach for Hooklink. It plans every change first, then writes
+// only what the plan shows. Files it shares with the project (AGENTS.md, CLAUDE.md, .mcp.json, .cursor/mcp.json)
+// get one marked block or one "hooklink" server entry; everything else in them is kept. Running it again changes
+// nothing unless Hooklink's part is out of date.
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+
+export const PACKAGES = {
+  core: '@koiwu/react-hooklink',
+  ui: '@koiwu/react-hooklink-ui',
+  data: '@koiwu/react-hooklink-data',
+  ai: '@koiwu/react-hooklink-ai',
+};
+
+export const START = '<!-- hooklink:start -->';
+export const END = '<!-- hooklink:end -->';
+
+/** The pointer line: the one change with a measured saving in the evals, so it is written as is. */
+export const POINTER =
+  'This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui`, `@koiwu/react-hooklink-data` or `@koiwu/react-hooklink-ai`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).';
+
+export const HOSTED_URL = 'https://hooklink.org/mcp';
+
+const block = () => `${START}\n${POINTER}\n${END}`;
+
+/** Puts Hooklink's block in a Markdown file: replaces the marked block if there is one, or adds it at the end. */
+export function withBlock(text) {
+  if (text === null) return `${block()}\n`;
+  const start = text.indexOf(START);
+  const end = text.indexOf(END, start);
+  if (start >= 0 && end > start) return text.slice(0, start) + block() + text.slice(end + END.length);
+  const sep = text.length === 0 ? '' : text.endsWith('\n\n') ? '' : text.endsWith('\n') ? '\n' : '\n\n';
+  return `${text}${sep}${block()}\n`;
+}
+
+/** The MCP server entry for a client: the local server from the AI package, or the hosted one. */
+export function serverEntry(client, mcp) {
+  if (mcp === 'local') {
+    const local = { command: 'npx', args: ['-p', PACKAGES.ai, 'hooklink-mcp'] };
+    return client === 'claude' ? { type: 'stdio', ...local } : local;
+  }
+  return client === 'claude' ? { type: 'http', url: HOSTED_URL } : { url: HOSTED_URL };
+}
+
+/** Adds or updates `mcpServers.hooklink` in a JSON config, keeping every other key. */
+export function withServer(text, entry) {
+  let config = {};
+  if (text !== null && text.trim()) {
+    config = JSON.parse(text);
+    if (typeof config !== 'object' || config === null || Array.isArray(config)) throw new Error('it is not a JSON object');
+  }
+  const servers = config.mcpServers && typeof config.mcpServers === 'object' ? config.mcpServers : {};
+  const next = { ...config, mcpServers: { ...servers, hooklink: entry } };
+  const indent = text && /^\{\n(\t| +)/.exec(text)?.[1];
+  return `${JSON.stringify(next, null, indent ?? 2)}\n`;
+}
+
+/** Cursor's rule file. It is Hooklink's own file, so it is only replaced when it carries Hooklink's mark. */
+export function cursorRule() {
+  return ['---', 'description: Hooklink packages in this project', 'alwaysApply: true', '---', '', block(), ''].join('\n');
+}
+
+export function packageManager(root) {
+  if (existsSync(join(root, 'pnpm-lock.yaml'))) return 'pnpm';
+  if (existsSync(join(root, 'yarn.lock'))) return 'yarn';
+  if (existsSync(join(root, 'bun.lockb')) || existsSync(join(root, 'bun.lock'))) return 'bun';
+  return 'npm';
+}
+
+export function installCommand(manager, names) {
+  const verb = manager === 'npm' ? 'install' : 'add';
+  return [manager, verb, ...names];
+}
+
+const read = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : null);
+
+/**
+ * Every change init would make, without making any. `packages` names which Hooklink packages the project should
+ * have (core, ui, data, ai); by default the ones it already has, or core alone.
+ */
+export function plan(root, options = {}) {
+  root = resolve(root);
+  const pkgPath = join(root, 'package.json');
+  if (!existsSync(pkgPath)) throw new Error(`There is no package.json in ${root}. Run hooklink init in the project's folder.`);
+  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+  const has = new Set(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }));
+  const wanted = options.packages?.length
+    ? options.packages.map((p) => PACKAGES[p] ?? p)
+    : Object.values(PACKAGES).filter((name) => has.has(name));
+  if (!wanted.length) wanted.push(PACKAGES.core);
+  const missing = wanted.filter((name) => !has.has(name));
+  const mcp = options.mcp ?? (wanted.includes(PACKAGES.ai) ? 'local' : 'hosted');
+  if (!['local', 'hosted', 'none'].includes(mcp)) throw new Error(`--mcp takes local, hosted or none, not "${mcp}".`);
+  if (mcp === 'local' && !wanted.includes(PACKAGES.ai)) throw new Error('The local MCP server comes with @koiwu/react-hooklink-ai. Add --packages ai, or use --mcp hosted.');
+
+  const files = [];
+  const add = (file, before, after, note) => files.push({ file, action: before === null ? 'create' : before === after ? 'unchanged' : 'update', before, after, note });
+
+  for (const file of ['AGENTS.md', 'CLAUDE.md']) {
+    const before = read(join(root, file));
+    add(file, before, withBlock(before), 'the pointer line, between hooklink markers');
+  }
+  if (options.cursor !== false) {
+    const file = join('.cursor', 'rules', 'hooklink.mdc');
+    const before = read(join(root, file));
+    if (before !== null && !before.includes(START)) files.push({ file, action: 'skip', before, after: before, note: 'a hooklink.mdc that Hooklink did not write is left alone' });
+    else add(file, before, before === null ? cursorRule() : withBlock(before), 'a rule that is always on, with the pointer line');
+  }
+  if (mcp !== 'none') {
+    const targets = [['.mcp.json', 'claude']];
+    if (options.cursor !== false) targets.push([join('.cursor', 'mcp.json'), 'cursor']);
+    for (const [file, client] of targets) {
+      const before = read(join(root, file));
+      try {
+        add(file, before, withServer(before, serverEntry(client, mcp)), `the ${mcp} Hooklink MCP server for ${client === 'claude' ? 'Claude Code' : 'Cursor'}`);
+      } catch (error) {
+        files.push({ file, action: 'skip', before, after: before, note: `it can't be read as JSON (${error.message}), so it is left alone` });
+      }
+    }
+  }
+  const manager = packageManager(root);
+  return { root, manager, mcp, packages: wanted, install: missing.length && options.install !== false ? installCommand(manager, missing) : null, files };
+}
+
+/** Writes what the plan shows and runs its install command. `run` is replaceable for tests. */
+export function apply(planned, { run = (cmd, cwd) => spawnSync(cmd[0], cmd.slice(1), { cwd, stdio: 'inherit', shell: process.platform === 'win32' }) } = {}) {
+  for (const f of planned.files) {
+    if (f.action !== 'create' && f.action !== 'update') continue;
+    const path = join(planned.root, f.file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, f.after);
+  }
+  if (planned.install) {
+    const result = run(planned.install, planned.root);
+    if (result?.status !== 0) return { ok: false, message: `${planned.install.join(' ')} stopped with code ${result?.status}. The files were written; install the packages yourself.` };
+  }
+  return { ok: true };
+}
+
+const SYMBOL = { create: '+ create', update: '~ update', unchanged: '  as is ', skip: '! skip  ' };
+
+export function formatPlan(planned) {
+  const lines = ['hooklink init will:', ''];
+  if (planned.install) lines.push(`  run      ${planned.install.join(' ')}`);
+  else lines.push(`  install  nothing: ${planned.packages.join(', ')} already in package.json`);
+  for (const f of planned.files) lines.push(`  ${SYMBOL[f.action]} ${f.file}: ${f.note}`);
+  const changes = planned.files.filter((f) => f.action === 'create' || f.action === 'update').length + (planned.install ? 1 : 0);
+  lines.push('', changes ? `${changes} change${changes === 1 ? '' : 's'}.` : 'Nothing to change: the project is already set up.');
+  return lines.join('\n');
+}

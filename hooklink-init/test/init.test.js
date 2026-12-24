@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { END, HOSTED_URL, POINTER, START, apply, formatPlan, plan, withBlock, withServer } from '../src/init.js';
+import { parseArgs } from '../src/cli.js';
+
+const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+const project = (files = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'hooklink-init-'));
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', private: true, dependencies: { react: '^19.0.0' } }));
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(join(dir, file, '..'), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  }
+  return dir;
+};
+const noInstall = { run: () => ({ status: 0 }) };
+const text = (dir, file) => readFileSync(join(dir, file), 'utf8');
+
+describe('the Markdown block', () => {
+  it('is added at the end, keeping what is there', () => {
+    assert.equal(withBlock('# My app\n\nOur rules.\n'), `# My app\n\nOur rules.\n\n${START}\n${POINTER}\n${END}\n`);
+    assert.equal(withBlock(null), `${START}\n${POINTER}\n${END}\n`);
+  });
+
+  it('is replaced in place on a second run, and the rest stays', () => {
+    const old = `# App\n\n${START}\nan old pointer\n${END}\n\nMore rules.\n`;
+    assert.equal(withBlock(old), `# App\n\n${START}\n${POINTER}\n${END}\n\nMore rules.\n`);
+    assert.equal(withBlock(withBlock(old)), withBlock(old));
+  });
+});
+
+describe('the MCP config', () => {
+  it('adds one server and keeps the others', () => {
+    const before = JSON.stringify({ mcpServers: { github: { command: 'gh-mcp' } }, other: 1 }, null, 4);
+    const after = JSON.parse(withServer(before, { type: 'http', url: HOSTED_URL }));
+    assert.deepEqual(after, { mcpServers: { github: { command: 'gh-mcp' }, hooklink: { type: 'http', url: HOSTED_URL } }, other: 1 });
+    assert.match(withServer(before, {}), /^\{\n {4}"/);
+  });
+
+  it('refuses a file that is not a JSON object', () => {
+    assert.throws(() => withServer('[]', {}), /not a JSON object/);
+    assert.throws(() => withServer('{ nope', {}));
+  });
+});
+
+describe('hooklink init', () => {
+  it('plans every change before making any', () => {
+    const dir = project({ 'AGENTS.md': '# Agents\n' });
+    const p = plan(dir);
+    assert.deepEqual(p.install, ['npm', 'install', '@koiwu/react-hooklink']);
+    assert.equal(p.mcp, 'hosted');
+    assert.deepEqual(p.files.map((f) => [f.file, f.action]), [
+      ['AGENTS.md', 'update'],
+      ['CLAUDE.md', 'create'],
+      [join('.cursor', 'rules', 'hooklink.mdc'), 'create'],
+      ['.mcp.json', 'create'],
+      [join('.cursor', 'mcp.json'), 'create'],
+    ]);
+    assert.equal(text(dir, 'AGENTS.md'), '# Agents\n');
+    assert.match(formatPlan(p), /run {6}npm install @koiwu\/react-hooklink/);
+  });
+
+  it('writes the plan, and a second run changes nothing', () => {
+    const dir = project({ 'CLAUDE.md': 'Use tabs.\n', '.mcp.json': '{ "mcpServers": { "db": { "command": "db-mcp" } } }\n' });
+    const installs = [];
+    assert.deepEqual(apply(plan(dir), { run: (cmd) => (installs.push(cmd), { status: 0 }) }), { ok: true });
+    assert.deepEqual(installs, [['npm', 'install', '@koiwu/react-hooklink']]);
+    assert.equal(text(dir, 'CLAUDE.md'), `Use tabs.\n\n${START}\n${POINTER}\n${END}\n`);
+    assert.deepEqual(JSON.parse(text(dir, '.mcp.json')).mcpServers, { db: { command: 'db-mcp' }, hooklink: { type: 'http', url: HOSTED_URL } });
+    assert.deepEqual(JSON.parse(text(dir, '.cursor/mcp.json')).mcpServers, { hooklink: { url: HOSTED_URL } });
+    assert.match(text(dir, '.cursor/rules/hooklink.mdc'), /^---\ndescription: Hooklink packages in this project\nalwaysApply: true\n---\n/);
+
+    // As if the packages were now installed.
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', dependencies: { '@koiwu/react-hooklink': '^1.5.0' } }));
+    const again = plan(dir);
+    assert.equal(again.install, null);
+    assert.ok(again.files.every((f) => f.action === 'unchanged'), JSON.stringify(again.files.map((f) => f.action)));
+    assert.match(formatPlan(again), /Nothing to change/);
+  });
+
+  it('uses the AI package\'s local MCP server when the project has that package', () => {
+    const dir = project();
+    const p = plan(dir, { packages: ['core', 'ai'] });
+    assert.equal(p.mcp, 'local');
+    apply(p, noInstall);
+    assert.deepEqual(JSON.parse(text(dir, '.mcp.json')).mcpServers.hooklink, { type: 'stdio', command: 'npx', args: ['-p', '@koiwu/react-hooklink-ai', 'hooklink-mcp'] });
+    assert.throws(() => plan(project(), { mcp: 'local' }), /comes with @koiwu\/react-hooklink-ai/);
+  });
+
+  it('leaves alone what it should not touch', () => {
+    const dir = project({ '.cursor/rules/hooklink.mdc': 'my own rule\n', '.mcp.json': '{ broken' });
+    const p = plan(dir, { install: false });
+    assert.equal(p.install, null);
+    assert.equal(p.files.find((f) => f.file.endsWith('hooklink.mdc')).action, 'skip');
+    assert.equal(p.files.find((f) => f.file === '.mcp.json').action, 'skip');
+    apply(p, noInstall);
+    assert.equal(text(dir, '.cursor/rules/hooklink.mdc'), 'my own rule\n');
+    assert.equal(text(dir, '.mcp.json'), '{ broken');
+  });
+
+  it('picks the package manager from the lockfile, and adds only what is missing', () => {
+    const dir = project({ 'pnpm-lock.yaml': '' });
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', dependencies: { '@koiwu/react-hooklink': '1.5.0' } }));
+    assert.deepEqual(plan(dir, { packages: ['core', 'ui'] }).install, ['pnpm', 'add', '@koiwu/react-hooklink-ui']);
+    assert.equal(plan(dir, { mcp: 'none', cursor: false }).files.length, 2);
+  });
+});
+
+describe('the command', () => {
+  it('reads its options', () => {
+    assert.deepEqual(parseArgs(['app', '--packages', 'core,ai', '--mcp', 'local', '--no-cursor', '--dry-run']), { root: 'app', options: { packages: ['core', 'ai'], mcp: 'local', cursor: false, dryRun: true } });
+    assert.throws(() => parseArgs(['--packages', 'core,charts']), /There is no package "charts"/);
+  });
+
+  it('changes nothing without --yes when no one can answer, and writes with --yes', () => {
+    const dir = project();
+    const shown = spawnSync(process.execPath, [cli, dir, '--no-install'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    assert.equal(shown.status, 0);
+    assert.match(shown.stdout, /Nothing was changed\. Run again with --yes/);
+    assert.equal(spawnSync(process.execPath, [cli, dir, '--no-install', '--yes']).status, 0);
+    assert.match(text(dir, 'AGENTS.md'), /This app uses Hooklink/);
+    assert.equal(spawnSync(process.execPath, [cli, join(dir, 'nowhere')]).status, 2);
+  });
+});

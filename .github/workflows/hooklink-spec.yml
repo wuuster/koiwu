@@ -1,13 +1,13 @@
-name: Hooklink spec, lint plugin and check
+name: Hooklink spec, lint plugin, check and init
 
 # Each package's docs/spec.json is generated from its type declarations and spec/notes/. This fails when a
 # committed spec is out of date, doesn't match spec/schema.json, or a note names an export that isn't there.
 on:
   push:
     branches: [master]
-    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'spec/**', 'scripts/spec*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'spec/**', 'scripts/spec*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
   pull_request:
-    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'spec/**', 'scripts/spec*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'spec/**', 'scripts/spec*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
 
 permissions:
   contents: read
@@ -60,3 +60,16 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
         working-directory: hooklink-check
+
+  init:
+    name: hooklink init
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # No dependencies: it uses only Node.
+      - run: npm test
+        working-directory: hooklink-init
