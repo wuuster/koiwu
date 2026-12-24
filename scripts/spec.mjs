@@ -3,6 +3,7 @@
 //
 //   node scripts/spec.mjs            write docs/spec.json in every package
 //   node scripts/spec.mjs --check    fail if a spec is out of date, invalid, or a note names an export that isn't there
+//   node scripts/spec.mjs --only react-hooklink,react-hooklink-ui    the same, for some packages (the pre-commit hook uses this)
 //
 // It reads the type declarations in each package's dist/, which is what an app gets from npm, so build the
 // packages first (core and data before ui and ai, as CI does).
@@ -188,9 +189,13 @@ async function buildSpec(dir, ts) {
 
 async function main() {
   const check = process.argv.includes('--check');
+  const at = process.argv.indexOf('--only');
+  const only = at >= 0 ? (process.argv[at + 1] ?? '').split(',').filter(Boolean) : PACKAGES;
+  for (const dir of only) if (!PACKAGES.includes(dir)) throw new Error(`--only takes package folders (${PACKAGES.join(', ')}), not "${dir}"`);
   const { default: ts } = await import('typescript');
   const problems = [];
-  for (const dir of PACKAGES) {
+  const written = [];
+  for (const dir of only) {
     const { spec, problems: found } = await buildSpec(dir, ts);
     problems.push(...found);
     if (!spec) continue;
@@ -199,13 +204,17 @@ async function main() {
     const now = existsSync(path) ? readFileSync(path, 'utf8') : null;
     if (now === text) continue;
     if (check) problems.push(`${dir}/docs/spec.json is out of date; build the packages and run node scripts/spec.mjs`);
-    else writeFileSync(path, text);
+    else {
+      writeFileSync(path, text);
+      written.push(dir);
+    }
   }
   if (problems.length) {
     console.error(problems.map((p) => `- ${p}`).join('\n'));
     process.exit(1);
   }
-  console.log(check ? 'The specs are up to date.' : 'Wrote docs/spec.json in each package.');
+  if (check || !written.length) console.log(only.length === 1 ? `${only[0]}/docs/spec.json is up to date.` : 'The specs are up to date.');
+  else console.log(`Wrote docs/spec.json in ${written.join(', ')}.`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

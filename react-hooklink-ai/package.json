@@ -68,7 +68,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsup && node scripts/after-build.mjs",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsup && node scripts/after-build.mjs && node ../scripts/spec.mjs --only react-hooklink-ai",
     "typecheck": "tsc --noEmit && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",

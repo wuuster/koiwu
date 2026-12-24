@@ -74,19 +74,24 @@ and stylesheets come from there. The traps, review notes, server rendering lines
 by hand in [`notes/`](notes), one file per package, keyed by export name. The React Native results are in
 `notes/react-native.json`, keyed by import path. A note for an export that doesn't exist fails the check.
 
+Each package's build regenerates its own spec right after it writes the type declarations, so building a
+package before you commit keeps its spec up to date:
+
 ```sh
-# build core and data first, then ui and ai, as CI does
+# build core and data first, then ui and ai, as CI does; each one rewrites its docs/spec.json
 npm run build --workspace react-hooklink
 npm run build --workspace react-hooklink-data
 npm run build --workspace react-hooklink-ui
 npm run build --workspace react-hooklink-ai
 
-node scripts/spec.mjs            # write docs/spec.json in every package
-node scripts/spec.mjs --check    # fail if one is out of date or doesn't match schema.json
+node scripts/spec.mjs --only react-hooklink    # one package's spec, from its dist/
+node scripts/spec.mjs                          # every package's spec
+node scripts/spec.mjs --check                  # fail if one is out of date or doesn't match schema.json
 node --test scripts/spec.test.mjs
 ```
 
-The `Hooklink spec` workflow runs the check and the tests on every pull request that touches a package.
+CI runs the check and the tests on every pull request that touches a package, so a spec that wasn't rebuilt is
+caught there.
 
 ## Versioning
 
