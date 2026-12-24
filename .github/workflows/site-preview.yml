@@ -1,0 +1,122 @@
+name: docs site preview
+
+# Builds the docs site for a pull request and uploads only the built pages to Netlify, so each
+# PR gets a preview link. Netlify has no access to this repository: it receives static files.
+#
+# One-time setup: create a Netlify site without connecting Git, then add two repository secrets,
+# NETLIFY_AUTH_TOKEN (a Netlify personal access token) and NETLIFY_SITE_ID (the site's ID).
+# Until both are set, and on pull requests from forks, the deploy step is skipped and nothing fails.
+on:
+  pull_request:
+    paths: ['website/**', 'react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/site-preview.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Full history gives each page its "Last updated" date.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - name: Build the packages the site imports
+        run: |
+          npm run build -w react-hooklink
+          npm run build -w react-hooklink-data
+          npm run build -w react-hooklink-ui
+          npm run build -w react-hooklink-ai
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build -w hooklink-site
+      - name: Keep the preview out of search results
+        run: |
+          printf 'User-agent: *\nDisallow: /\n' > website/dist/robots.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-preview
+          path: website/dist
+          retention-days: 3
+
+  # A separate job, so the Netlify token is never present while the pull request's own code runs.
+  deploy:
+    name: Deploy the preview
+    needs: build
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check for the Netlify secrets
+        id: secrets
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -n "$NETLIFY_AUTH_TOKEN" ] && [ -n "$NETLIFY_SITE_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::NETLIFY_AUTH_TOKEN or NETLIFY_SITE_ID is not set, so no preview was deployed."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: site-preview
+          path: site
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Upload the pages to Netlify
+        id: netlify
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          npx --yes netlify-cli@27.33.0 deploy \
+            --dir site \
+            --no-build \
+            --alias "pr-$PR" \
+            --message "PR #$PR at ${SHA:0:7}" \
+            --json > deploy.json
+          url=$(jq -r '.deploy_url' deploy.json)
+          if [ -z "$url" ] || [ "$url" = "null" ]; then
+            echo "::error::Netlify returned no preview address."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Post or update the preview comment
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ steps.netlify.outputs.url }}
+        run: |
+          marker='<!-- hooklink-site-preview -->'
+          body=$(printf '%s\nDocs site preview for %s: %s' "$marker" "${SHA:0:7}" "$URL")
+          id=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
