@@ -263,6 +263,12 @@
     ],
     "review": [
       "A failed save is shown to the person, since it isn't retried until the next change."
+    ],
+    "sensitive": [
+      {
+        "kind": "passes-through",
+        "note": "Passes the whole value to your save function after each change, so it carries whatever the form holds."
+      }
     ]
   },
   "inspector": {

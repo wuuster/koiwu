@@ -502,6 +502,12 @@
           "status": "works"
         }
       },
+      "sensitive": [
+        {
+          "kind": "passes-through",
+          "note": "Passes the whole value to your save function after each change, so it carries whatever the form holds."
+        }
+      ],
       "traps": [
         {
           "id": "no-retry",

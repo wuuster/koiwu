@@ -1221,7 +1221,13 @@
           "note": "Renders an HTML table and measures DOM elements."
         }
       },
-      "stylesheet": "@koiwu/react-hooklink-ui/table.css"
+      "stylesheet": "@koiwu/react-hooklink-ui/table.css",
+      "sensitive": [
+        {
+          "kind": "writes-out",
+          "note": "Its CSV export writes the rows the table's query matches, in the columns shown, to a file the person downloads."
+        }
+      ]
     },
     {
       "name": "DataTablePart",

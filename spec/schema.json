@@ -195,7 +195,9 @@
                   "url",
                   "clipboard",
                   "copies-values",
-                  "sent-to-model"
+                  "sent-to-model",
+                  "passes-through",
+                  "writes-out"
                 ]
               },
               "note": {

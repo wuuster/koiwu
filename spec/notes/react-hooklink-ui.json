@@ -15,5 +15,13 @@
         "note": "Holds an amount as an exact decimal string. Keep it a string; a JavaScript number rounds it."
       }
     ]
+  },
+  "DataTable": {
+    "sensitive": [
+      {
+        "kind": "writes-out",
+        "note": "Its CSV export writes the rows the table's query matches, in the columns shown, to a file the person downloads."
+      }
+    ]
   }
 }
