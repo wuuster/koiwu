@@ -38,16 +38,19 @@ export function findPackages(root: string): Map<string, string> {
   }
 }
 
-export function loadPages(root: string): Page[] {
+/** The pages of one package, from its folder: its `AGENTS.md` and every Markdown file under `docs/`. */
+export function readPackage(dir: string, short: string): Page[] {
   const pages: Page[] = [];
-  for (const [short, dir] of findPackages(root)) {
-    const { version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version: string };
-    const files = [...(existsSync(join(dir, 'AGENTS.md')) ? ['AGENTS.md'] : []), ...markdown(dir, 'docs')];
-    for (const path of files) {
-      const text = readFileSync(join(dir, path), 'utf8');
-      const name = path.slice(path.lastIndexOf('/') + 1, -3);
-      pages.push({ package: `@koiwu/${short}`, version, path, name, title: /^# (.+)$/m.exec(text)?.[1] ?? name, text });
-    }
+  const { version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version: string };
+  const files = [...(existsSync(join(dir, 'AGENTS.md')) ? ['AGENTS.md'] : []), ...markdown(dir, 'docs')];
+  for (const path of files) {
+    const text = readFileSync(join(dir, path), 'utf8');
+    const name = path.slice(path.lastIndexOf('/') + 1, -3);
+    pages.push({ package: `@koiwu/${short}`, version, path, name, title: /^# (.+)$/m.exec(text)?.[1] ?? name, text });
   }
   return pages;
+}
+
+export function loadPages(root: string): Page[] {
+  return [...findPackages(root)].flatMap(([short, dir]) => readPackage(dir, short));
 }

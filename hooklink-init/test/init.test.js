@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { END, HOSTED_URL, POINTER, START, apply, formatPlan, plan, withBlock, withCodexServer, withServer } from '../src/init.js';
+import { END, HOSTED_URL, POINTER, START, apply, formatPlan, hostedUrl, plan, projectVersions, withBlock, withCodexServer, withServer } from '../src/init.js';
 import { parseArgs } from '../src/cli.js';
 
 const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
@@ -45,6 +45,26 @@ describe('the MCP config', () => {
   it('refuses a file that is not a JSON object', () => {
     assert.throws(() => withServer('[]', {}), /not a JSON object/);
     assert.throws(() => withServer('{ nope', {}));
+  });
+});
+
+describe("the hosted server's address", () => {
+  it('names the version of each package, installed first, else the one package.json asks for', () => {
+    assert.equal(hostedUrl({}), HOSTED_URL);
+    assert.equal(hostedUrl({ core: '1.5.0', ui: '0.3.0', other: '1.0.0', data: 'latest' }), `${HOSTED_URL}?core=1.5.0&ui=0.3.0`);
+    const dir = project({ 'node_modules/@koiwu/react-hooklink/package.json': '{"version":"1.5.2"}' });
+    const pkg = { dependencies: { '@koiwu/react-hooklink': '^1.5.0', '@koiwu/react-hooklink-ui': '~0.3.1', '@koiwu/react-hooklink-data': 'workspace:*' } };
+    const all = ['@koiwu/react-hooklink', '@koiwu/react-hooklink-ui', '@koiwu/react-hooklink-data'];
+    assert.deepEqual(projectVersions(dir, pkg, all), { core: '1.5.2', ui: '0.3.1' });
+  });
+
+  it('is what init writes for the hosted server, in every client', () => {
+    const dir = project({ 'node_modules/@koiwu/react-hooklink/package.json': '{"version":"1.5.0"}' });
+    apply(plan(dir, { install: false, codex: true }), noInstall);
+    const url = `${HOSTED_URL}?core=1.5.0`;
+    assert.equal(JSON.parse(text(dir, '.mcp.json')).mcpServers.hooklink.url, url);
+    assert.equal(JSON.parse(text(dir, '.cursor/mcp.json')).mcpServers.hooklink.url, url);
+    assert.match(text(dir, '.codex/config.toml'), new RegExp(`url = "${url.replace(/[.?]/g, '\\$&')}"`));
   });
 });
 
@@ -111,12 +131,17 @@ describe('hooklink init', () => {
     assert.deepEqual(JSON.parse(text(dir, '.cursor/mcp.json')).mcpServers, { hooklink: { url: HOSTED_URL } });
     assert.match(text(dir, '.cursor/rules/hooklink.mdc'), /^---\ndescription: Hooklink packages in this project\nalwaysApply: true\n---\n/);
 
-    // As if the packages were now installed.
+    // As if the packages were now installed: the hosted server's address now names the version, so the server
+    // answers from its docs, and after that a run changes nothing.
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', dependencies: { '@koiwu/react-hooklink': '^1.5.0' } }));
     const again = plan(dir);
     assert.deepEqual(again.install, []);
-    assert.ok(again.files.every((f) => f.action === 'unchanged' || f.action === 'skip'), JSON.stringify(again.files.map((f) => f.action)));
-    assert.match(formatPlan(again), /Nothing to change/);
+    assert.deepEqual(again.files.filter((f) => f.action === 'update').map((f) => f.file).sort(), ['.cursor/mcp.json', '.mcp.json'].map((f) => join(f)).sort());
+    apply(again, noInstall);
+    assert.deepEqual(JSON.parse(text(dir, '.mcp.json')).mcpServers.hooklink, { type: 'http', url: `${HOSTED_URL}?core=1.5.0` });
+    const third = plan(dir);
+    assert.ok(third.files.every((f) => f.action === 'unchanged' || f.action === 'skip'), JSON.stringify(third.files.map((f) => f.action)));
+    assert.match(formatPlan(third), /Nothing to change/);
   });
 
   it('uses the AI package\'s local MCP server when the project has that package', () => {

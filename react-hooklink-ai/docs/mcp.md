@@ -21,7 +21,7 @@ For another client, run `npx -p @koiwu/react-hooklink-ai hooklink-mcp` over stdi
 
 ### Hosted
 
-`https://hooklink.org/mcp` is the same server over HTTP, for when nothing is installed yet. It needs no key and answers from the docs of released packages, not the versions in your project.
+`https://hooklink.org/mcp` is the same server over HTTP, for when nothing is installed yet. It needs no key and answers from the docs of released packages. To have it answer from the versions your project has, name them in the address, such as `https://hooklink.org/mcp?core=1.5.0&ui=0.3.0` (`core`, `ui`, `data`, `ai`). A package it has no docs for at that version is answered from the closest version it has, and the answer says so.
 
 ```bash
 claude mcp add --transport http hooklink https://hooklink.org/mcp

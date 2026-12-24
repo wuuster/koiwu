@@ -35,13 +35,43 @@ export function withBlock(text) {
   return `${text}${sep}${block()}\n`;
 }
 
-/** The MCP server entry for a client: the local server from the AI package, or the hosted one. */
-export function serverEntry(client, mcp) {
+/**
+ * The hosted server's address for a project, naming the version of each Hooklink package it has, such as
+ * `https://hooklink.org/mcp?core=1.5.0&ui=0.3.0`, so the server answers from those versions' docs. `versions` maps a
+ * short name (core, ui, data, ai) to a version; one that isn't a plain version is left out.
+ */
+export function hostedUrl(versions = {}) {
+  const query = Object.entries(versions)
+    .filter(([short, version]) => short in PACKAGES && /^\d+\.\d+\.\d+$/.test(version))
+    .map(([short, version]) => `${short}=${version}`)
+    .join('&');
+  return query ? `${HOSTED_URL}?${query}` : HOSTED_URL;
+}
+
+/** The version of each Hooklink package the project has: installed, or else the one its package.json asks for. */
+export function projectVersions(root, pkg, wanted) {
+  const ranges = { ...pkg.dependencies, ...pkg.devDependencies };
+  const out = {};
+  for (const [short, name] of Object.entries(PACKAGES)) {
+    if (!wanted.includes(name)) continue;
+    let version;
+    try {
+      version = JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8')).version;
+    } catch {
+      version = /^[\^~=]?(\d+\.\d+\.\d+)$/.exec(String(ranges[name] ?? '').trim())?.[1];
+    }
+    if (typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version)) out[short] = version;
+  }
+  return out;
+}
+
+/** The MCP server entry for a client: the local server from the AI package, or the hosted one at `url`. */
+export function serverEntry(client, mcp, url = HOSTED_URL) {
   if (mcp === 'local') {
     const local = { command: 'npx', args: ['-p', PACKAGES.ai, 'hooklink-mcp'] };
     return client === 'claude' ? { type: 'stdio', ...local } : local;
   }
-  return client === 'claude' ? { type: 'http', url: HOSTED_URL } : { url: HOSTED_URL };
+  return client === 'claude' ? { type: 'http', url } : { url };
 }
 
 /** Adds or updates `mcpServers.hooklink` in a JSON config, keeping every other key. */
@@ -61,11 +91,11 @@ export const TOML_START = '# hooklink:start';
 export const TOML_END = '# hooklink:end';
 
 /** The Hooklink server in Codex's config.toml format, between Hooklink's markers. */
-export function codexBlock(mcp) {
+export function codexBlock(mcp, url = HOSTED_URL) {
   const body =
     mcp === 'local'
       ? `command = "npx"\nargs = ["-p", "${PACKAGES.ai}", "hooklink-mcp"]`
-      : `url = "${HOSTED_URL}"`;
+      : `url = "${url}"`;
   return `${TOML_START}\n[mcp_servers.hooklink]\n${body}\n${TOML_END}`;
 }
 
@@ -73,8 +103,8 @@ export function codexBlock(mcp) {
  * Adds or updates the Hooklink server in a Codex `config.toml`. Only the marked block is Hooklink's: a hooklink
  * server written anywhere else in the file is the project's own, so the file is left alone (this throws).
  */
-export function withCodexServer(text, mcp) {
-  const blockText = codexBlock(mcp);
+export function withCodexServer(text, mcp, url = HOSTED_URL) {
+  const blockText = codexBlock(mcp, url);
   if (text === null || !text.trim()) return `${blockText}\n`;
   const start = text.indexOf(TOML_START);
   const end = text.indexOf(TOML_END, start);
@@ -133,6 +163,8 @@ export function plan(root, options = {}) {
   if (!['local', 'hosted', 'none'].includes(mcp)) throw new Error(`--mcp takes local, hosted or none, not "${mcp}".`);
   if (mcp === 'local' && !wanted.includes(PACKAGES.ai)) throw new Error('The local MCP server comes with @koiwu/react-hooklink-ai. Add --packages ai, or use --mcp hosted.');
 
+  // The hosted server answers from the docs of the versions the project has; run init again after an upgrade.
+  const url = hostedUrl(projectVersions(root, pkg, wanted));
   const files = [];
   const add = (file, before, after, note) => files.push({ file, action: before === null ? 'create' : before === after ? 'unchanged' : 'update', before, after, note });
 
@@ -152,7 +184,7 @@ export function plan(root, options = {}) {
     for (const [file, client] of targets) {
       const before = read(join(root, file));
       try {
-        add(file, before, withServer(before, serverEntry(client, mcp)), `the ${mcp} Hooklink MCP server for ${client === 'claude' ? 'Claude Code' : 'Cursor'}`);
+        add(file, before, withServer(before, serverEntry(client, mcp, url)), `the ${mcp} Hooklink MCP server for ${client === 'claude' ? 'Claude Code' : 'Cursor'}`);
       } catch (error) {
         files.push({ file, action: 'skip', before, after: before, note: `it can't be read as JSON (${error.message}), so it is left alone` });
       }
@@ -164,7 +196,7 @@ export function plan(root, options = {}) {
     const file = join('.codex', 'config.toml');
     const before = read(join(root, file));
     try {
-      add(file, before, withCodexServer(before, mcp), `the ${mcp} Hooklink MCP server for Codex, between hooklink markers (Codex reads it once you trust the project)`);
+      add(file, before, withCodexServer(before, mcp, url), `the ${mcp} Hooklink MCP server for Codex, between hooklink markers (Codex reads it once you trust the project)`);
     } catch (error) {
       files.push({ file, action: 'skip', before, after: before, note: `${error.message}, so it is left alone` });
     }

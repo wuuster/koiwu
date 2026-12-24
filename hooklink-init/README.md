@@ -14,7 +14,7 @@ it once 1.5 is merged.
 | `package.json` | Installs the Hooklink packages the project doesn't have yet, with its own package manager (npm, pnpm, yarn or bun, from the lockfile) |
 | `AGENTS.md`, `CLAUDE.md` | Adds the pointer line between `<!-- hooklink:start -->` and `<!-- hooklink:end -->`, at the end; creates the file if there is none |
 | `.cursor/rules/hooklink.mdc` | A Cursor rule that is always on, with the pointer line |
-| `.mcp.json` | The `hooklink` MCP server for Claude Code, which VS Code also reads |
+| `.mcp.json` | The `hooklink` MCP server for Claude Code, which VS Code also reads. The hosted server's address names the versions the project has, such as `https://hooklink.org/mcp?core=1.5.0`, so it answers from their docs; run init again after an upgrade |
 | `.cursor/mcp.json` | The `hooklink` MCP server for Cursor |
 | `.codex/config.toml` | The `hooklink` MCP server for Codex, between `# hooklink:start` and `# hooklink:end`. Only when the project has a `.codex/` folder or you pass `--codex`; Codex reads it once you trust the project. A `hooklink` server the project wrote itself is left alone. |
 | `eslint.config.js` (or `.mjs`, `.ts`, `.mts`) | Turns on the Hooklink lint rules with the `recommended` preset: one import and `hooklink.configs.recommended` at the end of the exported list, and `@koiwu/eslint-plugin-hooklink` installed as a dev dependency |
