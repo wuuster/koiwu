@@ -70,12 +70,22 @@ export function useStickToBottom({ threshold = 24 }: StickToBottomOptions = {}):
       // An animated scroll can be cancelled by the next jump to the end before it has moved at all, so the
       // wheel and the keys that go up let go by themselves.
       const leave = () => {
-        if (element.scrollHeight <= element.clientHeight) return;
+        // Already at the top, or nothing to scroll: the list cannot move up.
+        if (element.scrollHeight <= element.clientHeight || element.scrollTop <= 0) return;
         stuck = false;
         setAtBottom(false);
       };
+      // A box inside the list that can still scroll up, such as a code block, takes the wheel itself.
+      const taken = (target: EventTarget | null) => {
+        for (let inner = target instanceof Element ? target : null; inner && inner !== element; inner = inner.parentElement) {
+          if (inner.scrollTop > 0 && inner.scrollHeight > inner.clientHeight) return true;
+        }
+        return false;
+      };
       const onWheel = (event: WheelEvent) => {
-        if (event.deltaY < 0 && !event.ctrlKey) leave();
+        // A sideways swipe drifts a pixel or two upwards: that is not leaving the end.
+        if (event.deltaY >= 0 || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+        if (!taken(event.target)) leave();
       };
       const onKey = (event: KeyboardEvent) => {
         // Only on the list itself: in a field or button inside it these keys do something else.

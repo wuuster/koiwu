@@ -8,7 +8,7 @@ name: docs site preview
 # Until both are set, and on pull requests from forks, the deploy step is skipped and nothing fails.
 on:
   pull_request:
-    paths: ['website/**', 'react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/site-preview.yml']
+    paths: ['.github/netlify/**', 'website/**', 'react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/site-preview.yml']
 
 permissions:
   contents: read
@@ -70,6 +70,12 @@ jobs:
             echo "::notice::NETLIFY_AUTH_TOKEN or NETLIFY_SITE_ID is not set, so no preview was deployed."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
+      # Only the folder that pins the Netlify CLI and everything it depends on.
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/netlify
+          persist-credentials: false
       - if: steps.secrets.outputs.ready == 'true'
         uses: actions/download-artifact@v8
         with:
@@ -80,6 +86,10 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      # Installed from the lock file in a step of its own, which has no token.
+      - name: Install the Netlify CLI
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm ci --prefix .github/netlify
       - name: Upload the pages to Netlify
         id: netlify
         if: steps.secrets.outputs.ready == 'true'
@@ -89,7 +99,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          npx --yes netlify-cli@27.33.0 deploy \
+          ./.github/netlify/node_modules/.bin/netlify deploy \
             --dir site \
             --no-build \
             --alias "pr-$PR" \

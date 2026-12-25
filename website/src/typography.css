@@ -25,7 +25,7 @@ body { font-size: var(--text-body); }
 
 /* Titles share a scale across guides and API pages; the homepage keeps its display treatment. */
 .page h1 { font-size: var(--text-title); line-height: 1.2; letter-spacing: -.03em; margin-block: var(--space-4) var(--space-3); }
-.hero h1 { font-size: var(--text-display); line-height: 1.1; letter-spacing: -.048em; font-weight: 800; }
+.hero .hero-title { font-size: var(--text-display); line-height: 1.1; letter-spacing: -.048em; font-weight: 800; }
 .hero .lede, .guide-page .lead-text, .hint { font-size: var(--text-lead); line-height: var(--leading-body); margin-block: var(--space-3) var(--space-6); }
 .hero .lede.lede-note { font-size: var(--text-small); line-height: var(--leading-body); margin-block: var(--space-3) 0; }
 .prose, .guidance, .reference, .catalog .lead, .about { font-size: var(--text-body); line-height: var(--leading-body); }

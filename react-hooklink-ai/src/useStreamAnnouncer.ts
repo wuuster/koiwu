@@ -59,8 +59,13 @@ export function useStreamAnnouncer(
     }
     if (!streaming.current) return;
     streaming.current = false;
+    // What has not been said. If the text was edited rather than extended, start again at the sentence
+    // that changed, not at the beginning.
+    let same = 0;
+    while (same < heard.current.length && heard.current[same] === text[same]) same++;
+    const from = same === heard.current.length ? same : lastSentenceEnd(text.slice(0, same));
+    const rest = text.slice(from).trim();
     if (status === 'done') {
-      const rest = text.slice(text.startsWith(heard.current) ? heard.current.length : 0).trim();
       if (rest) announce(rest);
       if (mode === 'sentence' && doneMessage) announce(doneMessage);
     } else if (status === 'error' && errorMessage) announce(errorMessage, 'assertive');

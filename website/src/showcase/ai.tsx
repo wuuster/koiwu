@@ -112,7 +112,11 @@ function UseStickToBottomDemo() {
   const [lines, setLines] = useState(['Build started.']);
   const [running, setRunning] = useState(true);
   const { ref, atBottom, scrollToBottom } = useStickToBottom();
-  useInterval(() => setLines((all) => [...all, `Step ${all.length}: checked ${all.length * 7} files.`]), running ? 400 : null);
+  useInterval(() => setLines((all) => {
+    // Only the last lines are kept, so a tab left open does not grow for ever.
+    const step = Number(/^Step (\d+)/.exec(all.at(-1)!)?.[1] ?? 0) + 1;
+    return [...all.slice(-49), `Step ${step}: checked ${step * 7} files.`];
+  }), running ? 400 : null);
 
   return (
     <div className="stack">
@@ -249,11 +253,13 @@ function ToolCallDemo() {
     input: { to: 'dana@example.com', subject: 'Thursday’s review', body: 'Moving our review to 3 PM. Does that still work?' },
   });
   const [log, setLog] = useState<string[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const approve = () => {
     setCall((c) => ({ ...c, state: 'running' }));
     // The scripted tool sends nothing: it waits, then reports.
-    setTimeout(() => {
+    timer.current = setTimeout(() => {
       setLog((l) => [...l, 'send_email ran, after approval.']);
       setCall((c) => ({ ...c, state: 'done', output: { sent: true } }));
     }, 700);

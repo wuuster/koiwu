@@ -46,10 +46,12 @@ function NewIn() {
 function Hero() {
   return (
     <section className="hero">
+      {/* Outside the banner, whose slides come and go: the page always has its heading. */}
+      <h1 className="sr" tabIndex={-1}>Hooklink: the React toolkit for developers and AI agents</h1>
       <HeroSlider
         first={<>
           <p className="eyebrow"><i />Hooklink · React. TypeScript. AI-ready.</p>
-          <h1 tabIndex={-1}>The React toolkit for <em>developers and AI agents.</em></h1>
+          <h2 className="hero-title">The React toolkit for <em>developers and AI agents.</em></h2>
           <p className="lede">Lightweight hooks. Accessible interfaces. Precise data. AI-ready components.</p>
           <p className="hero-start"><Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link></p>
         </>}

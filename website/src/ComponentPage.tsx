@@ -6,7 +6,6 @@ import { componentDocs, componentGroups, componentNames, isComponentName, import
 import { isHookName } from './catalog';
 import { Inline } from './Inline';
 import { Link } from './router';
-import { published } from './changelog';
 import { PACKAGE } from './seo';
 
 /** The live demo and its code arrive in the chunk of their own, with the two packages they use. */
@@ -34,7 +33,6 @@ export function ComponentPage({ name }: { name: ComponentName }) {
   const doc: ComponentDoc = componentDocs[name];
   const isHook = isFunction(name);
   const { from } = importPaths[doc.entry];
-  const available = published[packageOfEntry(doc.entry)];
   const styles = stylesFor(doc.entry);
   const importLine = [`import { ${name} } from '${from}';`, ...styles.map((file) => `import '${file}';`)].join('\n');
 
@@ -60,6 +58,7 @@ export function ComponentPage({ name }: { name: ComponentName }) {
       </nav>
       <p className="hint"><Inline text={doc.lead} /></p>
       <div id="demo">
+        <h2 className="sr">Live demo</h2>
         <LiveExample>
           <Demo name={name} />
         </LiveExample>
