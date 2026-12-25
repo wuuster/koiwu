@@ -36,8 +36,6 @@
 .ev-meter{height:12px;border-radius:6px;background:var(--inset);border:1px solid var(--divider);overflow:hidden}
 .ev-meter span{display:block;height:100%;background:var(--violet)}
 
-.ev-pointer{display:grid;gap:12px;justify-items:start}
-.ev-pointer code{display:block;padding:14px 16px;border-radius:12px;background:var(--inset);border:1px solid var(--edge);color:var(--inline);white-space:normal;overflow-wrap:anywhere;line-height:1.5}
 
 .evals [data-hl-part="step"]{align-items:flex-start}
 

@@ -1,11 +1,14 @@
 {
   "name": "@koiwu/react-hooklink-ai",
   "version": "0.1.0",
-  "description": "AI pieces for React apps: exact answers about your data, screen reader announcements for streamed text, a tool approval step, and a local MCP server for the Hooklink docs.",
+  "description": "AI pieces for React apps: streamed answers and chat that screen readers can follow, a tool approval step, computed answers about your data, form suggestions, and the Hooklink docs over MCP or the command line.",
   "keywords": [
     "a11y",
     "accessibility",
     "ai",
+    "ai-sdk",
+    "chat",
+    "cli",
     "esm",
     "es-modules",
     "llm",
@@ -55,7 +58,8 @@
   },
   "bin": {
     "hooklink": "./dist/cli.js",
-    "hooklink-mcp": "./dist/mcp.js"
+    "hooklink-mcp": "./dist/mcp.js",
+    "react-hooklink-ai": "./dist/mcp.js"
   },
   "files": [
     "dist",
@@ -65,11 +69,12 @@
   ],
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsup && node scripts/after-build.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "size": "node scripts/size.mjs",
+    "test:browser": "playwright test",
     "check:readme": "node scripts/check-readme.mjs",
     "prepublishOnly": "npm run typecheck && npm run lint && npm test && npm run build && npm run size && npm run check:readme && npm run smoke",
     "smoke": "node scripts/smoke.mjs"
@@ -78,8 +83,8 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@koiwu/react-hooklink": "^1.2.0",
-    "@koiwu/react-hooklink-data": "^0.2.0",
+    "@koiwu/react-hooklink": "^1.5.0",
+    "@koiwu/react-hooklink-data": "^0.2.1",
     "react": "^18.0.0 || ^19.0.0"
   },
   "peerDependenciesMeta": {
@@ -90,6 +95,7 @@
   "devDependencies": {
     "@ai-sdk/react": "^4.0.214",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.8",
@@ -107,6 +113,7 @@
     "tsup": "^9.0.0",
     "typescript": "~6.0",
     "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.3",
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
   }

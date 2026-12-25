@@ -45,9 +45,15 @@ button:disabled,button[aria-disabled=true]{opacity:.45;cursor:default}
 header button,.toolbar button{height:40px;padding:0 11px;font-size:var(--text-small);color:var(--secondary);background:transparent;border-color:var(--line)}
 header .link{display:flex;align-items:center;height:40px;padding:0 11px;font-size:var(--text-small);font-weight:500;color:var(--secondary);text-decoration:none;border:1px solid var(--line);border-radius:11px;transition:background .2s,border-color .2s}
 header .link:hover{background:var(--highlight);border-color:#8976bc}
+header .mcp-copy{gap:6px;background:none;cursor:pointer}
+header .mcp-copy:hover{background:var(--highlight)}
+header .mcp-copy svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
 header .menu-button{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .copy{font:var(--text-small) var(--mono);gap:16px}
+/* A command never wraps: one with no room ends in an ellipsis, and copying still takes all of it. */
+.copy-text{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.copy svg{flex:none}
 .layout{display:grid;grid-template-columns:clamp(262px,17rem,325px) minmax(0,1fr);max-width:var(--canvas);margin:auto;overflow-x:clip}/* the hero's glow reaches past the page edge; clipped (not hidden), so nothing scrolls sideways and the sticky sidebar still sticks */
 aside{position:sticky;top:var(--top);height:calc(100svh - var(--top));overflow:auto;padding:0 16px 40px;scroll-padding-top:92px;border-right:1px solid var(--line)}
 aside input{width:100%;font-size:var(--text-small)}
@@ -129,8 +135,8 @@ dl>div+div{border-top:1px solid var(--line)}
 dd{margin:0}
 @media(max-width:600px){dl>div{grid-template-columns:1fr;gap:4px}}
 nav.pager{justify-content:space-between;gap:12px;margin-top:56px;flex-wrap:wrap}
-nav.pager a{display:flex;align-items:center;gap:8px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;color:var(--secondary);text-decoration:none;font:var(--text-small) var(--mono)}
-nav.pager a:hover{background:var(--highlight);border-color:#8976bc;color:var(--ink)}
+nav.pager a{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 0;border-radius:4px;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;font:var(--text-small) var(--mono)}
+nav.pager a:hover{color:var(--violet)}
 nav.pager a:first-child svg{transform:rotate(180deg)}
 @media(max-width:860px){
 .layout{display:block}
@@ -154,8 +160,8 @@ aside.open{display:block}
 .hero{position:relative;isolation:isolate;padding:clamp(6px,1vw,14px) 0 6px}
 .hero:before{content:'';position:absolute;inset:-60px calc(-1 * var(--gutter)) auto;height:460px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 0,#8052ef4d,transparent 66%),radial-gradient(#bbb2fd14 1px,transparent 1.2px) center/21px 21px;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
 .hero .eyebrow{display:inline-flex;align-items:center;gap:10px;margin:0;padding:7px 15px;border:1px solid var(--edge);border-radius:99px;background:var(--panel-head);color:var(--text);font-size:var(--text-small);font-weight:600;letter-spacing:.03em}
-.hero h1{font:800 clamp(2.125rem,calc(6.6vw * var(--scale,1)),4.125rem)/1.07 var(--sans);letter-spacing:-.042em;margin:24px auto 0;max-width:13.5em;text-wrap:balance}
-.hero h1 em{font-style:normal;background:linear-gradient(100deg,#d3c4ff,#9a76ff 48%,#5ce6bb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .hero-title{font:800 clamp(2.125rem,calc(6.6vw * var(--scale,1)),4.125rem)/1.07 var(--sans);letter-spacing:-.042em;margin:24px auto 0;max-width:13.5em;text-wrap:balance}
+.hero .hero-title em{font-style:normal;background:linear-gradient(100deg,#d3c4ff,#9a76ff 48%,#5ce6bb);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero .lede{max-width:38em;margin:20px auto 0;font-size:clamp(1rem,calc(2.3vw * var(--scale,1)),1.21875rem);line-height:1.6;color:var(--secondary);text-wrap:pretty}
 .hero .actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin-top:30px}
 .hero .copy{height:48px;padding:0 18px;font-size:var(--text-small);background:var(--panel);border-color:var(--edge)}
@@ -233,9 +239,6 @@ aside nav.guides a{font:600 var(--text-small)/1.5 var(--sans);color:var(--text)}
 .guidance h3{font-size:var(--text-label);letter-spacing:.16em;text-transform:uppercase;color:var(--violet);margin:22px 0 8px}
 .guidance p{margin:0 0 10px}.guidance ul{margin:0;padding-left:22px}.guidance li{margin:5px 0}
 .guidance .since{font-size:var(--text-small);color:var(--muted)}
-:is(.guidance,.prose) .related{display:flex;flex-wrap:wrap;gap:8px}
-:is(.guidance,.prose) .related a{padding:5px 12px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--text);text-decoration:none;font:var(--text-small) var(--mono)}
-:is(.guidance,.prose) .related a:hover{border-color:var(--rule);color:var(--ink)}
 
 /* Release summary */
 .new-in{display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,40px);max-width:none;margin:44px 0 10px;padding:22px clamp(16px,3vw,32px);border:1px solid var(--edge);border-radius:20px;background:linear-gradient(135deg,var(--gift-a),var(--gift-b) 60%,var(--gift-c));text-align:left}
@@ -360,9 +363,6 @@ main:has(.page.wide){max-width:none}
 .index-list a:hover{border-color:#8976bc;background:var(--soft)}
 .index-list b{font:600 var(--text-small) var(--mono);color:var(--violet)}
 .index-list span{font-size:var(--text-small);color:var(--secondary);line-height:1.4}
-.related{display:flex;flex-wrap:wrap;gap:8px}
-.related a{padding:4px 12px;border:1px solid var(--line);border-radius:99px;font:var(--text-small) var(--mono);text-decoration:none}
-.related a:hover{background:var(--soft);border-color:#8976bc}
 aside nav.parts{margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .lib .rows{margin:0;padding-left:20px;display:grid;gap:4px}
 .lib .rows li{display:list-item;font-size:var(--text-small)}
@@ -390,7 +390,7 @@ aside nav.guides h2{margin-top:10px}
 aside nav a{padding-block:6px}
 aside nav a[aria-current]{box-shadow:inset 3px 0 var(--violet);color:var(--violet)}
 aside nav.guides a[aria-current]{color:var(--violet)}
-:root[data-hl-theme="light"] .hero h1 em{background-image:linear-gradient(100deg,#452394,#7943d4 48%,#007765)}
+:root[data-hl-theme="light"] .hero .hero-title em{background-image:linear-gradient(100deg,#452394,#7943d4 48%,#007765)}
 :root[data-hl-theme="light"] .hero:before{opacity:.38}
 :root[data-hl-theme="light"] i{background:#058768;box-shadow:none}
 :root[data-hl-theme="light"] .stage,:root[data-hl-theme="light"] .lab-live{background-image:radial-gradient(#654ba11a 1px,transparent 1.2px);background-size:21px 21px}
@@ -498,11 +498,87 @@ header .menu-button{padding:0;width:38px}
 .source-panel{grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));container-type:inline-size}
 .source-controls>*{min-width:0}
 @container (max-width:25rem){
-  .source-panel.lib [data-hl=state-switch]{box-sizing:border-box;width:100%;grid-auto-flow:row;grid-template-columns:1fr;border-radius:14px}
-  .source-panel.lib [data-hl=state-switch] [data-hl-part=thumb]{display:none}
-  .source-panel.lib [data-hl=state-switch] [data-hl-part=option]{border-radius:10px}
-  .source-panel.lib [data-hl=state-switch] [data-hl-part=option]:has(:checked){background:var(--hl-color-accent)}
 }
 @media(max-width:700px){
   .lab>pre,article pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-inline:14px}
 }
+
+/* The reference's lists are sentences with code in them. The site's row layout for li would make a column of every piece. */
+.reference li{display:list-item;padding:0;margin-bottom:var(--space-3);font-size:inherit;overflow-wrap:break-word}
+.reference ul{list-style:disc;padding-left:22px}
+.reference li::marker{color:var(--violet)}
+/* What the hook returns reads as one block, not a highlight broken over several lines. */
+.reference .returns:has(>code:only-child){padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.reference .returns>code:only-child{padding:0;background:none}
+/* Every page header is centred: group name, title, intro and contents links. */
+.page>:is(.category,h1,.hint,.lead-text,.section-links){text-align:center;justify-content:center}
+.page>.lead-text{margin-inline:auto}
+/* The longest hook name fits a phone on one line. */
+@media(max-width:600px){.page>h1:has(+.section-links){font-size:min(var(--text-title),5.6vw)}}
+
+/* The header's MCP button says just "MCP", and shows the command itself where the header has room. */
+header .mcp-long{display:none}
+@media(min-width:1280px){
+  header .mcp-copy{max-width:285px;border-color:var(--line);background:var(--panel)}
+  header .mcp-short{display:none}
+  header .mcp-long{display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:var(--mono);font-weight:400}
+  header .mcp-copy svg{flex:none}
+}
+
+/* A line to paste somewhere: one box, with where it goes and its Copy button in the header. */
+.copybox{width:100%;margin:12px 0 24px;border:1px solid var(--edge);border-radius:14px;background:var(--panel);text-align:left}
+.copybox>div{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line)}
+.copybox strong{margin-right:auto;font:600 var(--text-small) var(--mono);color:var(--ink)}
+.copybox button{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:34px;padding:4px 12px;border:1px solid var(--edge);border-radius:9px;background:var(--control);color:var(--ink);font:600 var(--text-small) var(--sans);cursor:pointer}
+.copybox button svg{width:15px;height:15px}
+.copybox p{margin:0!important;padding:14px 16px;font:var(--text-small)/1.6 var(--mono);color:var(--ink);overflow-wrap:break-word}
+.copybox>p[role=alert]{font-family:var(--sans)}
+
+/* Pages to read next: ordinary text links in a row, not bubbles. */
+.related{display:flex;flex-wrap:wrap;gap:8px 24px}
+:is(.prose,.guidance) .related a,.related a{color:var(--violet);font:500 var(--text-body)/1.6 var(--sans);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+:is(.prose,.guidance) .related a:hover,.related a:hover{color:var(--ink);text-decoration-thickness:2px}
+
+/* The data source is a card like the demos: a title bar, a hint, then separate buttons. */
+.data-source{margin-top:26px}
+.data-source .source-panel{margin:0;border:0;border-radius:0;background:none}
+/* The card's title already says "Sample size"; the control keeps it as its name. */
+.data-source [data-hl-kind=radiogroup]>:is(legend,[data-hl-part=label]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.data-source .source-panel [data-hl=state-switch]{display:flex;flex-wrap:wrap;gap:10px;padding:0;border:0;background:none}
+.data-source .source-panel [data-hl=state-switch] [data-hl-part=thumb]{display:none}
+.data-source .source-panel [data-hl=state-switch] [data-hl-part=option]{flex:none;min-height:34px;padding:6px 14px;border:1px solid var(--edge);border-radius:12px;background:var(--control,var(--panel));font-weight:600}
+.data-source .source-panel [data-hl=state-switch] [data-hl-part=option]:has(:checked){border-color:var(--hl-color-accent);background:var(--hl-color-accent)}
+
+/* A component page's one demo: the same toolbar as a hook page, view buttons on the left. */
+.lab.single .lab-tools{margin-right:auto}
+.lab.single .lab-head>.reset,.lab.single .lab-head>.copy{margin-left:0}
+.reference .snippet{margin-bottom:10px}
+.reference .snippet pre{margin:0;border:0;background:none}
+.reference .table-wrap{overflow-x:auto}
+
+/* A command or code box keeps clear of the text around it. */
+.snippet,.guide-page>pre,.prose pre{margin-block:var(--space-4) var(--space-6)}
+.snippet pre{margin:0}
+/* Boxes that belong together sit a small, even step apart, never on top of each other. */
+.snippet:has(+.snippet){margin-bottom:var(--space-3)}
+.snippet+.snippet{margin-top:0}
+/* One line: the copy control is just its icon, centred at the end of the line. */
+.snippet.one-line{align-items:center}
+.snippet.one-line .copy{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin:0 6px 0 0;padding:0;border:0;background:none;font-size:0;gap:0}
+.snippet.one-line .copy svg{width:17px;height:17px}
+.snippet.one-line .copy:hover{background:var(--highlight);color:var(--violet)}
+/* One line stays one line, cut with an ellipsis; the icon copies all of it. */
+.snippet.one-line pre,.prose .snippet.one-line pre,.reference .snippet.one-line pre{white-space:nowrap;overflow:hidden;padding-right:8px}
+.snippet.one-line pre code{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* One copy control everywhere: just the icon, with no box. It turns into a check once copied. */
+:is(.snippet,.recipe>div,.copybox>div,.lab-head,.toolbar) :is(button.copy,.copybox-copy){display:flex;flex:none;align-items:center;justify-content:center;width:36px;height:36px;min-height:36px;padding:0;border:0;background:none;color:var(--ink);font-size:0;gap:0;cursor:pointer}
+:is(.snippet,.recipe>div,.copybox>div,.lab-head,.toolbar) :is(button.copy,.copybox-copy) svg{width:17px;height:17px}
+:is(.snippet,.recipe>div,.copybox>div,.lab-head,.toolbar) :is(button.copy,.copybox-copy):hover{background:var(--highlight);color:var(--violet)}
+.snippet:not(.one-line) .copy{margin:6px 6px 0 0}
+
+/* A demo's buttons are as wide as their words, not stretched across the card. */
+.lib .stack>button{justify-self:start;width:auto}
+/* The AI SDK demo: the raw data stays beside the chat without towering over it. */
+.lib .ai-split pre{max-height:360px;overflow:auto;margin:0;font-size:var(--text-small);line-height:1.5}
+.lib .ai-split{gap:20px;align-items:start}

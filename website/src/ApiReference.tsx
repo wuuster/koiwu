@@ -47,7 +47,7 @@ export function ApiReference({ name }: { name: HookName }) {
       )}
 
       <h3>{name === 'FormPathError' ? 'Thrown error' : 'Returns'}</h3>
-      <p><Inline text={returns} /></p>
+      <p className="returns"><Inline text={returns} /></p>
 
       {types && (
         <>

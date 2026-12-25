@@ -37,10 +37,14 @@ const refuse = (why: string): never => {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-// A number too large to be exact would already have been rounded on its way here.
+// A number holds about 15 digits exactly. With more, it may already have been rounded on its way here.
+const exact = (value: number) =>
+  Math.abs(value) <= Number.MAX_SAFE_INTEGER &&
+  (Number.isInteger(value) || String(value).replace(/e.*$/, '').replace(/[-.]/g, '').replace(/^0+/, '').length <= 15);
+
 const asText = (value: unknown, what: string): string => {
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER) return String(value);
+  if (typeof value === 'string') return value.length > 1000 ? refuse(`${what} is over 1000 characters`) : value;
+  if (typeof value === 'number' && Number.isFinite(value) && exact(value)) return String(value);
   if (typeof value === 'boolean') return String(value);
   return refuse(`${what} must be text`);
 };
@@ -79,6 +83,7 @@ export function validateQuery(input: unknown, columns: readonly Column[]): DataQ
         if (op === 'in') {
           const values = item['values'];
           if (!Array.isArray(values) || values.length === 0) refuse('"in" needs values');
+          if ((values as unknown[]).length > 100) refuse('"in" takes at most 100 values');
           out.values = (values as unknown[]).map((v) => asText(v, 'a value'));
         } else if (!BOOLEAN_OPS.includes(op) && !ANY_OPS.includes(op)) {
           out.value = asText(item['value'], `the value of ${op}`);
@@ -118,7 +123,7 @@ export function queryTool(columns: readonly Column[]): DataQueryTool {
   const one = (names: string[]) => ({ type: 'string', ...(names.length ? { enum: names } : {}) });
   return {
     name: 'query_data',
-    description: `Ask for figures from the person's data. The app computes them exactly, so never add up or estimate numbers yourself. Leave out sum, mean, min and max to count rows. Columns:\n${describeColumnsForModel(columns)}`,
+    description: `Ask for figures from the person's data. The app computes them, so never add up or estimate numbers yourself. Leave out sum, mean, min and max to count rows. Columns:\n${describeColumnsForModel(columns)}`,
     inputSchema: {
       type: 'object',
       additionalProperties: false,

@@ -14,9 +14,11 @@ interface LabProps {
   hint: ReactNode;
   /** Gives the live area the full width of the page. */
   wide?: boolean;
+  /** The one demo of its page: the card looks like a hook page's, with no title of its own. */
+  single?: boolean;
 }
 
-function Shell({ id, title, hint, wide, children }: LabProps & { children: ReactNode }) {
+function Shell({ id, title, hint, wide, single, children }: LabProps & { children: ReactNode }) {
   const [code, setCode] = useState(false);
   const [run, setRun] = useState(0);
   const expand = useExpand();
@@ -24,11 +26,11 @@ function Shell({ id, title, hint, wide, children }: LabProps & { children: React
   const sample = samples[id];
 
   return (
-    <section {...expand.props} className="lab" id={id} aria-labelledby={headingId}>
+    <section {...expand.props} className={'lab' + (single ? ' single' : '')} id={id} aria-labelledby={headingId}>
       <div className="lab-head">
-        <h3 id={headingId}>{title}</h3>
+        <h3 id={headingId} className={single ? 'sr' : undefined}>{title}</h3>
         <div className="lab-tools" role="group" aria-label={`${title}: view`}>
-          <button aria-pressed={!code} onClick={() => setCode(false)}><i />Live</button>
+          <button aria-pressed={!code} onClick={() => setCode(false)}><i />{single ? 'Live demo' : 'Live'}</button>
           {sample && <button aria-pressed={code} onClick={() => setCode(true)}><Icon id="code" />Code</button>}
         </div>
         {sample && id.startsWith('c-') && <Edit name={title} code={sample} />}

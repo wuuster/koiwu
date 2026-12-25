@@ -1,5 +1,6 @@
 // The Model Context Protocol over stdio, for a server that only offers tools: newline-delimited JSON-RPC 2.0.
 // Written out here so the package needs no dependency.
+import type { loadPages } from './docs';
 import { callTool, TOOLS } from './tools';
 
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -14,7 +15,7 @@ interface Message {
 const failure = (id: Message['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
 /** The reply to one line, or null when none is due, as for a notification. */
-export function handle(line: string, root: string, version: string): object | null {
+export function handle(line: string, root: string, version: string, load?: typeof loadPages): object | null {
   let message: Message;
   try {
     message = JSON.parse(line) as Message;
@@ -22,8 +23,15 @@ export function handle(line: string, root: string, version: string): object | nu
     return failure(null, -32700, 'Parse error');
   }
   if (typeof message !== 'object' || message === null || Array.isArray(message)) return failure(null, -32600, 'Invalid request');
-  const { id, method, params = {} } = message;
+  const { id, method } = message;
+  // A client's own reply to the server: nothing is due.
+  if (method === undefined && ('result' in message || 'error' in message)) return null;
+  const goodId = id === undefined || id === null || typeof id === 'string' || typeof id === 'number';
+  if (message.jsonrpc !== '2.0' || typeof method !== 'string' || !goodId) return failure(goodId ? id : null, -32600, 'Invalid request');
+  // A well-formed request without an id is a notification.
   if (id === undefined) return null;
+  // What a caller sends is not trusted to have the shape the protocol gives it.
+  const params: Record<string, unknown> = typeof message.params === 'object' && message.params !== null ? message.params : {};
   const reply = (result: object) => ({ jsonrpc: '2.0', id, result });
   switch (method) {
     case 'initialize': {
@@ -41,7 +49,7 @@ export function handle(line: string, root: string, version: string): object | nu
     case 'tools/call': {
       const args = (params['arguments'] ?? {}) as Record<string, unknown>;
       try {
-        const { text, isError } = callTool(root, String(params['name']), args);
+        const { text, isError } = callTool(root, typeof params['name'] === 'string' ? params['name'] : '', args, load);
         return reply({ content: [{ type: 'text', text }], ...(isError ? { isError } : {}) });
       } catch (error) {
         return reply({ content: [{ type: 'text', text: `The tool failed: ${(error as Error).message}` }], isError: true });

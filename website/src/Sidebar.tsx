@@ -1,22 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { catalog, groups, names, isHookName } from './catalog';
-import { componentDocs, componentGroups, componentNames, isComponentName } from './components';
+import { aiGroups, componentDocs, componentGroups, componentNames, isComponentName, packageOfEntry } from './components';
 import { Icon } from './Controls';
-import { aiGuideNames } from './aiGuides';
-import { guides, type GuideName } from './guides';
+import { agentDocNames, aiGuideNames } from './aiGuides';
+import { guides, isGuideName, type GuideName } from './guides';
 import { Link } from './router';
 import { NPM_URL, REPOSITORY, type Route } from './seo';
 
-const sections = ['Core', 'UI', 'Data', 'AI'] as const;
+const sections = ['Core', 'AI', 'Data', 'UI'] as const;
 type Section = typeof sections[number];
 const topics: Record<Section, GuideName[]> = {
   Core: ['getting-started', 'recipes', 'debounce-search-input', 'validate-form-zod', 'compare', 'vs-react-hook-form', 'benchmarks', 'agent-evals', 'inspector', 'contribute'],
   UI: ['components', 'data-table', 'vs-tanstack-table', 'charts', 'dashboard'],
   Data: ['data-engine', 'open-large-csv', 'vs-tanstack-table', 'dashboard', 'benchmarks'],
-  AI: aiGuideNames,
+  AI: ['ai'],
 };
-function packageFor(route: Route): Section {
-  if (isComponentName(route)) return componentDocs[route].entry === 'data' ? 'Data' : 'UI';
+export function packageFor(route: Route): Section {
+  if (isComponentName(route)) return ({ ui: 'UI', data: 'Data', ai: 'AI' } as const)[packageOfEntry(componentDocs[route].entry)];
   if ((aiGuideNames as string[]).includes(route)) return 'AI';
   if (route === 'data-engine') return 'Data';
   if (route === 'open-large-csv' || route === 'vs-tanstack-table') return 'Data';
@@ -25,13 +25,17 @@ function packageFor(route: Route): Section {
 function category(route: Route) {
   if (isHookName(route)) return catalog[route].group;
   if (isComponentName(route)) return componentDocs[route].group;
+  if ((agentDocNames as string[]).includes(route)) return 'Docs for agents';
   return '';
 }
-const groupsByPackage = {
+const groupsByPackage: Record<Section, Array<{ group: string; items: string[] }>> = {
   Core: groups.map(group => ({group, items: names.filter(n => catalog[n].group === group)})),
-  UI: componentGroups.filter(g => g !== 'Data hooks').map(group => ({group, items: componentNames.filter(n => componentDocs[n].group === group)})),
+  UI: componentGroups.filter(g => g !== 'Data hooks' && !aiGroups.includes(g)).map(group => ({group, items: componentNames.filter(n => componentDocs[n].group === group)})),
   Data: [{ group: 'Data hooks', items: componentNames.filter(n => componentDocs[n].entry === 'data') }],
-  AI: [],
+  AI: [
+    ...aiGroups.map(group => ({group, items: componentNames.filter(n => componentDocs[n].group === group) })),
+    { group: 'Docs for agents', items: agentDocNames },
+  ],
 };
 interface Props {
   route: Route;
@@ -43,6 +47,8 @@ interface Props {
 }
 export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) {
   const [tab, setTab] = useState(() => packageFor(route));
+  /** Where each package's list was scrolled to, so switching back returns there. */
+  const scrolls = useRef<Partial<Record<Section, number>>>({});
   // The server cannot know the keyboard, so the Mac sign is drawn first and corrected in the browser.
   const [modifier, setModifier] = useState('⌘');
   useEffect(() => { if (!/Mac|iPhone|iPad/.test(navigator.platform)) setModifier('Ctrl'); }, []);
@@ -67,20 +73,23 @@ export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) 
         <button className="close-menu" onClick={onClose}>Close menu</button>
         <button className="find-doc" onClick={find} aria-haspopup="dialog"><Icon id="search"/>Search docs <kbd>{modifier} K</kbd></button>
         <div className="package-tabs" role="group" aria-label="Package">
-          {sections.map(item => <button key={item} aria-pressed={tab === item} onClick={e => {
+          {sections.map(item => <button key={item} data-package={item} aria-pressed={tab === item} onClick={e => {
+            const aside = e.currentTarget.closest('aside');
+            if (aside) scrolls.current[tab] = aside.scrollTop;
             setTab(item);
-            e.currentTarget.closest('aside')?.scrollTo(0,0);
+            // After the other list is shown, so it is tall enough to scroll.
+            requestAnimationFrame(() => aside?.scrollTo(0, scrolls.current[item] ?? 0));
           }}>{item}</button>)}
         </div>
       </div>
       <div className="drawer-links"><a href={REPOSITORY}>GitHub</a><a href={NPM_URL}>npm</a></div>
       {sections.map(section => (
-        <nav key={section} hidden={section !== tab} aria-label={section + ' documentation'}>
+        <nav key={section} data-package={section} hidden={section !== tab} aria-label={section + ' documentation'}>
           <div className="guide-list">
             <h2>Guides</h2>
             {topics[section].map(guide)}
           </div>
-          {section !== 'AI' && <h2>{section === 'UI' ? 'Components' : 'Hooks'}</h2>}
+          <h2>{section === 'UI' ? 'Components' : section === 'AI' ? 'Pieces' : 'Hooks'}</h2>
           {groupsByPackage[section].map(({group,items},index) => {
             const showing = expanded[group] ?? (category(route) === group || (!category(route) && index === 0));
             const id = 'group-' + section + index;
@@ -89,7 +98,7 @@ export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) 
                 <button aria-expanded={showing} aria-controls={id} onClick={() => setExpanded(prev => ({...prev, [group]: !showing}))}>
                   <Icon id="down"/>{group}<span>{items.filter(name => name !== 'FormPathError').length}</span>
                 </button>
-                <div hidden={!showing} id={id}>{items.map(name => link(name, name))}</div>
+                <div hidden={!showing} id={id}>{items.map(name => link(name as Route, isGuideName(name) ? guides[name].title : name))}</div>
               </div>
             );
           })}

@@ -1,6 +1,6 @@
 # @koiwu/react-hooklink-ai
 
-AI pieces for React apps: figures about your data that the model cannot get wrong, screen reader announcements for streamed text, a tool approval step, and a local MCP server for the Hooklink docs. It is not a chat client: bring your own model and SDK.
+AI pieces for React apps: figures about your data calculated by the data engine, not the model, screen reader announcements for streamed text, a tool approval step, and a local MCP server for the Hooklink docs. It is not a chat client: bring your own model and SDK.
 
 ## Install
 
@@ -41,6 +41,8 @@ export function Answer({ text, status }: { text: string; status: StreamStatus })
 
 Only an answer seen with `status: 'streaming'` is spoken, so finished messages in a history stay quiet.
 
+Text that is already `'done'` when it first appears stays quiet. Set `fromStart: true` to speak it, such as a sentence that arrived in one update with what follows it.
+
 ## ToolCall
 
 One tool call a model asked for: its real inputs as text, and an approval step when it waits for one.
@@ -56,6 +58,7 @@ export function EmailStep({ call, approve, deny }: { call: ToolCallData; approve
 
 `call.state` is `'input-streaming'`, `'awaiting-approval'`, `'running'`, `'done'`, `'error'` or `'denied'`. Your code moves it on: the component runs nothing by itself.
 
+- Give each call its own `id`. It is how one call is told from the next when their names and inputs match, and how a call already answered is not asked about again.
 - Run the tool only from `onApprove`. Run it on your server with its own check that the person approved: a button is not access control.
 - The buttons are named for the action ("Approve: send the email"), submit no form, take no focus and work once.
 - A change of state is announced once, and an error is shown with `role="alert"`.
@@ -111,7 +114,8 @@ export function AskPayments({ file }: { file: File }) {
 - Declare decimal columns with their scale. Without it the type is guessed, and values with more places are left out of sums.
 - A query is one set of filters, at most one `groupBy`, and `sum`, `mean`, `min` or `max` of one column each. With none of them it counts rows.
 - Anything else the model sends is refused and `error` says why. A query only reads.
-- Every figure is the engine's exact text. Show it as it is: `Number()` rounds it.
+- Every figure is the engine's text. Show it as it is: `Number()` rounds it.
+- Counts, and sums of `integer` and `decimal` columns, are exact, and a mean is rounded. A `number` column is floating point, where 0.1 + 0.2 gives 0.30000000000000004: declare money as `decimal`.
 - `answer.missing` and `answer.invalid` count the cells left out of the figures; `answer.truncated` says the list or the data was cut short. Show them when they are not zero.
 - A new question cancels the one before. Nothing is asked during render.
 
@@ -211,6 +215,36 @@ export function Chat({ messages, busy }: { messages: Message[]; busy: boolean })
 - Give it a height, or it has nothing to scroll in.
 - `onApprove` and `onDeny` get the tool call; run the tool only from `onApprove`.
 - System messages are left out unless `showSystem` is set.
+- With `status="error"` it shows “The answer failed”. After the person stops an answer, pass `doneMessage="Answer stopped"`.
+
+It has no Stop button of its own, since your code owns the request. Put one beside it:
+
+```tsx
+import { useState } from 'react';
+import { MessageList, useTextStream, type Message } from '@koiwu/react-hooklink-ai';
+import '@koiwu/react-hooklink-ai/styles.css';
+
+export function Answer() {
+  const [asked, setAsked] = useState(0);
+  const { text, status, stopped, start, stop } = useTextStream();
+  const ask = () => {
+    setAsked((n) => n + 1);
+    void start((signal) => fetch('/api/ask', { method: 'POST', signal }));
+  };
+  const messages: Message[] = asked ? [{ id: `answer-${asked}`, role: 'assistant', parts: [{ type: 'text', text }] }] : [];
+
+  return (
+    <>
+      <div style={{ height: 400, display: 'grid' }}>
+        <MessageList messages={messages} status={status} doneMessage={stopped ? 'Answer stopped' : undefined} />
+      </div>
+      <button type="button" onClick={status === 'streaming' ? stop : ask}>
+        {status === 'streaming' ? 'Stop' : 'Ask'}
+      </button>
+    </>
+  );
+}
+```
 
 ## fromAISDK
 
@@ -236,7 +270,7 @@ export function Chat({ messages, status, addToolApprovalResponse }: Props) {
 ```
 
 - Text and tool parts are kept. Reasoning, files, sources and data parts are left out.
-- Tested with AI SDK 7. It imports nothing from the SDK, which stays your app’s own dependency.
+- Tested with AI SDK 7. Approvals need AI SDK 6 or later: on 5, tool calls show but never ask for approval. It imports nothing from the SDK, which stays your app’s own dependency.
 
 ## useFormSuggestions
 
@@ -253,7 +287,11 @@ export function Address({ letter }: { letter: string }) {
   const form = useForm({ initialValues: { city: '' } });
   const help = useFormSuggestions(
     { city: { label: 'City' } },
-    { model: callMyModel, onAccept: (name, value) => form.setValue(name, value) },
+    {
+      model: callMyModel,
+      onAccept: (name, value) => form.setValue(name, value),
+      getValue: (name) => form.getValue(name),
+    },
   );
 
   return (
@@ -271,8 +309,10 @@ export function Address({ letter }: { letter: string }) {
 ```
 
 - Nothing is written into the form until `accept`, `acceptAll` or the button from `acceptProps`.
+- `acceptAll` leaves a filled field alone, so what the person typed stays. Its suggestion stays on offer, and accepting that one replaces the field.
 - Suggestions for fields you did not name, empty ones and values outside `options` are dropped.
-- The number ready is announced; no focus moves.
+- The number ready is announced, and so is a failed request; no focus moves.
+- The button from `acceptProps` is named “Use Boston for City”. If it shows other words, pass `labels.accept` so that its name starts with them.
 
 ## Command line
 
@@ -329,14 +369,14 @@ Gzipped, without React, the core hooks or the data engine, which your app alread
 <!-- size:start -->
 | Import | Gzipped |
 |---|---:|
-| `useStreamAnnouncer` | 0.4 KB |
-| `ToolCall` | 0.9 KB |
-| `useDataAnswer` | 2.3 KB |
-| `useTextStream` | 0.7 KB |
-| `useStickToBottom` | 0.5 KB |
+| `useStreamAnnouncer` | 0.5 KB |
+| `ToolCall` | 1.1 KB |
+| `useDataAnswer` | 2.5 KB |
+| `useTextStream` | 0.9 KB |
+| `useStickToBottom` | 0.8 KB |
 | `StreamingText` | 0.6 KB |
-| `MessageList` | 2.1 KB |
+| `MessageList` | 3.0 KB |
 | `fromAISDK` | 0.4 KB |
-| `useFormSuggestions` | 1.0 KB |
-| `styles.css` | 0.9 KB |
+| `useFormSuggestions` | 1.1 KB |
+| `styles.css` | 1.0 KB |
 <!-- size:end -->

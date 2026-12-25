@@ -25,6 +25,17 @@ export interface TextStreamOptions {
 type State = Pick<UseTextStream, 'text' | 'status' | 'error' | 'stopped'>;
 const IDLE: State = { text: '', status: 'idle', error: null, stopped: false };
 
+/** What `promise` gives, or nothing as soon as the signal aborts, for sources that never notice. */
+const unlessAborted = <T,>(promise: T | PromiseLike<T>, signal: AbortSignal) =>
+  new Promise<T | undefined>((resolve, reject) => {
+    const give = () => resolve(undefined);
+    signal.addEventListener('abort', give, { once: true });
+    void Promise.resolve(promise)
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', give));
+    if (signal.aborted) give();
+  });
+
 async function* pieces(source: TextSource, signal: AbortSignal): AsyncGenerator<Uint8Array | string> {
   let stream: unknown = source;
   if (typeof Response !== 'undefined' && source instanceof Response) {
@@ -33,12 +44,23 @@ async function* pieces(source: TextSource, signal: AbortSignal): AsyncGenerator<
     if (!stream) return;
   }
   if (typeof (stream as ReadableStream).getReader !== 'function') {
-    yield* stream as AsyncIterable<Uint8Array | string>;
-    return;
+    const items = (stream as AsyncIterable<Uint8Array | string>)[Symbol.asyncIterator]();
+    try {
+      for (;;) {
+        const item = await unlessAborted(items.next(), signal);
+        if (!item || item.done) return;
+        yield item.value;
+      }
+    } finally {
+      // Not awaited: a source that is stuck would never answer.
+      void items.return?.().catch(() => {});
+    }
   }
   const reader = (stream as ReadableStream<Uint8Array | string>).getReader();
   const cancel = () => void reader.cancel().catch(() => {});
   signal.addEventListener('abort', cancel);
+  // Stopped while the request was still out: no abort event is coming.
+  if (signal.aborted) cancel();
   try {
     for (;;) {
       const { done, value } = await reader.read();
@@ -48,6 +70,7 @@ async function* pieces(source: TextSource, signal: AbortSignal): AsyncGenerator<
   } finally {
     signal.removeEventListener('abort', cancel);
     cancel();
+    reader.releaseLock();
   }
 }
 
@@ -66,7 +89,14 @@ export function useTextStream({ throttleMs = 50 }: TextStreamOptions = {}): UseT
   useEffect(() => {
     wait.current = throttleMs;
   });
-  useEffect(() => () => running.current?.controller.abort(), []);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      running.current?.controller.abort();
+    };
+  }, []);
 
   const stop = useCallback(() => {
     const current = running.current;
@@ -84,6 +114,7 @@ export function useTextStream({ throttleMs = 50 }: TextStreamOptions = {}): UseT
   }, []);
 
   const start = useCallback(async (request: (signal: AbortSignal) => TextSource | Promise<TextSource>) => {
+    if (gone.current) return;
     running.current?.controller.abort();
     const controller = new AbortController();
     const { signal } = controller;
@@ -100,7 +131,16 @@ export function useTextStream({ throttleMs = 50 }: TextStreamOptions = {}): UseT
     setState({ ...IDLE, status: 'streaming' });
     const decoder = new TextDecoder();
     try {
-      for await (const piece of pieces(await request(signal), signal)) {
+      const asked = (async () => request(signal))();
+      const source = await unlessAborted(asked, signal);
+      if (signal.aborted) {
+        // A stream that arrives after `stop` is cancelled, without waiting for it here.
+        void asked
+          .then((late) => (typeof Response !== 'undefined' && late instanceof Response ? late.body : (late as ReadableStream))?.cancel?.())
+          .catch(() => {});
+        return;
+      }
+      for await (const piece of pieces(source as TextSource, signal)) {
         if (signal.aborted) return;
         text += typeof piece === 'string' ? piece : decoder.decode(piece, { stream: true });
         timer ??= setTimeout(() => {

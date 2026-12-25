@@ -152,6 +152,8 @@ jobs:
           npm run size
           npm run check:readme
           npm run smoke
+          npx playwright install --with-deps chromium firefox webkit
+          npm run test:browser
 
   # The theme studio and Data Playground, built against the three packages as an app would load them.
   playground:

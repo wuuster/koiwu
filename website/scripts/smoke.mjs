@@ -28,7 +28,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   const open = path => page.goto('http://docs.test/' + path, { waitUntil: 'networkidle' });
   await open('');
-  await expect(page.locator('.eyebrow')).toContainText(core);
+  await expect(page.locator('header .brand sup')).toHaveText(core);
   await expect(page).toHaveTitle(new RegExp(`Hooklink ${core.split('.').slice(0, 2).join('\\.')}`));
   console.log('PASS: homepage version matches installed packages');
 

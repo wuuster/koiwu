@@ -125,4 +125,52 @@ describe('ToolCall', () => {
     const { violations } = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(violations).toEqual([]);
   });
+
+  it('takes focus off a button when another call replaces the one it was for', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const view = render(<ToolCall call={email('awaiting-approval', { id: 'a' })} onApprove={first} onDeny={() => {}} />);
+    const button = screen.getByRole('button', { name: /^Approve/ });
+    button.focus();
+    // The same call drawn again leaves focus where it is.
+    view.rerender(<ToolCall call={email('awaiting-approval', { id: 'a' })} onApprove={first} onDeny={() => {}} />);
+    expect(document.activeElement).toBe(button);
+    view.rerender(<ToolCall call={email('awaiting-approval', { id: 'b' })} onApprove={second} onDeny={() => {}} />);
+    expect(document.activeElement).toBe(screen.getByRole('group'));
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('gives another call buttons of its own', () => {
+    const view = render(<ToolCall call={email('awaiting-approval', { id: 'a' })} onApprove={() => {}} />);
+    const button = screen.getByRole('button', { name: /^Approve/ });
+    view.rerender(<ToolCall call={email('awaiting-approval', { id: 'b' })} onApprove={() => {}} />);
+    expect(button.isConnected).toBe(false);
+  });
+
+  it('leaves focus elsewhere alone when the call changes', () => {
+    const view = render(
+      <>
+        <input aria-label="Message" />
+        <ToolCall call={email('awaiting-approval', { id: 'a' })} onApprove={() => {}} />
+      </>,
+    );
+    screen.getByRole('textbox').focus();
+    view.rerender(
+      <>
+        <input aria-label="Message" />
+        <ToolCall call={email('awaiting-approval', { id: 'b' })} onApprove={() => {}} />
+      </>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+  });
+
+  it('announces a new call that waits in the same place', async () => {
+    const view = render(<ToolCall call={email('awaiting-approval', { id: 'a' })} describe={() => 'send the first'} />);
+    await settle();
+    // StrictMode is on for these tests.
+    expect(said()).toBe('send the first: Waiting for your approval');
+    view.rerender(<ToolCall call={email('awaiting-approval', { id: 'b' })} describe={() => 'send the second'} />);
+    await settle();
+    expect(said()).toContain('send the second: Waiting for your approval');
+  });
 });

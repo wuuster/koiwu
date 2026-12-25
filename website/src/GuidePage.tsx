@@ -1,15 +1,17 @@
 import { type ComponentType, lazy } from 'react';
 import sizes from '../.generated/sizes.json';
+import total from '../.generated/size.json';
+import aiSizes from '../.generated/ai-sizes.json';
 import { Edit } from './ExampleTools';
 import { Explore } from './Explore';
 import { Copy } from './Controls';
 import { isHookName } from './catalog';
 import { LiveExample } from './LiveExample';
 import { Code, Snippet } from './Code';
-import { componentDocs, componentNames, type Entry } from './components';
+import { componentDocs, componentNames, isComponentName, type Entry } from './components';
 import { Inline } from './Inline';
 import { Link } from './router';
-import { guides, type Block, type GuideName } from './guides';
+import { guides, isGuideName, type Block, type GuideName } from './guides';
 import { published, releases } from './changelog';
 import { PACKAGE } from './seo';
 
@@ -22,12 +24,20 @@ const demos: Partial<Record<GuideName, ComponentType>> = {
   dashboard: lazy(() => import('./showcase/pages').then((m) => ({ default: m.DashboardPage }))),
   'data-engine': lazy(() => import('./showcase/pages').then((m) => ({ default: m.EnginePage }))),
   'agent-evals': lazy(() => import('./showcase/pages').then((m) => ({ default: m.EvalsPage }))),
+  ai: lazy(() => import('./showcase/pages').then((m) => ({ default: m.AiOverview }))),
 };
 
 /** What a page calls its live part, when "Live demos" would undersell it. */
-const demoTitles: Partial<Record<GuideName, string>> = { 'agent-evals': 'The results' };
+const demoTitles: Partial<Record<GuideName, string>> = { 'agent-evals': 'The results', ai: 'Try it' };
 
 const packageNames = { ui: '@koiwu/react-hooklink-ui', data: '@koiwu/react-hooklink-data' } as const;
+
+const isCommand = /^(npm|npx|yarn|pnpm|claude|hooklink) /;
+
+/** Each command is its own line with its own copy icon. */
+function Commands({ code }: { code: string }) {
+  return code.split('\n').map((line) => <Snippet key={line} label={line.includes('install') ? 'Install command' : 'Command'} code={line}/>);
+}
 
 function Blocks({ blocks }: { blocks: Block[] }) {
   return blocks.map((block, i) => {
@@ -37,20 +47,23 @@ function Blocks({ blocks }: { blocks: Block[] }) {
       case 'h':
         return <h2 key={i}>{block.text}</h2>;
       case 'links':
-        return <p key={i} className="related">{block.pages.map((page) => <Link key={page} to={page}>{guides[page].title}</Link>)}</p>;
+        return <p key={i} className="related">{block.pages.map((page) => <Link key={page} to={page}>{isGuideName(page) ? guides[page].title : page}</Link>)}</p>;
       case 'list':
         return <ul key={i}>{block.items.map((item) => <li key={item}><Inline text={item} /></li>)}</ul>;
       case 'command':
-        return <Snippet key={i} label="Install command" code={block.code}/>;
+        return <Commands key={i} code={block.code}/>;
       case 'example':
         return <section className="recipe" key={i}>
           <div><strong>{block.name}.tsx</strong><Edit name={block.name} code={block.code}/><Copy label="Copy" value={block.code}/></div>
           <Code numbered code={block.code}/>
         </section>;
       case 'code':
-        return <Code key={i} code={block.code} />;
+        return block.code.split('\n').every((line) => isCommand.test(line)) ? <Commands key={i} code={block.code}/> : <Code key={i} code={block.code} />;
       case 'copy':
-        return <p key={i}><Copy label="Copy the line" value={block.value}/></p>;
+        return <div key={i} className="copybox" role="group" aria-label={block.title}>
+          <div><strong>{block.title}</strong><Copy label="Copy" value={block.value} description={`Copy the line for ${block.title}`}/></div>
+          <p>{block.value}</p>
+        </div>;
       case 'table':
         return (
           <div key={i} className="table-wrap" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
@@ -123,18 +136,28 @@ function Changelog() {
   );
 }
 
-/** The size of every core export, measured when the site is built. */
+/** The size of every core and AI export, measured when the site is built. */
 function Sizes() {
+  const table = (label: string, rows: [string, number][]) => (
+    <div className="table-wrap" tabIndex={0} role="region" aria-label={label + ', scrolls sideways'}>
+      <table>
+        <thead><tr><th scope="col">Export</th><th scope="col">Gzipped (bytes)</th></tr></thead>
+        <tbody>{rows.map(([name, bytes]) => (
+          <tr key={name}><th scope="row">{isHookName(name) || isComponentName(name) ? <Link to={name}>{name}</Link> : name}</th><td>{bytes.toLocaleString('en-US')}</td></tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
   return (
     <section aria-labelledby="sizes">
       <h2 id="sizes">Size of each import</h2>
-      <p>Import only what you use. The core package is ES modules with no side effects, so bundlers drop the rest. These are gzipped bytes of each export alone, without React. The unpacked size npm shows counts documentation that never reaches your bundle.</p>
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="Size of each export, scrolls sideways">
-        <table>
-          <thead><tr><th scope="col">Export</th><th scope="col">Gzipped (bytes)</th></tr></thead>
-          <tbody>{(sizes as [string, number][]).map(([name, bytes]) => <tr key={name}><th scope="row">{isHookName(name) ? <Link to={name}>{name}</Link> : name}</th><td>{bytes.toLocaleString('en-US')}</td></tr>)}</tbody>
-        </table>
-      </div>
+      <p>Import only what you use. Each row is a production build of that export alone, with React left out, minified and gzipped at level 9. Shared helpers make the numbers non-additive. The unpacked size npm shows counts documentation that never reaches your bundle.</p>
+      <h3>Core</h3>
+      <p>Every export of <code>@koiwu/react-hooklink</code>. All of them together come to {total.all.toLocaleString('en-US')} bytes.</p>
+      {table('Size of each core export', sizes as [string, number][])}
+      <h3>AI package</h3>
+      <p>Each piece of <code>@koiwu/react-hooklink-ai</code>, with React and the other Hooklink packages left out, as an app that has them already would see. The package has no runtime dependencies.</p>
+      {table('Size of each AI piece', aiSizes as [string, number][])}
     </section>
   );
 }

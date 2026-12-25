@@ -46,8 +46,11 @@ const summary = (page: Page) => {
   return `## ${page.title} (${page.package}@${page.version}, ${page.path})\n\n${intro}${example ? `\n\n${example}` : ''}`;
 };
 
+/** The most words of a request that are searched for. */
+const MAX_TERMS = 20;
+
 function findHook(pages: Page[], job: string): string {
-  const want = words(job);
+  const want = [...new Set(words(job))].slice(0, MAX_TERMS);
   const scored = pages
     .filter((page) => page.name !== 'AGENTS' && page.name !== 'index')
     .map((page) => {
@@ -64,15 +67,32 @@ function findHook(pages: Page[], job: string): string {
   return scored.length ? scored.map((x) => summary(x.page)).join('\n\n') : 'Nothing matches. Try search_docs with other words.';
 }
 
+// Exports of the AI package that share a page rather than having one of their own.
+const SHARED_PAGE: Record<string, string> = {
+  statusfromaisdk: 'fromaisdk',
+  validatequery: 'usedataanswer',
+  querytool: 'usedataanswer',
+  describecolumnsformodel: 'usedataanswer',
+  dataqueryerror: 'usedataanswer',
+};
+
+// `ToolCall` and the page `tool-call` are the same name.
+const loose = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
 function getPage(pages: Page[], name: string): string {
   const wanted = name.toLowerCase().replace(/\.md$/, '');
-  const found = pages.filter((p) => p.name.toLowerCase() === wanted || p.path.toLowerCase() === `${wanted}.md` || p.path.toLowerCase() === `docs/${wanted}.md`);
+  let found = pages.filter((p) => p.name.toLowerCase() === wanted || p.path.toLowerCase() === `${wanted}.md` || p.path.toLowerCase() === `docs/${wanted}.md`);
+  if (found.length === 0 && /^[a-z0-9]{1,64}$/.test(wanted)) {
+    const other = Object.hasOwn(SHARED_PAGE, wanted) ? SHARED_PAGE[wanted]! : wanted;
+    found = pages.filter((p) => loose(p.name) === other);
+  }
   if (found.length === 0) return `There is no page "${name}". Pages: ${[...new Set(pages.map((p) => p.name))].join(', ')}.`;
   return found.map((p) => `<!-- ${p.package}@${p.version} ${p.path} -->\n${p.text}`).join('\n\n');
 }
 
 function searchDocs(pages: Page[], query: string): string {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  // The public server does this on one thread for anyone, so a long query is cut to its first few words.
+  const terms = [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, MAX_TERMS);
   if (!terms.length) return 'Give a word to search for.';
   const lines: string[] = [];
   for (const page of pages) {
@@ -86,7 +106,7 @@ function searchDocs(pages: Page[], query: string): string {
 }
 
 /** Runs one tool against the docs installed under `root`. The files are read each time, so an upgrade shows at once. */
-export function callTool(root: string, name: string, args: Record<string, unknown>): { text: string; isError?: boolean } {
+export function callTool(root: string, name: string, args: Record<string, unknown>, load: (root: string) => Page[] = loadPages): { text: string; isError?: boolean } {
   const spec = TOOLS.find((t) => t.name === name);
   if (!spec) return { text: `There is no tool "${name}".`, isError: true };
   const key = spec.inputSchema.required[0]!;
@@ -96,8 +116,8 @@ export function callTool(root: string, name: string, args: Record<string, unknow
     const found = checkSnippet(value);
     return { text: found.length ? found.map((f) => `- ${f}`).join('\n') : 'None of the known traps is in this code.' };
   }
-  const pages = loadPages(root);
-  if (!pages.length) return { text: `No Hooklink package is installed under ${root}.`, isError: true };
+  const pages = load(root);
+  if (!pages.length) return { text: 'No Hooklink package is installed here.', isError: true };
   if (name === 'find_hook') return { text: findHook(pages, value) };
   if (name === 'get_page') {
     const text = getPage(pages, value);

@@ -52,8 +52,8 @@ describe('the table shows a file', () => {
 
   it('numbers are aligned by their type, and everything is read as the text it was', async () => {
     render(<Harness csv={'id,amount\n1,0012.50\n2,1e3\n'} />);
-    await screen.findByText('0012.50');
-    expect(screen.getByText('0012.50').getAttribute('data-align')).toBe('end'); // a decimal column, and the text is exactly as written
+    // The text can show before the column's type is known, so wait for the finished cell.
+    await waitFor(() => expect(screen.getByText('0012.50').getAttribute('data-align')).toBe('end'), { timeout: 10_000 }); // a decimal column, and the text is exactly as written
   });
 
   it('pages: next, previous, a number, the size of a page, and says which page it is on', async () => {
@@ -406,7 +406,7 @@ describe('scrolling through rows', () => {
     geometry(440);
     try {
       render(<Harness mode="scroll" editable csv={makeCsv(2000)} />);
-      await screen.findByRole('cell', { name: '1' });
+      await ready();
       const cell = (row: number, col: number) => document.querySelector<HTMLElement>(`[data-cell="${row}:${col}"]`);
       cell(0, 0)!.focus();
       fireEvent.keyDown(cell(0, 0)!, { key: 'PageDown' });

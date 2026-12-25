@@ -100,8 +100,8 @@ function Helpful({ route }: { route: Route }) {
     <div className="helpful" role="group" aria-label="Was this page helpful?">
       <span>{answer ? 'Thanks for saying.' : 'Was this page helpful?'}</span>
       {!answer && (['yes', 'no'] as const).map((value) => (
-        <button key={value} type="button" onClick={() => { setAnswer(value); track('helpful', { answer: value, page: route || 'home' }); }}>
-          {value === 'yes' ? 'Yes' : 'No'}
+        <button key={value} type="button" className={value} aria-label={value === 'yes' ? 'Yes' : 'No'} title={value === 'yes' ? 'Yes' : 'No'} onClick={() => { setAnswer(value); track('helpful', { answer: value, page: route || 'home' }); }}>
+          <Icon id={value === 'yes' ? 'check' : 'close'} />
         </button>
       ))}
       <a href={issue}>Tell us more</a>
@@ -124,16 +124,15 @@ export function PageTools({ route }: { route: Route }) {
           <Icon id="edit" />Edit on GitHub
         </a>
       </div>
-      {updated && <p className="updated">Last updated <time dateTime={updated}>{updated}</time></p>}
-      {route !== '' && <div className="maintainer">
-        <div>
-          <p>Created and maintained by <a className="maintainer-name" href="https://koiwu.com">Koiwu Beyan</a></p>
+      {(route !== '' || updated) && <div className="maintainer">
+        {route !== '' && <>
+          <p>
+            Created and maintained by <a href="https://koiwu.com">Koiwu Beyan</a> |{' '}
+            <a href="https://github.com/wuuster">GitHub</a> | <a href="https://www.linkedin.com/in/koiwubeyan">LinkedIn</a>
+          </p>
           <p className="maintainer-role">Senior Full-Stack Engineer · Frontend &amp; AI Platforms</p>
-        </div>
-        <nav className="maintainer-links" aria-label="Maintainer links">
-          <a href="https://github.com/wuuster">GitHub</a>
-          <a href="https://www.linkedin.com/in/koiwubeyan">LinkedIn</a>
-        </nav>
+        </>}
+        {updated && <p className="updated">Last updated <time dateTime={updated}>{updated}</time></p>}
       </div>}
     </div>
   );

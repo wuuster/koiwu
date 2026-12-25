@@ -15,7 +15,7 @@ import { Appearance } from './Appearance';
 import { catalog, isHookName, names } from './catalog';
 import { ComponentPage } from './ComponentPage';
 import { isComponentName } from './components';
-import { Copy, Icon } from './Controls';
+import { Copy, Icon, McpCopy } from './Controls';
 import { GuidePage } from './GuidePage';
 import { isGuideName } from './guides';
 import { Home, NotFound } from './Home';
@@ -23,9 +23,9 @@ import { PageTools } from './PageTools';
 import { HookPage } from './HookPage';
 import { version } from './library';
 import { go, Link, openOldLink, useRoute } from './router';
-import { metaFor, NPM_URL, PACKAGE, REPOSITORY, showMeta, type Route } from './seo';
+import { ADD_MCP, metaFor, NPM_URL, PACKAGE, REPOSITORY, showMeta, type Route } from './seo';
 import { Search } from './Search';
-import { Sidebar } from './Sidebar';
+import { Sidebar, packageFor } from './Sidebar';
 
 /** `route` is the page to draw on a server, which has no address to read it from. */
 export function App({ route: onServer }: { route?: Route }) {
@@ -86,6 +86,9 @@ export function App({ route: onServer }: { route?: Route }) {
     }
   });
 
+  // The header offers the package the page belongs to.
+  const installed = PACKAGE + { Core: '', AI: '-ai', Data: '-data', UI: '-ui' }[packageFor(route)];
+
   return (
     <>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); mainRef.current?.querySelector<HTMLElement>('h1')?.focus(); }}>Skip to content</a>
@@ -96,9 +99,10 @@ export function App({ route: onServer }: { route?: Route }) {
             <span className="sr">Documentation menu</span>
           </button>
           <Link className="brand" to="" aria-label={`Hooklink ${version} home`}><Icon id="link" /><span>Hooklink <sup>{version}</sup></span></Link>
-          <Copy label={`npm i ${PACKAGE}`} value={`npm i ${PACKAGE}`} />
           <a className="link" href={REPOSITORY}>GitHub</a>
           <a className="link" href={NPM_URL}>npm</a>
+          <Copy label={`npm i ${installed}`} value={`npm i ${installed}`} />
+          <McpCopy command={ADD_MCP} />
           <button className="mobile-find" aria-label="Search documentation" onClick={search.setTrue}><Icon id="search" /></button>
           <Appearance />
         </div>
