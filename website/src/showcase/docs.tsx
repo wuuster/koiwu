@@ -506,16 +506,20 @@ function UseDataViewDemo({ data }: { data: UseDataSource }) {
 function UseDataSummaryDemo({ data }: { data: UseDataSource }) {
   const { stats } = useDataSummary(data, 'amount');
   if (!stats) return <p>Reading…</p>;
-  return <p>{stats.count.toLocaleString()} orders, from {stats.min} to {stats.max}, mean {Number(stats.mean).toFixed(2)}, total {Number(stats.sum).toLocaleString()}.</p>;
+  // format() reads the engine's exact text itself. Number() would round a large figure.
+  const figure = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+  return <p>{stats.count.toLocaleString()} orders, from {stats.min} to {stats.max}, mean {stats.mean ? figure.format(stats.mean as `${number}`) : '–'}, total {stats.sum ? figure.format(stats.sum as `${number}`) : '–'}.</p>;
 }
 // #endregion
 
 // #region c-useDataSummaries
 function UseDataSummariesDemo({ data }: { data: UseDataSource }) {
   const { stats } = useDataSummaries(data, ['amount', 'quantity', 'rating']);
+  // format() reads the engine's exact text itself. Number() would round a large figure.
+  const figure = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
   return (
     <ul className="rows">
-      {Object.entries(stats ?? {}).map(([key, s]) => <li key={key}><b>{key}</b>: {s.count.toLocaleString()} values, {s.missing} missing, mean {Number(s.mean).toFixed(2)}</li>)}
+      {Object.entries(stats ?? {}).map(([key, s]) => <li key={key}><b>{key}</b>: {s.count.toLocaleString()} values, {s.missing} missing, mean {s.mean ? figure.format(s.mean as `${number}`) : '–'}</li>)}
     </ul>
   );
 }
@@ -525,9 +529,11 @@ function UseDataSummariesDemo({ data }: { data: UseDataSource }) {
 function UseDataGroupsDemo({ data }: { data: UseDataSource }) {
   const spec = useMemo(() => ({ groupBy: 'city', measures: [{ column: 'amount', fn: 'sum' as const }], limit: 5 }), []);
   const { groups } = useDataGroups(data, spec);
+  // format() reads the engine's exact text itself. Number() would round a large figure.
+  const whole = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
   return (
     <ol className="rows">
-      {(groups ?? []).map((group) => <li key={group.key}>{group.key}: ${Math.round(Number(group.values[0])).toLocaleString()} from {group.count.toLocaleString()} orders</li>)}
+      {(groups ?? []).map((group) => <li key={group.key}>{group.key}: ${whole.format((group.values[0] ?? '0') as `${number}`)} from {group.count.toLocaleString()} orders</li>)}
     </ol>
   );
 }
