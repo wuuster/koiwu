@@ -47,7 +47,8 @@ export interface MessageListProps {
   renderText?: (text: string, message: Message) => ReactNode;
   /** System messages are instructions to the model and are left out unless asked for. */
   showSystem?: boolean;
-  labels?: Partial<MessageListLabels>;
+  /** Any of the words, including only some of the roles. */
+  labels?: Partial<Omit<MessageListLabels, 'roles'>> & { roles?: Partial<MessageListLabels['roles']> };
   className?: string;
 }
 
@@ -71,7 +72,12 @@ export function MessageList({ messages, status = 'idle', announce = 'sentence', 
   // spoken, when it was not there at the start and belongs to the answer seen streaming.
   const [atStart] = useState(() => new Map(messages.map((m) => [m.id, m.parts.length])));
   const [since, setSince] = useState<string | null>(null);
-  if (status === 'streaming' && since !== (last?.id ?? '')) setSince(last?.id ?? '');
+  // A new answer can be asked for before its message is added: the finished one is not read out again.
+  const shownNow = answering ? JSON.stringify([answering.id, answering.parts.map((p) => (p.type === 'text' ? p.text : p.call.id))]) : '';
+  const [finished, setFinished] = useState(status === 'streaming' ? '' : shownNow);
+  if (status !== 'streaming' && finished !== shownNow) setFinished(shownNow);
+  const stale = status === 'streaming' && shownNow !== '' && finished === shownNow;
+  if (status === 'streaming' && !stale && since !== (last?.id ?? '')) setSince(last?.id ?? '');
   const streamed = status === 'streaming' || (status === 'done' && (since === last?.id || since === (shown.at(-2)?.id ?? '')));
   return (
     <div className={className} data-hl="message-list">
@@ -86,7 +92,7 @@ export function MessageList({ messages, status = 'idle', announce = 'sentence', 
                   const { call } = part;
                   return (
                     <ToolCall
-                      key={call.id}
+                      key={`tool-${call.id}`}
                       call={call}
                       describe={describe}
                       onApprove={onApprove && (() => onApprove(call))}
@@ -97,10 +103,10 @@ export function MessageList({ messages, status = 'idle', announce = 'sentence', 
                 // Only the answer being written is spoken. Text followed by another part is finished, so what
                 // is left of it is said then, without saying that the whole answer is.
                 const last = index === message.parts.length - 1;
-                const said = message !== answering || status === 'idle' ? 'idle' : last ? status : 'done';
+                const said = message !== answering || status === 'idle' || stale ? 'idle' : last ? status : 'done';
                 return (
                   <StreamingText
-                    key={index}
+                    key={`text-${index}`}
                     text={part.text}
                     status={said}
                     fromStart={streamed && message === answering && index >= (atStart.get(message.id) ?? 0)}

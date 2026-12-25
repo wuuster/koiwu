@@ -46,8 +46,11 @@ const summary = (page: Page) => {
   return `## ${page.title} (${page.package}@${page.version}, ${page.path})\n\n${intro}${example ? `\n\n${example}` : ''}`;
 };
 
+/** The most words of a request that are searched for. */
+const MAX_TERMS = 20;
+
 function findHook(pages: Page[], job: string): string {
-  const want = words(job);
+  const want = [...new Set(words(job))].slice(0, MAX_TERMS);
   const scored = pages
     .filter((page) => page.name !== 'AGENTS' && page.name !== 'index')
     .map((page) => {
@@ -72,7 +75,8 @@ function getPage(pages: Page[], name: string): string {
 }
 
 function searchDocs(pages: Page[], query: string): string {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  // The public server does this on one thread for anyone, so a long query is cut to its first few words.
+  const terms = [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, MAX_TERMS);
   if (!terms.length) return 'Give a word to search for.';
   const lines: string[] = [];
   for (const page of pages) {
@@ -97,7 +101,7 @@ export function callTool(root: string, name: string, args: Record<string, unknow
     return { text: found.length ? found.map((f) => `- ${f}`).join('\n') : 'None of the known traps is in this code.' };
   }
   const pages = load(root);
-  if (!pages.length) return { text: `No Hooklink package is installed under ${root}.`, isError: true };
+  if (!pages.length) return { text: 'No Hooklink package is installed here.', isError: true };
   if (name === 'find_hook') return { text: findHook(pages, value) };
   if (name === 'get_page') {
     const text = getPage(pages, value);

@@ -1,0 +1,8 @@
+{
+  "name": "netlify-preview",
+  "private": true,
+  "description": "Pins the Netlify CLI that uploads pull request previews.",
+  "dependencies": {
+    "netlify-cli": "27.33.0"
+  }
+}

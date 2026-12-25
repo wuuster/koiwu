@@ -1,6 +1,5 @@
-import { type ReactNode, lazy, useRef, useState } from 'react';
+import { type ReactNode, lazy, useEffect, useRef, useState } from 'react';
 import { createStrictContext, useBoolean, useInterval, useMediaQuery } from '@koiwu/react-hooklink';
-import { catalog, groups, hookCount, names } from './catalog';
 import { Code } from './Code';
 import { Copy, Icon } from './Controls';
 import { LiveExample } from './LiveExample';
@@ -98,40 +97,56 @@ const packageSlides: PackageSlide[] = [
   },
 ];
 
-const CLOCK = `import { useState } from 'react';
-import { useBoolean, useInterval } from '${PACKAGE}';
-export function Clock() {
-  const running = useBoolean(true);
-  const [seconds, setSeconds] = useState(0);
-  useInterval(() => setSeconds((s) => s + 1), running.value ? 1000 : null);
-  return <button onClick={running.toggle}>{seconds}s</button>;
-}`;
-
-/** The code above, running. It ticks only while its slide is on screen. */
-function Clock() {
-  const { active } = useSlide();
-  const running = useBoolean(true);
-  const [seconds, setSeconds] = useState(0);
-  useInterval(() => setSeconds((s) => s + 1), active && running.value ? 1000 : null);
+/**
+ * The line at the top of the windows on slides 2 to 5. They follow one order through a kitchen: it runs late (Core),
+ * the customer is texted (AI), it is on its way (Data), and she signs up for a weekly plan (UI). Only the status changes.
+ */
+export function OrderLine({ status }: { status: string }) {
   return (
-    <button type="button" className="slide-clock" onClick={running.toggle} aria-pressed={!running.value}>
-      {seconds}s · {running.value ? 'Pause the clock' : 'Start the clock'}
-    </button>
+    <div className="slide-order">
+      <p>Order #5000 · Maya<small>2 miso bowls</small></p>
+      <span>{status}</span>
+    </div>
   );
 }
 
-/** Slide 2's window: real code, the same code running, and the core package's hooks counted by group. */
+const TIMER = `const [left, setLeft] = useState(4);
+const cooking = useBoolean(true);
+useInterval(
+  () => setLeft((s) => s - 1),
+  cooking.value ? 1000 : null,
+);`;
+
+/** Seconds left when the slide opens: few enough that the order turns late before the banner moves on. */
+const LEFT = 4;
+const COOK_SECONDS = 600;
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+/** Slide 2's window: a kitchen timer's code, and the same code running. It ticks only while its slide is on screen. */
 function CorePreview() {
-  const counts = groups.map((group) => ({ group, count: names.filter((name) => catalog[name].group === group && name !== 'FormPathError').length }));
+  const { active } = useSlide();
+  const [left, setLeft] = useState(LEFT);
+  const cooking = useBoolean(true);
+  useInterval(() => setLeft((s) => s - 1), active && cooking.value ? 1000 : null);
+  // The story starts again each time the slide comes round.
+  const { setTrue: cook } = cooking;
+  useEffect(() => {
+    if (!active) return;
+    setLeft(LEFT);
+    cook();
+  }, [active, cook]);
+
+  const late = left < 0;
   return (
     <div className="slide-window">
-      <p className="slide-window-bar"><span aria-hidden="true"><i /><i /><i /></span>Clock.tsx<b>TypeScript</b></p>
-      <div className="slide-code"><Code code={CLOCK} /></div>
-      <div className="slide-live"><span>Live:</span><Clock /></div>
-      <p className="slide-count">{hookCount} hooks and helpers</p>
-      <ul className="slide-groups">
-        {counts.map(({ group, count }) => <li key={group}>{group}<b>{count}</b></li>)}
-      </ul>
+      <p className="slide-window-bar"><span aria-hidden="true"><i /><i /><i /></span>KitchenTimer.tsx<b>TypeScript</b></p>
+      <OrderLine status={late ? 'Running late' : 'Cooking'} />
+      <div className="slide-code"><Code code={TIMER} /></div>
+      <div className="slide-timer" data-late={late || undefined}>
+        <p>{late ? 'Over by' : 'Due in'}<b role="timer">{late && '+'}{clock(Math.abs(left))}</b></p>
+        <button type="button" onClick={cooking.toggle}>{cooking.value ? 'Pause the timer' : 'Start the timer'}</button>
+      </div>
+      <progress className="slide-progress" aria-label="Cooking time used" max={COOK_SECONDS} value={Math.min(COOK_SECONDS, COOK_SECONDS - left)} />
     </div>
   );
 }
@@ -180,6 +195,13 @@ export function HeroSlider({ first }: { first: ReactNode }) {
 
   const show = (next: number) => setShown((now) => ({ index: next, seen: now.seen.includes(next) ? now.seen : [...now.seen, next] }));
 
+  // Someone who asks for less motion starts with the banner paused, and can still play it.
+  const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const { setTrue: pause } = paused;
+  useEffect(() => {
+    if (calm) pause();
+  }, [calm, pause]);
+
   // Counted in ticks so that a hold can stop the banner and then carry on where it was.
   const left = useRef(SLIDE_MS);
   const heldUntil = useRef(0);
@@ -198,8 +220,9 @@ export function HeroSlider({ first }: { first: ReactNode }) {
       onClickCapture={() => { heldUntil.current = Date.now() + CLICK_HOLD_MS; }}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') hovered.setTrue(); }}
       onPointerLeave={hovered.setFalse}
-      // Only for the keyboard: a button keeps focus after a mouse click, which would hold the banner for good.
-      onFocus={(e) => { if (e.target.matches(':focus-visible')) focused.setTrue(); }}
+      // Focus inside a slide holds it, so it never slides away from under the focus. On the controls only the
+      // keyboard does: a button keeps focus after a mouse click, which would hold the banner for good.
+      onFocus={(e) => { if (e.target.matches(':focus-visible') || e.target.closest('.slides')) focused.setTrue(); else focused.setFalse(); }}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) focused.setFalse(); }}
     >
       <div className="slides">

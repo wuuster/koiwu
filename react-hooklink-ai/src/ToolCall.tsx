@@ -80,15 +80,15 @@ export function ToolCall<T extends ToolCallData = ToolCallData>({ call, describe
   const deny = labels?.deny ?? LABELS.deny;
 
   // What the person is being asked about. If it changes, an earlier click does not count for it.
-  const asked = `${call.id ?? ''}\n${call.name}\n${show(call.input)}\n${call.state}`;
-  const [answered, setAnswered] = useState<string | null>(null);
-  const locked = useRef<string | null>(null);
-  // An answer counts only while the call it was given to is the one shown.
+  const asked = `${call.id ?? ''}\n${call.name}\n${show(call.input)}`;
+  // Every call answered here stays answered, however many others are shown in between, until that call's
+  // own state moves on.
+  // The ref locks at once; the state is what is drawn.
+  const done = useRef(new Set<string>());
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
-    if (locked.current === null || locked.current === asked) return;
-    locked.current = null;
-    setAnswered(null);
-  }, [asked]);
+    if (call.state !== 'awaiting-approval' && done.current.delete(asked)) setAnswered(new Set(done.current));
+  }, [asked, call.state]);
 
   const before = useRef<ToolCallState | null>(null);
   const spoken = `${title}: ${states[call.state]}`;
@@ -102,13 +102,21 @@ export function ToolCall<T extends ToolCallData = ToolCallData>({ call, describe
     announce(spoken);
   }, [call.state, spoken, announce]);
 
-  const answer = (run: () => void) => {
-    if (locked.current === asked) return;
-    locked.current = asked;
-    setAnswered(asked);
+  const answer = (clicks: number, run: () => void) => {
+    // The second click of a double click may land on the next call, which was never read.
+    if (clicks > 1 || done.current.has(asked)) return;
+    done.current.add(asked);
+    setAnswered(new Set(done.current));
     // The buttons are about to go: keep focus on this call rather than losing it to the page.
     root.current?.focus();
-    run();
+    try {
+      run();
+    } catch (error) {
+      // Nothing was answered, so the person can try again.
+      done.current.delete(asked);
+      setAnswered(new Set(done.current));
+      throw error;
+    }
   };
 
   const inputs = entries(call.input);
@@ -134,15 +142,15 @@ export function ToolCall<T extends ToolCallData = ToolCallData>({ call, describe
           {call.error}
         </p>
       )}
-      {call.state === 'awaiting-approval' && answered !== asked && (
+      {call.state === 'awaiting-approval' && !answered.has(asked) && (
         <div data-hl-part="actions">
           {onApprove && (
-            <button type="button" data-hl-part="approve" aria-label={`${approve}: ${title}`} onClick={() => answer(onApprove)}>
+            <button type="button" data-hl-part="approve" aria-label={`${approve}: ${title}`} onClick={(event) => answer(event.detail, onApprove)}>
               {approve}
             </button>
           )}
           {onDeny && (
-            <button type="button" data-hl-part="deny" aria-label={`${deny}: ${title}`} onClick={() => answer(() => onDeny())}>
+            <button type="button" data-hl-part="deny" aria-label={`${deny}: ${title}`} onClick={(event) => answer(event.detail, () => onDeny())}>
               {deny}
             </button>
           )}

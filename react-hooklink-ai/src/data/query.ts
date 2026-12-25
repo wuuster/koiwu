@@ -37,10 +37,14 @@ const refuse = (why: string): never => {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-// A number too large to be exact would already have been rounded on its way here.
+// A number holds about 15 digits exactly. With more, it may already have been rounded on its way here.
+const exact = (value: number) =>
+  Math.abs(value) <= Number.MAX_SAFE_INTEGER &&
+  (Number.isInteger(value) || String(value).replace(/e.*$/, '').replace(/[-.]/g, '').replace(/^0+/, '').length <= 15);
+
 const asText = (value: unknown, what: string): string => {
   if (typeof value === 'string') return value.length > 1000 ? refuse(`${what} is over 1000 characters`) : value;
-  if (typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER) return String(value);
+  if (typeof value === 'number' && Number.isFinite(value) && exact(value)) return String(value);
   if (typeof value === 'boolean') return String(value);
   return refuse(`${what} must be text`);
 };

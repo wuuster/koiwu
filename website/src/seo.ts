@@ -340,7 +340,7 @@ function source(route: Exclude<Route, '' | '404'>): { name: string; does: string
     const text = JSON.stringify(guide);
     return {
       name: guide.title, does: guide.does, heading: `${guide.title}: ${guide.does}`, description: guide.description,
-      facts: { noun: 'guide', typescript: /TypeScript|\.tsx\b|from '@koiwu/.test(text), accessibility: documentsAccessibility(text) },
+      facts: { noun: 'guide', typescript: /TypeScript|\.tsx\b|from '@koiwu/.test(text), accessibility: route !== 'versions' && documentsAccessibility(text) },
     };
   }
   if (isComponentName(route)) {

@@ -41,6 +41,8 @@ export function Answer({ text, status }: { text: string; status: StreamStatus })
 
 Only an answer seen with `status: 'streaming'` is spoken, so finished messages in a history stay quiet.
 
+Text that is already `'done'` when it first appears stays quiet. Set `fromStart: true` to speak it, such as a sentence that arrived in one update with what follows it.
+
 ## ToolCall
 
 One tool call a model asked for: its real inputs as text, and an approval step when it waits for one.
@@ -56,6 +58,7 @@ export function EmailStep({ call, approve, deny }: { call: ToolCallData; approve
 
 `call.state` is `'input-streaming'`, `'awaiting-approval'`, `'running'`, `'done'`, `'error'` or `'denied'`. Your code moves it on: the component runs nothing by itself.
 
+- Give each call its own `id`. It is how one call is told from the next when their names and inputs match, and how a call already answered is not asked about again.
 - Run the tool only from `onApprove`. Run it on your server with its own check that the person approved: a button is not access control.
 - The buttons are named for the action ("Approve: send the email"), submit no form, take no focus and work once.
 - A change of state is announced once, and an error is shown with `role="alert"`.
@@ -333,11 +336,11 @@ Gzipped, without React, the core hooks or the data engine, which your app alread
 |---|---:|
 | `useStreamAnnouncer` | 0.5 KB |
 | `ToolCall` | 0.9 KB |
-| `useDataAnswer` | 2.4 KB |
-| `useTextStream` | 0.7 KB |
-| `useStickToBottom` | 0.7 KB |
+| `useDataAnswer` | 2.5 KB |
+| `useTextStream` | 0.9 KB |
+| `useStickToBottom` | 0.8 KB |
 | `StreamingText` | 0.6 KB |
-| `MessageList` | 2.5 KB |
+| `MessageList` | 2.8 KB |
 | `fromAISDK` | 0.4 KB |
 | `useFormSuggestions` | 1.1 KB |
 | `styles.css` | 1.0 KB |
