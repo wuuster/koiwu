@@ -68,7 +68,7 @@ export function importsIn(text, ts) {
     for (const part of m[1].split(',')) {
       const name = part.trim();
       if (!name || name.startsWith('type ')) continue;
-      out.push({ name: name.split(/\s+as\s+/)[0].trim(), source });
+      out.push({ name: name.split(/\sas\s/)[0].trim(), source });
     }
   }
   return out;

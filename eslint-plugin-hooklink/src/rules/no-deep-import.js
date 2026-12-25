@@ -25,7 +25,8 @@ export default {
   create(context) {
     const check = (node, raw) => {
       // A bundler query such as Vite's ?raw or ?url is not part of the path.
-      const source = typeof raw === 'string' ? raw.replace(/[?#].*$/, '') : raw;
+      const cut = typeof raw === 'string' ? raw.search(/[?#]/) : -1;
+      const source = cut >= 0 ? raw.slice(0, cut) : raw;
       if (!isHooklink(source) || source.endsWith('/package.json')) return;
       const spec = specsFor(context);
       const found = spec.entriesOf(source);

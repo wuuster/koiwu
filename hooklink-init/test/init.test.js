@@ -64,7 +64,7 @@ describe("the hosted server's address", () => {
     const url = `${HOSTED_URL}?core=1.5.0`;
     assert.equal(JSON.parse(text(dir, '.mcp.json')).mcpServers.hooklink.url, url);
     assert.equal(JSON.parse(text(dir, '.cursor/mcp.json')).mcpServers.hooklink.url, url);
-    assert.match(text(dir, '.codex/config.toml'), new RegExp(`url = "${url.replace(/[.?]/g, '\\$&')}"`));
+    assert.match(text(dir, '.codex/config.toml'), new RegExp(`url = "${url.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}"`));
   });
 });
 

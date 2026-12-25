@@ -240,7 +240,7 @@ export function formatReport(report, { limit = 50 } = {}) {
 
 
 const ICON = { [PASS]: 'Pass', [FAIL]: 'Fail', [NOT_RUN]: 'Not run', [SKIPPED]: 'Skipped' };
-const cell = (text) => String(text).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+const cell = (text) => String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 
 /** The report as Markdown, for a pull request comment or a job summary. Problems sit in code blocks, as text. */
 export function formatMarkdown(report, { limit = 50, marker = '' } = {}) {

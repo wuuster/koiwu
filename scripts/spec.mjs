@@ -36,7 +36,7 @@ export function entries(pkg, dir) {
     }
     for (const file of readdirSync(folder).filter((f) => f.endsWith(after)).sort()) {
       const name = file.slice(0, -after.length);
-      const path = sub.replace('*', name);
+      const path = sub.split('*').join(name);
       out.push({ import: `${pkg.name}/${path.slice(2)}`, sub: path, types: before + file, each: true });
     }
   }

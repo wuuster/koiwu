@@ -135,14 +135,17 @@ export function withCodexServer(text, mcp, url = HOSTED_URL) {
   // under [mcp_servers]: a server Hooklink did not write.
   let table = '';
   for (const line of outside.replace(/^\uFEFF/, '').split('\n')) {
-    const header = /^\s*\[\s*([^\]]+?)\s*\]/.exec(line);
-    if (header) table = header[1].replace(/[\s"']+/g, '');
-    const key = /^\s*([A-Za-z0-9_."'-]+)\s*=/.exec(line)?.[1].replace(/["']/g, '');
+    const trimmed = line.trimStart();
+    const header = /^\[([^\]]*)\]/.exec(trimmed);
+    if (header) table = header[1].replace(/[\s"']/g, '');
+    const key = /^([A-Za-z0-9_."'-]+)[ \t]*=/.exec(trimmed)?.[1].replace(/["']/g, '');
     const full = key ? (table ? `${table}.${key}` : key) : table;
     if (/^mcp_servers\.hooklink(\.|$)/.test(full)) throw new Error('it already names a hooklink server outside Hooklink\'s markers');
   }
   if (found) return text.slice(0, found.from) + blockText + text.slice(found.to);
-  return `${text.replace(/(\r?\n)*$/, '')}${eol}${eol}${blockText}${eol}`;
+  let end = text.length;
+  while (end > 0 && (text[end - 1] === '\n' || text[end - 1] === '\r')) end--;
+  return `${text.slice(0, end)}${eol}${eol}${blockText}${eol}`;
 }
 
 /** Cursor's rule file. It is Hooklink's own file, so it is only replaced when it carries Hooklink's mark. */

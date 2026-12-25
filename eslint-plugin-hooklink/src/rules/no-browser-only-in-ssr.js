@@ -7,7 +7,13 @@ import { isHooklink, specsFor } from '../spec.js';
 // is a Next.js App Router file (app/**/page, layout, template, default, not-found or loading). With
 // settings.hooklink.serverComponents set to true, every file without 'use client' counts, for a project that
 // scopes this rule to its server folders itself.
-const APP_ROUTER = /(?:^|[\\/])app[\\/](?:.*[\\/])?(?:page|layout|template|default|not-found|loading)\.[cm]?[jt]sx?$/;
+// A Next.js App Router file: one of these names, somewhere under a folder called app. Split, not one regular
+// expression, so a long path can't make the check slow.
+const ROUTE_FILE = /^(?:page|layout|template|default|not-found|loading)\.[cm]?[jt]sx?$/;
+const isAppRouterFile = (filename) => {
+  const parts = filename.split(/[\\/]/);
+  return ROUTE_FILE.test(parts.at(-1)) && parts.slice(0, -1).includes('app');
+};
 
 export default {
   meta: {
@@ -26,7 +32,7 @@ export default {
         const directives = program.body.filter((n) => n.type === 'ExpressionStatement' && n.directive).map((n) => n.directive);
         if (directives.includes('use client')) return;
         const imports = program.body.filter((n) => n.type === 'ImportDeclaration');
-        server = context.settings?.hooklink?.serverComponents === true || APP_ROUTER.test(context.filename ?? '') || imports.some((n) => n.source.value === 'server-only');
+        server = context.settings?.hooklink?.serverComponents === true || isAppRouterFile(context.filename ?? '') || imports.some((n) => n.source.value === 'server-only');
         if (!server) return;
         const spec = specsFor(context);
         for (const node of imports) {
