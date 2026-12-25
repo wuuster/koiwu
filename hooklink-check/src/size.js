@@ -9,7 +9,7 @@
 // It uses the esbuild and TypeScript the project has installed, like the rest of hooklink check, and reads each
 // export's size budget from the installed spec where the spec gives one.
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { fromProject, sourceFiles } from './check.js';
@@ -123,7 +123,7 @@ export async function size(root = '.', { dirs = ['src'], all = false, only = [],
   if (all) for (const e of known.values()) add(e.name, e.import);
   else {
     for (const file of sourceFiles(root, dirs)) {
-      for (const { name, source } of importsIn(readFileSync(file, 'utf8'), ts)) add(name, source, relative(resolve(root), file));
+      for (const { name, source } of importsIn(readFileSync(file, 'utf8'), ts)) add(name, source, relative(resolve(root), file).split(sep).join('/'));
     }
   }
   let list = [...wanted.values()];

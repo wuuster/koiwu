@@ -99,7 +99,8 @@ export async function lintStep(root, { dirs = ['src'], stylesheets = [], strict 
       skipped++;
       continue;
     }
-    const name = relative(root, file);
+    // Forward slashes on every OS, as TypeScript prints them.
+    const name = relative(root, file).split(sep).join('/');
     for (const m of linter.verify(readFileSync(file, 'utf8'), config, name)) {
       // Only the Hooklink rules and files that can't be read; the project's own lint runs its other rules.
       if (m.ruleId ? !m.ruleId.startsWith('hooklink/') : !m.fatal) continue;

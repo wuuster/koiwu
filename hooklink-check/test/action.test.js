@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MARKER, optionsFrom, runAction, upsertComment } from '../src/action.js';
@@ -27,7 +27,7 @@ function fakeGitHub({ comments = [], status = 200 } = {}) {
 describe('the GitHub Action', () => {
   it('reads its inputs', () => {
     const { root, options, comment, failOnError } = optionsFrom({ GITHUB_WORKSPACE: '/repo', INPUT_WORKING_DIRECTORY: 'app', INPUT_SRC: 'src, lib', INPUT_STYLESHEETS: '@koiwu/react-hooklink-ui/forms.css\n@koiwu/react-hooklink-ui/table.css', INPUT_COMMENT: 'false', INPUT_FAIL_ON_ERROR: 'true' });
-    assert.equal(root, '/repo/app');
+    assert.equal(root, resolve('/repo', 'app'));
     assert.deepEqual(options, { dirs: ['src', 'lib'], stylesheets: ['@koiwu/react-hooklink-ui/forms.css', '@koiwu/react-hooklink-ui/table.css'], skip: [] });
     assert.equal(comment, false);
     assert.equal(failOnError, true);
