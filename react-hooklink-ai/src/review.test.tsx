@@ -45,7 +45,7 @@ describe('review findings', () => {
 
   it('does not write a suggestion whose option has gone, or one that was never offered', async () => {
     const onAccept = vi.fn();
-    const view = renderHook(({ options }) => useFormSuggestions({ city: { label: 'City', options }, constructor: { label: 'C' } }, { model: async () => ({ city: 'Lima' }), onAccept }), {
+    const view = renderHook(({ options }) => useFormSuggestions({ city: { label: 'City', options }, constructor: { label: 'C' } }, { model: async () => ({ city: 'Lima' }), onAccept, getValue: () => '' }), {
       initialProps: { options: ['Lima'] },
     });
     await act(() => view.result.current.suggest('x'));

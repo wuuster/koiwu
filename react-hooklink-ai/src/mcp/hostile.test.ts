@@ -64,8 +64,16 @@ describe('broken requests', () => {
 
 describe('input built to be slow', () => {
   const fill = (piece: string) => piece.repeat(Math.ceil(LIMIT / piece.length)).slice(0, LIMIT - 500);
-  it.each(['columns:{', 'columns:{a ', 'Number(', 'Number(sum ', '{type:"decimal" ', '{', 'type', 'inspector.enable(', 'columns: { a: '])('checks 64 KB of %j quickly', (piece) => {
+  it.each(['columns:{', 'columns:{a ', 'Number(', 'Number(sum ', '{type:"decimal" ', '{', 'type', 'inspector.enable(', 'columns: { a: ', 'import{', 'import { ', 'NODE_ENV ', '!', 'NODE_ENV==="production")'])('checks 64 KB of %j quickly', (piece) => {
     const code = fill(piece);
+    const start = performance.now();
+    checkSnippet(code);
+    expect(performance.now() - start).toBeLessThan(250);
+  });
+
+  // With a call to the inspector at the end, so that the whole of the code is read for its guard.
+  it.each(['(', '(\n', 'if (a)\n', '&&\n', '\n', '{', 'if (import.meta.env.DEV) {', 'const a=', 'const a = import.meta.env.DEV\n', 'x '])('looks for a guard in 64 KB of %j quickly', (piece) => {
+    const code = `${piece.repeat(Math.ceil(65_536 / piece.length))}\ninspector.enable()`;
     const start = performance.now();
     checkSnippet(code);
     expect(performance.now() - start).toBeLessThan(250);

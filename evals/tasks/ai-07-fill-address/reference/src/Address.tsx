@@ -16,7 +16,8 @@ export function Address() {
   const [city, setCity] = useState('');
   const [street, setStreet] = useState('');
   const set = { name: setName, street: setStreet, city: setCity };
-  const help = useFormSuggestions(FIELDS, { model, onAccept: (field, value) => set[field](value) });
+  const values = { name, street, city };
+  const help = useFormSuggestions(FIELDS, { model, onAccept: (field, value) => set[field](value), getValue: (field) => values[field] });
 
   return (
     <form onSubmit={(event) => event.preventDefault()}>

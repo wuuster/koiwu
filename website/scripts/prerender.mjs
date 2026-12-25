@@ -18,7 +18,7 @@ fs.copyFileSync('../react-hooklink/README.md', `${dist}/versions/${version}.md`)
 
 const problems = [];
 const pkg = (dir) => JSON.parse(fs.readFileSync(`../${dir}/package.json`, 'utf8')).version;
-const index = [`# Hooklink ${version} (core ${version}, UI ${pkg('react-hooklink-ui')}, data ${pkg('react-hooklink-data')}, AI ${pkg('react-hooklink-ai')})`, '', '> React and TypeScript hooks, forms, charts, data tools and AI pieces.', '', 'Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest.', '', '## Documentation', ''];
+const index = [`# Hooklink ${version} (core ${version}, UI ${pkg('react-hooklink-ui')}, data ${pkg('react-hooklink-data')}, AI ${pkg('react-hooklink-ai')})`, '', '> React and TypeScript hooks, forms, charts, data tools and AI pieces.', '', 'Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest. Most hooks are under 1 KB gzipped; the largest, useForm, is about 6 KB.', '', '## Documentation', ''];
 const chapters = [];
 const perPackage = { core: [], ui: [], data: [], ai: [] };
 const ai = [];

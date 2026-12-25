@@ -9,7 +9,7 @@ const said = () => [...document.querySelectorAll('[role="status"]')].map((el) =>
 
 function setup(model: (request: SuggestionRequest) => Promise<unknown>) {
   const onAccept = vi.fn();
-  return { onAccept, hook: renderHook(() => useFormSuggestions(fields, { model, onAccept }), { wrapper: StrictMode }) };
+  return { onAccept, hook: renderHook(() => useFormSuggestions(fields, { model, onAccept, getValue: () => '' }), { wrapper: StrictMode }) };
 }
 
 describe('useFormSuggestions', () => {
@@ -63,7 +63,7 @@ describe('useFormSuggestions', () => {
     await act(() => failing.hook.result.current.suggest(''));
     await waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toContain('The suggestions failed'));
     const { result } = renderHook(() =>
-      useFormSuggestions(fields, { model: async () => ({ city: 'Oslo' }), onAccept: () => {}, labels: { accept: (field, value) => `Bruk ${value} i ${field}` } }),
+      useFormSuggestions(fields, { model: async () => ({ city: 'Oslo' }), onAccept: () => {}, getValue: () => '', labels: { accept: (field, value) => `Bruk ${value} i ${field}` } }),
     );
     await act(() => result.current.suggest(''));
     expect(result.current.acceptProps('city')['aria-label']).toBe('Bruk Oslo i City');
@@ -73,9 +73,28 @@ describe('useFormSuggestions', () => {
   it('asks nothing on the server', () => {
     const model = vi.fn();
     function Page() {
-      return <p>{useFormSuggestions(fields, { model, onAccept: () => {} }).status}</p>;
+      return <p>{useFormSuggestions(fields, { model, onAccept: () => {}, getValue: () => '' }).status}</p>;
     }
     expect(renderToString(<Page />)).toContain('idle');
     expect(model).not.toHaveBeenCalled();
+  });
+
+  it('accepts all without writing over what a field already holds', async () => {
+    const form: Record<string, string> = { city: '', size: '', note: '' };
+    const onAccept = vi.fn((name: string, value: string) => {
+      form[name] = value;
+    });
+    const model = async () => ({ city: 'Oslo', size: 'M', note: 'Ring twice' });
+    const hook = renderHook(() => useFormSuggestions(fields, { model, onAccept, getValue: (name) => form[name] }), { wrapper: StrictMode });
+    await act(() => hook.result.current.suggest('x'));
+    // Typed after the suggestions arrived.
+    form.city = 'Paris';
+    form.note = '  ';
+    act(() => hook.result.current.acceptAll());
+    expect(form).toEqual({ city: 'Paris', size: 'M', note: 'Ring twice' });
+    expect(hook.result.current.suggestions).toEqual({ city: 'Oslo' });
+    // Asked for by name, it replaces.
+    act(() => hook.result.current.accept('city'));
+    expect(form.city).toBe('Oslo');
   });
 });

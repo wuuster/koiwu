@@ -1,4 +1,7 @@
 import { releases } from './changelog';
+import sizes from '../.generated/sizes.json';
+import total from '../.generated/size.json';
+import aiSizes from '../.generated/ai-sizes.json';
 import { isHookName, names } from './catalog';
 import { componentDocs, componentNames, importPaths, stylesFor, isComponentName, type ComponentDoc } from './components';
 import { guides, guideNames, isGuideName } from './guides';
@@ -14,6 +17,7 @@ const bullets = (a:string[]) => a.map(s=>'- '+s).join('\n');
 const table = (head:string[], rows:string[][]) => [head, head.map(()=> '---'), ...rows]
   .map(row=>'| '+row.map(cell=>cell.replaceAll('|','\\|').replaceAll('\n',' ')).join(' | ')+' |').join('\n');
 const links = (a:string[]) => bullets(a.map(s=>'['+(isGuideName(s)?guides[s].title:s)+']('+SITE_URL+s+'/)'));
+const sizeTable = (rows:[string, number][]) => table(['Export','Gzipped (bytes)'], rows.map(([name, bytes]) => [name, bytes.toLocaleString('en-US')]));
 
 export function markdownFor(route: Route) {
   const title = isGuideName(route) ? guides[route].title : route || 'Hooklink';
@@ -46,6 +50,11 @@ export function markdownFor(route: Route) {
         case 'table': out.push(table(b.head,b.rows)); break;
       }
     }
+    // The page draws these itself, so they are not among the guide's blocks.
+    if (route==='benchmarks') out.push('## Size of each import',
+      'Each row is a production build of that export alone, with React left out, minified and gzipped at level 9. Shared helpers make the numbers non-additive.',
+      '### Core', 'All of them together come to '+total.all.toLocaleString('en-US')+' bytes.', sizeTable(sizes as [string, number][]),
+      '### AI package', 'With React and the other Hooklink packages left out.', sizeTable(aiSizes as [string, number][]));
   } else {
     out.push('Typed React hooks, form controls, charts and browser data tools.',code('npm install @koiwu/react-hooklink','sh'),
       '## Guides',links(guideNames),'## Core',links(names),'## UI and data',links(componentNames));

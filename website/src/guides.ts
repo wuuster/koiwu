@@ -47,12 +47,12 @@ export const guides: Record<GuideName, Guide> = {
     category: 'Release',
     does: 'AI pieces, and the docs over MCP',
     description:
-      'Hooklink 1.5 adds a package of accessible AI pieces for React: streamed chat, tool approvals, exact answers about data, and docs coding agents can query.',
+      'Hooklink 1.5 adds a package of accessible AI pieces for React: streamed chat, tool approvals, computed answers about data, and docs coding agents can query.',
     lead: '1.5 adds a fourth package, `@koiwu/react-hooklink-ai`, for apps that use AI models, and serves Hooklink’s docs to coding agents over MCP. Core, UI and Data keep their APIs, and core still has no dependencies.',
     blocks: [
       { type: 'h', text: 'The AI package' },
       { type: 'list', items: [
-        '**Exact.** `useDataAnswer` has the model write a query from column names alone, and the data engine computes every figure. No row is sent to the model.',
+        '**Computed.** `useDataAnswer` has the model write a query from column names alone, and the data engine computes every figure. No row is sent to the model.',
         '**Approved.** `ToolCall` shows a tool call with its real inputs, and nothing runs until a person approves it.',
         '**Heard.** `StreamingText`, `MessageList` and `useStreamAnnouncer` tell screen readers each sentence of a streamed answer, never every token.',
         '**Light.** No runtime dependencies. Each piece is a few kilobytes gzipped; Benchmarks lists them.',

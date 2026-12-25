@@ -26,6 +26,8 @@ export interface FormSuggestionsOptions<Name extends string> {
   model: (request: SuggestionRequest) => Promise<unknown>;
   /** Called only when the person accepts a suggestion. Write it into your form here. */
   onAccept: (name: Name, value: string) => void;
+  /** What the field holds now. `acceptAll` leaves a field that holds something else than the suggestion. */
+  getValue: (name: Name) => unknown;
   /** Announced when suggestions arrive. */
   readyMessage?: (count: number) => string;
   /** Announced when the request fails. An empty string says nothing. */
@@ -43,7 +45,9 @@ export interface UseFormSuggestions<Name extends string> {
   error: Error | null;
   /** What is suggested and not yet accepted or dismissed. */
   suggestions: Partial<Record<Name, string>>;
+  /** Writes one suggestion, over whatever the field holds: the person asked for this one. */
   accept: (name: Name) => void;
+  /** Writes the suggestions for empty fields. The rest stay, to be accepted one by one. */
   acceptAll: () => void;
   dismiss: (name: Name) => void;
   reset: () => void;
@@ -84,22 +88,23 @@ const IDLE: State = { status: 'idle', error: null, values: {} };
 
 /**
  * Suggestions for a form's fields from your model. Nothing is written into the form until the person
- * accepts it, field by field or all at once.
+ * accepts it, field by field or all at once. Accepting all of them never writes over a field that is filled.
  *
- * With `useForm`: `onAccept: (name, value) => form.setValue(name, value)`.
+ * With `useForm`: `onAccept: (name, value) => form.setValue(name, value)` and
+ * `getValue: (name) => form.getValue(name)`.
  *
  * @see node_modules/@koiwu/react-hooklink-ai/docs/use-form-suggestions.md
  */
 export function useFormSuggestions<Name extends string>(
   fields: Record<Name, SuggestionField>,
-  { model, onAccept, readyMessage = (count) => (count === 1 ? '1 suggestion ready' : `${count || 'No'} suggestions ready`), errorMessage = 'The suggestions failed', labels }: FormSuggestionsOptions<Name>,
+  { model, onAccept, getValue, readyMessage = (count) => (count === 1 ? '1 suggestion ready' : `${count || 'No'} suggestions ready`), errorMessage = 'The suggestions failed', labels }: FormSuggestionsOptions<Name>,
 ): UseFormSuggestions<Name> {
   const [state, setState] = useState<State>(IDLE);
   const announce = useAnnouncer();
   const running = useRef<AbortController | null>(null);
-  const latest = useRef({ fields, model, onAccept, readyMessage, errorMessage });
+  const latest = useRef({ fields, model, onAccept, getValue, readyMessage, errorMessage });
   useEffect(() => {
-    latest.current = { fields, model, onAccept, readyMessage, errorMessage };
+    latest.current = { fields, model, onAccept, getValue, readyMessage, errorMessage };
   });
   useEffect(() => () => running.current?.abort(), []);
   // What is on offer now, so that two calls in one event do not accept a value twice.
@@ -158,7 +163,11 @@ export function useFormSuggestions<Name extends string>(
     [take],
   );
   const acceptAll = useCallback(() => {
-    for (const name of Object.keys(offered.current)) accept(name as Name);
+    for (const [name, value] of Object.entries(offered.current)) {
+      const held = latest.current.getValue(name as Name);
+      const empty = held === undefined || held === null || String(held).trim() === '';
+      if (empty || held === value) accept(name as Name);
+    }
   }, [accept]);
   const dismiss = useCallback((name: Name) => void take(name), [take]);
 

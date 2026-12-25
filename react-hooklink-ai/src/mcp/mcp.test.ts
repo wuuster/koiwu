@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkSnippet } from './check';
 import { handle } from './server';
@@ -46,6 +47,15 @@ describe('the tools', () => {
     expect(text('get_page', { name: 'nope' })).toContain('useToggle');
   });
 
+  it('get_page finds every export of this package by its name', async () => {
+    const own = join(project, 'ai');
+    cpSync(fileURLToPath(new URL('../../docs', import.meta.url)), join(own, 'node_modules/@koiwu/react-hooklink-ai/docs'), { recursive: true });
+    writeFileSync(join(own, 'node_modules/@koiwu/react-hooklink-ai/package.json'), '{"version":"0.1.0"}');
+    const exports = Object.keys({ ...(await import('../index')), ...(await import('../data/index')) });
+    expect(exports).toContain('ToolCall');
+    for (const name of exports) expect(text('get_page', { name }, own), name).toContain('@koiwu/react-hooklink-ai@0.1.0 docs/');
+  });
+
   it('search_docs returns the lines holding every word', () => {
     expect(text('search_docs', { query: 'boolean flip' })).toContain('docs/hooks/useToggle.md:3');
     expect(text('search_docs', { query: 'boolean zebra' })).toContain('No line');
@@ -67,6 +77,38 @@ describe('the tools', () => {
     expect(checkSnippet("import '@koiwu/react-hooklink-ui/table.css'; import { DataTable } from '@koiwu/react-hooklink-ui/table';")).toEqual([]);
     expect(checkSnippet('inspector.enable();')[0]).toContain('inspector');
     expect(checkSnippet('if (import.meta.env.DEV) inspector.enable();')).toEqual([]);
+    for (const guard of ["process.env.NODE_ENV !== 'production'", 'process.env.NODE_ENV === "development"', '!import.meta.env.PROD', "'production' !== process.env.NODE_ENV"]) {
+      expect(checkSnippet(`if (${guard}) inspector.enable();`), guard).toEqual([]);
+    }
+    expect(checkSnippet("if (process.env.NODE_ENV === 'production') return;\ninspector.enable();")).toEqual([]);
+    for (const guard of ['process.env.NODE_ENV === "production"', "process.env.NODE_ENV !== 'development'", '!import.meta.env.DEV', 'import.meta.env.PROD', 'process.env.NODE_ENV']) {
+      expect(checkSnippet(`if (${guard}) inspector.enable()`)[0], guard).toContain('inspector');
+    }
+    for (const code of [
+      'if (import.meta.env.DEV) inspector.enable()',
+      'if (import.meta.env.DEV)\n  inspector.enable()',
+      'if (import.meta.env.DEV) {\n  console.log(1);\n  inspector.enable();\n}',
+      'if (\n  import.meta.env.DEV\n) {\n  inspector.enable()\n}',
+      'import.meta.env.DEV && inspector.enable()',
+      'const isDev = import.meta.env.DEV\nif (isDev) inspector.enable()',
+      "useEffect(() => {\n  if (process.env.NODE_ENV === 'production') {\n    return;\n  }\n  inspector.enable();\n}, []);",
+    ]) {
+      expect(checkSnippet(code), code).toEqual([]);
+    }
+    for (const code of [
+      'if (import.meta.env.DEV) console.log(1);\ninspector.enable();',
+      'if (import.meta.env.DEV) console.log(1)\ninspector.enable()',
+      'if (import.meta.env.DEV) {\n  console.log(1);\n}\ninspector.enable();',
+      'const isDev = import.meta.env.DEV;\ninspector.enable();',
+      'if (import.meta.env.DEV) count++\ninspector.enable()',
+      'if (import.meta.env.DEV) inspector.enable();\ninspector.enable();',
+      "function a() {\n  if (process.env.NODE_ENV === 'production') return;\n}\ninspector.enable();",
+    ]) {
+      expect(checkSnippet(code)[0], code).toContain('inspector');
+    }
+    expect(checkSnippet("import { MessageList, fromAISDK } from '@koiwu/react-hooklink-ai';")[0]).toContain('react-hooklink-ai/styles.css');
+    expect(checkSnippet("import '@koiwu/react-hooklink-ai/styles.css';\nimport { ToolCall } from '@koiwu/react-hooklink-ai';")).toEqual([]);
+    expect(checkSnippet("import { useTextStream, type ToolCallData } from '@koiwu/react-hooklink-ai';")).toEqual([]);
     expect(checkSnippet('Number(row.sum)')[0]).toContain('rounds');
     expect(text('check_snippet', { code: 'const a = 1;' })).toContain('None of the known traps');
   });

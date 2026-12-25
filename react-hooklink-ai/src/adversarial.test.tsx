@@ -88,7 +88,7 @@ describe('MessageList failure', () => {
 
 describe('useFormSuggestions, when things overlap', () => {
   const fields = { city: { label: 'City' } };
-  const hook = (model: () => Promise<unknown>, extra: { errorMessage?: string } = {}) => renderHook(() => useFormSuggestions(fields, { model, onAccept: () => {}, ...extra }), { wrapper: StrictMode });
+  const hook = (model: () => Promise<unknown>, extra: { errorMessage?: string } = {}) => renderHook(() => useFormSuggestions(fields, { model, onAccept: () => {}, getValue: () => '', ...extra }), { wrapper: StrictMode });
 
   it('says nothing about a request that was reset, replaced or unmounted before it failed', async () => {
     const fail: Array<(reason: Error) => void> = [];

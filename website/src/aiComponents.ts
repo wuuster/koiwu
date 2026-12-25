@@ -127,6 +127,7 @@ export function Reply({ text, status }: { text: string; status: StreamStatus }) 
     notes: [
       'It holds no messages and talks to no server: pass them in, from your own state or from `fromAISDK`.',
       'Give its parent a height, or it has nothing to scroll in.',
+      'It has no Stop button of its own, since your code owns the request. Put one beside it, such as with `useTextStream`’s `stop`, or the `stop` of `useChat`.',
       'Only the answer being written is spoken, the sentence before a tool call included. A loaded history stays quiet.',
       'With `status="error"` it shows “The answer failed” as an alert. Focus stays in the list after “Jump to latest”.',
     ],
@@ -272,9 +273,9 @@ export function SendEmailStep({ call, send, refuse }: { call: ToolCallData; send
   useDataAnswer: {
     group: 'Tools, data and forms',
     entry: 'aiData',
-    does: 'exact answers about your data',
+    does: 'computed answers about your data',
     description: 'useDataAnswer lets people ask about a CSV in plain words. The model writes a query from column names alone, and the data engine computes every figure.',
-    lead: 'Answers plain-word questions about a file with exact figures. The model sees only the column names and types and writes a query. The data engine computes every figure, so totals are exact and no row is sent to the model.',
+    lead: 'Answers plain-word questions about a file with figures the engine computes. The model sees only the column names and types and writes a query. The data engine computes every figure, so the model adds up nothing and no row is sent to it.',
     props: [
       ['data', 'UseDataSource', 'From `useDataSource`.'],
       ['options.model', '(request) => Promise<unknown>', 'Your model call. Offer it `request.tool` with `request.question`, and return the input the model calls the tool with, or `null`.'],
@@ -288,7 +289,8 @@ export function SendEmailStep({ call, send, refuse }: { call: ToolCallData; send
     notes: [
       'The model is given column names and types. It never sees a row, and it never adds up a number.',
       'A query is one set of filters, at most one `groupBy`, and `sum`, `mean`, `min` or `max`. With none of those it counts rows. Anything else is refused and `error` says why. A query only reads.',
-      'Every figure is the engine’s exact text. Show it as it is: `Number()` rounds it.',
+      'Every figure is the engine’s text. Show it as it is: `Number()` rounds it.',
+      'Counts, and sums of `integer` and `decimal` columns, are exact, and a mean is rounded. A `number` column is floating point, where 0.1 + 0.2 gives 0.30000000000000004: declare money as `decimal`.',
       'Declare decimal columns with their scale. Without it the type is guessed, and values with more places are left out of sums.',
       'Imported from `@koiwu/react-hooklink-ai/data`, with the data package as a peer.',
     ],
@@ -369,7 +371,7 @@ export function Address({ letter }: { letter: string }) {
   const form = useForm({ initialValues: { city: '' } });
   const help = useFormSuggestions(
     { city: { label: 'City' } },
-    { model: askModel, onAccept: (name, value) => form.setValue(name, value) },
+    { model: askModel, onAccept: (name, value) => form.setValue(name, value), getValue: (name) => form.getValue(name) },
   );
 
   return (

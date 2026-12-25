@@ -67,9 +67,25 @@ function findHook(pages: Page[], job: string): string {
   return scored.length ? scored.map((x) => summary(x.page)).join('\n\n') : 'Nothing matches. Try search_docs with other words.';
 }
 
+// Exports of the AI package that share a page rather than having one of their own.
+const SHARED_PAGE: Record<string, string> = {
+  statusfromaisdk: 'fromaisdk',
+  validatequery: 'usedataanswer',
+  querytool: 'usedataanswer',
+  describecolumnsformodel: 'usedataanswer',
+  dataqueryerror: 'usedataanswer',
+};
+
+// `ToolCall` and the page `tool-call` are the same name.
+const loose = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
 function getPage(pages: Page[], name: string): string {
   const wanted = name.toLowerCase().replace(/\.md$/, '');
-  const found = pages.filter((p) => p.name.toLowerCase() === wanted || p.path.toLowerCase() === `${wanted}.md` || p.path.toLowerCase() === `docs/${wanted}.md`);
+  let found = pages.filter((p) => p.name.toLowerCase() === wanted || p.path.toLowerCase() === `${wanted}.md` || p.path.toLowerCase() === `docs/${wanted}.md`);
+  if (found.length === 0 && /^[a-z0-9]{1,64}$/.test(wanted)) {
+    const other = Object.hasOwn(SHARED_PAGE, wanted) ? SHARED_PAGE[wanted]! : wanted;
+    found = pages.filter((p) => loose(p.name) === other);
+  }
   if (found.length === 0) return `There is no page "${name}". Pages: ${[...new Set(pages.map((p) => p.name))].join(', ')}.`;
   return found.map((p) => `<!-- ${p.package}@${p.version} ${p.path} -->\n${p.text}`).join('\n\n');
 }
