@@ -45,12 +45,19 @@ export const guides: Record<GuideName, Guide> = {
   'whats-new': {
     title: `What's new in ${releaseLine}`,
     category: 'Release',
-    does: 'AI pieces, and the docs over MCP',
+    does: 'a spec, a check and setup for coding agents',
     description:
-      'Hooklink 1.5 adds a package of accessible AI pieces for React: streamed chat, tool approvals, exact answers about data, and docs coding agents can query.',
-    lead: '1.5 adds a fourth package, `@koiwu/react-hooklink-ai`, for apps that use AI models, and serves Hooklink’s docs to coding agents over MCP. Core, UI and Data keep their APIs, and core still has no dependencies.',
+      'Hooklink 1.6 adds a machine-readable spec of every export, lint rules, a check command and one-command setup for coding agents. No existing API changes.',
+    lead: '1.6 helps coding agents use Hooklink correctly. No existing API changes, and core still has no dependencies.',
     blocks: [
-      { type: 'h', text: 'The AI package' },
+      { type: 'h', text: 'Checking agent-built code' },
+      { type: 'list', items: [
+        '**Spec.** Each package ships `docs/spec.json`: every export with its traps and review notes.',
+        '**Lint and check.** `@koiwu/eslint-plugin-hooklink` catches mistakes as they are written, and `hooklink-check` adds a type check and an accessibility test.',
+        '**Setup.** `hooklink-init` points Claude Code, Cursor and Codex at the docs.',
+      ] },
+      { type: 'p', text: 'Also new: an import path for each core export, a size budget for each, a smaller `useForm` and a stability promise for 1.x.' },
+      { type: 'h', text: 'From 1.5: the AI package' },
       { type: 'list', items: [
         '**Exact.** `useDataAnswer` has the model write a query from column names alone, and the data engine computes every figure. No row is sent to the model.',
         '**Approved.** `ToolCall` shows a tool call with its real inputs, and nothing runs until a person approves it.',
