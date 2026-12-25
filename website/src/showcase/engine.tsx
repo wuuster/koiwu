@@ -13,6 +13,10 @@ import { Select, StateSwitch, TextField } from '@koiwu/react-hooklink-ui/forms';
 import { DataTable } from '@koiwu/react-hooklink-ui/table';
 import { DataLab } from './Lab';
 
+// format() reads the engine's exact text itself. Number() would round a large figure.
+const figure = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const whole = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+
 // #region engine-source engine-export
 const bytes = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n > 1e3 ? `${(n / 1e3).toFixed(0)} KB` : `${n} B`);
 // #endregion
@@ -112,7 +116,7 @@ function Summaries({ data }: { data: UseDataSource }) {
               <tr key={key}>
                 <th scope="row">{key}</th>
                 <td>{s.count.toLocaleString()}</td><td>{s.missing}</td><td>{s.min}</td><td>{s.max}</td>
-                <td>{s.mean ? Number(s.mean).toFixed(2) : '–'}</td><td>{s.sum ? Number(s.sum).toLocaleString() : '–'}</td><td>{s.unique ?? '–'}</td>
+                <td>{s.mean ? figure.format(s.mean as `${number}`) : '–'}</td><td>{s.sum ? figure.format(s.sum as `${number}`) : '–'}</td><td>{s.unique ?? '–'}</td>
               </tr>
             ))}
           </tbody>
@@ -143,7 +147,7 @@ function Groups({ data }: { data: UseDataSource }) {
           <li key={group.key}>
             <span>{group.key}</span>
             <meter min={0} max={top} value={Number(group.values[0] ?? 0)} aria-label={`${group.key}: total amount`} />
-            <output>${Math.round(Number(group.values[0] ?? 0)).toLocaleString()} from {group.count.toLocaleString()} orders</output>
+            <output>${whole.format((group.values[0] ?? '0') as `${number}`)} from {group.count.toLocaleString()} orders</output>
           </li>
         ))}
       </ul>
