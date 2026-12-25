@@ -1,0 +1,16 @@
+{
+  "$comment": "Snippets both copies of the decimal-column rule must agree on: the lint rule decimal-without-scale and the MCP server's check_snippet. Each side's tests read this file.",
+  "reported": [
+    "openFile(file, { columns: { amount: 'decimal' } });",
+    "openFile(file, { columns: { amount: { type: 'decimal' } } });",
+    "openFile(file, { columns: { amount: { 'type': 'decimal' } } });",
+    "openFile(file, { columns: { name: 'text', amount: 'decimal' } });"
+  ],
+  "clean": [
+    "openFile(file, { columns: { amount: { type: 'decimal', scale: 2 } } });",
+    "openFile(file, { columns: { amount: { type: 'decimal', 'scale': 2 } } });",
+    "openFile(file, { columns: { amount: { ...money, type: 'decimal' } } });",
+    "openFile(file, { columns: { amount: { type: 'number' } } });",
+    "openFile(file, { columns: { name: 'text' } });"
+  ]
+}

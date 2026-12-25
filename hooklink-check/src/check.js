@@ -2,7 +2,7 @@
 // pass or fail at the end. It uses the ESLint, TypeScript, typescript-eslint, Playwright and axe-core that the
 // project has installed, so it adds none of them and checks with the versions the project builds with.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -41,12 +41,23 @@ async function importFromProject(root, name) {
 
 export function sourceFiles(root, dirs) {
   const out = [];
+  const seen = new Set();
   const walk = (dir) => {
     if (!existsSync(dir)) return;
+    // Each real folder is read once, so a link back up the tree ends.
+    const real = realpathSync(dir);
+    if (seen.has(real)) return;
+    seen.add(real);
     for (const entry of readdirSync(dir)) {
       if (IGNORE.has(entry) || entry.startsWith('.')) continue;
       const path = join(dir, entry);
-      if (statSync(path).isDirectory()) walk(path);
+      let stat;
+      try {
+        stat = statSync(path);
+      } catch {
+        continue; // a link to nothing, or one that links to itself
+      }
+      if (stat.isDirectory()) walk(path);
       else if (SOURCE.test(entry) && !/\.d\.[cm]?ts$/.test(entry)) out.push(path);
     }
   };
@@ -74,7 +85,7 @@ export async function lintStep(root, { dirs = ['src'], stylesheets = [], strict 
   if (!files.length) return { name: 'lint', status: NOT_RUN, summary: `No source files in ${dirs.join(', ')}. Pass --src with the folders to check.` };
   const ts = await importFromProject(root, 'typescript-eslint');
   const plugin = await loadPlugin();
-  const linter = new eslint.Linter({ configType: 'flat' });
+  const linter = new eslint.Linter({ configType: 'flat', cwd: root });
   const parser = ts?.default?.parser ?? ts?.parser;
   const config = [
     { files: ['**/*.{js,jsx,mjs,cjs}'], languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } }, sourceType: 'module' } },
@@ -101,25 +112,65 @@ export async function lintStep(root, { dirs = ['src'], stylesheets = [], strict 
   const note = skipped ? ` ${count(skipped, 'TypeScript file was', 'TypeScript files were')} left out because typescript-eslint is not installed.` : '';
   return {
     name: 'lint',
-    status: errors ? FAIL : skipped && !checked ? NOT_RUN : PASS,
+    status: errors ? FAIL : skipped ? NOT_RUN : PASS,
     summary: `${count(checked, 'file')} checked: ${count(errors, 'error')}, ${count(warnings, 'warning')}.${note}`,
     problems,
   };
 }
 
-/** The project's own TypeScript, run with its tsconfig and nothing written. */
+/**
+ * The tsconfig and every config it references, keeping those that name files. Vite's root tsconfig.json names none
+ * and only references others, so checking it alone checks nothing.
+ */
+function configsWithFiles(ts, first) {
+  const found = [];
+  const seen = new Set();
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    if (!existsSync(file)) {
+      found.push(file); // tsc reports the missing file
+      return;
+    }
+    const json = ts.readConfigFile(file, ts.sys.readFile);
+    if (json.error) {
+      found.push(file); // tsc reports what is wrong with it
+      return;
+    }
+    const parsed = ts.parseJsonConfigFileContent(json.config, ts.sys, dirname(file), undefined, file);
+    if (parsed.fileNames.length) found.push(file);
+    for (const reference of parsed.projectReferences ?? []) visit(resolve(ts.resolveProjectReferencePath(reference)));
+  };
+  visit(first);
+  return found;
+}
+
+/** The project's own TypeScript, run with its tsconfig (and the ones it references) and nothing written. */
 export function typesStep(root, { project = 'tsconfig.json' } = {}) {
   const config = resolve(root, project);
   if (!existsSync(config)) return { name: 'types', status: SKIPPED, summary: `No ${project}, so there is nothing to type check.` };
   const tsc = fromProject(root, 'typescript/bin/tsc');
   if (!tsc) return { name: 'types', status: NOT_RUN, summary: 'TypeScript is not installed in this project, though it has a tsconfig. Install typescript as a dev dependency.' };
-  const run = spawnSync(process.execPath, [tsc, '--noEmit', '--pretty', 'false', '-p', config], { cwd: root, encoding: 'utf8' });
-  const lines = `${run.stdout}${run.stderr}`.split('\n').filter((l) => /error TS\d+/.test(l));
-  const problems = lines.map((l) => {
-    const m = /^(.*?)\((\d+),(\d+)\): error (TS\d+): (.*)$/.exec(l);
+  const ts = createRequire(join(resolve(root), 'package.json'))('typescript');
+  const configs = configsWithFiles(ts, config);
+  if (!configs.length) return { name: 'types', status: NOT_RUN, summary: `${project} and what it references name no files, so nothing was type checked.` };
+  const lines = new Set();
+  let stopped;
+  for (const each of configs) {
+    const run = spawnSync(process.execPath, [tsc, '--noEmit', '--pretty', 'false', '-p', each], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const found = `${run.stdout}${run.stderr}`.split('\n').filter((l) => /error TS\d+/.test(l));
+    for (const line of found) lines.add(line);
+    if (run.status !== 0 && !found.length) stopped ??= `tsc stopped with code ${run.status}: ${(run.stderr || run.stdout || String(run.error ?? '')).trim().slice(0, 300)}`;
+  }
+  const problems = [...lines].map((l) => {
+    const m = /^(.*?)\((\d+),(\d+)\): error (TS\d+): (.*?)\r?$/.exec(l);
     return m ? { file: m[1], line: Number(m[2]), column: Number(m[3]), rule: m[4], severity: 'error', message: m[5] } : { file: '', line: 0, column: 0, rule: 'tsc', severity: 'error', message: l.trim() };
   });
-  if (run.status !== 0 && !problems.length) return { name: 'types', status: FAIL, summary: `tsc stopped with code ${run.status}: ${(run.stderr || run.stdout).trim().slice(0, 300)}` };
+  if (stopped && !problems.length) return { name: 'types', status: FAIL, summary: stopped };
+  // A referenced project that has not been built leaves the others unchecked, which is not a type error.
+  if (problems.length && problems.every((p) => p.rule === 'TS6305')) {
+    return { name: 'types', status: NOT_RUN, summary: 'Some referenced projects must be built first (tsc -b), so the types could not be checked.' };
+  }
   return { name: 'types', status: problems.length ? FAIL : PASS, summary: problems.length ? `${count(problems.length, 'type error')}.` : 'No type errors.', problems };
 }
 
@@ -168,7 +219,8 @@ export async function check(root, options = {}) {
   if (!options.skip?.includes('lint')) steps.push(await lintStep(root, options));
   if (!options.skip?.includes('types')) steps.push(typesStep(root, options));
   if (!options.skip?.includes('accessibility')) steps.push(await accessibilityStep(root, options));
-  const passed = steps.every((s) => s.status === PASS || s.status === SKIPPED);
+  // A check in which no step ran has checked nothing, so it doesn't pass.
+  const passed = steps.some((s) => s.status === PASS) && steps.every((s) => s.status === PASS || s.status === SKIPPED);
   return { tool: 'hooklink check', version: 1, root, strict: Boolean(options.strict), passed, steps };
 }
 

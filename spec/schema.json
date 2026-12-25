@@ -127,6 +127,14 @@
         "serverRendering": {
           "type": "string"
         },
+        "role": {
+          "type": "string",
+          "description": "What a component is to assistive technology."
+        },
+        "keyboard": {
+          "type": "string",
+          "description": "What the keyboard does in a component."
+        },
         "traps": {
           "type": "array",
           "items": {

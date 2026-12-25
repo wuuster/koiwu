@@ -14,7 +14,7 @@ export interface TooltipTrigger {
 }
 
 export interface TooltipProps {
-  /** The text of the tooltip. Keep it short, and put nothing in it that is needed to use the page: touch screens never show it. */
+  /** The text of the tooltip. Keep it short, and put nothing in it that is needed to use the page: a touch screen may not show it in time, or at all. */
   content: ReactNode;
   /** Renders the element that has the tooltip, with what it needs: `{(trigger) => <button {...trigger}>Save</button>}`. */
   children: (trigger: TooltipTrigger) => ReactNode;

@@ -26,6 +26,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), a From and To form under it narrows the range without dragging.",
+      "example": "<AreaChart data={data} label=\"Sales over time\" x=\"date\" y=\"total\" />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -48,6 +51,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), Enter or Space filters by the current item, and Shift adds to the selection.",
+      "example": "<BarChart data={data} label=\"Sales by region\" groupBy=\"region\" measures={[{ column: \"total\", fn: \"sum\" }]} />",
       "review": [
         "Its numbers come from the engine through the shared view, not from rows reshaped in React."
       ],
@@ -80,6 +86,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), a From and To form under it narrows the range without dragging.",
+      "example": "<CandlestickChart data={data} label=\"Daily price\" time=\"date\" open=\"open\" high=\"high\" low=\"low\" close=\"close\" />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -145,6 +154,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), Enter or Space filters by the current item, and Shift adds to the selection.",
+      "example": "<DonutChart data={data} label=\"Share by region\" groupBy=\"region\" measure={{ column: \"total\", fn: \"sum\" }} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -174,6 +186,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), Enter or Space filters by the current item, and Shift adds to the selection. With a shared view (state), a From and To form under it narrows the range without dragging.",
+      "example": "<Histogram data={data} label=\"Order sizes\" column=\"total\" bins={20} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -203,6 +218,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), a From and To form under it narrows the range without dragging.",
+      "example": "<LineChart data={data} label=\"Sales over time\" x=\"date\" y=\"total\" />",
       "review": [
         "Its numbers come from the engine through the shared view, not from rows reshaped in React."
       ],
@@ -235,6 +253,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), a From and To form under it narrows the range without dragging.",
+      "example": "<ScatterChart data={data} label=\"Price against quantity\" x=\"price\" y=\"quantity\" />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -264,6 +285,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "An image (role=\"img\") whose name gives the first, last, lowest and highest value.",
+      "keyboard": "None: it takes no focus.",
+      "example": "<Sparkline data={data} label=\"Sales trend\" x=\"date\" y=\"total\" />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -293,6 +317,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure captioned with the name of the number.",
+      "keyboard": "None: it takes no focus.",
+      "example": "<StatCard data={data} title=\"Total sales\" column=\"total\" fn=\"sum\" />",
       "review": [
         "The number is shown as the engine's exact text, not passed through Number()."
       ],
@@ -348,6 +375,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native checkbox with a label.",
+      "keyboard": "Tab reaches it and Space toggles it.",
+      "example": "<Checkbox label=\"Send me updates\" name=\"updates\" />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -370,6 +400,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A fieldset of native checkboxes, named by its legend.",
+      "keyboard": "Tab moves between the boxes and Space toggles one.",
+      "example": "<CheckboxGroup label=\"Toppings\" options={[{ value: \"a\", label: \"Olives\" }]} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -428,6 +461,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "An input with role=\"combobox\" that controls a listbox of options; the number of results is announced.",
+      "keyboard": "Down and Up open the list and move through it, Enter chooses without submitting the form, and Escape closes it.",
+      "example": "<Combobox label=\"Country\" options={[{ value: \"fr\", label: \"France\" }]} />",
       "review": [
         "Options from a server pass filter={false} and come from onInputChange.",
         "A list longer than limit (100) is narrowed by the text or fetched, since only limit options are drawn."
@@ -483,6 +519,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A text input with a label and the currency symbol beside it.",
+      "keyboard": "Standard text input keys.",
+      "example": "<CurrencyField label=\"Amount\" currency=\"USD\" />",
       "sensitive": [
         {
           "kind": "money",
@@ -546,6 +585,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native date or time input with a label.",
+      "keyboard": "The browser's own date input keys.",
+      "example": "<DateField label=\"Due date\" />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -582,6 +624,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A section named by its heading, listing each error as a link.",
+      "keyboard": "Tab moves through the links; Enter moves focus to the field.",
+      "example": "<ErrorSummary form={form} />",
       "review": [
         "It is given the form and sits at the top of it; it isn't given focus by hand, since the form already moves focus to the first invalid field."
       ],
@@ -621,6 +666,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A label, hint and error tied to the control you render; a fieldset or radiogroup for a set of controls.",
+      "keyboard": "That of the control you render.",
+      "example": "<Field label=\"Nickname\" hint=\"Shown to others\">{(control) => <input {...control} />}</Field>",
       "review": [
         "Your own control inside it takes the ids Field gives, so its label, hint and message are read with it."
       ],
@@ -668,6 +716,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A button that opens the file picker, a list of chosen files with a remove button each, and a status that says how many.",
+      "keyboard": "Tab reaches the button and each remove button; Enter or Space presses them. Dropping files is optional.",
+      "example": "<FileDrop label=\"Photos\" accept=\"image/*\" multiple />",
       "review": [
         "accept, maxSize and maxFiles are set where the files have limits, and the server checks them again."
       ],
@@ -756,6 +807,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A text input with role=\"spinbutton\" and its value, minimum and maximum.",
+      "keyboard": "Up and Down step by one step, Page Up and Page Down by ten. The value is held within min and max when the field is left.",
+      "example": "<NumberField label=\"Quantity\" min={1} max={99} />",
       "review": [
         "An empty field (undefined, or null without a form) is handled, and min, max and step are set where the value has limits."
       ],
@@ -816,6 +870,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A named nav holding a list of links or buttons, with aria-current=\"page\" on the current one.",
+      "keyboard": "Tab moves through them; Enter follows a link or presses a button.",
+      "example": "<Pagination page={1} pageCount={10} onPageChange={(page) => console.log(page)} />",
       "review": [
         "With href, each page is a real link the app can serve; without it, onPageChange moves the page."
       ],
@@ -855,6 +912,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native password input with a button that shows the text (aria-pressed).",
+      "keyboard": "Tab reaches the input, then the show button, which Space or Enter presses.",
+      "example": "<PasswordField label=\"Password\" />",
       "sensitive": [
         {
           "kind": "credential",
@@ -893,6 +953,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native progress element named by its label.",
+      "keyboard": "None: it takes no focus.",
+      "example": "<ProgressBar label=\"Uploading\" value={40} max={100} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -929,6 +992,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A radiogroup of native radio buttons, named by its label.",
+      "keyboard": "Tab reaches the group once, and arrow keys move and choose, as native radio buttons do.",
+      "example": "<RadioGroup label=\"Plan\" options={[{ value: \"free\", label: \"Free\" }, { value: \"pro\", label: \"Pro\" }]} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -965,6 +1031,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native search input with a label and a clear button.",
+      "keyboard": "Enter searches and Escape clears.",
+      "example": "<SearchField label=\"Search orders\" onSearch={(text) => console.log(text)} />",
       "review": [
         "It sits in a <search> element (or role=\"search\") when it searches the whole site."
       ],
@@ -1004,6 +1073,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native select with a label.",
+      "keyboard": "The browser's own select keys.",
+      "example": "<Select label=\"Country\" options={[{ value: \"fr\", label: \"France\" }]} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -1040,6 +1112,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "Hidden from screen readers, or a status that says its label when one is given.",
+      "keyboard": "None: it takes no focus.",
+      "example": "<Skeleton lines={4} label=\"Loading comments\" />",
       "review": [
         "One Skeleton in a loading area has a label, so the area says it is loading; the rest are hidden."
       ],
@@ -1079,6 +1154,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native range input with a label.",
+      "keyboard": "Arrow keys, Page Up, Page Down, Home and End, as a native range does.",
+      "example": "<Slider label=\"Volume\" min={0} max={100} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -1129,6 +1207,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A radiogroup of native radio buttons drawn as one switch, named by its label.",
+      "keyboard": "Tab reaches the group once, and arrow keys move and choose, as native radio buttons do.",
+      "example": "<StateSwitch label=\"Status\" options={[{ value: \"off\", label: \"Off\" }, { value: \"on\", label: \"On\" }]} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -1179,6 +1260,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A named nav with an ordered list, aria-current=\"step\" on the current step.",
+      "keyboard": "Completed steps are buttons, when onStepChange is given: Tab reaches them and Enter or Space goes back.",
+      "example": "<Steps current={1} steps={[{ label: \"Account\" }, { label: \"Payment\" }]} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -1215,6 +1299,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A submit button that sets aria-busy and aria-disabled while submitting, and stays focusable.",
+      "keyboard": "Enter or Space submits.",
+      "example": "<SubmitButton form={form}>Save</SubmitButton>",
       "review": [
         "It is given the form, so it is busy while the form submits; it isn't disabled, which would drop focus."
       ],
@@ -1247,6 +1334,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native checkbox with role=\"switch\".",
+      "keyboard": "Tab reaches it and Space toggles it.",
+      "example": "<Switch label=\"Dark mode\" name=\"dark\" />",
       "review": [
         "It is for on or off; a setting with more states uses StateSwitch."
       ],
@@ -1286,6 +1376,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native textarea with a label.",
+      "keyboard": "Standard text input keys.",
+      "example": "<TextArea label=\"Notes\" />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -1315,6 +1408,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native input with a label; hint and error are tied to it.",
+      "keyboard": "Standard text input keys.",
+      "example": "<TextField label=\"Email\" type=\"email\" />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -1351,6 +1447,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "An element with role=\"tooltip\" that describes (not names) the element you render.",
+      "keyboard": "Shows on focus and Escape hides it without moving focus.",
+      "example": "<Tooltip content=\"Saves without sending\">{(trigger) => <button type=\"button\" {...trigger}>Save</button>}</Tooltip>",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -1358,12 +1457,12 @@
         },
         {
           "id": "tooltip-is-not-a-name",
-          "text": "A tooltip is a description (aria-describedby), not a name: an icon-only button with a tooltip still needs its own aria-label. Touch screens never show it, so nothing needed to use the page goes in it."
+          "text": "A tooltip is a description (aria-describedby), not a name: an icon-only button with a tooltip still needs its own aria-label. A touch screen has no hover, so a tap may show it only after the control has acted, or not at all: nothing needed to use the page goes in it."
         }
       ],
       "review": [
         "The element it describes has its own name, and is at least 24 by 24 CSS pixels.",
-        "Nothing in it is needed to use the page, since touch screens never show it."
+        "Nothing in it is needed to use the page, since a touch screen may not show it in time, or at all."
       ]
     },
     {
@@ -1378,7 +1477,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-ui/forms",
       "status": "stable",
-      "signature": "interface TooltipProps {\n    /** The text of the tooltip. Keep it short, and put nothing in it that is needed to use the page: touch screens never show it. */\n    content: ReactNode;\n    /** Renders the element that has the tooltip, with what it needs: `{(trigger) => <button {...trigger}>Save</button>}`. */\n    children: (trigger: TooltipTrigger) => ReactNode;\n    /** Which side of the element. Default `'top'`. There is no collision detection: choose the side with room. */\n    placement?: 'top' | 'bottom' | 'start' | 'end';\n    /** Milliseconds before a hover shows it. Focus shows it at once. Default 300. */\n    delay?: number;\n    /** Control it yourself. */\n    open?: boolean;\n    onOpenChange?: (open: boolean) => void;\n    className?: string;\n    classNames?: ClassNames<TooltipPart>;\n}"
+      "signature": "interface TooltipProps {\n    /** The text of the tooltip. Keep it short, and put nothing in it that is needed to use the page: a touch screen may not show it in time, or at all. */\n    content: ReactNode;\n    /** Renders the element that has the tooltip, with what it needs: `{(trigger) => <button {...trigger}>Save</button>}`. */\n    children: (trigger: TooltipTrigger) => ReactNode;\n    /** Which side of the element. Default `'top'`. There is no collision detection: choose the side with room. */\n    placement?: 'top' | 'bottom' | 'start' | 'end';\n    /** Milliseconds before a hover shows it. Focus shows it at once. Default 300. */\n    delay?: number;\n    /** Control it yourself. */\n    open?: boolean;\n    onOpenChange?: (open: boolean) => void;\n    className?: string;\n    classNames?: ClassNames<TooltipPart>;\n}"
     },
     {
       "name": "TooltipTrigger",
@@ -1425,6 +1524,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/table.css",
+      "role": "An operator select, the value inputs it needs, and a clear button, each named for the column.",
+      "keyboard": "Standard form keys: Tab between the controls.",
+      "example": "<ColumnFilter column={column} filter={undefined} onChange={(filter) => console.log(filter)} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -1469,6 +1571,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/table.css",
+      "role": "A fieldset with a legend, holding a filter for each column and a button that clears them.",
+      "keyboard": "Standard form keys: Tab between the controls.",
+      "example": "<DataFilters data={data} state={state} />",
       "traps": [
         {
           "id": "missing-stylesheet",
@@ -1505,6 +1610,9 @@
         }
       },
       "stylesheet": "@koiwu/react-hooklink-ui/table.css",
+      "role": "A table named by its label, in a toolbar of search, filters, columns, undo and export; it becomes a grid when editable.",
+      "keyboard": "Sort buttons in the headers take Enter or Space, with Shift to add a column. When editable, arrows, Home, End, Page Up and Page Down move between cells, Enter or F2 edits, Enter or Tab saves, Escape cancels, and Ctrl or Command with Z or Y undoes and redoes.",
+      "example": "<DataTable data={data} label=\"Orders\" />",
       "sensitive": [
         {
           "kind": "writes-out",

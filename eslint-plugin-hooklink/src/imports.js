@@ -17,6 +17,9 @@ export function importsOf(program) {
   return found;
 }
 
+/** Whether the file imports the data engine, types included. */
+export const usesData = (program) => [...importsOf(program).keys()].some((source) => /^@koiwu\/react-hooklink-(?:data|ai)(?:\/|$)/.test(source));
+
 /** The local name bound to `name` from any of `sources`, if the file imports it. */
 export function localName(imports, sources, name) {
   for (const source of sources) {

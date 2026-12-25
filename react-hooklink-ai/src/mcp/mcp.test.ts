@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -63,6 +63,9 @@ describe('the tools', () => {
     expect(checkSnippet("{ columns: { amount: { type: 'decimal' } } }")).toHaveLength(1);
     expect(checkSnippet("{ columns: { amount: { type: 'decimal', scale: 2 } } }")).toEqual([]);
     expect(checkSnippet("{ type: 'decimal', scale: 2 }")).toEqual([]);
+    const cases = JSON.parse(readFileSync(join(__dirname, '../../../spec/cases/decimal-scale.json'), 'utf8')) as { reported: string[]; clean: string[] };
+    for (const code of cases.reported) expect(checkSnippet(code), code).toHaveLength(1);
+    for (const code of cases.clean) expect(checkSnippet(code), code).toEqual([]);
     expect(checkSnippet("import { TextField } from '@koiwu/react-hooklink-ui/forms';")[0]).toContain('forms.css');
     expect(checkSnippet("import '@koiwu/react-hooklink-ui/table.css'; import { DataTable } from '@koiwu/react-hooklink-ui/table';")).toEqual([]);
     expect(checkSnippet('inspector.enable();')[0]).toContain('inspector');

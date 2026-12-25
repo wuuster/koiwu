@@ -331,7 +331,7 @@ export function Save() {
 The tooltip is wired as a **description** (`aria-describedby`), not a name: a control still needs its own name.
 The element you render is yours, so its size is yours: keep it at least 24 by 24 CSS pixels (WCAG 2.5.8).
 Hover shows it after `delay` (300 ms), focus shows it at once, Escape hides it without moving focus, and the pointer
-can move onto the tooltip without it closing. Touch screens never show it, so put nothing in it that is needed to
+can move onto the tooltip without it closing. A touch screen may not show it in time, or at all, so put nothing in it that is needed to
 use the page. The tooltip is placed by CSS from `placement` (`top`, `bottom`, `start`, `end`), with no measuring
 and no collision detection: it can be cut off at the edge of the page, so choose the side with room.
 

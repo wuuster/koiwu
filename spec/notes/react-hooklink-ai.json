@@ -22,7 +22,7 @@
     "sensitive": [
       {
         "kind": "sent-to-model",
-        "note": "Sends the field names and labels, and the context you pass, to your model call."
+        "note": "Sends the field names and labels, any choices you list for them, and the context you pass, to your model call."
       }
     ],
     "review": [

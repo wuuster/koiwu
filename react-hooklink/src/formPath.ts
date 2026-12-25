@@ -42,7 +42,16 @@ export type PathValue<T, P extends string> = string extends P
     ? PathValue<Step<NonNullable<T>, Head>, Rest>
     : Step<NonNullable<T>, P>;
 
-/** Thrown when a path cannot be used: a bad segment, or a place a value cannot be written. */
+/**
+ * Thrown when a path cannot be used: a bad segment, or a place a value cannot be written.
+ *
+ * @example
+ * try {
+ *   form.setValue(path, value);
+ * } catch (error) {
+ *   if (!(error instanceof FormPathError)) throw error;
+ * }
+ */
 export class FormPathError extends Error {
   constructor(message: string) {
     super(`Hooklink form: ${message}`);

@@ -3,9 +3,9 @@
 // get one marked block or one "hooklink" server entry; everything else in them is kept. Running it again changes
 // nothing unless Hooklink's part is out of date.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { PLUGIN, eslintPlan } from './eslint.js';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
+import { PLUGIN, PLUGIN_PUBLISHED, eslintPlan } from './eslint.js';
 
 export const PACKAGES = {
   core: '@koiwu/react-hooklink',
@@ -23,16 +23,32 @@ export const POINTER =
 
 export const HOSTED_URL = 'https://hooklink.org/mcp';
 
-const block = () => `${START}\n${POINTER}\n${END}`;
+/** The line ending a file already uses, so an edit keeps it. */
+const eolOf = (text) => (text?.includes('\r\n') ? '\r\n' : '\n');
+const block = (eol = '\n') => [START, POINTER, END].join(eol);
+
+/**
+ * Where Hooklink's marked block sits in `text`, or null when there is none. A marker counts only on a line of its
+ * own, so one named in prose doesn't. Anything but one start followed by one end (an end deleted by hand, two
+ * blocks) throws: replacing from a lone start would take the project's own lines with it.
+ */
+export function findBlock(text, start, end) {
+  const lines = (marker) => [...text.matchAll(new RegExp(`(?<=^\\uFEFF?|\\n)${marker}(?=[ \\t]*\\r?(?:\\n|$))`, 'g'))].map((m) => m.index);
+  const starts = lines(start);
+  const ends = lines(end);
+  if (!starts.length && !ends.length) return null;
+  if (starts.length !== 1 || ends.length !== 1 || ends[0] < starts[0]) throw new Error(`its "${start}" and "${end}" lines are not one matched pair`);
+  return { from: starts[0], to: ends[0] + end.length };
+}
 
 /** Puts Hooklink's block in a Markdown file: replaces the marked block if there is one, or adds it at the end. */
 export function withBlock(text) {
   if (text === null) return `${block()}\n`;
-  const start = text.indexOf(START);
-  const end = text.indexOf(END, start);
-  if (start >= 0 && end > start) return text.slice(0, start) + block() + text.slice(end + END.length);
-  const sep = text.length === 0 ? '' : text.endsWith('\n\n') ? '' : text.endsWith('\n') ? '\n' : '\n\n';
-  return `${text}${sep}${block()}\n`;
+  const eol = eolOf(text);
+  const found = findBlock(text, START, END);
+  if (found) return text.slice(0, found.from) + block(eol) + text.slice(found.to);
+  const sep = text.length === 0 ? '' : text.endsWith(eol + eol) ? '' : text.endsWith('\n') ? eol : eol + eol;
+  return `${text}${sep}${block(eol)}${eol}`;
 }
 
 /**
@@ -77,14 +93,20 @@ export function serverEntry(client, mcp, url = HOSTED_URL) {
 /** Adds or updates `mcpServers.hooklink` in a JSON config, keeping every other key. */
 export function withServer(text, entry) {
   let config = {};
-  if (text !== null && text.trim()) {
-    config = JSON.parse(text);
+  // Some Windows editors start a file with a byte order mark, which JSON.parse refuses.
+  const bom = text?.startsWith('\uFEFF') ? '\uFEFF' : '';
+  const body = text?.slice(bom.length);
+  if (body?.trim()) {
+    config = JSON.parse(body);
     if (typeof config !== 'object' || config === null || Array.isArray(config)) throw new Error('it is not a JSON object');
   }
   const servers = config.mcpServers && typeof config.mcpServers === 'object' ? config.mcpServers : {};
   const next = { ...config, mcpServers: { ...servers, hooklink: entry } };
-  const indent = text && /^\{\n(\t| +)/.exec(text)?.[1];
-  return `${JSON.stringify(next, null, indent ?? 2)}\n`;
+  // An entry that is already right leaves the file as it is, however it is laid out.
+  if (JSON.stringify(servers.hooklink) === JSON.stringify(entry)) return text;
+  const indent = body && /^\{\r?\n(\t| +)/.exec(body)?.[1];
+  const eol = eolOf(body);
+  return `${bom}${JSON.stringify(next, null, indent ?? 2).replace(/\n/g, eol)}${eol}`;
 }
 
 export const TOML_START = '# hooklink:start';
@@ -104,24 +126,23 @@ export function codexBlock(mcp, url = HOSTED_URL) {
  * server written anywhere else in the file is the project's own, so the file is left alone (this throws).
  */
 export function withCodexServer(text, mcp, url = HOSTED_URL) {
-  const blockText = codexBlock(mcp, url);
-  if (text === null || !text.trim()) return `${blockText}\n`;
-  const start = text.indexOf(TOML_START);
-  const end = text.indexOf(TOML_END, start);
-  const outside = start >= 0 && end > start ? text.slice(0, start) + text.slice(end + TOML_END.length) : text;
+  if (text === null || !text.trim()) return `${codexBlock(mcp, url)}\n`;
+  const eol = eolOf(text);
+  const blockText = codexBlock(mcp, url).replace(/\n/g, eol);
+  const found = findBlock(text, TOML_START, TOML_END);
+  const outside = found ? text.slice(0, found.from) + text.slice(found.to) : text;
   // [mcp_servers.hooklink], [mcp_servers.hooklink.env], `mcp_servers.hooklink.url = ...` or `hooklink = { ... }`
   // under [mcp_servers]: a server Hooklink did not write.
-  const lines = outside.split('\n');
   let table = '';
-  for (const line of lines) {
+  for (const line of outside.replace(/^\uFEFF/, '').split('\n')) {
     const header = /^\s*\[\s*([^\]]+?)\s*\]/.exec(line);
-    if (header) table = header[1].replace(/\s+/g, '');
-    const key = /^\s*([A-Za-z0-9_."-]+)\s*=/.exec(line)?.[1].replace(/"/g, '');
+    if (header) table = header[1].replace(/[\s"']+/g, '');
+    const key = /^\s*([A-Za-z0-9_."'-]+)\s*=/.exec(line)?.[1].replace(/["']/g, '');
     const full = key ? (table ? `${table}.${key}` : key) : table;
     if (/^mcp_servers\.hooklink(\.|$)/.test(full)) throw new Error('it already names a hooklink server outside Hooklink\'s markers');
   }
-  if (start >= 0 && end > start) return text.slice(0, start) + blockText + text.slice(end + TOML_END.length);
-  return `${text.replace(/\n*$/, '')}\n\n${blockText}\n`;
+  if (found) return text.slice(0, found.from) + blockText + text.slice(found.to);
+  return `${text.replace(/(\r?\n)*$/, '')}${eol}${eol}${blockText}${eol}`;
 }
 
 /** Cursor's rule file. It is Hooklink's own file, so it is only replaced when it carries Hooklink's mark. */
@@ -144,6 +165,21 @@ export function installCommand(manager, names, { dev = false } = {}) {
 
 const read = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : null);
 
+/** Whether writing `file` would write outside the project, through a link in the file or a folder above it. */
+function leavesProject(root, file) {
+  const base = realpathSync(root);
+  let path = join(root, file);
+  // The nearest part that exists, a link included even when what it points to doesn't.
+  while (!lstatSync(path, { throwIfNoEntry: false })) path = dirname(path);
+  let real;
+  try {
+    real = realpathSync(path);
+  } catch {
+    return true;
+  }
+  return real !== base && !real.startsWith(base + sep);
+}
+
 /**
  * Every change init would make, without making any. `packages` names which Hooklink packages the project should
  * have (core, ui, data, ai); by default the ones it already has, or core alone.
@@ -152,7 +188,7 @@ export function plan(root, options = {}) {
   root = resolve(root);
   const pkgPath = join(root, 'package.json');
   if (!existsSync(pkgPath)) throw new Error(`There is no package.json in ${root}. Run hooklink init in the project's folder.`);
-  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8').replace(/^\uFEFF/, ''));
   const has = new Set(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }));
   const wanted = options.packages?.length
     ? options.packages.map((p) => PACKAGES[p] ?? p)
@@ -168,15 +204,20 @@ export function plan(root, options = {}) {
   const files = [];
   const add = (file, before, after, note) => files.push({ file, action: before === null ? 'create' : before === after ? 'unchanged' : 'update', before, after, note });
 
-  for (const file of ['AGENTS.md', 'CLAUDE.md']) {
-    const before = read(join(root, file));
-    add(file, before, withBlock(before), 'the pointer line, between hooklink markers');
-  }
+  const addBlock = (file, before, note) => {
+    try {
+      add(file, before, withBlock(before), note);
+    } catch (error) {
+      files.push({ file, action: 'skip', before, after: before, note: `${error.message}, so it is left alone` });
+    }
+  };
+  for (const file of ['AGENTS.md', 'CLAUDE.md']) addBlock(file, read(join(root, file)), 'the pointer line, between hooklink markers');
   if (options.cursor !== false) {
     const file = join('.cursor', 'rules', 'hooklink.mdc');
     const before = read(join(root, file));
     if (before !== null && !before.includes(START)) files.push({ file, action: 'skip', before, after: before, note: 'a hooklink.mdc that Hooklink did not write is left alone' });
-    else add(file, before, before === null ? cursorRule() : withBlock(before), 'a rule that is always on, with the pointer line');
+    else if (before === null) add(file, before, cursorRule(), 'a rule that is always on, with the pointer line');
+    else addBlock(file, before, 'a rule that is always on, with the pointer line');
   }
   if (mcp !== 'none') {
     const targets = [['.mcp.json', 'claude']];
@@ -203,17 +244,27 @@ export function plan(root, options = {}) {
   }
   // The Hooklink lint rules, so an agent that runs ESLint is told about a Hooklink mistake as it writes it.
   let lint = { kind: 'off' };
+  const hasPlugin = has.has(PLUGIN) || existsSync(join(root, 'node_modules', PLUGIN, 'package.json'));
   if (options.eslint !== false) {
     lint = eslintPlan(root, pkg);
-    if (lint.kind === 'edit') add(lint.file, lint.before, lint.after, 'the Hooklink lint rules (hooklink.configs.recommended) at the end');
+    if (lint.kind !== 'none' && !hasPlugin && !(options.pluginPublished ?? PLUGIN_PUBLISHED)) {
+      files.push({ file: lint.file, action: 'skip', before: lint.before ?? null, after: lint.before ?? null, note: 'the Hooklink lint plugin is not on npm yet, so the lint rules are left off' });
+      lint = { kind: 'off' };
+    } else if (lint.kind === 'edit') add(lint.file, lint.before, lint.after, 'the Hooklink lint rules (hooklink.configs.recommended) at the end');
     else if (lint.kind === 'manual') files.push({ file: lint.file, action: 'manual', before: lint.before ?? null, after: lint.before ?? null, note: `not edited, since ${lint.reason}. Add these lines yourself:`, how: lint.how });
     else if (lint.kind === 'none') files.push({ file: 'eslint.config.js', action: 'skip', before: null, after: null, note: 'there is no ESLint in this project, so the Hooklink lint rules are left off; install ESLint to use them' });
+  }
+  // A link can point outside the project, where init has no business writing.
+  for (const f of files) {
+    if ((f.action === 'create' || f.action === 'update') && leavesProject(root, f.file)) {
+      Object.assign(f, { action: 'skip', after: f.before, note: 'it links to somewhere outside the project, so it is left alone' });
+    }
   }
   const manager = packageManager(root);
   const install = [];
   if (options.install !== false) {
     if (missing.length) install.push(installCommand(manager, missing));
-    if ((lint.kind === 'edit' || lint.kind === 'manual') && !has.has(PLUGIN)) install.push(installCommand(manager, [PLUGIN], { dev: true }));
+    if ((lint.kind === 'edit' || lint.kind === 'manual') && !hasPlugin) install.push(installCommand(manager, [PLUGIN], { dev: true }));
   }
   return { root, manager, mcp, packages: wanted, install, files };
 }

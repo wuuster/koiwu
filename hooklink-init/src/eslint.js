@@ -5,6 +5,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const PLUGIN = '@koiwu/eslint-plugin-hooklink';
+/**
+ * Set to true in the release that publishes the plugin. Until then init only turns the rules on in a project that
+ * already has the plugin: installing it would fail, and a config that imports it would stop ESLint.
+ */
+export const PLUGIN_PUBLISHED = false;
 const FLAT = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts'];
 const LEGACY = ['.eslintrc', '.eslintrc.js', '.eslintrc.cjs', '.eslintrc.json', '.eslintrc.yaml', '.eslintrc.yml'];
 

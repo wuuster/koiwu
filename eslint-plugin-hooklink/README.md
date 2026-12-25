@@ -9,6 +9,8 @@ New in Hooklink 1.6. It is not on npm yet.
 
 ## Install
 
+Once it is published:
+
 ```sh
 npm install --save-dev @koiwu/eslint-plugin-hooklink
 ```

@@ -5,9 +5,9 @@ name: Hooklink 1.6 checks
 on:
   push:
     branches: [master]
-    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
   pull_request:
-    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
 
 permissions:
   contents: read
@@ -29,6 +29,9 @@ jobs:
           npm run build --workspace react-hooklink-data
           npm run build --workspace react-hooklink-ui
           npm run build --workspace react-hooklink-ai
+      # The builds above rewrite docs/spec.json, so this is what catches one that was not committed.
+      - name: The committed specs are what the builds write
+        run: git diff --exit-code -- '*/docs/spec.json'
       - run: node --test scripts/spec.test.mjs
       - run: node scripts/spec.mjs --check
 
@@ -52,8 +55,12 @@ jobs:
         run: node scripts/spec-diff.mjs "origin/$BASE_REF"
 
   lint-plugin:
-    name: Lint plugin
-    runs-on: ubuntu-latest
+    name: Lint plugin (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -66,8 +73,12 @@ jobs:
         working-directory: eslint-plugin-hooklink
 
   check:
-    name: hooklink check
-    runs-on: ubuntu-latest
+    name: hooklink check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -91,8 +102,12 @@ jobs:
         run: node hooklink-check/src/size-cli.js website
 
   init:
-    name: hooklink init
-    runs-on: ubuntu-latest
+    name: hooklink init (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

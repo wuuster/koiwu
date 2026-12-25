@@ -1,7 +1,7 @@
 {
   "specVersion": 1,
   "package": "@koiwu/react-hooklink",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "entries": [
     "@koiwu/react-hooklink",
     "@koiwu/react-hooklink/createReducerHook",
@@ -142,6 +142,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Starts from the initial state.",
       "review": [
         "It is called once at module level, not inside a component.",
         "Each handler returns the new state and doesn't change the state it is given."
@@ -165,6 +166,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "The Provider and the selector work: the component renders with the value given.",
       "review": [
         "It is created at module level, not inside a component.",
         "The provider gets a new value for each change, never the old one changed in place.",
@@ -189,6 +191,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "The Provider and the hook work: the component renders with the value given.",
       "review": [
         "It is created at module level, not inside a component.",
         "Every component that calls its hook renders inside its provider."
@@ -298,6 +301,7 @@
       "status": "stable",
       "signature": "class FormPathError extends Error {\n    constructor(message: string);\n}",
       "summary": "Thrown when a path cannot be used: a bad segment, or a place a value cannot be written.",
+      "example": "try {\n  form.setValue(path, value);\n} catch (error) {\n  if (!(error instanceof FormPathError)) throw error;\n}",
       "platforms": {
         "reactNative": {
           "status": "works"
@@ -306,6 +310,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Can be imported and thrown; it uses nothing from the browser.",
       "review": [
         "A path built from data, such as a key from a server, is checked or the error caught, since a bad path throws."
       ],
@@ -324,7 +329,8 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink",
       "status": "stable",
-      "signature": "interface HookOptions {\n    /** A name for this value in developer tools. */\n    label?: string;\n}"
+      "signature": "interface HookOptions {\n    /** A name for this value in developer tools. */\n    label?: string;\n}",
+      "entry": "@koiwu/react-hooklink/createReducerHook"
     },
     {
       "name": "InertOptions",
@@ -349,6 +355,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "experimental",
       "signature": "const inspector: {\n    /**\n     * Hooks report nothing until this is called, so call it before the app renders. In a production build\n     * (`NODE_ENV` is `'production'`) it does nothing, so hook values are never copied there.\n     */\n    enable(): void;\n    disable(): void;\n    entries: () => InspectEntry[];\n    subscribe: (listener: () => void) => () => void;\n}",
+      "summary": "Lists the values hooks hold, for development tools.",
+      "example": "if (import.meta.env.DEV) inspector.enable();",
       "platforms": {
         "reactNative": {
           "status": "works"
@@ -357,7 +365,7 @@
       "size": {
         "budget": 1024
       },
-      "summary": "Developer tools that copy the values your hooks hold so you can look at them. Nothing is collected before enable() is called.",
+      "serverRendering": "Can be imported. Hooks report from effects, which do not run on the server, so entries() stays empty.",
       "sensitive": [
         {
           "kind": "copies-values",
@@ -512,14 +520,16 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface StorageProvider {\n    getItem(key: string): string | null;\n    setItem(key: string, value: string): void;\n    removeItem(key: string): void;\n}",
-      "summary": "Anywhere text can be kept by key. `localStorage` and `sessionStorage` fit."
+      "summary": "Anywhere text can be kept by key. `localStorage` and `sessionStorage` fit.",
+      "entry": "@koiwu/react-hooklink/useLocalStorage"
     },
     {
       "name": "StoredState",
       "kind": "type",
       "import": "@koiwu/react-hooklink",
       "status": "stable",
-      "signature": "type StoredState<T> = readonly [T, (action: SetStateAction<T>) => void, () => void]"
+      "signature": "type StoredState<T> = readonly [T, (action: SetStateAction<T>) => void, () => void]",
+      "entry": "@koiwu/react-hooklink/useLocalStorage"
     },
     {
       "name": "SubmitResult",
@@ -587,6 +597,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Starts from the initial items.",
       "review": [
         "The list changes only through its helpers or setItems, never by changing items in place."
       ],
@@ -614,7 +625,7 @@
       "traps": [
         {
           "id": "unstable-deps",
-          "text": "The dependency list is read the way useEffect reads it, so a new object or array in it on every render runs the work on every render."
+          "text": "An object or array made during render, put in the dependency list, is new every time, and the component re-renders until React stops it with \"Too many re-renders\"."
         }
       ],
       "review": [
@@ -640,6 +651,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Starts from the initial state, with nothing pending.",
       "review": [
         "The reducer stays pure: the async work is in a function passed to dispatch.",
         "An async action uses the latest state it is given, not state captured when it started."
@@ -664,6 +676,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Status is idle and save is not called.",
       "sensitive": [
         {
           "kind": "passes-through",
@@ -699,6 +712,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Starts from the initial value.",
       "review": [
         "toggle or the setter's function form is used where the next value depends on the current one."
       ],
@@ -723,6 +737,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Returns its ref; nothing is listened to.",
       "review": [
         "The returned ref is on the element, and a button that opens it is inside that element.",
         "Content the element renders through a portal is handled, since it counts as outside."
@@ -748,6 +763,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "copied is false. copy() needs the browser.",
       "sensitive": [
         {
           "kind": "clipboard",
@@ -817,6 +833,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Returns the value given.",
       "traps": [
         {
           "id": "unstable-value",
@@ -849,6 +866,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Starts from the initial value, with the selector applied.",
       "review": [
         "Every call with the same key passes the same initial value and type.",
         "A selector that builds a new object or array passes isEqual."
@@ -874,6 +892,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Not dirty; the value given is the baseline.",
       "traps": [
         {
           "id": "mark-clean-event",
@@ -958,6 +977,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Returns the function; do not call it while rendering.",
       "review": [
         "The function it returns is called from events and effects, not during render."
       ],
@@ -982,6 +1002,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Nothing is listened to.",
       "review": [
         "The target is the one meant (the window by default), and options such as passive suit the event."
       ],
@@ -1009,6 +1030,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Returns the form's initial value.",
       "review": [
         "The input spreads the field's props, and its message element spreads its error props."
       ],
@@ -1040,6 +1062,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Returns the form's initial items.",
       "traps": [
         {
           "id": "index-as-key",
@@ -1137,7 +1160,7 @@
       },
       "size": {
         "budget": 5900,
-        "reason": "One engine behind every form hook: path-safe nested values (no prototype writes), stable keys for list items so messages follow their items, per-field subscriptions so one keystroke renders one field, numbered checks so a late answer never overwrites a newer one, server errors dropped when their field changed, and focus on the first invalid field. Field-array edits now load only with useFieldArray. Checking is about 1,000 of its bytes; making it load only when used would make a field's message appear after a wait instead of on blur, so it stays. Measured 5,733 bytes in 1.6."
+        "reason": "One engine behind every form hook: path-safe nested values (no prototype writes), stable keys for list items so messages follow their items, per-field subscriptions so one keystroke renders one field, numbered checks so a late answer never overwrites a newer one, server errors dropped when their field changed, and focus on the first invalid field. Field-array edits now load only with useFieldArray. Checking is about 1,000 of its bytes; making it load only when used would make a field's message appear after a wait instead of on blur, so it stays. Measured 5,731 bytes in 1.6."
       },
       "serverRendering": "Renders the initial values.",
       "traps": [
@@ -1174,6 +1197,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Returns the form's first state.",
       "review": [
         "It is used where a component shows only form-wide state, such as a submit button or a list of problems."
       ],
@@ -1314,6 +1338,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "No timer starts.",
       "review": [
         "null is passed to pause, rather than an interval started and cleared by hand."
       ],
@@ -1341,6 +1366,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Nothing is listened to.",
       "review": [
         "The keys don't take over a shortcut the browser or a screen reader needs.",
         "A single-key shortcut such as '?' sets ignoreInputs, so typing in a field doesn't trigger it."
@@ -1433,6 +1459,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Starts at the first step.",
       "review": [
         "Each step's check runs before the step is left."
       ],
@@ -1456,6 +1483,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Starts from the initial object.",
       "review": [
         "Nested objects are replaced whole, since updates merge one level deep."
       ],
@@ -1567,10 +1595,11 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Returns undefined.",
       "traps": [
         {
           "id": "unstable-value",
-          "text": "Values are compared with Object.is, so a new object or array on every render is a new value every time. Pass a primitive, state, or a value from useMemo."
+          "text": "Values are compared with Object.is, so an object or array made during render is new every time, and the component re-renders until React stops it with \"Too many re-renders\". Pass a primitive, state, or a value from useMemo."
         }
       ],
       "review": [
@@ -1621,6 +1650,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Starts from the initial value.",
       "review": [
         "reset restores the initial value the component was given, which is what the person expects to get back."
       ],
@@ -1645,6 +1675,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Does nothing.",
       "review": [
         "It is paired with whatever moves focus in, unless useFocusTrap already does both."
       ],
@@ -1721,6 +1752,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Nothing is locked.",
       "review": [
         "The lock turns off when the modal closes or unmounts."
       ],
@@ -1781,6 +1813,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Starts in the initial state.",
       "review": [
         "A definition declared outside the component has as const.",
         "Every transition the UI offers is listed in the definition."
@@ -1805,6 +1838,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Starts from the initial value.",
       "review": [
         "The ref is read in event handlers and effects for the latest value, and the state is what renders."
       ],
@@ -1828,6 +1862,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Returns the value given.",
       "traps": [
         {
           "id": "unstable-value",
@@ -1857,6 +1892,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "No timer starts.",
       "review": [
         "null is passed to cancel, rather than a timeout started and cleared by hand."
       ],
@@ -1911,6 +1947,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Runs validate while rendering, so keep it free of browser values.",
       "review": [
         "The value is a primitive or memoized, and an async check uses its abort signal."
       ],
@@ -1934,6 +1971,7 @@
       "size": {
         "budget": 1024
       },
+      "serverRendering": "Returns the form's initial values.",
       "review": [
         "It watches one path where only one field matters, since watching everything renders on every change."
       ],

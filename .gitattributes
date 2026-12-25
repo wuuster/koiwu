@@ -1,0 +1,2 @@
+# Windows checkouts keep LF line endings, which the tests that compare file text expect.
+* text=auto eol=lf

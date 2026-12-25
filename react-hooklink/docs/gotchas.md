@@ -4,7 +4,7 @@ Mistakes that compile and look right. Each one has bitten a real app or a coding
 
 ## Values that never settle
 
-`useDebounce`, `useThrottle` and `usePrevious` compare with `Object.is`, and `useAsync` reads its dependency list the way `useEffect` does. A new object or array on every render is a new value every time: a debounced object never arrives, and `useAsync` runs on every render. Pass a primitive, or a value from `useMemo` or state.
+`useDebounce`, `useThrottle` and `usePrevious` compare with `Object.is`, and `useAsync` reads its dependency list the way `useEffect` does. A new object or array on every render is a new value every time: a debounced object never arrives, and `usePrevious` and `useAsync` re-render until React stops them with "Too many re-renders". Pass a primitive, or a value from `useMemo` or state.
 
 ## Refs read while rendering
 

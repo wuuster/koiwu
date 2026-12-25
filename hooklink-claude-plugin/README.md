@@ -8,7 +8,13 @@ A Claude Code plugin for projects that use Hooklink. It adds:
 
 Claude runs both skills on its own when they fit; you can also call them by name.
 
-New in Hooklink 1.6. It isn't listed in a plugin marketplace yet. To try it from a clone of the repository:
+New in Hooklink 1.6. The repository is its own plugin marketplace, so once 1.6 is merged, one command installs it:
+
+```sh
+claude plugin marketplace add wuuster/koiwu && claude plugin install hooklink@hooklink
+```
+
+To try it from a clone of the repository:
 
 ```sh
 claude plugin validate ./hooklink-claude-plugin

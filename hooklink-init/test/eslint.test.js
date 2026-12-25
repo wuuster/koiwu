@@ -41,6 +41,7 @@ describe('adding the Hooklink rules to a flat config', () => {
 });
 
 describe('hooklink init and ESLint', () => {
+  const published = { mcp: 'none', cursor: false, pluginPublished: true };
   const project = (files, deps = {}) => {
     const dir = mkdtempSync(join(tmpdir(), 'hooklink-init-eslint-'));
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', devDependencies: deps }));
@@ -49,23 +50,38 @@ describe('hooklink init and ESLint', () => {
   };
   const eslintEntry = (p) => p.files.find((f) => f.file.startsWith('eslint') || f.file.startsWith('.eslintrc') || f.file.startsWith('package.json'));
 
+  it('leaves ESLint alone while the plugin is not on npm, unless the project already has it', () => {
+    const config = 'export default [\n  {},\n];\n';
+    const dir = project({ 'eslint.config.js': config }, { eslint: '^10.0.0' });
+    const p = plan(dir, { mcp: 'none', cursor: false });
+    assert.equal(eslintEntry(p).action, 'skip');
+    assert.match(eslintEntry(p).note, /not on npm yet/);
+    assert.ok(!p.install.flat().includes('@koiwu/eslint-plugin-hooklink'));
+    apply(p, { run: () => ({ status: 0 }) });
+    assert.equal(readFileSync(join(dir, 'eslint.config.js'), 'utf8'), config);
+    const has = project({ 'eslint.config.js': config }, { eslint: '^10.0.0', '@koiwu/eslint-plugin-hooklink': 'file:../plugin' });
+    const q = plan(has, { mcp: 'none', cursor: false });
+    assert.equal(eslintEntry(q).action, 'update');
+    assert.ok(!q.install.flat().includes('@koiwu/eslint-plugin-hooklink'));
+  });
+
   it('edits eslint.config.js after asking, installs the plugin, and a rerun changes nothing', () => {
     const dir = project({ 'eslint.config.js': 'export default [\n  {},\n];\n' }, { eslint: '^10.0.0' });
-    const p = plan(dir, { mcp: 'none', cursor: false });
+    const p = plan(dir, published);
     assert.equal(eslintEntry(p).action, 'update');
     assert.deepEqual(p.install.at(-1), ['npm', 'install', '--save-dev', '@koiwu/eslint-plugin-hooklink']);
     assert.match(readFileSync(join(dir, 'eslint.config.js'), 'utf8'), /^export default/);
     apply(p, { run: () => ({ status: 0 }) });
     assert.match(readFileSync(join(dir, 'eslint.config.js'), 'utf8'), /hooklink\.configs\.recommended/);
-    assert.equal(eslintEntry(plan(dir, { mcp: 'none', cursor: false })).action, 'unchanged');
+    assert.equal(eslintEntry(plan(dir, published)).action, 'unchanged');
   });
 
   it('prints the lines for an older .eslintrc and edits nothing', () => {
     const dir = project({ '.eslintrc.json': '{}' }, { eslint: '^8.0.0' });
-    const entry = eslintEntry(plan(dir));
+    const entry = eslintEntry(plan(dir, { pluginPublished: true }));
     assert.equal(entry.action, 'manual');
     assert.match(entry.how, /hooklink\.configs\.recommended/);
-    apply(plan(dir), { run: () => ({ status: 0 }) });
+    apply(plan(dir, { pluginPublished: true }), { run: () => ({ status: 0 }) });
     assert.equal(readFileSync(join(dir, '.eslintrc.json'), 'utf8'), '{}');
   });
 

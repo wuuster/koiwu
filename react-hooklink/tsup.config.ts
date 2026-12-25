@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { defineConfig } from 'tsup';
 
 // Besides the main entry, each module that src/index.ts takes values from gets an import path of its own, so an
@@ -11,13 +11,20 @@ const modules = [...index.matchAll(/^export (\{[^}]*\}) from '\.\/([^']+)';/gm)]
 // The file is inspect.ts; its export, and so its path, is inspector.
 const pathName = (file: string) => (file === 'inspect' ? 'inspector' : file);
 
+// The types index.ts takes from a module go along with each path whose code uses that module, so that
+// `HookOptions` can be imported beside the hook it belongs to.
+const types = [...index.matchAll(/^export type (\{[^}]*\}) from '\.\/([^']+)';/gm)].map((m) => ({ names: m[1], file: m[2] }));
+const source = (file: string) => readFileSync(['ts', 'tsx'].map((ext) => `src/${file}.${ext}`).find((path) => existsSync(path))!, 'utf8');
+
 const stubs = '.each';
 rmSync(stubs, { recursive: true, force: true });
 mkdirSync(stubs, { recursive: true });
 writeFileSync(`${stubs}/.gitignore`, '*\n');
 const each: Record<string, string> = {};
 for (const { names, file } of modules) {
-  writeFileSync(`${stubs}/${pathName(file)}.ts`, `export ${names} from '../src/${file}';\n`);
+  const code = source(file);
+  const lines = types.filter((t) => t.file === file || code.includes(`from './${t.file}'`)).map((t) => `export type ${t.names} from '../src/${t.file}';\n`);
+  writeFileSync(`${stubs}/${pathName(file)}.ts`, `export ${names} from '../src/${file}';\n${lines.join('')}`);
   each[`each/${pathName(file)}`] = `${stubs}/${pathName(file)}.ts`;
 }
 

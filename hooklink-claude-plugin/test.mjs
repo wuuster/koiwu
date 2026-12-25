@@ -8,6 +8,12 @@ import { HOSTED_URL, POINTER } from '../hooklink-init/src/init.js';
 const here = (path) => new URL(path, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(here(path), 'utf8'));
 
+test('the repository is a marketplace that lists this plugin', () => {
+  const market = json('../.claude-plugin/marketplace.json');
+  assert.equal(market.name, 'hooklink');
+  assert.deepEqual(market.plugins.map((p) => [p.name, p.source]), [[json('./.claude-plugin/plugin.json').name, './hooklink-claude-plugin']]);
+});
+
 test('the manifest names the plugin', () => {
   const manifest = json('./.claude-plugin/plugin.json');
   assert.equal(manifest.name, 'hooklink');

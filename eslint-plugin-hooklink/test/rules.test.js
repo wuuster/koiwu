@@ -14,17 +14,20 @@ const tester = new RuleTester({
 });
 const { rules } = plugin;
 
+// The cases the MCP server's check_snippet is held to as well.
+const cases = JSON.parse(readFileSync(new URL('../../spec/cases/decimal-scale.json', import.meta.url), 'utf8'));
+
 tester.run('decimal-without-scale', rules['decimal-without-scale'], {
   valid: [
+    ...cases.clean,
     "const c = { amount: { type: 'decimal', scale: 2 } };",
     "const c = { amount: { type: 'number' } };",
     "const c = { ...base, type: 'decimal' };",
     "const c = { columns: { name: 'text' } };",
   ],
   invalid: [
-    { code: "openFile(file, { columns: { amount: { type: 'decimal' } } });", errors: [{ messageId: 'missing' }] },
-    { code: "openFile(file, { columns: { amount: 'decimal' } });", errors: [{ messageId: 'shorthand' }] },
-    { code: "const spec = { 'type': 'decimal' };", errors: [{ messageId: 'missing' }] },
+    ...cases.reported.map((code) => ({ code, errors: 1 })),
+    { code: "import type from '@koiwu/react-hooklink-data';\nconst spec = { 'type': 'decimal' };", errors: [{ messageId: 'missing' }] },
   ],
 });
 

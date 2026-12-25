@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -110,5 +110,50 @@ describe('the command', () => {
     assert.equal(bad.status, 1);
     assert.equal(JSON.parse(bad.stdout).passed, false);
     assert.equal(spawnSync(process.execPath, [cli, '--nope']).status, 2);
+  });
+});
+
+describe('hooklink check does not pass what it has not checked', () => {
+  // Inside this package, so the fixtures' tools are the repository's.
+  const project = (t, files) => {
+    const dir = mkdtempSync(join(fixture('.'), 'tmp-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    for (const [file, text] of Object.entries({ 'package.json': '{"name":"tmp","private":true,"type":"module"}', ...files })) {
+      mkdirSync(join(dir, file, '..'), { recursive: true });
+      writeFileSync(join(dir, file), text);
+    }
+    return dir;
+  };
+
+  it('type checks the configs a tsconfig references', (t) => {
+    const dir = project(t, {
+      'tsconfig.json': '{"files":[],"references":[{"path":"./tsconfig.app.json"}]}',
+      'tsconfig.app.json': '{"compilerOptions":{"strict":true,"types":[]},"include":["src"]}',
+      'src/bad.ts': "export const n: number = 'no';\n",
+    });
+    const step = typesStep(dir);
+    assert.equal(step.status, FAIL);
+    assert.equal(step.problems[0].rule, 'TS2322');
+  });
+
+  it('says not run when the tsconfig names no files', (t) => {
+    assert.equal(typesStep(project(t, { 'tsconfig.json': '{"files":[]}' })).status, NOT_RUN);
+  });
+
+  it('finds the installed spec when run from the folder above', async (t) => {
+    const dir = project(t, {
+      'node_modules/@koiwu/react-hooklink/docs/spec.json': readFileSync(new URL('../../react-hooklink/docs/spec.json', import.meta.url), 'utf8'),
+      'src/a.js': "import 'react-native';\nimport { useLocalStorage } from '@koiwu/react-hooklink';\nuseLocalStorage('k', 1);\n",
+    });
+    const step = await lintStep(dir);
+    assert.deepEqual(step.problems.map((p) => p.rule), ['hooklink/no-web-only-in-native']);
+  });
+
+  it('does not stop on a broken link or a loop, and does not pass with every step skipped', async (t) => {
+    const dir = project(t, { 'src/a.js': 'export const a = 1;\n' });
+    symlinkSync('..', join(dir, 'src', 'up'));
+    symlinkSync('nowhere', join(dir, 'src', 'gone.js'));
+    assert.equal((await lintStep(dir)).status, PASS);
+    assert.equal((await check(dir, { skip: ['lint', 'types', 'accessibility'] })).passed, false);
   });
 });

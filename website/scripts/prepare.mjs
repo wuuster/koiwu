@@ -1,7 +1,7 @@
 import { build } from 'vite';
 import { gzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -55,6 +55,10 @@ for (const name of Object.keys(await import('@koiwu/react-hooklink'))) {
 }
 sizes.sort((a, b) => b[1] - a[1]);
 writeFileSync('.generated/sizes.json', JSON.stringify(sizes));
+// The budget CI holds each core export to, from the same notes the spec is built from.
+const notes = JSON.parse(readFileSync('../spec/notes/react-hooklink.json', 'utf8'));
+const budgets = Object.fromEntries(sizes.map(([name]) => [name, notes[name]?.size?.budget ?? notes.$size.budget]));
+writeFileSync('.generated/budgets.json', JSON.stringify({ usual: notes.$size.budget, budgets }));
 
 // The same for each piece of the AI package, with React and the other Hooklink packages left out, as an app that has them already would see.
 const aiSizes = [];

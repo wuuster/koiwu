@@ -2,8 +2,10 @@
 // look at, since a snippet does not show the whole app.
 export function checkSnippet(code: string): string[] {
   const found: string[] = [];
+  // The same rule as the lint plugin's decimal-without-scale, read from text since a snippet may not parse.
+  // Both are held to spec/cases/decimal-scale.json.
   // A column spec `{ type: 'decimal' }` with no scale in the same braces, or the shorthand `amount: 'decimal'`.
-  const specs = [...code.matchAll(/\{[^{}]*\btype\s*:\s*['"]decimal['"][^{}]*\}/g)].filter((m) => !/\bscale\b/.test(m[0]));
+  const specs = [...code.matchAll(/\{[^{}]*\btype['"]?\s*:\s*['"]decimal['"][^{}]*\}/g)].filter((m) => !/\bscale\b|\.\.\./.test(m[0]));
   // Each block is read up to its next brace and then searched, so that the time grows with the length of the
   // code and not with its square: the public server runs this on whatever it is sent.
   const shorthand = [...code.matchAll(/\bcolumns\s*:\s*\{([^{}]*)/g)].some((m) => /\b(?!type\b)\w+\s*:\s*['"]decimal['"]/.test(m[1]!));

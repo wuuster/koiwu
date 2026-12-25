@@ -1,5 +1,6 @@
 import { type ComponentType, lazy } from 'react';
 import sizes from '../.generated/sizes.json';
+import budgets from '../.generated/budgets.json';
 import total from '../.generated/size.json';
 import aiSizes from '../.generated/ai-sizes.json';
 import { Edit } from './ExampleTools';
@@ -138,12 +139,12 @@ function Changelog() {
 
 /** The size of every core and AI export, measured when the site is built. */
 function Sizes() {
-  const table = (label: string, rows: [string, number][]) => (
+  const table = (label: string, rows: [string, number][], limits?: Record<string, number>) => (
     <div className="table-wrap" tabIndex={0} role="region" aria-label={label + ', scrolls sideways'}>
       <table>
-        <thead><tr><th scope="col">Export</th><th scope="col">Gzipped (bytes)</th></tr></thead>
+        <thead><tr><th scope="col">Export</th><th scope="col">Gzipped (bytes)</th>{limits && <th scope="col">Budget</th>}</tr></thead>
         <tbody>{rows.map(([name, bytes]) => (
-          <tr key={name}><th scope="row">{isHookName(name) || isComponentName(name) ? <Link to={name}>{name}</Link> : name}</th><td>{bytes.toLocaleString('en-US')}</td></tr>
+          <tr key={name}><th scope="row">{isHookName(name) || isComponentName(name) ? <Link to={name}>{name}</Link> : name}</th><td>{bytes.toLocaleString('en-US')}</td>{limits && <td>{limits[name]?.toLocaleString('en-US')}</td>}</tr>
         ))}</tbody>
       </table>
     </div>
@@ -154,7 +155,8 @@ function Sizes() {
       <p>Import only what you use. Each row is a production build of that export alone, with React left out, minified and gzipped at level 9. Shared helpers make the numbers non-additive. The unpacked size npm shows counts documentation that never reaches your bundle.</p>
       <h3>Core</h3>
       <p>Every export of <code>@koiwu/react-hooklink</code>. All of them together come to {total.all.toLocaleString('en-US')} bytes.</p>
-      {table('Size of each core export', sizes as [string, number][])}
+      <p>Core has no dependencies. Each export also has a size budget, {budgets.usual.toLocaleString('en-US')} bytes unless the spec gives a reason for more, and CI fails when one is over it.</p>
+      {table('Size of each core export', sizes as [string, number][], budgets.budgets)}
       <h3>AI package</h3>
       <p>Each piece of <code>@koiwu/react-hooklink-ai</code>, with React and the other Hooklink packages left out, as an app that has them already would see. The package has no runtime dependencies.</p>
       {table('Size of each AI piece', aiSizes as [string, number][])}

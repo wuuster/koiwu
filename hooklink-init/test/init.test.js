@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -205,5 +205,50 @@ describe('the install links', () => {
     const inner = new URL(vscodeLink('hooklink', { type: 'http', url: HOSTED_URL })).searchParams.get('url');
     assert.ok(inner.startsWith('vscode:mcp/install?'));
     assert.deepEqual(JSON.parse(decodeURIComponent(inner.slice('vscode:mcp/install?'.length))), { name: 'hooklink', type: 'http', url: HOSTED_URL });
+  });
+});
+
+describe('files that are easy to damage', () => {
+  const lone = `# Rules\n${START}\nold, its end line deleted by hand\n\n## Ours\nNever push to main.\n`;
+
+  it('leaves a file whose markers are not one matched pair', () => {
+    for (const before of [lone, `${END}\n${START}\n`, `${withBlock(null)}${withBlock(null)}`]) {
+      const dir = project({ 'AGENTS.md': before });
+      apply(plan(dir), noInstall);
+      apply(plan(dir), noInstall);
+      assert.equal(text(dir, 'AGENTS.md'), before);
+      assert.equal(plan(dir).files.find((f) => f.file === 'AGENTS.md').action, 'skip');
+    }
+  });
+
+  it('does not take a marker named in a sentence for one', () => {
+    const before = `Put it between \`${START}\` and \`${END}\`.\n\nKeep me.\n`;
+    assert.ok(withBlock(withBlock(before)).startsWith(before));
+    assert.equal(withBlock(withBlock(before)), withBlock(before));
+  });
+
+  it('keeps Windows line endings and a byte order mark, and changes nothing on a second run', () => {
+    const json = '\uFEFF{\r\n  "mcpServers": {\r\n    "other": { "command": "x" }\r\n  }\r\n}\r\n';
+    const dir = project({ 'AGENTS.md': '# Ours\r\n\r\nRule.\r\n', 'CLAUDE.md': `\uFEFF${START}\r\nold\r\n${END}\r\n`, '.mcp.json': json, '.codex/config.toml': '[profile]\r\nmodel = "x"\r\n' });
+    apply(plan(dir), noInstall);
+    for (const file of ['AGENTS.md', 'CLAUDE.md', '.mcp.json', '.codex/config.toml']) {
+      assert.doesNotMatch(text(dir, file), /(?<!\r)\n/, `${file} has a bare line feed`);
+    }
+    assert.ok(text(dir, '.mcp.json').startsWith('\uFEFF'));
+    assert.ok(text(dir, 'CLAUDE.md').startsWith(`\uFEFF${START}`));
+    assert.deepEqual(plan(dir).files.filter((f) => f.action === 'create' || f.action === 'update'), []);
+  });
+
+  it('follows a link inside the project and leaves one that goes outside it', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'hooklink-outside-'));
+    writeFileSync(join(outside, 'shared.md'), 'shared\n');
+    const dir = project({ 'AGENTS.md': '# Ours\n' });
+    symlinkSync('AGENTS.md', join(dir, 'CLAUDE.md'));
+    symlinkSync(outside, join(dir, '.cursor'));
+    mkdirSync(join(dir, '.codex'));
+    symlinkSync(join(outside, 'not-there.toml'), join(dir, '.codex', 'config.toml'));
+    apply(plan(dir), noInstall);
+    assert.equal(text(dir, 'CLAUDE.md').split(START).length, 2);
+    assert.deepEqual(readdirSync(outside), ['shared.md']);
   });
 });

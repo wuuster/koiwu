@@ -74,7 +74,7 @@ export function Newsletter({ onJoin }: { onJoin: (email: string) => void }) {
 4. **`FileDrop` checks files for the person, not for security.** Check type and size again on the server. With `multiple`, new files are added to the list.
 5. **Data table and charts:** pass `data` from `useDataSource` and a `label`. To link charts and the table, give them all the same `useDataViewState()`. If you pass your own `state`, call `state.reset()` when you open another file.
 6. **Declare column types** in `useDataSource(files, { columns })`, and for a `decimal` declare its `scale`. See the data package's `AGENTS.md`.
-7. **Tooltips describe, they do not name.** A control still needs its own name, and touch screens never show a tooltip.
+7. **Tooltips describe, they do not name.** A control still needs its own name, and a touch screen may not show a tooltip in time, or at all.
 
 ## Check your work
 

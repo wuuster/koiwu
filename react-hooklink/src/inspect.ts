@@ -107,6 +107,12 @@ const inProduction = () => {
   }
 };
 
+/**
+ * Lists the values hooks hold, for development tools.
+ *
+ * @example
+ * if (import.meta.env.DEV) inspector.enable();
+ */
 export const inspector = {
   /**
    * Hooks report nothing until this is called, so call it before the app renders. In a production build

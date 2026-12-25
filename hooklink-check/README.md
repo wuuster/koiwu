@@ -24,11 +24,11 @@ it once 1.5 is merged.
 ## Use
 
 ```sh
-npx hooklink-check                      # the project in this folder, linting src/
-npx hooklink-check app --src src,lib    # another folder, and other source folders
-npx hooklink-check --url http://localhost:5173 --stylesheet @koiwu/react-hooklink-ui/forms.css
-npx hooklink-check --json               # the report as JSON, for CI or an agent
-npx hooklink-check --markdown           # the report as Markdown, for a pull request comment
+npx @koiwu/hooklink-check                      # the project in this folder, linting src/
+npx @koiwu/hooklink-check app --src src,lib    # another folder, and other source folders
+npx @koiwu/hooklink-check --url http://localhost:5173 --stylesheet @koiwu/react-hooklink-ui/forms.css
+npx @koiwu/hooklink-check --json               # the report as JSON, for CI or an agent
+npx @koiwu/hooklink-check --markdown           # the report as Markdown, for a pull request comment
 ```
 
 | Option | Meaning |
@@ -87,7 +87,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - uses: wuuster/koiwu/hooklink-check@hooklink-1.6
+      - uses: wuuster/koiwu/hooklink-check@react-hooklink-v1.6.0
         with:
           src: src
           stylesheets: '@koiwu/react-hooklink-ui/forms.css'
@@ -121,11 +121,11 @@ bundles each one the way an app bundler would, with React left out, and prints t
   export, such as `@koiwu/react-hooklink/useDebounce`.
 
 ```sh
-npx hooklink-size                        # the imports in src/
-npx hooklink-size --src src,app          # other source folders
-npx hooklink-size --all                  # every export of the installed Hooklink packages
-npx hooklink-size --only useForm,DataTable
-npx hooklink-size --json                 # or --markdown
+npx -p @koiwu/hooklink-check hooklink-size                        # the imports in src/
+npx -p @koiwu/hooklink-check hooklink-size --src src,app          # other source folders
+npx -p @koiwu/hooklink-check hooklink-size --all                  # every export of the installed Hooklink packages
+npx -p @koiwu/hooklink-check hooklink-size --only useForm,DataTable
+npx -p @koiwu/hooklink-check hooklink-size --json                 # or --markdown
 ```
 
 ```text
