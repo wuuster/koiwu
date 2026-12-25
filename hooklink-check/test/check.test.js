@@ -24,7 +24,7 @@ describe('hooklink check', () => {
     const lint = report.steps.find((s) => s.name === 'lint');
     const types = report.steps.find((s) => s.name === 'types');
     assert.equal(lint.status, FAIL);
-    assert.deepEqual(lint.problems.map((p) => [p.file, p.line, p.rule]), [[join('src', 'totals.ts'), 2, 'hooklink/decimal-without-scale']]);
+    assert.deepEqual(lint.problems.map((p) => [p.file, p.line, p.rule]), [['src/totals.ts', 2, 'hooklink/decimal-without-scale']]);
     assert.equal(types.status, FAIL);
     assert.equal(types.problems.length, 1);
     assert.equal(types.problems[0].rule, 'TS2322');
