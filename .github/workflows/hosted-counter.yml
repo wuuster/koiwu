@@ -1,0 +1,21 @@
+name: usage counter
+
+# Tests hosted/counter, the docs site's usage counter on hooklink.org. Python's standard library only.
+on:
+  push:
+    branches: [master]
+    paths: ['hosted/counter/**', '.github/workflows/hosted-counter.yml']
+  pull_request:
+    paths: ['hosted/counter/**', '.github/workflows/hosted-counter.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test the counter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 --version
+      - run: python3 -m unittest discover -v hosted/counter

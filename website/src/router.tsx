@@ -1,4 +1,5 @@
 import { type AnchorHTMLAttributes, useSyncExternalStore } from 'react';
+import { countPage } from './analytics';
 import { isHookName } from './catalog';
 import { isComponentName } from './components';
 import { isGuideName } from './guides';
@@ -50,6 +51,7 @@ export function go(route: Route, section?: string) {
     document.title = metaFor(route).title;
     history.pushState(section ? { section } : null, '', hrefFor(route));
     notify();
+    countPage();
   }
   window.scrollTo(0, 0);
 }

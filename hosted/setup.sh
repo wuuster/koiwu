@@ -11,6 +11,9 @@ site=/etc/nginx/sites-available/hooklink.org
 [ "$(id -u)" = 0 ] || { echo "Run with sudo."; exit 1; }
 
 install -d -o deploy -g deploy "$app"
+# The usage counter's database. It lives outside $app, so a new build keeps it.
+command -v python3 >/dev/null || { echo "The usage counter needs python3: apt-get install python3"; exit 1; }
+install -d -o deploy -g deploy -m 750 /var/lib/hooklink-counter
 rm -rf "$app/docs"
 cp -R "$here/app/." "$app/"
 chown -R deploy:deploy "$app"
@@ -19,6 +22,7 @@ sudo -u deploy -H pm2 startOrReload "$app/ecosystem.config.cjs"
 sudo -u deploy -H pm2 save
 sleep 1
 curl -fsS -o /dev/null -X POST http://127.0.0.1:4310/mcp -d '{"jsonrpc":"2.0","id":1,"method":"ping"}'
+curl -fsS -o /dev/null http://127.0.0.1:4311/e
 
 install -m 644 "$here/nginx/hooklink-limits.conf" /etc/nginx/conf.d/hooklink-limits.conf
 install -m 644 "$here/nginx/hooklink-mcp.conf" /etc/nginx/snippets/hooklink-mcp.conf
@@ -53,4 +57,4 @@ if [ ! -f "$cert" ]; then
 fi
 
 use hooklink.org.conf
-echo "Done: https://hooklink.org/mcp"
+echo "Done: https://hooklink.org/mcp and https://hooklink.org/e"

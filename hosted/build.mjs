@@ -1,5 +1,5 @@
 // Puts everything the server needs in hosted/out/: one JavaScript file, the docs of the released
-// packages as npm has them, the nginx files and the setup script.
+// packages as npm has them, the usage counter, the nginx files and the setup script.
 //
 //   node hosted/build.mjs
 import { execFileSync } from 'node:child_process';
@@ -41,4 +41,6 @@ rmSync(downloads, { recursive: true });
 cpSync(join(here, 'nginx'), join(out, 'nginx'), { recursive: true });
 cpSync(join(here, 'setup.sh'), join(out, 'setup.sh'));
 cpSync(join(here, 'ecosystem.config.cjs'), join(out, 'app', 'ecosystem.config.cjs'));
+mkdirSync(join(out, 'app', 'counter'));
+for (const file of ['counter.py', 'stats.py']) cpSync(join(here, 'counter', file), join(out, 'app', 'counter', file));
 console.log(`Built ${out}`);

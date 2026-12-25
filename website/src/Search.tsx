@@ -4,6 +4,7 @@ import { componentDocs, componentNames } from './components';
 import { guideNames, guides } from './guides';
 import { notes } from './hookNotes';
 import { samples } from './samples';
+import { track } from './analytics';
 import { go } from './router';
 import { pages, type Route } from './seo';
 import { Icon } from './Controls';
@@ -55,7 +56,7 @@ export function Search({ open, onOpen, onClose }: {open: boolean; onOpen: () => 
     }).filter(r => r.score).sort((a,b) => b.score - a.score).map(r => r.entry);
   }, [entries,term]);
   useEffect(() => { dialog.current?.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'}); }, [index,term]);
-  function choose(item: Entry) { dialog.current?.close(); onClose(); go(item.id); }
+  function choose(item: Entry) { dialog.current?.close(); onClose(); track('search', {result: item.id}); go(item.id); }
   return (
     <dialog className="palette" aria-label="Search documentation" ref={dialog} onCancel={onClose}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
