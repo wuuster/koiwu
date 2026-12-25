@@ -8,9 +8,8 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Released versions only: the hosted docs must not describe what npm does not have. Add the AI
-// package here once it is published.
-const DOCS = { 'react-hooklink': '1.3.0', 'react-hooklink-ui': '0.2.0', 'react-hooklink-data': '0.2.0' };
+// Released versions only: the hosted docs must not describe what npm does not have.
+const DOCS = { 'react-hooklink': '1.5.0', 'react-hooklink-ui': '0.2.1', 'react-hooklink-data': '0.2.1', 'react-hooklink-ai': '0.1.0' };
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = join(here, 'out');
