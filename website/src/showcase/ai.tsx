@@ -327,7 +327,7 @@ function UseFormSuggestionsDemo() {
   const form = useForm({ initialValues: { name: '', street: '', city: '' } });
   const help = useFormSuggestions(
     { name: { label: 'Name' }, street: { label: 'Street' }, city: { label: 'City' } },
-    { model: suggestFromLetter, onAccept: (name, value) => form.setValue(name, value) },
+    { model: suggestFromLetter, onAccept: (name, value) => form.setValue(name, value), getValue: (name) => form.getValue(name) },
   );
 
   return (

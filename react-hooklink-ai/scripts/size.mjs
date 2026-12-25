@@ -22,7 +22,9 @@ async function cost(name, entry) {
 }
 
 // Gzipped bytes. Raise one only with the reason written here.
-const BUDGETS = { useStreamAnnouncer: ['', 700], ToolCall: ['', 1500], useDataAnswer: ['/data', 2600], useTextStream: ['', 1200], useStickToBottom: ['', 800], StreamingText: ['', 900], MessageList: ['', 3000], fromAISDK: ['', 600], useFormSuggestions: ['', 1400] };
+// MessageList holds ToolCall, and went from 3000 to 3200 for ToolCall's approval safety: buttons of their own for
+// each call, the focus that moves with them, and an announcement that survives StrictMode.
+const BUDGETS = { useStreamAnnouncer: ['', 700], ToolCall: ['', 1500], useDataAnswer: ['/data', 2600], useTextStream: ['', 1200], useStickToBottom: ['', 800], StreamingText: ['', 900], MessageList: ['', 3200], fromAISDK: ['', 600], useFormSuggestions: ['', 1400] };
 
 const rows = [];
 let over = false;

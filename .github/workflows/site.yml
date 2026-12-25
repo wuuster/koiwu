@@ -33,6 +33,7 @@ jobs:
           npm run build -w react-hooklink-ai
       - run: npx playwright install --with-deps chromium
       - run: npm run build -w hooklink-site
+      - run: npm run templates -w hooklink-site
       - run: npm run a11y -w hooklink-site
       - if: github.event_name != 'pull_request'
         run: npm run redirects -w hooklink-site -- /koiwu/

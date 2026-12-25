@@ -123,7 +123,7 @@ export function queryTool(columns: readonly Column[]): DataQueryTool {
   const one = (names: string[]) => ({ type: 'string', ...(names.length ? { enum: names } : {}) });
   return {
     name: 'query_data',
-    description: `Ask for figures from the person's data. The app computes them exactly, so never add up or estimate numbers yourself. Leave out sum, mean, min and max to count rows. Columns:\n${describeColumnsForModel(columns)}`,
+    description: `Ask for figures from the person's data. The app computes them, so never add up or estimate numbers yourself. Leave out sum, mean, min and max to count rows. Columns:\n${describeColumnsForModel(columns)}`,
     inputSchema: {
       type: 'object',
       additionalProperties: false,

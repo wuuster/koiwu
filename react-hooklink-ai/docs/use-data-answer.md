@@ -51,6 +51,7 @@ export function AskPayments({ file }: { file: File }) {
 - Declare decimal columns with their scale. Without it the type is guessed, and values with more places are left out of sums.
 - A query is one set of filters, at most one `groupBy`, and `sum`, `mean`, `min` or `max` of one column each. With none of them it counts rows.
 - Anything else the model sends is refused and `error` says why. A query only reads.
-- Every figure is the engine's exact text. Show it as it is: `Number()` rounds it.
+- Every figure is the engine's text. Show it as it is: `Number()` rounds it.
+- Counts, and sums of `integer` and `decimal` columns, are exact, and a mean is rounded. A `number` column is floating point, where 0.1 + 0.2 gives 0.30000000000000004: declare money as `decimal`.
 - `answer.missing` and `answer.invalid` count the cells left out of the figures; `answer.truncated` says the list or the data was cut short. Show them when they are not zero.
 - A new question cancels the one before. Nothing is asked during render.

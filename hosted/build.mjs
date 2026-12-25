@@ -9,9 +9,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Released versions only: the hosted docs must not describe what npm does not have. Each release is kept, so
-// a project is answered from the version it has (`/mcp?core=1.3.0`); add the new one here after each release,
-// and the AI package once it is published. Releases before these shipped no docs.
-const DOCS = { 'react-hooklink': ['1.3.0'], 'react-hooklink-ui': ['0.2.0'], 'react-hooklink-data': ['0.2.0'] };
+// a project is answered from the version it has (`/mcp?core=1.3.0`); add the new one here after each release.
+// Releases before these shipped no docs.
+const DOCS = {
+  'react-hooklink': ['1.3.0', '1.5.0'],
+  'react-hooklink-ui': ['0.2.0', '0.2.1'],
+  'react-hooklink-data': ['0.2.0', '0.2.1'],
+  'react-hooklink-ai': ['0.1.0'],
+};
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = join(here, 'out');

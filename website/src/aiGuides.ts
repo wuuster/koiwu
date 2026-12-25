@@ -76,12 +76,12 @@ const tools: ComponentName[] = ['ToolCall', 'useDataAnswer', 'useFormSuggestions
 export const aiGuides: Record<AiGuideName, Guide> = {
   ai: {
     title: 'AI pieces for React', category: 'AI package', does: 'accessible, exact, approved AI',
-    description: 'React hooks and components for AI features: streamed chat that screen readers follow, tool calls a person approves, and exact answers about your data.',
+    description: 'React hooks and components for AI features: streamed chat that screen readers follow, tool calls a person approves, and computed answers about your data.',
     lead: 'Most AI interfaces are built fast and fail quietly. Screen readers hear nothing or every token, a model’s guess at a total is shown as fact, and a tool runs because a button was easy to press. `@koiwu/react-hooklink-ai` gives you the pieces that get those parts right, and leaves the model, the server and the look to you.',
     blocks: [
       { type: 'h', text: 'Four promises' },
       { type: 'list', items: [
-        '**Exact.** Questions about data are answered by the data engine. The model writes a query from column names and types; it never sees a row, and it never adds up a number. That is `useDataAnswer`.',
+        '**Computed.** Questions about data are answered by the data engine. The model writes a query from column names and types; it never sees a row, and it never adds up a number. That is `useDataAnswer`.',
         '**Approved.** A tool call is shown with its real inputs and waits. Nothing runs until a person presses Approve, and the buttons name the action. That is `ToolCall`.',
         '**Heard.** Streamed answers are told to screen readers one sentence at a time, then that the answer finished: never token by token, and never silence. That is `useStreamAnnouncer`, inside `StreamingText` and `MessageList`.',
         '**Light.** No runtime dependencies, and core keeps none. Each piece is a few kilobytes gzipped, and you import only what you use. Benchmarks lists the size of each.',

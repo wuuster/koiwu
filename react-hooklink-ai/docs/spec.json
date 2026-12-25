@@ -28,7 +28,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-ai",
       "status": "stable",
-      "signature": "interface FormSuggestionsOptions<Name extends string> {\n    model: (request: SuggestionRequest) => Promise<unknown>;\n    /** Called only when the person accepts a suggestion. Write it into your form here. */\n    onAccept: (name: Name, value: string) => void;\n    /** Announced when suggestions arrive. */\n    readyMessage?: (count: number) => string;\n    /** Announced when the request fails. An empty string says nothing. */\n    errorMessage?: string;\n    /**\n     * `accept` names the button that accepts one suggestion. Keep the words the button shows at the start,\n     * so that someone using voice control can say what they see.\n     */\n    labels?: {\n        accept?: (field: string, value: string) => string;\n    };\n}"
+      "signature": "interface FormSuggestionsOptions<Name extends string> {\n    model: (request: SuggestionRequest) => Promise<unknown>;\n    /** Called only when the person accepts a suggestion. Write it into your form here. */\n    onAccept: (name: Name, value: string) => void;\n    /** What the field holds now. `acceptAll` leaves a field that holds something else than the suggestion. */\n    getValue: (name: Name) => unknown;\n    /** Announced when suggestions arrive. */\n    readyMessage?: (count: number) => string;\n    /** Announced when the request fails. An empty string says nothing. */\n    errorMessage?: string;\n    /**\n     * `accept` names the button that accepts one suggestion. Keep the words the button shows at the start,\n     * so that someone using voice control can say what they see.\n     */\n    labels?: {\n        accept?: (field: string, value: string) => string;\n    };\n}"
     },
     {
       "name": "fromAISDK",
@@ -260,8 +260,8 @@
       "kind": "hook",
       "import": "@koiwu/react-hooklink-ai",
       "status": "stable",
-      "signature": "function useFormSuggestions<Name extends string>(fields: Record<Name, SuggestionField>, { model, onAccept, readyMessage, errorMessage, labels }: FormSuggestionsOptions<Name>): UseFormSuggestions<Name>",
-      "summary": "Suggestions for a form's fields from your model. Nothing is written into the form until the person accepts it, field by field or all at once.",
+      "signature": "function useFormSuggestions<Name extends string>(fields: Record<Name, SuggestionField>, { model, onAccept, getValue, readyMessage, errorMessage, labels }: FormSuggestionsOptions<Name>): UseFormSuggestions<Name>",
+      "summary": "Suggestions for a form's fields from your model. Nothing is written into the form until the person accepts it, field by field or all at once. Accepting all of them never writes over a field that is filled.",
       "docs": "docs/use-form-suggestions.md",
       "client": true,
       "sensitive": [
@@ -280,7 +280,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-ai",
       "status": "stable",
-      "signature": "interface UseFormSuggestions<Name extends string> {\n    suggest: (context: string) => Promise<void>;\n    status: 'idle' | 'asking' | 'done' | 'error';\n    error: Error | null;\n    /** What is suggested and not yet accepted or dismissed. */\n    suggestions: Partial<Record<Name, string>>;\n    accept: (name: Name) => void;\n    acceptAll: () => void;\n    dismiss: (name: Name) => void;\n    reset: () => void;\n    /** Props for the button that accepts one suggestion: its name says which field and which value. */\n    acceptProps: (name: Name) => {\n        type: 'button';\n        'aria-label': string;\n        onClick: () => void;\n    };\n}"
+      "signature": "interface UseFormSuggestions<Name extends string> {\n    suggest: (context: string) => Promise<void>;\n    status: 'idle' | 'asking' | 'done' | 'error';\n    error: Error | null;\n    /** What is suggested and not yet accepted or dismissed. */\n    suggestions: Partial<Record<Name, string>>;\n    /** Writes one suggestion, over whatever the field holds: the person asked for this one. */\n    accept: (name: Name) => void;\n    /** Writes the suggestions for empty fields. The rest stay, to be accepted one by one. */\n    acceptAll: () => void;\n    dismiss: (name: Name) => void;\n    reset: () => void;\n    /** Props for the button that accepts one suggestion: its name says which field and which value. */\n    acceptProps: (name: Name) => {\n        type: 'button';\n        'aria-label': string;\n        onClick: () => void;\n    };\n}"
     },
     {
       "name": "useStickToBottom",

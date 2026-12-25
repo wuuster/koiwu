@@ -42,6 +42,7 @@ export interface ComponentDoc {
   entry: Entry;
   /** The title in search results, before " | Hooklink". */
   does: string;
+  when: string;
   /** 100 to 160 characters. */
   description: string;
   lead: string;
@@ -64,6 +65,7 @@ const field = [bound, label, hint, error];
 export const componentDocs = {
   // ---- Form fields ----
   TextField: {
+    when: 'Ask for a short value such as a name, email address or phone number.',
     group: 'Form fields',
     entry: 'forms',
     does: 'a text input with label and error',
@@ -79,6 +81,7 @@ export const componentDocs = {
     related: ['PasswordField', 'TextArea', 'Field', 'ErrorSummary'],
   },
   PasswordField: {
+    when: 'Give someone a way to check a secret they have just typed before submitting it.',
     group: 'Form fields',
     entry: 'forms',
     does: 'a password input with a show button',
@@ -93,6 +96,7 @@ export const componentDocs = {
     related: ['TextField', 'ErrorSummary', 'SubmitButton'],
   },
   TextArea: {
+    when: 'Collect a response that may span several lines.',
     group: 'Form fields',
     entry: 'forms',
     does: 'a multi-line text input',
@@ -106,6 +110,7 @@ export const componentDocs = {
     related: ['TextField', 'Field'],
   },
   SearchField: {
+    when: 'Give people a quick way to search and then clear the query.',
     group: 'Form fields',
     entry: 'forms',
     does: 'a search input with a clear button',
@@ -120,6 +125,7 @@ export const componentDocs = {
     related: ['TextField', 'Combobox', 'DataTable'],
   },
   DateField: {
+    when: 'Ask for a calendar date, such as a birthday or delivery day.',
     group: 'Form fields',
     entry: 'forms',
     does: 'the browser\'s date and time pickers',
@@ -134,6 +140,7 @@ export const componentDocs = {
     related: ['TextField', 'ColumnFilter'],
   },
   NumberField: {
+    when: 'Collect a quantity that people may want to adjust in small steps.',
     group: 'Form fields',
     entry: 'forms',
     does: 'a number input with stepping',
@@ -148,6 +155,7 @@ export const componentDocs = {
     related: ['CurrencyField', 'Slider', 'TextField'],
   },
   CurrencyField: {
+    when: 'Collect a monetary amount when the currency and decimal places matter.',
     group: 'Form fields',
     entry: 'forms',
     does: 'a money input held as a decimal string',
@@ -162,6 +170,7 @@ export const componentDocs = {
     related: ['NumberField', 'TextField'],
   },
   Select: {
+    when: 'Save space when someone must pick one option from a familiar list.',
     group: 'Form fields',
     entry: 'forms',
     does: 'a native select with label and error',
@@ -176,6 +185,7 @@ export const componentDocs = {
     related: ['Combobox', 'RadioGroup', 'StateSwitch'],
   },
   Combobox: {
+    when: 'Let someone type part of a name to find it in a long list.',
     group: 'Form fields',
     entry: 'forms',
     does: 'a searchable list input',
@@ -201,6 +211,7 @@ export const componentDocs = {
     related: ['Select', 'SearchField'],
   },
   Slider: {
+    when: 'Let people adjust a setting by feel, such as volume or brightness.',
     group: 'Form fields',
     entry: 'forms',
     does: 'a range slider with a visible value',
@@ -215,6 +226,7 @@ export const componentDocs = {
     related: ['NumberField', 'ProgressBar'],
   },
   FileDrop: {
+    when: 'Let someone bring a local file into a form by dropping it or browsing for it.',
     group: 'Form fields',
     entry: 'forms',
     does: 'a file picker with drag and drop',
@@ -232,6 +244,7 @@ export const componentDocs = {
 
   // ---- Choices ----
   Checkbox: {
+    when: 'Let someone make one independent choice, such as including a receipt.',
     group: 'Choices',
     entry: 'forms',
     does: 'a checkbox for one yes or no',
@@ -246,6 +259,7 @@ export const componentDocs = {
     related: ['CheckboxGroup', 'Switch'],
   },
   Switch: {
+    when: 'Let someone turn a setting on or off immediately.',
     group: 'Choices',
     entry: 'forms',
     does: 'an on and off switch',
@@ -260,6 +274,7 @@ export const componentDocs = {
     related: ['StateSwitch', 'Checkbox'],
   },
   RadioGroup: {
+    when: 'Present a short list of mutually exclusive choices that people should see together.',
     group: 'Choices',
     entry: 'forms',
     does: 'a group of radio buttons',
@@ -274,6 +289,7 @@ export const componentDocs = {
     related: ['Select', 'StateSwitch', 'CheckboxGroup'],
   },
   StateSwitch: {
+    when: 'Offer a small set of modes such as Off, Auto and On.',
     group: 'Choices',
     entry: 'forms',
     does: 'a switch with more than two states',
@@ -287,6 +303,7 @@ export const componentDocs = {
     related: ['Switch', 'RadioGroup'],
   },
   CheckboxGroup: {
+    when: 'Offer several visible choices when more than one can apply.',
     group: 'Choices',
     entry: 'forms',
     does: 'several checkboxes with one value',
@@ -303,6 +320,7 @@ export const componentDocs = {
 
   // ---- Form parts ----
   Field: {
+    when: 'Give a custom control the same label, hint and error treatment as the rest of a form.',
     group: 'Form parts',
     entry: 'forms',
     does: 'label, hint and error around any control',
@@ -316,6 +334,7 @@ export const componentDocs = {
     related: ['TextField', 'ErrorSummary'],
   },
   SubmitButton: {
+    when: 'Give someone feedback while a form submission is in progress.',
     group: 'Form parts',
     entry: 'forms',
     does: 'a submit button that knows the form',
@@ -329,6 +348,7 @@ export const componentDocs = {
     related: ['ErrorSummary', 'TextField'],
   },
   ErrorSummary: {
+    when: 'Help someone find the fields that need attention after submitting a long form.',
     group: 'Form parts',
     entry: 'forms',
     does: 'a list of everything wrong with a form',
@@ -346,6 +366,7 @@ export const componentDocs = {
 
   // ---- Feedback and navigation ----
   ProgressBar: {
+    when: 'Show how far a task has progressed while someone waits for it to finish.',
     group: 'Feedback and navigation',
     entry: 'forms',
     does: 'a labelled progress bar',
@@ -360,6 +381,7 @@ export const componentDocs = {
     related: ['Skeleton', 'FileDrop'],
   },
   Skeleton: {
+    when: 'Reserve space for content whose shape is known while it loads.',
     group: 'Feedback and navigation',
     entry: 'forms',
     does: 'a loading placeholder',
@@ -374,6 +396,7 @@ export const componentDocs = {
     related: ['ProgressBar'],
   },
   Pagination: {
+    when: 'Let readers move through a large collection one page at a time.',
     group: 'Feedback and navigation',
     entry: 'forms',
     does: 'page links with a gap',
@@ -387,6 +410,7 @@ export const componentDocs = {
     related: ['DataTable', 'Steps'],
   },
   Steps: {
+    when: 'Show where someone is in a sequence such as a checkout.',
     group: 'Feedback and navigation',
     entry: 'forms',
     does: 'a list of steps with the current one marked',
@@ -401,6 +425,7 @@ export const componentDocs = {
     related: ['useMultiStepForm', 'Pagination', 'ProgressBar'],
   },
   Tooltip: {
+    when: 'Explain an unfamiliar control briefly. Keep essential instructions visible on the page.',
     group: 'Feedback and navigation',
     entry: 'forms',
     does: 'a tooltip that opens on hover and focus',
@@ -417,6 +442,7 @@ export const componentDocs = {
 
   // ---- Table ----
   DataTable: {
+    when: 'Let readers inspect individual records behind a chart or summary.',
     group: 'Table',
     entry: 'table',
     does: 'a React table for large files',
@@ -434,6 +460,7 @@ export const componentDocs = {
     related: ['useDataSource', 'DataFilters', 'Pagination', 'useDataViewState'],
   },
   DataFilters: {
+    when: 'Give readers one place to refine several columns of the same dataset.',
     group: 'Table',
     entry: 'table',
     does: 'a filter panel for a table',
@@ -448,6 +475,7 @@ export const componentDocs = {
     related: ['DataTable', 'ColumnFilter', 'useDataViewState'],
   },
   ColumnFilter: {
+    when: 'Put a filter beside a column when readers know which field they want to narrow down.',
     group: 'Table',
     entry: 'table',
     does: 'one column\'s filter control',
@@ -463,6 +491,7 @@ export const componentDocs = {
 
   // ---- Charts ----
   BarChart: {
+    when: 'Compare categories such as revenue by city, especially when their values are close.',
     group: 'Charts',
     entry: 'charts',
     does: 'bars grouped from a file',
@@ -477,6 +506,7 @@ export const componentDocs = {
     related: ['DonutChart', 'Histogram', 'useDataGroups'],
   },
   DonutChart: {
+    when: 'Show a few categories that together make up a meaningful whole.',
     group: 'Charts',
     entry: 'charts',
     does: 'a donut of shares',
@@ -490,6 +520,7 @@ export const componentDocs = {
     related: ['BarChart', 'StatCard'],
   },
   LineChart: {
+    when: 'Compare trends over an ordered sequence such as daily sales.',
     group: 'Charts',
     entry: 'charts',
     does: 'a line over time',
@@ -504,6 +535,7 @@ export const componentDocs = {
     related: ['AreaChart', 'Sparkline', 'CandlestickChart'],
   },
   AreaChart: {
+    when: 'Emphasize the volume of orders over time when the distance from zero matters.',
     group: 'Charts',
     entry: 'charts',
     does: 'a filled line over time',
@@ -514,6 +546,7 @@ export const componentDocs = {
     related: ['LineChart', 'Sparkline'],
   },
   Histogram: {
+    when: 'Check where values cluster and whether the distribution has a long tail.',
     group: 'Charts',
     entry: 'charts',
     does: 'a distribution of one column',
@@ -527,6 +560,7 @@ export const componentDocs = {
     related: ['ScatterChart', 'BarChart', 'useChartData'],
   },
   ScatterChart: {
+    when: 'Look for relationships or outliers across two numeric measurements.',
     group: 'Charts',
     entry: 'charts',
     does: 'a scatter of two columns',
@@ -540,6 +574,7 @@ export const componentDocs = {
     related: ['Histogram', 'LineChart'],
   },
   CandlestickChart: {
+    when: 'Show how a price opened, moved and closed during each trading interval.',
     group: 'Charts',
     entry: 'charts',
     does: 'candles for prices over time',
@@ -553,6 +588,7 @@ export const componentDocs = {
     related: ['LineChart', 'useChartData'],
   },
   Sparkline: {
+    when: 'Put a compact trend beside a number in a table or summary card.',
     group: 'Charts',
     entry: 'charts',
     does: 'a tiny line for a card or a cell',
@@ -566,6 +602,7 @@ export const componentDocs = {
     related: ['StatCard', 'LineChart'],
   },
   StatCard: {
+    when: 'Highlight a single measure at the top of a report.',
     group: 'Charts',
     entry: 'charts',
     does: 'a headline number from a file',
@@ -582,6 +619,7 @@ export const componentDocs = {
 
   // ---- Data hooks ----
   useDataSource: {
+    when: 'Open local files for a table, a chart or a custom data view.',
     group: 'Data hooks',
     entry: 'data',
     does: 'open files in a worker',
@@ -597,6 +635,7 @@ export const componentDocs = {
     related: ['DataTable', 'useDataView', 'FileDrop'],
   },
   useDataViewState: {
+    when: 'Keep a table and its companion charts in sync as someone changes a filter.',
     group: 'Data hooks',
     entry: 'data',
     does: 'sort, filters, search and page state',
@@ -610,6 +649,7 @@ export const componentDocs = {
     related: ['DataTable', 'DataFilters', 'useSavedView'],
   },
   useDataView: {
+    when: 'Build a custom list that only needs the currently visible rows.',
     group: 'Data hooks',
     entry: 'data',
     does: 'a window of rows from a query',
@@ -624,6 +664,7 @@ export const componentDocs = {
     related: ['DataTable', 'useDataViewState', 'useDataSource'],
   },
   useDataSummary: {
+    when: 'Inspect one column for missing values or summarize its range.',
     group: 'Data hooks',
     entry: 'data',
     does: 'statistics for one column',
@@ -638,6 +679,7 @@ export const componentDocs = {
     related: ['useDataSummaries', 'StatCard'],
   },
   useDataSummaries: {
+    when: 'Populate several summary cards from different columns of one dataset.',
     group: 'Data hooks',
     entry: 'data',
     does: 'statistics for several columns',
@@ -648,6 +690,7 @@ export const componentDocs = {
     related: ['useDataSummary', 'useDataGroups'],
   },
   useDataGroups: {
+    when: 'Compare summaries across categories such as regions or departments.',
     group: 'Data hooks',
     entry: 'data',
     does: 'group by and measure',
@@ -658,6 +701,7 @@ export const componentDocs = {
     related: ['BarChart', 'useDataSummaries'],
   },
   useChartData: {
+    when: 'Prepare a series for a custom chart from an open data source.',
     group: 'Data hooks',
     entry: 'data',
     does: 'numbers for one chart',
@@ -668,6 +712,7 @@ export const componentDocs = {
     related: ['useChartDataSet', 'LineChart', 'Histogram'],
   },
   useChartDataSet: {
+    when: 'Build several charts together when they share the same source.',
     group: 'Data hooks',
     entry: 'data',
     does: 'numbers for several charts at once',
@@ -678,6 +723,7 @@ export const componentDocs = {
     related: ['useChartData', 'useDataGroups'],
   },
   useSavedView: {
+    when: 'Restore the filters and sorting someone chose on an earlier visit.',
     group: 'Data hooks',
     entry: 'data',
     does: 'remember a table\'s view',
@@ -691,6 +737,7 @@ export const componentDocs = {
     related: ['useDataViewState', 'DataTable'],
   },
   useDataHistory: {
+    when: 'Offer undo and redo while people edit a dataset.',
     group: 'Data hooks',
     entry: 'data',
     does: 'edits with undo and redo',
@@ -715,3 +762,11 @@ export const componentGroups: Group[] = ['Form fields', 'Choices', 'Form parts',
 
 /** The groups of the AI package, in the order its sidebar shows them. */
 export const aiGroups: Group[] = ['Chat and streaming', 'Tools, data and forms'];
+
+/** Shared by the reference template and the agent-facing Markdown. */
+export function componentImport(name: ComponentName) {
+  const doc = componentDocs[name];
+  const { from } = importPaths[doc.entry];
+  const styles = stylesFor(doc.entry);
+  return [`import { ${name} } from '${from}';`, ...styles.map((file) => `import '${file}';`)].join('\n');
+}

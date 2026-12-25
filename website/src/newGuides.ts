@@ -70,7 +70,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
   'agent-evals': {
     title: 'What the docs changed for coding agents', category: 'Evals', does: '1.3 evals',
     description: 'How Claude Code did on 24 Hooklink tasks with and without the docs inside the packages: pass rate, cost per task, and what the pointer line changed.',
-    lead: 'With one pointer line in your app’s `AGENTS.md`, Claude Code finished the same tasks for 12 to 15% less per task. The bundled docs alone made no clear difference, and the pass rate did not change.',
+    lead: 'With one pointer line in your app’s `AGENTS.md`, Claude Code finished the same tasks for 12 to 15% less per task. The bundled docs alone made no clear difference, and there was no clear change in pass rate.',
     blocks: [
       { type: 'h', text: 'How the evals ran' },
       { type: 'p', text: 'Before 1.3 was released, Claude Code (Sonnet) worked on 24 tasks in a small React app. Each task ran 5 times in each of three arms: Baseline, with 1.2.1 and no docs for agents; Bundled, with 1.3 and its `AGENTS.md` and `docs/`; and Pointer, with 1.3 plus the line from Getting started in the app’s own `AGENTS.md`. That is 360 runs, on Dec 21, 2026, and none was left out.' },
@@ -86,7 +86,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
       ] },
       { type: 'p', text: 'Cost per task is each task’s average cost with the docs divided by its average without, combined across tasks as a geometric mean, so every task counts the same. The range is a 95% interval from resampling the tasks and their runs. Turns and time were within noise for every arm.' },
       { type: 'list', items: [
-        'The pass rate did not move. Claude already solves every development task without the docs, so there was no room to gain.',
+        'There was no clear change in pass rate. Claude already solves every development task without the docs, so there was no room to gain.',
         'The pointer line is what helps. Told where the docs are, Claude opens them more often and reaches a working answer with less work.',
         'The largest savings are where the traps are: the exact decimal total, the photo upload with limits, the paid-orders total and the country combobox.',
         'One held-out task, checking a username against a server, failed in 4 of 5 Baseline runs and all 10 docs runs. The code passed the types and tests every time but did not use `useValidation`, though `AGENTS.md` lists it. Fixing that is planned, with new held-out tasks.',

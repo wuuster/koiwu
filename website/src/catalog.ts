@@ -132,3 +132,5 @@ export const names = Object.keys(catalog) as HookName[];
 export const hookCount = names.filter((name) => name !== 'FormPathError').length;
 
 export const isHookName = (value: string): value is HookName => Object.hasOwn(catalog, value);
+
+export const groupId = (group: string) => 'group-' + group.toLowerCase().replace(/[^a-z0-9]+/g, '-');

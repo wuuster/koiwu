@@ -69,9 +69,17 @@ try {
   await expect(page).toHaveURL('http://docs.test/useDebounce/');
   await expect(page.locator('h1')).toBeFocused();
   await page.setViewportSize({ width: 320, height: 740 });
+  const settings = page.getByRole('button', { name: 'Settings', exact: true });
+  await settings.press('Enter');
+  await page.locator('#display-settings').getByText('Light').click();
+  await expect(page.locator('html')).toHaveAttribute('data-hl-theme', 'light');
+  await page.locator('#display-settings').getByText('Dark').click();
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Increase text size', exact: true }).click();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.getByRole('button', { name: 'Text size 150%, reset to 100%', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeFocused();
+  await expect(settings).toHaveAttribute('aria-expanded', 'false');
   console.log('PASS: search navigation and 150% text at 320px width');
 
   const share = page.getByRole('button', { name: 'Share page', exact: true });

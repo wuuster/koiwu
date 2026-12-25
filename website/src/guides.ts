@@ -59,7 +59,7 @@ export const guides: Record<GuideName, Guide> = {
       { type: 'p', text: 'Also new: an import path for each core export, a size budget for each, a smaller `useForm` and a stability promise for 1.x.' },
       { type: 'h', text: 'From 1.5: the AI package' },
       { type: 'list', items: [
-        '**Exact.** `useDataAnswer` has the model write a query from column names alone, and the data engine computes every figure. No row is sent to the model.',
+        '**Computed.** `useDataAnswer` has the model write a query from column names alone, and the data engine computes every figure. No row is sent to the model.',
         '**Approved.** `ToolCall` shows a tool call with its real inputs, and nothing runs until a person approves it.',
         '**Heard.** `StreamingText`, `MessageList` and `useStreamAnnouncer` tell screen readers each sentence of a streamed answer, never every token.',
         '**Light.** No runtime dependencies. Each piece is a few kilobytes gzipped; Benchmarks lists them.',
