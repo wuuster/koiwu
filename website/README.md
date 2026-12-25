@@ -2,7 +2,7 @@
 
 Documentation and interactive TypeScript examples for [Hooklink core](https://github.com/wuuster/koiwu/tree/master/react-hooklink) and the companion UI and data packages. Versions come from the workspace package manifests.
 
-Press `/`, Cmd+K or Ctrl+K to search guides, APIs and examples. Choose Live or Code to explore an example, or Edit to run TSX in a sandboxed frame. The frame has restricted storage and networking. Opening a project in StackBlitz sends the edited code to that service. Use the header’s minus and plus buttons to resize text from 80% to 150%. Select the percentage to reset it. The sun and moon switch between purple and light mode. Preferences are saved locally when browser storage is available.
+Press `/`, Cmd+K or Ctrl+K to search guides, APIs and examples. Choose Live or Code to explore an example, or Edit to run TSX in a sandboxed frame. The frame has restricted storage and networking. Opening a project in StackBlitz sends the edited code to that service. Open Settings in the header and use the Zoom buttons to resize text from 80% to 150%. Select the percentage to reset it. Choose Dark or Light under Theme. Preferences are saved locally when browser storage is available.
 
 **Live:** https://hooklink.github.io/
 
@@ -15,6 +15,7 @@ npm ci
 npm run build --workspace react-hooklink
 npm run build --workspace react-hooklink-data
 npm run build --workspace react-hooklink-ui
+npm run build --workspace react-hooklink-ai
 npm run build --workspace website
 npm run preview --workspace website -- --host 127.0.0.1
 ```
@@ -76,3 +77,16 @@ Every hook has its own address (`/useDebounce/`), and `npm run build` draws each
 ## Analytics
 
 Google Analytics 4 is loaded by `src/analytics.ts`, only on the published address, so local runs and previews are not counted. It is skipped for browsers that send Do Not Track or Global Privacy Control, and Google signals and ad personalisation are off. Clear `MEASUREMENT_ID` to switch it off. Moving between hooks is counted through "Page changes based on browser history events" under Enhanced measurement, which is on by default.
+
+## Template checks
+
+The build validates the four page layouts and section links. Run `npm run templates` from this directory after building. It exercises ten pages across five viewport, theme and text-size combinations. The browser loads local files only.
+
+For a visual review, save a copy of the approved dist outside the repository before rebuilding. Run both commands from this directory with distinct output folders.
+
+```sh
+SITE_DIST=/path/to/approved-dist SITE_SNAPSHOTS=/tmp/hooklink-before npm run templates
+SITE_SNAPSHOTS=/tmp/hooklink-after npm run templates
+```
+
+Compare matching screenshots using the same Chromium version and fonts. The first command only captures the previous design. The second also checks the new layout and demo interactions. Review animated or data-dependent examples manually.

@@ -205,9 +205,28 @@ export function HeroSlider({ first }: { first: ReactNode }) {
   // Counted in ticks so that a hold can stop the banner and then carry on where it was.
   const left = useRef(SLIDE_MS);
   const heldUntil = useRef(0);
+  // A deliberate package choice should stay visible until the visitor resumes playback.
+  useEffect(() => {
+    const select = (event: Event) => {
+      const next = packageSlides.findIndex(slide => slide.tab === (event as CustomEvent).detail);
+      if (next < 0) return;
+      pause();
+      left.current = SLIDE_MS;
+      show(next + 1);
+    };
+    window.addEventListener('hooklink:show-package', select);
+    return () => window.removeEventListener('hooklink:show-package', select);
+  }, [pause]);
+
+  const activeTab = slides[index]!.tab;
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('hooklink:slide-changed', { detail: activeTab }));
+  }, [activeTab]);
+
   const jump = (next: number) => { left.current = SLIDE_MS; show((next + slides.length) % slides.length); };
   useInterval(() => {
-    if (Date.now() < heldUntil.current) return;
+    // Never rotate the navigation away from someone browsing the sidebar.
+    if (Date.now() < heldUntil.current || document.querySelector('#hooks:is(:hover, :focus-within, .open)')) return;
     left.current -= TICK_MS;
     if (left.current <= 0) jump(index + 1);
   }, paused.value || hovered.value || focused.value ? null : TICK_MS);
@@ -246,7 +265,7 @@ export function HeroSlider({ first }: { first: ReactNode }) {
       <div className="slide-controls" role="group" aria-label="Choose a slide">
         <div className="slide-tabs">
           {slides.map((slide, i) => (
-            <button key={slide.tab} type="button" data-accent={slide.accent} aria-current={i === index || undefined} onClick={() => jump(i)}>{slide.tab}</button>
+            <button key={slide.tab} type="button" data-accent={slide.accent} aria-current={i === index || undefined} onClick={() => { pause(); jump(i); }}>{slide.tab}</button>
           ))}
         </div>
         <div className="slide-steps">

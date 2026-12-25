@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { catalog, groups, names } from './catalog';
+import { catalog, groupId, groups, names } from './catalog';
 import { Copy, Icon } from './Controls';
 import { Inline } from './Inline';
 import { descriptionOf, introOf } from './library';
@@ -95,7 +95,7 @@ function Catalog() {
     <div className="catalog" id="catalog">
       {groups.map((group) => (
         <section key={group}>
-          <h2>{group}</h2>
+          <h2 id={groupId(group)}>{group}</h2>
           {introOf(group)[0] && <p className="lead"><Inline text={introOf(group)[0]!} /></p>}
           <ul>
             {names
@@ -148,7 +148,7 @@ function About() {
 
 export function Home() {
   return (
-    <div className="page home">
+    <div className="page home" data-template="home">
       <Hero />
       <Catalog />
       <About />
