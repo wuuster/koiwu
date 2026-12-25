@@ -201,7 +201,6 @@ main .hero{padding-top:0}
   /* The slides share one cell, so the banner is as tall as the longest and nothing below it moves. */
   .hero-slider .slides{min-height:0}
   .hero-slider .slides>.slide+.slide{position:static;overflow:visible}
-  .hero .hero-slider+.installs{margin-top:16px}
   .slide-controls{margin-top:16px}
   .hero-slider .slides>.slide+.slide>.eyebrow{max-width:100%;white-space:nowrap;font-size:var(--text-label)}
 }

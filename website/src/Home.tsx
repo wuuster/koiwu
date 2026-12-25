@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { catalog, groupId, groups, names } from './catalog';
-import { Copy, Icon } from './Controls';
+import { Icon } from './Controls';
 import { Inline } from './Inline';
 import { descriptionOf, introOf } from './library';
 import { version, releaseLine } from './versions';
@@ -8,7 +8,6 @@ import { Link } from './router';
 import { HeroSlider } from './HeroSlider';
 import type { Route } from './seo';
 import { componentDocs, type ComponentDoc, type ComponentName, packageOfEntry } from './components';
-import { ADD_MCP, PACKAGE } from './seo';
 
 const firstSentence = (text = '') => text.split(/(?<=\.) /)[0]!;
 
@@ -56,10 +55,6 @@ function Hero() {
           <p className="hero-start"><Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link></p>
         </>}
       />
-      <div className="installs">
-        <Copy label={`npm i ${PACKAGE}`} value={`npm i ${PACKAGE}`} />
-        <Copy label={ADD_MCP} value={ADD_MCP} />
-      </div>
       <NewIn />
     </section>
   );

@@ -207,14 +207,10 @@ article[data-expanded],.lab[data-expanded]{position:fixed;z-index:65;inset:0;wid
 .facts a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 /* The home page's highlight line: one link at a time, with Pause and Next beside it. */
 
-.hero .new-in{margin:30px auto 0;border:0;background:transparent;box-shadow:none}
+.hero .new-in{margin:clamp(var(--space-4),2vw,var(--space-6)) auto 0;border:0;background:transparent;box-shadow:none}
 
 /* The wordmark, its link icon and the version are gold; darker on the light theme to stay readable. */
 :root{--gold:#f5c451}
 :root[data-hl-theme="light"]{--gold:#855c00}
 header .brand,header .brand svg{color:var(--gold)}
 header .brand sup{color:var(--gold);border:0;background:none;padding:0}
-/* Both commands on one row. Neither wraps: the longer one gets the space left over and ends in an ellipsis. */
-.hero .installs{display:flex;gap:10px;margin:22px 0 0}
-.hero .installs .copy{flex:1 1 auto;min-width:0;height:auto;min-height:44px;padding:8px 12px;gap:8px;font-size:var(--text-label)}
-@media(max-width:600px){.hero .installs{flex-direction:column}.hero .installs .copy{justify-content:space-between}}
