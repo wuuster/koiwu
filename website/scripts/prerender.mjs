@@ -17,6 +17,12 @@ fs.mkdirSync(`${dist}/versions`, { recursive: true });
 fs.copyFileSync('../react-hooklink/README.md', `${dist}/versions/${version}.md`);
 
 const problems = [];
+// Template presentation belongs in the shared styles. Demo internals are deliberately excluded.
+for (const name of ['ReferencePage', 'HookPage', 'ComponentPage', 'GuidePage', 'DemoToolbar', 'Card', 'showcase/Lab']) {
+  const source = fs.readFileSync('src/' + name + '.tsx', 'utf8');
+  if (/\bstyle\s*=\s*\{/.test(source)) problems.push(name + ': use shared template styles');
+  if (name !== 'DemoToolbar' && /className="(?:toolbar|lab-head)"/.test(source)) problems.push(name + ': reuse DemoToolbar');
+}
 const pkg = (dir) => JSON.parse(fs.readFileSync(`../${dir}/package.json`, 'utf8')).version;
 const index = [`# Hooklink ${version} (core ${version}, UI ${pkg('react-hooklink-ui')}, data ${pkg('react-hooklink-data')}, AI ${pkg('react-hooklink-ai')})`, '', '> React and TypeScript hooks, forms, charts, data tools and AI pieces.', '', 'Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest. Most hooks are under 1 KB gzipped; the largest, useForm, is about 6 KB.', '', '## Documentation', ''];
 const chapters = [];
@@ -30,6 +36,29 @@ for (const route of routes) {
   if (route !== '404') {
     const fileName = (route || 'index') + '.md';
     const chapter = markdownFor(route);
+    const layouts = [...body.matchAll(/data-template="([^"]+)"/g)];
+    const layout = layouts[0]?.[1];
+    if (layouts.length !== 1 || !(route ? ['reference', 'overview', 'guide'] : ['home']).includes(layout)) {
+      problems.push(where + ': expected one approved page template');
+    }
+    if (layout === 'reference') {
+      const order = ['demo', 'guidance', 'api'];
+      const targets = [...body.matchAll(/href="#(demo|guidance|api)"/g)].map(m => m[1]);
+      if (targets.join() !== order.join() || !body.includes('class="pager"')) problems.push(where + ': reference navigation');
+      let previous = -1;
+      for (const id of order) {
+        const marker = 'id="' + id + '"';
+        const at = body.indexOf(marker);
+        if (at <= previous || at !== body.lastIndexOf(marker)) problems.push(where + ': missing, repeated or misplaced ' + id);
+        previous = at;
+      }
+      if (!chapter.includes('## When to use it')) problems.push(where + ': missing Markdown guidance');
+    }
+    for (const nav of body.matchAll(/<nav [^>]*aria-label="On this page"[^>]*>(.*?)<\/nav>/gs)) {
+      for (const link of nav[1].matchAll(/href="#([^"]+)"/g)) {
+        if (!body.includes('id="' + link[1] + '"')) problems.push(where + ': missing section ' + link[1]);
+      }
+    }
     fs.writeFileSync(path.join(dist, fileName), chapter);
     chapters.push(chapter);
     perPackage[packageOf(route)]?.push(chapter);

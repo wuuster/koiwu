@@ -54,7 +54,8 @@ export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) 
   useEffect(() => { if (!/Mac|iPhone|iPad/.test(navigator.platform)) setModifier('Ctrl'); }, []);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   useEffect(() => {
-    setTab(packageFor(route));
+    const source = history.state?.section;
+    setTab(sections.find(item => item === source) ?? packageFor(route));
     const group = category(route);
     if (group) setExpanded(prev => ({ ...prev, [group]: true }));
   }, [route]);
@@ -63,8 +64,22 @@ export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) 
     if (active?.offsetHeight) active.scrollIntoView({block: 'nearest'});
   }, [route, tab, open]);
 
+  useEffect(() => {
+    if (route !== '') return;
+    const follow = (event: Event) => {
+      const next = sections.find(item => item === (event as CustomEvent).detail) ?? 'Core';
+      if (next === tab) return;
+      const aside = document.getElementById('hooks');
+      if (aside) scrolls.current[tab] = aside.scrollTop;
+      setTab(next);
+      requestAnimationFrame(() => aside?.scrollTo(0, scrolls.current[next] ?? 0));
+    };
+    window.addEventListener('hooklink:slide-changed', follow);
+    return () => window.removeEventListener('hooklink:slide-changed', follow);
+  }, [route, tab]);
+
   const link = (to: Route, title: string) =>
-    <Link key={to} to={to} aria-current={route === to ? 'page' : undefined} onClick={onClose}>{title}</Link>;
+    <Link key={to} to={to} section={tab} aria-current={route === to ? 'page' : undefined} onClick={onClose}>{title}</Link>;
   const guide = (to: GuideName) => link(to, guides[to].title);
   return (
     <aside id="hooks" ref={asideRef} className={open ? 'open' : undefined}
@@ -77,6 +92,7 @@ export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) 
             const aside = e.currentTarget.closest('aside');
             if (aside) scrolls.current[tab] = aside.scrollTop;
             setTab(item);
+            if (route === '') window.dispatchEvent(new CustomEvent('hooklink:show-package', { detail: item }));
             // After the other list is shown, so it is tall enough to scroll.
             requestAnimationFrame(() => aside?.scrollTo(0, scrolls.current[item] ?? 0));
           }}>{item}</button>)}

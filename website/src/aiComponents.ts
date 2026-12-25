@@ -7,6 +7,7 @@ import type { ComponentDoc } from './components';
 export const aiComponentDocs = {
   // ---- Chat and streaming ----
   useTextStream: {
+    when: 'Read a plain text response when you need to display partial results and let the reader stop early.',
     group: 'Chat and streaming',
     entry: 'aiHooks',
     does: 'stream a model’s answer into state',
@@ -58,6 +59,7 @@ export function Ask() {
     },
   },
   StreamingText: {
+    when: 'Display a single answer as it arrives without reading each token aloud.',
     group: 'Chat and streaming',
     entry: 'ai',
     does: 'show a streamed answer, spoken in sentences',
@@ -88,6 +90,7 @@ export function Reply({ text, status }: { text: string; status: StreamStatus }) 
     },
   },
   useStickToBottom: {
+    when: 'Follow new content in a scrolling panel while letting readers move back through earlier entries.',
     group: 'Chat and streaming',
     entry: 'aiHooks',
     does: 'follow a chat as it grows',
@@ -107,6 +110,7 @@ export function Reply({ text, status }: { text: string; status: StreamStatus }) 
     related: ['MessageList', 'useTextStream'],
   },
   MessageList: {
+    when: 'Show a conversation when your application already manages messages and requests.',
     group: 'Chat and streaming',
     entry: 'ai',
     does: 'an accessible chat',
@@ -167,6 +171,7 @@ export function Chat({ send }: { send: (messages: Message[]) => Promise<Message[
     },
   },
   fromAISDK: {
+    when: 'Connect an existing AI SDK conversation to Hooklink message components.',
     group: 'Chat and streaming',
     entry: 'aiHooks',
     does: 'use Hooklink’s chat with the AI SDK',
@@ -211,6 +216,7 @@ export function Chat() {
     },
   },
   useStreamAnnouncer: {
+    when: 'Add sentence announcements to a streaming view that already renders its own text.',
     group: 'Chat and streaming',
     entry: 'aiHooks',
     does: 'read streamed text aloud in sentences',
@@ -233,6 +239,7 @@ export function Chat() {
   },
   // ---- Tools, data and forms ----
   ToolCall: {
+    when: 'Give someone a chance to inspect an action before deciding whether it should run.',
     group: 'Tools, data and forms',
     entry: 'ai',
     does: 'approve what a model wants to run',
@@ -271,6 +278,7 @@ export function SendEmailStep({ call, send, refuse }: { call: ToolCallData; send
     },
   },
   useDataAnswer: {
+    when: 'Let people ask questions about an open dataset while keeping calculations in the data engine.',
     group: 'Tools, data and forms',
     entry: 'aiData',
     does: 'computed answers about your data',
@@ -330,6 +338,7 @@ export function AskPayments({ file }: { file: File }) {
     },
   },
   useFormSuggestions: {
+    when: 'Offer a first draft of several fields while leaving each decision to the person filling out the form.',
     group: 'Tools, data and forms',
     entry: 'aiHooks',
     does: 'form suggestions a person accepts',

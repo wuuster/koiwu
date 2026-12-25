@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Controls';
 
 type Theme = 'dark' | 'light';
@@ -27,20 +27,57 @@ export function Appearance() {
     }
   }
 
-  const next = theme === 'dark' ? 'light' : 'dark';
-  const label = next === 'light' ? 'Switch to light mode' : 'Switch to purple mode';
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: Event) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss, true);
+    document.addEventListener('focusin', dismiss, true);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true);
+      document.removeEventListener('focusin', dismiss, true);
+    };
+  }, [open]);
+
   return (
-    <div className="appearance">
-      <div role="group" aria-label="Text size" className="type-controls">
-        <button aria-label="Decrease text size" title="Decrease text size" disabled={size <= 80} onClick={() => change(theme, size - 10)}><Icon id="minus" /></button>
-        <button aria-label={`Text size ${size}%, reset to 100%`} title="Reset text size" onClick={() => change(theme, 100)}>
-          <span aria-live="polite" aria-atomic="true">{size}%</span>
-        </button>
-        <button aria-label="Increase text size" title="Increase text size" disabled={size >= 150} onClick={() => change(theme, size + 10)}><Icon id="plus" /></button>
-      </div>
-      <button className="theme-button" aria-label={label} title={label} onClick={() => change(next, size)}>
-        <Icon id={next === 'light' ? 'sun' : 'moon'} />
+    <div className="appearance" ref={root} onKeyDown={event => {
+      if (open && event.key === 'Escape') {
+        event.stopPropagation();
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }}>
+      <button ref={trigger} className="theme-button" aria-label="Settings" title="Settings"
+        aria-expanded={open} aria-controls="display-settings" onClick={() => setOpen(!open)}>
+        <Icon id="settings" />
       </button>
+      <div id="display-settings" className="display-settings" hidden={!open}>
+        <div className="setting-row">
+          <span>Theme</span>
+          <div role="group" aria-label="Theme" className="type-controls">
+            {(['dark', 'light'] as const).map(mode => (
+              <button key={mode} aria-pressed={theme === mode} onClick={() => change(mode, size)}>
+                <Icon id={mode === 'dark' ? 'moon' : 'sun'} />
+                {mode === 'dark' ? 'Dark' : 'Light'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="setting-row">
+          <span>Zoom</span>
+          <div role="group" aria-label="Text size" className="type-controls">
+            <button aria-label="Decrease text size" title="Decrease text size" disabled={size <= 80} onClick={() => change(theme, size - 10)}><Icon id="minus" /></button>
+            <button aria-label={`Text size ${size}%, reset to 100%`} title="Reset text size" onClick={() => change(theme, 100)}>
+              <span aria-live="polite" aria-atomic="true">{size}%</span>
+            </button>
+            <button aria-label="Increase text size" title="Increase text size" disabled={size >= 150} onClick={() => change(theme, size + 10)}><Icon id="plus" /></button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

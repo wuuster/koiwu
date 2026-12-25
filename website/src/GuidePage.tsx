@@ -45,7 +45,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
       case 'p':
         return <p key={i}><Inline text={block.text} /></p>;
       case 'h':
-        return <h2 key={i}>{block.text}</h2>;
+        return <h2 key={i} id={'section-' + i}>{block.text}</h2>;
       case 'links':
         return <p key={i} className="related">{block.pages.map((page) => <Link key={page} to={page}>{isGuideName(page) ? guides[page].title : page}</Link>)}</p>;
       case 'list':
@@ -185,11 +185,21 @@ function ComponentIndex({ entry }: { entry: Entry }) {
 export function GuidePage({ name }: { name: GuideName }) {
   const guide = guides[name];
   const Demos = demos[name];
+  const outline = guide.blocks.flatMap((block, i) =>
+    block.type === 'h' ? [{ id: 'section-' + i, text: block.text }] : []);
   return (
-    <div className={'page guide-page' + (Demos ? ' wide' : '')}>
+    <div data-template={Demos ? 'overview' : 'guide'} className={'page guide-page' + (Demos ? ' wide' : '')}>
       <div className="category">{guide.category}</div>
       <h1 tabIndex={-1}>{guide.title}</h1>
       <p className="lead-text"><Inline text={guide.lead} /></p>
+      {!Demos && outline.length >= 5 && (
+        <details className="guide-outline">
+          <summary>On this page</summary>
+          <nav aria-label="On this page">
+            {outline.map(({ id, text }) => <a key={id} href={'#' + id}>{text}</a>)}
+          </nav>
+        </details>
+      )}
       {name === 'versions' && <div className="archive">
         {releases.filter(r => r.version.startsWith('1.')).map(r =>
           <a key={r.version} download={`hooklink-${r.version}.md`} href={import.meta.env.BASE_URL + 'versions/' + r.version + '.md'}>

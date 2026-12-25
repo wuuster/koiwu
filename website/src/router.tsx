@@ -43,12 +43,12 @@ export const useRoute = (onServer: Route = '') =>
   useSyncExternalStore(subscribe, fromLocation, () => (typeof location === 'undefined' ? onServer : fromLocation()));
 
 /** Moves to a page without reloading. The title changes first, so tools that watch the address see the new one. */
-export function go(route: Route) {
+export function go(route: Route, section?: string) {
   if (inHash()) {
     location.hash = route;
   } else {
     document.title = metaFor(route).title;
-    history.pushState(null, '', hrefFor(route));
+    history.pushState(section ? { section } : null, '', hrefFor(route));
     notify();
   }
   window.scrollTo(0, 0);
@@ -64,10 +64,10 @@ export function openOldLink() {
   window.scrollTo(0, 0);
 }
 
-type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to?: Route };
+type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to?: Route; section?: string };
 
 /** A real link, so it can be crawled, opened in a new tab and shared, that changes page without a reload. */
-export function Link({ to = '', onClick, children, ...rest }: LinkProps) {
+export function Link({ to = '', section, onClick, children, ...rest }: LinkProps) {
   return (
     <a
       {...rest}
@@ -77,7 +77,7 @@ export function Link({ to = '', onClick, children, ...rest }: LinkProps) {
         const plain = !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
         if (event.defaultPrevented || event.button !== 0 || !plain || inHash()) return;
         event.preventDefault();
-        go(to);
+        go(to, section);
       }}
     >
       {children}

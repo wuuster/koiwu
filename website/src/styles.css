@@ -158,7 +158,30 @@ aside.open{display:block}
 @media(max-width:480px){[data-demo=createSelectableContext] .demo{font-size:var(--text-small)}[data-demo=createSelectableContext] .demo p{padding:10px 4px}}
 
 .hero{position:relative;isolation:isolate;padding:clamp(6px,1vw,14px) 0 6px}
-.hero:before{content:'';position:absolute;inset:-60px calc(-1 * var(--gutter)) auto;height:460px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 0,#8052ef4d,transparent 66%),radial-gradient(#bbb2fd14 1px,transparent 1.2px) center/21px 21px;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+/* Match the page wash to the banner, including the documentation package selector. */
+@property --glow {syntax:"<color>";inherits:true;initial-value:#1c1630}
+body {--package-wash:#8052ef}
+body:has(.slide[data-active][data-accent=pink]),body:not(:has(.hero-slider)):has([data-package="Core"][aria-pressed=true]){--package-wash:#ff4fa3}
+body:has(.slide[data-active][data-accent=teal]),body:not(:has(.hero-slider)):has([data-package="AI"][aria-pressed=true]){--package-wash:#5ce6bb}
+body:has(.slide[data-active][data-accent=blue]),body:not(:has(.hero-slider)):has([data-package="Data"][aria-pressed=true]){--package-wash:#5aaeff}
+body:has(.slide[data-active][data-accent=amber]),body:not(:has(.hero-slider)):has([data-package="UI"][aria-pressed=true]){--package-wash:#ffae55}
+body:has(.slide[data-active]:not([data-accent=violet])),body:not(:has(.hero-slider)){--glow:color-mix(in srgb,var(--package-wash) 15%,var(--base))}
+@media(prefers-reduced-motion:no-preference){body{transition:--glow .45s ease}}
+/* Keep the same top glow on short and long documentation pages. */
+main:has(> [data-template]:not([data-template=home])){position:relative;isolation:isolate}
+main:has(> [data-template]:not([data-template=home]))::before{
+  content:"";position:absolute;inset:0 0 auto;height:460px;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--package-wash) 21%,transparent),transparent 70%);
+}
+:root[data-hl-theme=light] main:before{opacity:.38}
+/* Follow the active slide. Interpolate the glow alone so the dot texture stays fixed. */
+.hero:before{color:#8052ef4d;transition:color .45s ease}
+.hero:has(.slide[data-active][data-accent=pink]):before{color:#ff4fa338}
+.hero:has(.slide[data-active][data-accent=teal]):before{color:#5ce6bb2e}
+.hero:has(.slide[data-active][data-accent=blue]):before{color:#5aaeff40}
+.hero:has(.slide[data-active][data-accent=amber]):before{color:#ffae5538}
+@media(prefers-reduced-motion:reduce){.hero:before{transition:none}}
+.hero:before{content:'';position:absolute;inset:-60px calc(-1 * var(--gutter)) auto;height:460px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 0,currentColor,transparent 66%),radial-gradient(#bbb2fd14 1px,transparent 1.2px) center/21px 21px;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
 .hero .eyebrow{display:inline-flex;align-items:center;gap:10px;margin:0;padding:7px 15px;border:1px solid var(--edge);border-radius:99px;background:var(--panel-head);color:var(--text);font-size:var(--text-small);font-weight:600;letter-spacing:.03em}
 .hero .hero-title{font:800 clamp(2.125rem,calc(6.6vw * var(--scale,1)),4.125rem)/1.07 var(--sans);letter-spacing:-.042em;margin:24px auto 0;max-width:13.5em;text-wrap:balance}
 .hero .hero-title em{font-style:normal;background:linear-gradient(100deg,#d3c4ff,#9a76ff 48%,#5ce6bb);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -375,10 +398,9 @@ header .brand sup{display:inline-block;font:600 .5em/1.35 var(--mono);color:var(
 header .link{border-color:transparent}
 header .copy{background:var(--panel);font-size:var(--text-small);white-space:nowrap}
 .appearance,.type-controls{display:flex;align-items:center}
-.appearance{gap:9px}
+.appearance{position:relative}
 .type-controls{border:1px solid var(--line);background:var(--panel);border-radius:11px}
-.type-controls button{height:38px;min-width:34px;padding:0 6px;border:0;border-radius:9px;font-weight:600;font-size:var(--text-small);font-variant-numeric:tabular-nums}
-.type-controls button:first-child,.type-controls button:last-child{font-size:var(--text-body)}
+.type-controls button{height:32px;min-width:34px;padding:0 6px;border:0;border-radius:9px;font-variant-numeric:tabular-nums}
 .type-controls button:hover:not(:disabled),.theme-button:hover{color:var(--violet);background:var(--soft)}
 .theme-button{padding:0;width:40px;color:var(--violet);background:var(--soft);font-size:var(--text-body)}
 .search-panel{position:sticky;z-index:1;top:0;padding:18px 0 12px;background:var(--base)}
@@ -514,7 +536,7 @@ header .menu-button{padding:0;width:38px}
 .page>:is(.category,h1,.hint,.lead-text,.section-links){text-align:center;justify-content:center}
 .page>.lead-text{margin-inline:auto}
 /* The longest hook name fits a phone on one line. */
-@media(max-width:600px){.page>h1:has(+.section-links){font-size:min(var(--text-title),5.6vw)}}
+@media(max-width:600px){[data-template="reference"]>h1{font-size:clamp(1.17rem,calc(5.6vw * var(--scale, 1)),var(--text-title));overflow-wrap:anywhere;text-wrap:balance}}
 
 /* The header's MCP button says just "MCP", and shows the command itself where the header has room. */
 header .mcp-long{display:none}
@@ -582,3 +604,17 @@ header .mcp-long{display:none}
 /* The AI SDK demo: the raw data stays beside the chat without towering over it. */
 .lib .ai-split pre{max-height:360px;overflow:auto;margin:0;font-size:var(--text-small);line-height:1.5}
 .lib .ai-split{gap:20px;align-items:start}
+
+.display-settings {
+  position:absolute; inset:calc(100% + var(--space-3)) 0 auto auto;
+  width:min(17rem,calc(100vw - 24px)); max-height:calc(100dvh - var(--top) - 1rem); overflow:auto;
+  padding:var(--space-3); border:1px solid var(--line); border-radius:16px;
+  background:var(--panel); color:var(--ink); box-shadow:0 12px 36px #0003;
+}
+.setting-row {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2);color:var(--secondary)}
+.setting-row + .setting-row {margin-top:var(--space-2);padding-top:var(--space-2);border-top:1px solid var(--divider)}
+.setting-row .type-controls {width:10rem;max-width:100%;background:var(--panel-head)}
+.setting-row button {flex:1;gap:4px}
+.setting-row button[aria-pressed=true],.theme-button[aria-expanded=true] {background:var(--selected);color:var(--violet)}
+.setting-row button:disabled {opacity:.45}
+.setting-row svg {flex:none;width:14px;height:14px}

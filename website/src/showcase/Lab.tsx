@@ -1,8 +1,8 @@
-import { Edit, useExpand } from '../ExampleTools';
+import { useExpand } from '../ExampleTools';
 import { type ReactNode, useId, useState } from 'react';
 import type { UseDataSource } from '@koiwu/react-hooklink-data/react';
 import { Code } from '../Code';
-import { Copy, Icon } from '../Controls';
+import { DemoToolbar } from '../DemoToolbar';
 import { useShowcase } from './Showcase';
 import { samples } from './samples';
 
@@ -27,22 +27,9 @@ function Shell({ id, title, hint, wide, single, children }: LabProps & { childre
 
   return (
     <section {...expand.props} className={'lab' + (single ? ' single' : '')} id={id} aria-labelledby={headingId}>
-      <div className="lab-head">
-        <h3 id={headingId} className={single ? 'sr' : undefined}>{title}</h3>
-        <div className="lab-tools" role="group" aria-label={`${title}: view`}>
-          <button aria-pressed={!code} onClick={() => setCode(false)}><i />{single ? 'Live demo' : 'Live'}</button>
-          {sample && <button aria-pressed={code} onClick={() => setCode(true)}><Icon id="code" />Code</button>}
-        </div>
-        {sample && id.startsWith('c-') && <Edit name={title} code={sample} />}
-        {code && sample ? (
-          <Copy label="Copy" value={sample} />
-        ) : (
-          <button className="reset" aria-label={`Restart ${title}`} title="Restart this demo" onClick={() => setRun((n) => n + 1)}>
-            <Icon id="reset" />
-          </button>
-        )}
-        {expand.button}
-      </div>
+      <DemoToolbar name={title} headingId={headingId} single={!!single} sample={sample}
+        editable={id.startsWith('c-')} code={code} onCode={setCode}
+        restart={() => setRun(n => n + 1)} expand={expand.button} />
       <p className="lab-hint">{hint}</p>
       <div className={'lab-live lib' + (wide ? ' wide' : '')} hidden={code}>
         <div key={run} className="lab-run">{children}</div>

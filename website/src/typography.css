@@ -1,25 +1,3 @@
-/* Shared type roles for the documentation shell. Live controls retain their own demo scale. */
-:root {
-  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --text-label: .75rem;
-  --text-small: .8125rem;
-  --text-body: .875rem;
-  --text-lead: 1rem;
-  --text-section: 1.375rem;
-  --text-feature: 1.625rem;
-  --text-title: clamp(1.75rem, calc(4.2vw * var(--scale, 1)), 2.75rem);
-  --text-display: clamp(2.1rem, calc(5.1vw * var(--scale, 1)), 3.7rem);
-  --leading-body: 1.6;
-  --leading-ui: 1.5;
-  --leading-heading: 1.25;
-  --space-2: .5rem;
-  --space-3: .75rem;
-  --space-4: 1rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-12: 3rem;
-}
-
 /* Text with no role of its own, such as in the live demos, reads at the body size. */
 body { font-size: var(--text-body); }
 
@@ -52,7 +30,7 @@ aside h2, .category, .labs-title, .home h2, .note h2,
 .section-links, .tracks, .docs-footer, .page-tools { font-size: var(--text-small); line-height: var(--leading-ui); }
 .guide-list a { font-weight: 500; }
 .nav-section a { font-family: var(--mono); }
-header .link, .toolbar button, .lab-head button, .snippet .copy,
+header .link, .setting-row, .setting-row button, .toolbar button, .lab-head button, .snippet .copy,
 .editor .editor-bar button, .recipe > div button { font-size: var(--text-small); line-height: var(--leading-ui); font-weight: 500; }
 .page-actions .page-action { font-size: var(--text-small); line-height: var(--leading-ui); font-weight: 400; }
 .catalog li a, .index-list b { font-size: var(--text-small); line-height: var(--leading-ui); }
@@ -113,3 +91,10 @@ pre code, :is(.prose, .guidance, .reference, .lib) pre code { font-size: inherit
 :root [data-hl="tool-call"] dl { margin: 0 0 var(--space-4); padding: 0; border: 0; }
 :root [data-hl="tool-call"] dl > div { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-3); padding: .2rem 0; border: 0; }
 :root [data-hl="tool-call"] [data-hl-part="actions"] { gap: var(--space-2); }
+
+article[data-demo] .lab-tools { margin-right: auto; }
+article[data-demo] .lab-head > :is(.reset,.copy) { margin-left: 0; }
+.guide-outline { margin-block: var(--space-4); font-size: var(--text-body); }
+.guide-outline summary { cursor: pointer; color: var(--violet); }
+.guide-outline nav { display: grid; gap: var(--space-2); padding: var(--space-3) 0; }
+#demo .lab-loading { min-height: 16rem; display: grid; place-items: center; }
