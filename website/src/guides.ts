@@ -68,7 +68,7 @@ export const guides: Record<GuideName, Guide> = {
       { type: 'list', items: [
         '**Bundle size.** `hooklink-size` shows what each Hooklink import adds to your app. Imports from core are compared with their size budget. The other packages have no budgets.',
         '**Pull requests.** One GitHub Action runs the check without permission to write. A second keeps one comment with the report, and runs none of the pull request’s code.',
-        '**A spec for tools.** Each of the four library packages has a `docs/spec.json` with the signature of every export. Hooks, components and functions also have an example, notes for reviewers, known traps, where sensitive data goes, and what they do on a server and in React Native. React Native isn’t officially supported yet.',
+        '**A spec for tools.** Each of the four library packages has a `docs/spec.json` with the signature of every export. Hooks, components and functions also have an example, notes for reviewers, known traps, where sensitive data goes, and what they do on a server and in React Native.',
         '**A stability promise.** What won’t break in 1.x is written down.',
         '**A Claude Code plugin.** It adds the hosted MCP server and two skills.',
         '**Versioned answers.** The hosted MCP server can answer from the versions your project has, such as `https://hooklink.org/mcp?core=1.5.0`.',

@@ -210,7 +210,9 @@ export const aiGuides: Record<AiGuideName, Guide> = {
       { type: 'h', text: 'Match your versions' },
       { type: 'p', text: 'By default, it answers from the newest release. To get answers for the versions you use, name them in the address: `core`, `ui`, `data` or `ai`.' },
       { type: 'code', code: `claude mcp add --transport http hooklink "https://hooklink.org/mcp?core=${packageVersions.core}&ui=${packageVersions.ui}"` },
-      { type: 'p', text: 'If the server doesn’t have a version you name, it uses the closest one and says so in its answer. `npx @koiwu/hooklink-init` writes this address for you.' },
+      { type: 'p', text: 'If the server doesn’t have a version you name, it uses the closest one and says so in its answer. This command writes the address for you.' },
+      { type: 'command', code: 'npx @koiwu/hooklink-init --mcp hosted' },
+      { type: 'p', text: 'Without `--mcp`, it sets up the hosted server only if your project doesn’t have `@koiwu/react-hooklink-ai`. If it does, it sets up the local server that comes with that package.' },
       { type: 'h', text: 'Good to know' },
       { type: 'list', items: [
         'It has the four tools of the local server.',
