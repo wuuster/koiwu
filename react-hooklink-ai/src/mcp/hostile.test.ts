@@ -41,6 +41,9 @@ const BROKEN = [
   rpc('constructor', {}), rpc('__proto__', {}), '['.repeat(30_000),
 ];
 
+// Linear work on 64 KB takes about 60 ms on a laptop and up to 360 ms on a CI runner; a quadratic pass takes seconds.
+const QUICK = 1000;
+
 describe('broken requests', () => {
   it('get an answer and never throw, so the local server stays up', () => {
     for (const line of BROKEN) expect(() => handle(line, root, '1'), line.slice(0, 80)).not.toThrow();
@@ -68,7 +71,7 @@ describe('input built to be slow', () => {
     const code = fill(piece);
     const start = performance.now();
     checkSnippet(code);
-    expect(performance.now() - start).toBeLessThan(250);
+    expect(performance.now() - start).toBeLessThan(QUICK);
   });
 
   // With a call to the inspector at the end, so that the whole of the code is read for its guard.
@@ -76,14 +79,14 @@ describe('input built to be slow', () => {
     const code = `${piece.repeat(Math.ceil(65_536 / piece.length))}\ninspector.enable()`;
     const start = performance.now();
     checkSnippet(code);
-    expect(performance.now() - start).toBeLessThan(250);
+    expect(performance.now() - start).toBeLessThan(QUICK);
   });
 
   it('reads deeply nested code and much-used names quickly', () => {
     for (const code of [`${'('.repeat(30_000)}Number(stats.sum)`, `${'{a:'.repeat(20_000)}{type:'decimal'}`, `const c = { type: 'decimal' }\n${'use(c)\n'.repeat(9000)}`]) {
       const start = performance.now();
       checkSnippet(code);
-      expect(performance.now() - start, code.slice(0, 40)).toBeLessThan(250);
+      expect(performance.now() - start, code.slice(0, 40)).toBeLessThan(QUICK);
     }
   });
 

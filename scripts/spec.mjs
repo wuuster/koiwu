@@ -89,7 +89,8 @@ export function exampleFile(dir, sub, name, examples = join(ROOT, 'spec', 'examp
   for (const folder of sub ? [join(dir, sub), dir] : [dir]) {
     for (const ext of ['tsx', 'ts']) {
       const file = join(examples, folder, `${name}.${ext}`);
-      if (existsSync(file)) return file;
+      // Exact case only: on macOS and Windows, UseTextStream.tsx would also find useTextStream.tsx.
+      if (existsSync(file) && readdirSync(join(examples, folder)).includes(`${name}.${ext}`)) return file;
     }
   }
   return undefined;

@@ -1273,7 +1273,6 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface UseChartData {\n    /** The reduced numbers for the spec, or null before the first answer or when the source cannot chart. */\n    chart: ChartResult | null;\n    loading: boolean;\n    /** `chart` answers an earlier spec or query and a newer answer is loading. */\n    stale: boolean;\n    error: Error | null;\n}",
-      "example": "import { useChartData, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function AmountsOverTime({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const { chart, loading } = useChartData(data, { kind: 'series', x: 'date', y: 'amount', buckets: 100 });\n  if (chart?.kind !== 'series') return <p>{loading ? 'Loading' : 'No data'}</p>;\n  return <p>{chart.points.length} points to draw</p>;\n}",
       "summary": "What useChartData returns."
     },
     {
@@ -1305,7 +1304,6 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface UseChartDataSet {\n    /** One answer per spec, in order; null before the first. */\n    charts: ChartResult[] | null;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}",
-      "example": "import { useChartDataSet, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function TwoCharts({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  // Both are computed from the same revision of the data, so they never disagree.\n  const { charts } = useChartDataSet(data, [\n    { kind: 'histogram', column: 'amount', bins: 20 },\n    { kind: 'scatter', x: 'quantity', y: 'amount' },\n  ]);\n  return <p>{charts?.length ?? 0} charts ready</p>;\n}",
       "summary": "What useChartDataSet returns."
     },
     {
@@ -1344,7 +1342,6 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface UseDataGroups {\n    groups: AggregateRow[] | null;\n    /** There are more groups than `limit`; only the first are returned. */\n    truncated: boolean;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}",
-      "example": "import { useDataGroups, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function ByCustomer({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  const { groups } = useDataGroups(data, { groupBy: 'customer', measures: [{ column: 'amount', fn: 'sum' }], limit: 10 });\n  return (\n    <ul>\n      {groups?.map((group) => (\n        <li key={group.key}>\n          {group.key}: {group.values[0]}\n        </li>\n      ))}\n    </ul>\n  );\n}",
       "summary": "What useDataGroups returns."
     },
     {
@@ -1376,7 +1373,6 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface UseDataHistory {\n    /** Edits made and not undone. */\n    count: number;\n    canUndo: boolean;\n    canRedo: boolean;\n    /** An edit, undo or redo is on its way. */\n    busy: boolean;\n    apply(patches: Patch[], options?: {\n        revision?: number;\n    }): Promise<EditResult>;\n    undo(): Promise<EditResult>;\n    redo(): Promise<EditResult>;\n}",
-      "example": "import { useDataHistory, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function EditCell({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const history = useDataHistory(data);\n  return (\n    <>\n      <button type=\"button\" disabled={history.busy} onClick={() => void history.apply([{ row: 0, column: 'customer', value: 'Ada' }])}>\n        Rename the first customer\n      </button>\n      <button type=\"button\" disabled={!history.canUndo} onClick={() => void history.undo()}>\n        Undo\n      </button>\n    </>\n  );\n}",
       "summary": "What useDataHistory returns."
     },
     {
@@ -1408,7 +1404,6 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface UseDataSource {\n    /** The source to read from, or null before any files are given. */\n    source: DataSource | null;\n    snapshot: Snapshot;\n    /** True while a new source is opening and the previous one is still shown. */\n    switching: boolean;\n}",
-      "example": "import { useState } from 'react';\nimport { useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function OpenFile() {\n  const [files, setFiles] = useState<File[] | null>(null);\n  const data = useDataSource(files);\n  return (\n    <>\n      <input type=\"file\" accept=\".csv,.json\" aria-label=\"Data file\" onChange={(e) => setFiles([...(e.target.files ?? [])])} />\n      <p>\n        {data.snapshot.status}: {data.snapshot.rowCount} rows\n      </p>\n    </>\n  );\n}",
       "summary": "What useDataSource returns."
     },
     {
@@ -1447,7 +1442,6 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface UseDataSummaries {\n    /** Statistics by column key. */\n    stats: Record<string, Stats> | null;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}",
-      "example": "import { useDataSource, useDataSummaries } from '@koiwu/react-hooklink-data/react';\n\nexport default function Ranges({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const { stats } = useDataSummaries(data, ['date', 'amount']);\n  return (\n    <ul>\n      {Object.entries(stats ?? {}).map(([column, s]) => (\n        <li key={column}>\n          {column}: {s.min} to {s.max}, {s.missing} missing\n        </li>\n      ))}\n    </ul>\n  );\n}",
       "summary": "What useDataSummaries returns."
     },
     {
@@ -1486,7 +1480,6 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface UseDataSummary {\n    stats: (Stats & {\n        revision: number;\n    }) | null;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}",
-      "example": "import { useDataSource, useDataSummary } from '@koiwu/react-hooklink-data/react';\n\nexport default function Total({ files = null }: { files?: File[] | null }) {\n  // A money column is decimal with its scale, so the sum is exact.\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  const { stats } = useDataSummary(data, 'amount');\n  // Show the text the engine returns. Number(stats.sum) would round it.\n  return <p>Total: {stats?.sum ?? '…'}</p>;\n}",
       "summary": "What useDataSummary returns."
     },
     {
@@ -1518,7 +1511,6 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface UseDataView {\n    /** The latest answer, or null before the first. */\n    result: Rows | null;\n    rows: DataRow[];\n    /** How many rows match the query (before paging). */\n    total: number;\n    /** Column keys of `rows[i].cells`, in order. */\n    columns: string[];\n    /** True while the file is still opening and only its first rows are shown. */\n    partial: boolean;\n    loading: boolean;\n    /** `rows` belong to an earlier query or page and a newer answer is loading. */\n    stale: boolean;\n    error: Error | null;\n}",
-      "example": "import { useDataSource, useDataView } from '@koiwu/react-hooklink-data/react';\n\nexport default function FirstRows({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const view = useDataView(data, { sort: [{ column: 'date', direction: 'desc' }] }, { offset: 0, limit: 20 });\n  if (view.error) return <p role=\"alert\">{view.error.message}</p>;\n  return (\n    <table aria-label=\"Payments\">\n      <tbody>\n        {view.rows.map((row) => (\n          <tr key={row.id}>\n            {row.cells.map((cell, i) => (\n              <td key={view.columns[i]}>{cell}</td>\n            ))}\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  );\n}",
       "summary": "What useDataView returns."
     },
     {
@@ -1550,7 +1542,6 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface UseDataViewState {\n    /** What to ask the source for. The same object until sort, filters or search change. */\n    query: Query;\n    /** Zero-based page. */\n    page: number;\n    pageSize: number;\n    offset: number;\n    pageCount(total: number): number;\n    setPage(page: number): void;\n    setPageSize(pageSize: number): void;\n    sort: SortSpec[];\n    setSort(sort: SortSpec[]): void;\n    /** Cycles ascending, descending, off for one column. With `additive`, other columns keep their place in the sort. */\n    toggleSort(column: string, options?: {\n        additive?: boolean;\n    }): void;\n    filters: Filter[];\n    setFilters(filters: Filter[]): void;\n    /** Replaces every filter on one column with this one, or removes them with null. */\n    setColumnFilter(column: string, filter: Omit<Filter, 'column'> | null): void;\n    search: string;\n    setSearch(search: string): void;\n    /** Back to the options this was started with: first page, no selection. */\n    reset(): void;\n    selection: Selection;\n    toggleSelected(id: string): void;\n    /** Selects or deselects these rows (the rows of the page on screen, for a header checkbox). */\n    setSelected(ids: string[], selected: boolean): void;\n    /** Selects everything the current query matches, not only the page on screen. */\n    selectAll(): void;\n    clearSelection(): void;\n}",
-      "example": "import { useDataSource, useDataView, useDataViewState } from '@koiwu/react-hooklink-data/react';\n\nexport default function SearchableRows({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const state = useDataViewState({ pageSize: 25 });\n  const view = useDataView(data, state.query, { offset: state.offset, limit: state.pageSize });\n  return (\n    <>\n      <input type=\"search\" aria-label=\"Search rows\" onChange={(e) => state.setSearch(e.target.value)} />\n      <button type=\"button\" onClick={() => state.setPage(state.page + 1)} disabled={state.offset + state.pageSize >= view.total}>\n        Next page\n      </button>\n      <p>{view.total} rows match</p>\n    </>\n  );\n}",
       "summary": "What useDataViewState returns."
     },
     {
@@ -1588,7 +1579,6 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface UseSavedView {\n    /** There is a kept view under this key. */\n    saved: boolean;\n    /** Keeps the view as it is now. */\n    save(): void;\n    /** Puts the kept view back. False when there is none, or what was kept cannot be used. */\n    restore(): boolean;\n    /** Forgets the kept view. */\n    clear(): void;\n}",
-      "example": "import { useDataViewState, useSavedView } from '@koiwu/react-hooklink-data/react';\n\nexport default function SaveFilters() {\n  const state = useDataViewState();\n  // Filters are written to storage, so keep columns that hold personal data out of them.\n  const saved = useSavedView(state, { key: 'payments-view', filterColumns: ['status'], search: false });\n  return (\n    <>\n      <button type=\"button\" onClick={saved.save}>\n        Save view\n      </button>\n      <button type=\"button\" onClick={saved.clear} disabled={!saved.saved}>\n        Forget it\n      </button>\n    </>\n  );\n}",
       "summary": "What useSavedView returns."
     },
     {

@@ -325,7 +325,7 @@ function asInspector(code: string, imports: Import[]): string | undefined {
 }
 
 /** Whether the code imports `sheet` itself, for its effect or its default, rather than only mentioning it. */
-const importsSheet = (code: string, sheet: string) => new RegExp(String.raw`\bimport(?![\w$])[^;'"()]{0,300}?['"]${sheet.replace(/[./]/g, '\\$&')}['"]`).test(code);
+const importsSheet = (code: string, sheet: string) => new RegExp(String.raw`\bimport(?![\w$])[^;'"()]{0,300}?['"]${sheet.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')}['"]`).test(code);
 
 // The sum rule, followed as the lint rule sum-as-number follows it.
 const CONVERTS = new Set(['Number', 'parseFloat', 'parseInt']);

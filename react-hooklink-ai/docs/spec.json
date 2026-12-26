@@ -369,7 +369,6 @@
       "import": "@koiwu/react-hooklink-ai",
       "status": "stable",
       "signature": "interface UseFormSuggestions<Name extends string> {\n    suggest: (context: string) => Promise<void>;\n    status: 'idle' | 'asking' | 'done' | 'error';\n    error: Error | null;\n    /** What is suggested and not yet accepted or dismissed. */\n    suggestions: Partial<Record<Name, string>>;\n    /** Writes one suggestion, over whatever the field holds: the person asked for this one. */\n    accept: (name: Name) => void;\n    /** Writes the suggestions for empty fields. The rest stay, to be accepted one by one. */\n    acceptAll: () => void;\n    dismiss: (name: Name) => void;\n    reset: () => void;\n    /** Props for the button that accepts one suggestion: its name says which field and which value. */\n    acceptProps: (name: Name) => {\n        type: 'button';\n        'aria-label': string;\n        onClick: () => void;\n    };\n}",
-      "example": "import { useState } from 'react';\nimport { useFormSuggestions, type SuggestionRequest } from '@koiwu/react-hooklink-ai';\n\n// Call your model on your server, offering it request.tool, and return the input it calls the tool with.\nconst model = async ({ tool, context, signal }: SuggestionRequest): Promise<unknown> => {\n  const response = await fetch('/api/suggest', { method: 'POST', body: JSON.stringify({ tool, context }), signal });\n  return response.json();\n};\n\nexport default function Ticket() {\n  const [values, setValues] = useState({ title: '', priority: '' });\n  const suggestions = useFormSuggestions(\n    { title: { label: 'Title' }, priority: { label: 'Priority', options: ['low', 'high'] } },\n    { model, getValue: (name) => values[name], onAccept: (name, value) => setValues((now) => ({ ...now, [name]: value })) },\n  );\n  return (\n    <form>\n      <input aria-label=\"Title\" value={values.title} onChange={(e) => setValues({ ...values, title: e.target.value })} />\n      <button type=\"button\" onClick={() => void suggestions.suggest('The printer on floor 2 is on fire')}>\n        Suggest\n      </button>\n      {suggestions.suggestions.title && <button {...suggestions.acceptProps('title')}>Use: {suggestions.suggestions.title}</button>}\n    </form>\n  );\n}",
       "summary": "What useFormSuggestions returns."
     },
     {
@@ -401,7 +400,6 @@
       "import": "@koiwu/react-hooklink-ai",
       "status": "stable",
       "signature": "interface UseStickToBottom {\n    /** Put this on the element that scrolls. */\n    ref: (node: HTMLElement | null) => void;\n    /** False once the person has scrolled away from the end: offer them a way back. */\n    atBottom: boolean;\n    scrollToBottom: () => void;\n}",
-      "example": "import { useStickToBottom } from '@koiwu/react-hooklink-ai';\n\nexport default function Transcript({ lines = [] }: { lines?: string[] }) {\n  const { ref, atBottom, scrollToBottom } = useStickToBottom();\n  return (\n    <>\n      <div ref={ref} tabIndex={0} role=\"region\" aria-label=\"Conversation\" style={{ height: 240, overflow: 'auto' }}>\n        {lines.map((line, i) => (\n          <p key={i}>{line}</p>\n        ))}\n      </div>\n      {!atBottom && (\n        <button type=\"button\" onClick={scrollToBottom}>\n          Latest\n        </button>\n      )}\n    </>\n  );\n}",
       "summary": "What useStickToBottom returns."
     },
     {
@@ -471,7 +469,6 @@
       "import": "@koiwu/react-hooklink-ai",
       "status": "stable",
       "signature": "interface UseTextStream {\n    text: string;\n    status: StreamStatus;\n    error: Error | null;\n    /** True when `stop` ended the answer before the source did. */\n    stopped: boolean;\n    /** Reads a new answer, ending the one before. */\n    start: (request: (signal: AbortSignal) => TextSource | Promise<TextSource>) => Promise<void>;\n    /** Aborts the request and keeps the text that has arrived. */\n    stop: () => void;\n    reset: () => void;\n}",
-      "example": "import { useTextStream } from '@koiwu/react-hooklink-ai';\n\nexport default function Answer() {\n  const answer = useTextStream();\n  return (\n    <>\n      <button type=\"button\" onClick={() => void answer.start((signal) => fetch('/api/answer', { method: 'POST', signal }))}>\n        Ask\n      </button>\n      <button type=\"button\" onClick={answer.stop} disabled={answer.status !== 'streaming'}>\n        Stop\n      </button>\n      <p>{answer.text}</p>\n      {answer.error && <p role=\"alert\">{answer.error.message}</p>}\n    </>\n  );\n}",
       "summary": "What useTextStream returns."
     },
     {
@@ -636,7 +633,6 @@
       "import": "@koiwu/react-hooklink-ai/data",
       "status": "stable",
       "signature": "interface UseDataAnswer {\n    ask: (question: string) => Promise<void>;\n    reset: () => void;\n    status: 'idle' | 'asking' | 'done' | 'error';\n    /** The checked query, to show the person what was computed. */\n    query: DataQuery | null;\n    answer: DataAnswer | null;\n    error: Error | null;\n}",
-      "example": "import { useDataAnswer, type DataAnswerRequest } from '@koiwu/react-hooklink-ai/data';\nimport { useDataSource } from '@koiwu/react-hooklink-data/react';\n\n// Call your model on your server. It sees the question and the column names, not the rows.\nconst model = async ({ tool, question, signal }: DataAnswerRequest): Promise<unknown> => {\n  const response = await fetch('/api/query', { method: 'POST', body: JSON.stringify({ tool, question }), signal });\n  return response.json();\n};\n\nexport default function Ask({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const { ask, answer, query, error } = useDataAnswer(data, { model });\n  return (\n    <>\n      <button type=\"button\" onClick={() => void ask('Total amount by customer')}>\n        Ask\n      </button>\n      {query && <p>Counted with: {JSON.stringify(query)}</p>}\n      {answer?.rows.map((row) => (\n        <p key={row.key}>\n          {row.key}: {row.sum ?? row.count}\n        </p>\n      ))}\n      {error && <p role=\"alert\">{error.message}</p>}\n    </>\n  );\n}",
       "summary": "What useDataAnswer returns."
     },
     {
