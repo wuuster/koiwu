@@ -43,7 +43,7 @@ export const releases: Release[] = [
       {
         heading: 'Changed in `@koiwu/react-hooklink` 1.6.0',
         items: [
-          '`docs/spec.json` lists every export with its import path, signature, a complete example, known traps, server rendering, React Native support and size budget.',
+          '`docs/spec.json` lists every export with its import path, signature, a complete example, known traps, size budget, and what it does on a server and in React Native.',
           'Types such as `HookOptions` and `StorageProvider` can be imported from the single-export paths that use them.',
           'A written stability promise for 1.x.',
         ],
