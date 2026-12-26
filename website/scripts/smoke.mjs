@@ -5,11 +5,11 @@ import { resolve, sep } from 'node:path';
 import { chromium, expect } from '@playwright/test';
 
 const dist = resolve('dist');
-const manifest = name => JSON.parse(readFileSync(`../${name}/package.json`, 'utf8'));
+const released = JSON.parse(readFileSync('released.json', 'utf8'));
 const versions = {
-  '@koiwu/react-hooklink': manifest('react-hooklink').version,
-  '@koiwu/react-hooklink-ui': manifest('react-hooklink-ui').version,
-  '@koiwu/react-hooklink-data': manifest('react-hooklink-data').version,
+  '@koiwu/react-hooklink': released['react-hooklink'],
+  '@koiwu/react-hooklink-ui': released['react-hooklink-ui'],
+  '@koiwu/react-hooklink-data': released['react-hooklink-data'],
 };
 const core = versions['@koiwu/react-hooklink'];
 const browser = await chromium.launch();

@@ -13,32 +13,6 @@ export interface Release {
 /** The history of `@koiwu/react-hooklink`, newest first, written for people choosing a version to upgrade to. */
 export const releases: Release[] = [
   {
-    version: '1.6.0',
-    date: '',
-    headline: 'A spec of every export, and a check for agent-built code',
-    summary: 'Every package ships a machine-readable spec of its exports. A lint plugin, a check command and a setup command help coding agents use Hooklink correctly. A stability promise covers 1.x. No existing API changes.',
-    sections: [
-      {
-        heading: 'New',
-        items: [
-          '`docs/spec.json` in each package: every export with its import path, signature, traps and review notes.',
-          '`@koiwu/eslint-plugin-hooklink`: lint rules for the mistakes that compile and look right.',
-          '`@koiwu/hooklink-check`: lint, type check and accessibility test in one command, and a GitHub Action.',
-          '`@koiwu/hooklink-init`: sets a project up for coding agents.',
-          'A Claude Code plugin.',
-        ],
-      },
-      {
-        heading: 'Changed in `@koiwu/react-hooklink` 1.6.0',
-        items: [
-          'Each export can be imported from its own path, such as `@koiwu/react-hooklink/useDebounce`.',
-          'A smaller `useForm`, and a size budget for every export.',
-          'A stability promise for 1.x.',
-        ],
-      },
-    ],
-  },
-  {
     version: '1.5.0',
     date: '',
     headline: 'A package for AI features, and the docs over MCP',

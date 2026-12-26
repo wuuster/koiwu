@@ -1,14 +1,12 @@
-// Keep labels, install commands and exported projects aligned with this build.
-import core from '../../node_modules/@koiwu/react-hooklink/package.json?raw';
-import ui from '../../node_modules/@koiwu/react-hooklink-ui/package.json?raw';
-import data from '../../node_modules/@koiwu/react-hooklink-data/package.json?raw';
-import ai from '../../node_modules/@koiwu/react-hooklink-ai/package.json?raw';
+// The versions on npm, which the site describes. The packages in this repository can be ahead of them.
+// Keep labels, install commands and exported projects to these, and change released.json after a release.
+import released from '../released.json';
 
 export const packageVersions = {
-  core: (JSON.parse(core) as { version: string }).version,
-  ui: (JSON.parse(ui) as { version: string }).version,
-  data: (JSON.parse(data) as { version: string }).version,
-  ai: (JSON.parse(ai) as { version: string }).version,
+  core: released['react-hooklink'],
+  ui: released['react-hooklink-ui'],
+  data: released['react-hooklink-data'],
+  ai: released['react-hooklink-ai'],
 };
 export const version = packageVersions.core;
 export const releaseLine = version.split('.').slice(0, 2).join('.');
