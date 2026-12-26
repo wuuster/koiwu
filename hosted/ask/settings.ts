@@ -6,9 +6,15 @@ export interface Settings {
   /** The most dollars a day, or null for no cap. */
   dailyCapUsd: number | null;
   log: boolean;
-  /** Days a question is kept. */
+  /** Days a question is kept: at most the 90 that the privacy policy promises. */
   logDays: number;
 }
+
+/** What the website's privacy policy promises. Change the policy first. */
+export const MAX_LOG_DAYS = 90;
+export const BACKUP_DAYS = 14;
+/** One question can need several replies, and the most each can cost is set aside first. A cap below this could answer nothing. */
+export const MIN_CAP_USD = 0.1;
 
 type Env = Record<string, string | undefined>;
 
@@ -21,9 +27,15 @@ export function readSettings(env: Env): Settings {
     return set === 'on';
   };
   const cap = value('ASK_DAILY_CAP_USD', 'off');
-  if (cap !== 'off' && !(/^\d+(\.\d+)?$/.test(cap) && Number(cap) > 0)) throw new Error(`ASK_DAILY_CAP_USD is "${env['ASK_DAILY_CAP_USD']}". Use off, or dollars such as 2 or 0.50.`);
-  const days = value('ASK_LOG_DAYS', '90');
-  if (!/^[1-9]\d{0,3}$/.test(days)) throw new Error(`ASK_LOG_DAYS is "${env['ASK_LOG_DAYS']}". Use a whole number of days, such as 90.`);
+  if (cap !== 'off' && !(/^\d+(\.\d+)?$/.test(cap) && Number(cap) >= MIN_CAP_USD)) throw new Error(`ASK_DAILY_CAP_USD is "${env['ASK_DAILY_CAP_USD']}". Use off, or dollars such as 2 or 0.50, and at least ${MIN_CAP_USD.toFixed(2)}.`);
+  const logDays = readLogDays(env);
   const apiKey = (env['ANTHROPIC_API_KEY'] ?? '').trim();
-  return { enabled: onOff('ASK_ENABLED') && apiKey !== '', apiKey, dailyCapUsd: cap === 'off' ? null : Number(cap), log: onOff('ASK_LOG'), logDays: Number(days) };
+  return { enabled: onOff('ASK_ENABLED') && apiKey !== '', apiKey, dailyCapUsd: cap === 'off' ? null : Number(cap), log: onOff('ASK_LOG'), logDays };
+}
+
+/** On its own, because cleaning up must work also when another setting is wrong. */
+export function readLogDays(env: Env): number {
+  const days = (env['ASK_LOG_DAYS'] ?? '').trim() || String(MAX_LOG_DAYS);
+  if (!/^[1-9]\d?$/.test(days) || Number(days) > MAX_LOG_DAYS) throw new Error(`ASK_LOG_DAYS is "${env['ASK_LOG_DAYS']}". Use a whole number of days from 1 to ${MAX_LOG_DAYS}, which is what the privacy policy promises.`);
+  return Number(days);
 }

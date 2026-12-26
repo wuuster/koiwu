@@ -1,9 +1,11 @@
-// POST /ask streams an answer as plain text, which useTextStream reads. POST /ask/feedback takes a thumbs up or down.
+// POST /ask gives an answer as plain text, which useTextStream reads. POST /ask/feedback takes a thumbs up or down.
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { Answerer, Turn } from './answer';
+import { databaseFailure, failure } from './failure';
 import type { QuestionLog } from './log';
 import type { Settings } from './settings';
+import { OverLimit } from './spend';
 
 export const MAX_BODY = 32 * 1024;
 export const MAX_QUESTION = 1000;
@@ -12,6 +14,7 @@ const MAX_TURN = 6000;
 /** Answers being written at once. nginx limits each address; this limits everyone together. */
 const MAX_AT_ONCE = 10;
 const MAX_MS = 60_000;
+const LIMIT = 'The docs assistant has reached its limit for today.';
 
 export interface AskOptions {
   answer: Answerer;
@@ -122,7 +125,6 @@ export function createAskServer({ answer, log, settings, origins, routes }: AskO
     const given = asked(body);
     if (!given) return reply(res, 400, `Send a question of up to ${MAX_QUESTION} characters.`);
     if (!settings.enabled) return reply(res, 503, 'The docs assistant is turned off.');
-    if (settings.dailyCapUsd !== null && log.spentToday() >= settings.dailyCapUsd) return reply(res, 503, 'The docs assistant has reached its limit for today.');
     if (busy >= MAX_AT_ONCE) return reply(res, 503, 'The docs assistant is busy. Try again in a minute.');
 
     busy += 1;
@@ -139,15 +141,18 @@ export function createAskServer({ answer, log, settings, origins, routes }: AskO
         log.add({ id, chat: given.chat, question: given.question, answer: '', answered: false, askedFrom, pages: [], botGuess, tokensIn: 0, tokensOut: 0, costUsd: 0, ms: Date.now() - started, ...entry });
       } catch (error) {
         // The visitor has the answer already. A full disk must not turn it into a failure.
-        console.error('A question could not be saved:', (error as Error).message);
+        console.error('A question could not be saved:', databaseFailure(error));
       }
     };
 
     // Ends the model's work, and its cost, when the visitor presses Stop or leaves.
     const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(new Error('timeout')), MAX_MS);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      stop.abort();
+    }, MAX_MS);
     res.on('close', () => stop.abort());
-    let sent = '';
     let costUsd = 0;
     const begin = () => {
       if (!res.headersSent) {
@@ -166,21 +171,21 @@ export function createAskServer({ answer, log, settings, origins, routes }: AskO
       const result = await answer(
         { question: given.question, history: given.history, page: askedFrom },
         (piece) => {
-          sent += piece;
           begin();
           res.write(piece);
         },
-        { signal: stop.signal, onUsage: (usd) => { costUsd += usd; log.addSpend(usd); } },
+        { signal: stop.signal, reserve: (usd) => log.reserve(usd, settings.dailyCapUsd), onCost: (usd) => (costUsd += usd) },
       );
       begin();
       res.end();
-      save({ answer: result.text, answered: result.answered, pages: result.pages, tokensIn: result.tokensIn, tokensOut: result.tokensOut, costUsd: result.costUsd });
+      save({ answer: result.text, answered: result.answered, rejected: result.rejected, pages: result.pages, tokensIn: result.tokensIn, tokensOut: result.tokensOut, costUsd: result.costUsd });
     } catch (error) {
       const left = stop.signal.aborted && res.destroyed;
-      save({ answer: sent, costUsd, error: left ? 'stopped' : describe(error) });
+      const kind = left ? 'stopped' : timedOut ? 'timeout' : failure(error);
+      save({ costUsd, error: kind });
       if (left) return;
-      if (!left) console.error('A question failed:', describe(error));
-      // Once words have gone out, the only way to say that the answer failed is to break it off.
+      if (error instanceof OverLimit) return reply(res, 503, LIMIT);
+      console.error('A question failed:', kind);
       if (res.headersSent) res.destroy();
       else reply(res, 503, 'The docs assistant can’t answer right now. Try again later.');
     } finally {
@@ -188,12 +193,6 @@ export function createAskServer({ answer, log, settings, origins, routes }: AskO
       busy -= 1;
     }
   }
-}
-
-/** The kind of failure, without the request in it. An API error's message can be long. */
-function describe(error: unknown): string {
-  const { status, name, message } = error as { status?: number; name?: string; message?: string };
-  return `${status ? `${status} ` : ''}${name ?? 'Error'}: ${(message ?? '').slice(0, 200)}`;
 }
 
 function reply(res: ServerResponse, status: number, text: string) {
