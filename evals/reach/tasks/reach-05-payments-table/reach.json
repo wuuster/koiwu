@@ -1,0 +1,1 @@
+{"id": "reach-05-payments-table", "area": "data", "fits": ["createDataSource", "createInlineSource", "useDataSource", "useDataView", "useDataSummary", "useDataSummaries", "useDataViewState", "DataTable", "DataFilters", "FileDrop"]}

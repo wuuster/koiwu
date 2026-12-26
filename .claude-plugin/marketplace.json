@@ -1,0 +1,15 @@
+{
+  "name": "hooklink",
+  "owner": {
+    "name": "Koiwu Beyan",
+    "url": "https://koiwu.com"
+  },
+  "description": "The Hooklink plugin for Claude Code.",
+  "plugins": [
+    {
+      "name": "hooklink",
+      "source": "./hooklink-claude-plugin",
+      "description": "Builds React UIs with Hooklink: the hosted Hooklink MCP server, and skills that read the installed packages' notes for agents and check the code against Hooklink's lint rules."
+    }
+  ]
+}

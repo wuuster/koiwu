@@ -1,0 +1,730 @@
+{
+  "$comment": "Hand-written parts of @koiwu/react-hooklink's spec: traps, review notes and server rendering, by export. Written from docs/gotchas.md and docs/server-rendering.md; keep them in step. scripts/spec.mjs adds them to docs/spec.json.",
+  "$size": {
+    "budget": 1024,
+    "$comment": "The gzipped bytes one export may add to an app that bundles it alone with unused code dropped, React left out, as react-hooklink/scripts/size.mjs measures it. Every export gets this budget unless its own size says otherwise, with a reason. An exception goes as soon as the export fits again."
+  },
+  "$noTraps": [
+    "createReducerHook",
+    "createSelectableContext",
+    "createStrictContext",
+    "FormPathError",
+    "useArray",
+    "useAsyncReducer",
+    "useBoolean",
+    "useClickOutside",
+    "useClipboard",
+    "useCookie",
+    "useDerivedState",
+    "useElement",
+    "useEventCallback",
+    "useEventListener",
+    "useField",
+    "useFormState",
+    "useIdle",
+    "useInterval",
+    "useKeyStroke",
+    "useMediaQuery",
+    "useMultiStepForm",
+    "useObjectState",
+    "useOnlineStatus",
+    "usePageVisibility",
+    "useReducedMotion",
+    "useResettableState",
+    "useRestoreFocus",
+    "useRovingTabIndex",
+    "useScroll",
+    "useScrollLock",
+    "useStateMachine",
+    "useStateRef",
+    "useTimeout",
+    "useURLState",
+    "useValidation",
+    "useWatch",
+    "useWindowSize"
+  ],
+  "$notSensitive": [
+    "createReducerHook",
+    "createSelectableContext",
+    "createStrictContext",
+    "FormPathError",
+    "useAnnouncer",
+    "useArray",
+    "useAsync",
+    "useAsyncReducer",
+    "useBoolean",
+    "useClickOutside",
+    "useDebounce",
+    "useDerivedState",
+    "useDirtyState",
+    "useElement",
+    "useElementSize",
+    "useEventCallback",
+    "useEventListener",
+    "useField",
+    "useFieldArray",
+    "useFocusTrap",
+    "useFocusVisible",
+    "useForm",
+    "useFormState",
+    "useGlobalState",
+    "useIdle",
+    "useInert",
+    "useIntersectionObserver",
+    "useInterval",
+    "useKeyStroke",
+    "useMediaQuery",
+    "useMultiStepForm",
+    "useObjectState",
+    "useOnlineStatus",
+    "usePageVisibility",
+    "usePrevious",
+    "useReducedMotion",
+    "useResettableState",
+    "useRestoreFocus",
+    "useRovingTabIndex",
+    "useScroll",
+    "useScrollLock",
+    "useStateMachine",
+    "useStateRef",
+    "useThrottle",
+    "useTimeout",
+    "useValidation",
+    "useWatch",
+    "useWindowSize"
+  ],
+  "useDebounce": {
+    "traps": [
+      {
+        "id": "unstable-value",
+        "text": "Values are compared with Object.is, so a new object or array on every render never settles. Pass a primitive, state, or a value from useMemo."
+      }
+    ],
+    "review": [
+      "The value passed in is a primitive, state, or comes from useMemo."
+    ],
+    "replaces": [
+      "debounce-effect"
+    ],
+    "serverRendering": "Returns the value given."
+  },
+  "useThrottle": {
+    "traps": [
+      {
+        "id": "unstable-value",
+        "text": "Values are compared with Object.is, so a new object or array on every render counts as a change every time. Pass a primitive, state, or a value from useMemo."
+      }
+    ],
+    "review": [
+      "The value passed in is a primitive, state, or comes from useMemo."
+    ],
+    "serverRendering": "Returns the value given."
+  },
+  "usePrevious": {
+    "traps": [
+      {
+        "id": "unstable-value",
+        "text": "Values are compared with Object.is, so an object or array made during render is new every time, and the component re-renders until React stops it with \"Too many re-renders\". Pass a primitive, state, or a value from useMemo."
+      }
+    ],
+    "review": [
+      "The value passed in is a primitive, state, or comes from useMemo."
+    ],
+    "serverRendering": "Returns undefined."
+  },
+  "useAsync": {
+    "serverRendering": "Reports loading.",
+    "traps": [
+      {
+        "id": "unstable-deps",
+        "text": "An object or array made during render, put in the dependency list, is new every time, and the component re-renders until React stops it with \"Too many re-renders\"."
+      }
+    ],
+    "review": [
+      "Every dependency is a primitive, state, or comes from useMemo."
+    ]
+  },
+  "useElementSize": {
+    "serverRendering": "Width and height are zero.",
+    "traps": [
+      {
+        "id": "ref-read-while-rendering",
+        "text": "Take ref out as you call it (const { ref, width } = useElementSize()). Writing size.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports."
+      }
+    ],
+    "review": [
+      "The size is read from the hook's values, not from the ref during render, and zero before the first measurement is handled."
+    ]
+  },
+  "useIntersectionObserver": {
+    "serverRendering": "Returns false.",
+    "traps": [
+      {
+        "id": "ref-read-while-rendering",
+        "text": "Take ref out as you call it. Writing result.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports."
+      }
+    ],
+    "review": [
+      "Visibility is read from isIntersecting, not from the ref during render."
+    ]
+  },
+  "useFocusVisible": {
+    "serverRendering": "Returns false.",
+    "traps": [
+      {
+        "id": "ref-read-while-rendering",
+        "text": "Take ref out as you call it. Writing result.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports."
+      }
+    ],
+    "review": [
+      "CSS :focus-visible couldn't do this; the hook is used only for what CSS can't reach."
+    ]
+  },
+  "useLocalStorage": {
+    "serverRendering": "Starts from the initial value.",
+    "traps": [
+      {
+        "id": "saved-state-is-json",
+        "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked, so data from an older version of the app can come back."
+      }
+    ],
+    "review": [
+      "The saved value is plain JSON, and data from an older version is checked where that matters."
+    ],
+    "replaces": [
+      "local-storage-state"
+    ],
+    "sensitive": [
+      {
+        "kind": "browser-storage",
+        "note": "Saves the value as plain JSON text in localStorage, which any script on the page can read and which stays after the tab closes. Keep tokens, card and account numbers out of it."
+      }
+    ]
+  },
+  "useSessionStorage": {
+    "serverRendering": "Starts from the initial value.",
+    "traps": [
+      {
+        "id": "saved-state-is-json",
+        "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked."
+      }
+    ],
+    "sensitive": [
+      {
+        "kind": "browser-storage",
+        "note": "Saves the value as plain JSON text in sessionStorage, which any script on the page can read until the tab closes. Keep tokens, card and account numbers out of it."
+      }
+    ],
+    "review": [
+      "The saved value is plain JSON, and it is fine for it to end with the tab."
+    ]
+  },
+  "usePersistedState": {
+    "serverRendering": "Starts from the initial value.",
+    "traps": [
+      {
+        "id": "saved-state-is-json",
+        "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked, so data from an older version of the app can come back."
+      }
+    ],
+    "sensitive": [
+      {
+        "kind": "browser-storage",
+        "note": "Saves the value as plain JSON text in the storage it is given, localStorage by default. Keep tokens, card and account numbers out of it."
+      }
+    ],
+    "review": [
+      "The saved value is plain JSON, and data from an older version is checked where that matters.",
+      "Changes other code makes to the same provider are not expected to show up."
+    ]
+  },
+  "useGlobalState": {
+    "serverRendering": "Starts from the initial value.",
+    "traps": [
+      {
+        "id": "first-initial-value-wins",
+        "text": "One value is kept per key for the page, and the first component to reach the screen decides its initial value. Give each key one initial value and one type everywhere."
+      }
+    ],
+    "review": [
+      "Every call with the same key passes the same initial value and type."
+    ]
+  },
+  "useURLState": {
+    "serverRendering": "Starts from the initial value.",
+    "sensitive": [
+      {
+        "kind": "url",
+        "note": "Puts the value in the page address, which stays in browser history and server logs and goes with every shared link."
+      }
+    ],
+    "review": [
+      "The value is fine to share in a link, since it shows in the address bar and in history."
+    ]
+  },
+  "useMediaQuery": {
+    "serverRendering": "Returns its second argument, so pass the answer the server should render.",
+    "replaces": [
+      "match-media-effect"
+    ],
+    "review": [
+      "serverValue is the answer the server should render, so the first client render matches it."
+    ]
+  },
+  "useCookie": {
+    "serverRendering": "Returns its second argument.",
+    "sensitive": [
+      {
+        "kind": "cookie",
+        "note": "Writes a cookie that any script on the page can read, since document.cookie can't set HttpOnly. SameSite is Lax unless set; Secure is on only when asked for or with SameSite None."
+      }
+    ],
+    "review": [
+      "It doesn't hold an auth token or anything else that should be HttpOnly.",
+      "Server rendering passes the cookie's value as the second argument where the first render needs it."
+    ]
+  },
+  "useOnlineStatus": {
+    "serverRendering": "Returns its argument, true by default.",
+    "review": [
+      "true isn't taken to mean a request will succeed: failures are still handled."
+    ]
+  },
+  "usePageVisibility": {
+    "serverRendering": "Returns its argument, true by default.",
+    "review": [
+      "Work paused while the tab is hidden starts again when it is shown."
+    ]
+  },
+  "useScroll": {
+    "serverRendering": "Returns zero.",
+    "review": [
+      "The throttle suits what the position drives, and a target from useElement is null-safe."
+    ]
+  },
+  "useWindowSize": {
+    "serverRendering": "Returns zero.",
+    "review": [
+      "Zero during server rendering is handled, or CSS does the layout instead."
+    ]
+  },
+  "useElement": {
+    "serverRendering": "Returns null.",
+    "review": [
+      "The node it returns is read after render, and code handles null while the element is missing."
+    ]
+  },
+  "useIdle": {
+    "serverRendering": "Returns false.",
+    "review": [
+      "What happens when the person goes idle is undone when they come back."
+    ]
+  },
+  "useReducedMotion": {
+    "serverRendering": "Returns its argument, true by default.",
+    "review": [
+      "Motion starts only when it returns false, and the calm version renders first."
+    ]
+  },
+  "useRovingTabIndex": {
+    "serverRendering": "Starts from initialIndex.",
+    "size": {
+      "budget": 1250,
+      "reason": "A group has to keep one usable Tab stop whatever happens to its items: they can be removed, disabled, hidden by CSS (which needs the same hidden-content check the focus trap uses), renumbered or hidden by a style rule as the window changes size. A smaller version left a group with no way in by keyboard. Measured 1,174 bytes in 1.6."
+    },
+    "review": [
+      "The element around the items spreads getContainerProps() and each item spreads getItemProps(index).",
+      "The group has a role and a name, such as role=\"toolbar\" with aria-label."
+    ]
+  },
+  "useFocusTrap": {
+    "serverRendering": "Does nothing until the page has loaded.",
+    "traps": [
+      {
+        "id": "no-escape-close",
+        "text": "It keeps Tab inside and returns focus when active turns off, but it does not close on Escape. Add useKeyStroke('esc', close)."
+      },
+      {
+        "id": "no-aria",
+        "text": "It adds no ARIA. The element needs role=\"dialog\", aria-modal=\"true\" and a name."
+      }
+    ],
+    "review": [
+      "A native <dialog> with showModal() wasn't enough here.",
+      "Escape closes the modal, and the element has role, aria-modal and a name."
+    ],
+    "size": {
+      "budget": 1750,
+      "reason": "Keeping focus inside needs the tabbable-element finder (radio groups, hidden and inert content), a stack so nested traps hand control back, recovery when the focused element is removed, and focus restoration. Each is behaviour a smaller trap gets wrong, and the review chose correctness over size. Measured 1,690 bytes in 1.6."
+    }
+  },
+  "useInert": {
+    "serverRendering": "Does nothing until the page has loaded.",
+    "traps": [
+      {
+        "id": "modal-placement",
+        "text": "It only makes what sits beside the modal inert, never what the modal sits inside. Render the modal next to the page content or in a portal."
+      }
+    ],
+    "review": [
+      "The ref is on the modal itself, which sits beside the content it makes inert, not inside it."
+    ]
+  },
+  "useAnnouncer": {
+    "serverRendering": "The function it returns does nothing on the server.",
+    "traps": [
+      {
+        "id": "announce-in-render",
+        "text": "Call the function from an event handler or an effect, not while rendering."
+      }
+    ],
+    "review": [
+      "Messages are announced from an event or an effect, not during render.",
+      "'assertive' is kept for what can't wait, such as an error."
+    ]
+  },
+  "useForm": {
+    "serverRendering": "Renders the initial values.",
+    "traps": [
+      {
+        "id": "spread-field-props",
+        "text": "Spread all of form.field(path) on the input, and form.errorProps(path) on the element that shows the message, or the message is not tied to the input."
+      },
+      {
+        "id": "focus-needs-ref",
+        "text": "A failed submit focuses the first invalid field only if its input got the ref from form.field."
+      }
+    ],
+    "review": [
+      "Every input spreads form.field(path), and every message element spreads form.errorProps(path).",
+      "Rules for each item of a list use * in the path, such as lines.*.amount."
+    ],
+    "size": {
+      "budget": 5900,
+      "reason": "One engine behind every form hook: path-safe nested values (no prototype writes), stable keys for list items so messages follow their items, per-field subscriptions so one keystroke renders one field, numbered checks so a late answer never overwrites a newer one, server errors dropped when their field changed, and focus on the first invalid field. Field-array edits now load only with useFieldArray. Checking is about 1,000 of its bytes; making it load only when used would make a field's message appear after a wait instead of on blur, so it stays. Measured 5,731 bytes in 1.6."
+    }
+  },
+  "useFieldArray": {
+    "traps": [
+      {
+        "id": "index-as-key",
+        "text": "Use item.key as the React key, not the index: the index moves when an item is removed, and an item's messages go with its key."
+      }
+    ],
+    "review": [
+      "The list renders with key={item.key}."
+    ],
+    "serverRendering": "Returns the form's initial items."
+  },
+  "useDirtyState": {
+    "traps": [
+      {
+        "id": "mark-clean-event",
+        "text": "markClean(value) takes the value that was saved. Passing markClean straight to onClick gives it the click event."
+      }
+    ],
+    "review": [
+      "markClean is given the value that was saved, once the save has succeeded."
+    ],
+    "serverRendering": "Not dirty; the value given is the baseline."
+  },
+  "useAutoSave": {
+    "traps": [
+      {
+        "id": "no-retry",
+        "text": "A failed save is not retried by itself: the next change, or flush(), tries again."
+      }
+    ],
+    "review": [
+      "A failed save is shown to the person, since it isn't retried until the next change."
+    ],
+    "sensitive": [
+      {
+        "kind": "passes-through",
+        "note": "Passes the whole value to your save function after each change, so it carries whatever the form holds."
+      }
+    ],
+    "serverRendering": "Status is idle and save is not called."
+  },
+  "inspector": {
+    "summary": "Developer tools that copy the values your hooks hold so you can look at them. Nothing is collected before enable() is called.",
+    "status": "experimental",
+    "traps": [
+      {
+        "id": "inspector-in-production",
+        "text": "inspector.enable() copies hook values, cookies and saved data included. Call it only behind a development check your bundler removes, such as import.meta.env.DEV."
+      }
+    ],
+    "review": [
+      "inspector.enable() sits behind a development-only check."
+    ],
+    "sensitive": [
+      {
+        "kind": "copies-values",
+        "note": "Once enabled, keeps copies of the values the hooks hold, cookies and saved data included."
+      }
+    ],
+    "serverRendering": "Can be imported. Hooks report from effects, which do not run on the server, so entries() stays empty."
+  },
+  "useInterval": {
+    "replaces": [
+      "interval-effect"
+    ],
+    "review": [
+      "null is passed to pause, rather than an interval started and cleared by hand."
+    ],
+    "serverRendering": "No timer starts."
+  },
+  "useEventListener": {
+    "replaces": [
+      "event-listener-effect"
+    ],
+    "review": [
+      "The target is the one meant (the window by default), and options such as passive suit the event."
+    ],
+    "serverRendering": "Nothing is listened to."
+  },
+  "useClipboard": {
+    "sensitive": [
+      {
+        "kind": "clipboard",
+        "note": "Copies text to the system clipboard, where other apps can read it."
+      }
+    ],
+    "review": [
+      "copy runs from a click or key press, and a failure (error) is shown to the person."
+    ],
+    "serverRendering": "copied is false. copy() needs the browser."
+  },
+  "createReducerHook": {
+    "review": [
+      "It is called once at module level, not inside a component.",
+      "Each handler returns the new state and doesn't change the state it is given."
+    ],
+    "serverRendering": "Starts from the initial state."
+  },
+  "createSelectableContext": {
+    "review": [
+      "It is created at module level, not inside a component.",
+      "The provider gets a new value for each change, never the old one changed in place.",
+      "A selector that builds a new object or array passes isEqual."
+    ],
+    "serverRendering": "The Provider and the selector work: the component renders with the value given."
+  },
+  "createStrictContext": {
+    "review": [
+      "It is created at module level, not inside a component.",
+      "Every component that calls its hook renders inside its provider."
+    ],
+    "serverRendering": "The Provider and the hook work: the component renders with the value given."
+  },
+  "FormPathError": {
+    "review": [
+      "A path built from data, such as a key from a server, is checked or the error caught, since a bad path throws."
+    ],
+    "serverRendering": "Can be imported and thrown; it uses nothing from the browser."
+  },
+  "useArray": {
+    "review": [
+      "The list changes only through its helpers or setItems, never by changing items in place."
+    ],
+    "serverRendering": "Starts from the initial items."
+  },
+  "useAsyncReducer": {
+    "review": [
+      "The reducer stays pure: the async work is in a function passed to dispatch.",
+      "An async action uses the latest state it is given, not state captured when it started."
+    ],
+    "serverRendering": "Starts from the initial state, with nothing pending."
+  },
+  "useBoolean": {
+    "review": [
+      "toggle or the setter's function form is used where the next value depends on the current one."
+    ],
+    "serverRendering": "Starts from the initial value."
+  },
+  "useClickOutside": {
+    "review": [
+      "The returned ref is on the element, and a button that opens it is inside that element.",
+      "Content the element renders through a portal is handled, since it counts as outside."
+    ],
+    "serverRendering": "Returns its ref; nothing is listened to."
+  },
+  "useDerivedState": {
+    "review": [
+      "Every call with the same key passes the same initial value and type.",
+      "A selector that builds a new object or array passes isEqual."
+    ],
+    "serverRendering": "Starts from the initial value, with the selector applied."
+  },
+  "useEventCallback": {
+    "review": [
+      "The function it returns is called from events and effects, not during render."
+    ],
+    "serverRendering": "Returns the function; do not call it while rendering."
+  },
+  "useField": {
+    "review": [
+      "The input spreads the field's props, and its message element spreads its error props."
+    ],
+    "serverRendering": "Returns the form's initial value."
+  },
+  "useFormState": {
+    "review": [
+      "It is used where a component shows only form-wide state, such as a submit button or a list of problems."
+    ],
+    "serverRendering": "Returns the form's first state."
+  },
+  "useKeyStroke": {
+    "review": [
+      "The keys don't take over a shortcut the browser or a screen reader needs.",
+      "A single-key shortcut such as '?' sets ignoreInputs, so typing in a field doesn't trigger it."
+    ],
+    "serverRendering": "Nothing is listened to."
+  },
+  "useMultiStepForm": {
+    "review": [
+      "Each step's check runs before the step is left."
+    ],
+    "serverRendering": "Starts at the first step."
+  },
+  "useObjectState": {
+    "review": [
+      "Nested objects are replaced whole, since updates merge one level deep."
+    ],
+    "serverRendering": "Starts from the initial object."
+  },
+  "useResettableState": {
+    "review": [
+      "reset restores the initial value the component was given, which is what the person expects to get back."
+    ],
+    "serverRendering": "Starts from the initial value."
+  },
+  "useRestoreFocus": {
+    "review": [
+      "It is paired with whatever moves focus in, unless useFocusTrap already does both."
+    ],
+    "serverRendering": "Does nothing."
+  },
+  "useScrollLock": {
+    "review": [
+      "The lock turns off when the modal closes or unmounts."
+    ],
+    "serverRendering": "Nothing is locked."
+  },
+  "useStateMachine": {
+    "review": [
+      "A definition declared outside the component has as const.",
+      "Every transition the UI offers is listed in the definition."
+    ],
+    "serverRendering": "Starts in the initial state."
+  },
+  "useStateRef": {
+    "review": [
+      "The ref is read in event handlers and effects for the latest value, and the state is what renders."
+    ],
+    "serverRendering": "Starts from the initial value."
+  },
+  "useTimeout": {
+    "review": [
+      "null is passed to cancel, rather than a timeout started and cleared by hand."
+    ],
+    "serverRendering": "No timer starts."
+  },
+  "useValidation": {
+    "review": [
+      "The value is a primitive or memoized, and an async check uses its abort signal."
+    ],
+    "serverRendering": "Runs validate while rendering, so keep it free of browser values."
+  },
+  "useWatch": {
+    "review": [
+      "It watches one path where only one field matters, since watching everything renders on every change."
+    ],
+    "serverRendering": "Returns the form's initial values."
+  },
+  "AsyncAction": {
+    "summary": "An action that is itself asynchronous work: it is given dispatch and getState."
+  },
+  "AsyncDispatch": {
+    "summary": "The dispatch of useAsyncReducer: takes a plain action, or an async one whose result it returns."
+  },
+  "AsyncState": {
+    "summary": "What useAsync returns: the data, the error, whether it is loading, and reload."
+  },
+  "AutoSave": {
+    "summary": "What useAutoSave returns: the status, the last error, when it saved, and controls."
+  },
+  "ContextProviderProps": {
+    "summary": "The props of the providers the context helpers make."
+  },
+  "DirtyState": {
+    "summary": "What useDirtyState returns: whether the value changed, its baseline and markClean."
+  },
+  "ErrorProps": {
+    "summary": "The props to spread onto the element that shows a field’s error."
+  },
+  "FieldArray": {
+    "summary": "What useFieldArray returns: the items of a list field and the calls that change it."
+  },
+  "FieldArrayItem": {
+    "summary": "One item of a list field, with a key that stays with it when items move."
+  },
+  "FieldRules": {
+    "summary": "How one form field is validated, and when."
+  },
+  "Form": {
+    "summary": "What useForm returns: values, errors, the props for fields and the form, and calls that change them."
+  },
+  "FormMessages": {
+    "summary": "The messages a form announces, to replace."
+  },
+  "FormState": {
+    "summary": "What useFormState reads from a form: errors, submitting and the rest."
+  },
+  "HookOptions": {
+    "summary": "Options every value-holding hook takes: a label shown by the inspector."
+  },
+  "IntersectionOptions": {
+    "summary": "When useIntersectionObserver reports: the root, margin and thresholds."
+  },
+  "MultiStepForm": {
+    "summary": "What useMultiStepForm returns: the step, where it is among them, and the moves."
+  },
+  "MultiStepOptions": {
+    "summary": "The options of useMultiStepForm."
+  },
+  "ObjectUpdate": {
+    "summary": "A change to useObjectState: some of the fields, or a function that returns them."
+  },
+  "RovingTabIndex": {
+    "summary": "What useRovingTabIndex returns: the active item and the props for the list and its items."
+  },
+  "ScrollPosition": {
+    "summary": "A scroll position in pixels."
+  },
+  "Size": {
+    "summary": "A width and height in pixels."
+  },
+  "StandardSchema": {
+    "summary": "A validation schema that follows Standard Schema, such as one from Zod or Valibot."
+  },
+  "StateMachine": {
+    "summary": "What useStateMachine returns: the state, send and can."
+  },
+  "StoredState": {
+    "summary": "What the storage hooks return: the value, its setter, and a call that forgets it."
+  },
+  "UseContextSelector": {
+    "summary": "The hook createSelectableContext makes: reads one part of the context value."
+  },
+  "ValidateOn": {
+    "summary": "When a field is validated: on change, on blur, or on submit."
+  },
+  "Validation": {
+    "summary": "What useValidation returns about a value."
+  },
+  "SubmitResult": {
+    "summary": "What onSubmit may return to show errors the server found."
+  }
+}

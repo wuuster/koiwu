@@ -1,0 +1,226 @@
+{
+  "$comment": "Hand-written parts of @koiwu/react-hooklink-ai's spec, by export. scripts/spec.mjs adds them to docs/spec.json.",
+  "$noTraps": [
+    "DataQueryError",
+    "describeColumnsForModel",
+    "queryTool",
+    "statusFromAISDK",
+    "useFormSuggestions",
+    "useStickToBottom",
+    "validateQuery"
+  ],
+  "$notSensitive": [
+    "DataQueryError",
+    "fromAISDK",
+    "MessageList",
+    "statusFromAISDK",
+    "StreamingText",
+    "ToolCall",
+    "useStickToBottom",
+    "useStreamAnnouncer",
+    "useTextStream",
+    "validateQuery"
+  ],
+  "useDataAnswer": {
+    "sensitive": [
+      {
+        "kind": "sent-to-model",
+        "note": "Sends the question and the data's column names and types to your model call. No row values are sent; the figures are computed in the page."
+      }
+    ],
+    "traps": [
+      {
+        "id": "model-number",
+        "text": "The figures are in answer.rows, computed by the engine as exact text. A number in the model's own words wasn't computed: show the rows' figures."
+      }
+    ],
+    "review": [
+      "The figures shown are from answer.rows, as text, not from the model's reply.",
+      "answer.missing, answer.invalid and answer.truncated are shown when they aren't zero or false."
+    ],
+    "serverRendering": "Returns no answer; nothing is asked until ask is called."
+  },
+  "useFormSuggestions": {
+    "sensitive": [
+      {
+        "kind": "sent-to-model",
+        "note": "Sends the field names and labels, any choices you list for them, and the context you pass, to your model call."
+      }
+    ],
+    "review": [
+      "Suggestions go into the form only from accept, acceptAll or the button from acceptProps.",
+      "If the button shows other words, labels.accept makes its name start with them."
+    ],
+    "serverRendering": "Returns no suggestions; nothing is asked until suggest is called."
+  },
+  "useStreamAnnouncer": {
+    "traps": [
+      {
+        "id": "stream-live-region",
+        "text": "Text that is announced by the hook (or StreamingText) and also shown inside aria-live or role=\"alert\" is read token by token, or twice. Show it in an ordinary element and let the hook speak it."
+      }
+    ],
+    "review": [
+      "The text is shown in an element with no aria-live or role=\"alert\".",
+      "status becomes 'done' or 'error' when the stream ends, so the end is said."
+    ],
+    "serverRendering": "Announces nothing on a server."
+  },
+  "StreamingText": {
+    "traps": [
+      {
+        "id": "stream-live-region",
+        "text": "It speaks the text in sentences itself. Put inside aria-live or role=\"alert\", the text is read token by token, or twice: leave the live region out, or set announce=\"off\" when something else speaks it."
+      }
+    ],
+    "review": [
+      "No element around it has aria-live or role=\"alert\"."
+    ],
+    "serverRendering": "Renders what it is given on the server; nothing is announced there."
+  },
+  "ToolCall": {
+    "traps": [
+      {
+        "id": "tool-runs-before-approval",
+        "text": "The component runs nothing. Run the tool only from onApprove, and check on the server that the person approved: a button is not access control."
+      }
+    ],
+    "review": [
+      "The tool runs only from onApprove, and the server checks the approval itself.",
+      "describe names the action in words the person knows, such as \"send the email\", so the buttons say what they approve."
+    ],
+    "serverRendering": "Renders what it is given on the server; nothing is announced there."
+  },
+  "MessageList": {
+    "traps": [
+      {
+        "id": "tool-runs-before-approval",
+        "text": "onApprove and onDeny only report the person's choice. Run the tool only from onApprove, and check on the server that the person approved."
+      }
+    ],
+    "review": [
+      "It has a height, so it can scroll.",
+      "After the person stops an answer, doneMessage is \"Answer stopped\"."
+    ],
+    "serverRendering": "Renders what it is given on the server; nothing is announced there."
+  },
+  "fromAISDK": {
+    "traps": [
+      {
+        "id": "approval-id",
+        "text": "Answer an approval with the call's approvalId, as addToolApprovalResponse({ id: call.approvalId, approved }), not with the tool call's own id."
+      }
+    ],
+    "review": [
+      "The app uses AI SDK 6 or later where it needs approvals: on 5, tool calls show but never ask."
+    ],
+    "serverRendering": "A pure function; safe on a server."
+  },
+  "useTextStream": {
+    "review": [
+      "The signal start is given is passed to the request, so stop ends it.",
+      "The text kept after stop is shown as stopped, not as a finished answer."
+    ],
+    "serverRendering": "Returns the idle state; nothing is read until start is called.",
+    "traps": [
+      {
+        "id": "text-not-protocol",
+        "text": "It reads plain text. A server that sends events or JSON lines needs them decoded first, or the framing is shown as part of the answer."
+      }
+    ]
+  },
+  "useStickToBottom": {
+    "review": [
+      "The element has a height, overflow: auto and tabIndex={0}, and a name if it is a region."
+    ],
+    "serverRendering": "Returns atBottom true; it measures nothing until the page has loaded."
+  },
+  "validateQuery": {
+    "review": [
+      "A model's tool input is checked with it before anything runs, and a DataQueryError is shown, not ignored."
+    ],
+    "serverRendering": "A pure function; safe on a server."
+  },
+  "AISDKStatus": {
+    "summary": "The status of the AI SDK’s useChat."
+  },
+  "Message": {
+    "summary": "One chat message as MessageList shows it, made of text and tool calls."
+  },
+  "MessagePart": {
+    "summary": "A piece of a message: text or a tool call."
+  },
+  "MessageToolCall": {
+    "summary": "A tool call inside a message, with the ids an approval needs."
+  },
+  "StreamStatus": {
+    "summary": "Where a streamed answer is."
+  },
+  "SuggestionField": {
+    "summary": "A field the model may suggest a value for: its label and allowed values."
+  },
+  "SuggestionRequest": {
+    "summary": "What your model function is given: the tool to offer, the context and a signal."
+  },
+  "SuggestionTool": {
+    "summary": "The tool to offer your model for suggestions."
+  },
+  "ToolCallData": {
+    "summary": "One tool call: its name, input, state and output."
+  },
+  "ToolCallState": {
+    "summary": "Where a tool call is, from streaming its input to done, error or denied."
+  },
+  "DataAnswer": {
+    "summary": "The figures a question was answered with, computed by the data engine."
+  },
+  "DataAnswerRequest": {
+    "summary": "What your model function is given: the tool to offer, the question and a signal."
+  },
+  "DataAnswerRow": {
+    "summary": "One row of an answer: a group, its count and its measures."
+  },
+  "DataQuery": {
+    "summary": "The query a model asks for, after it has been checked."
+  },
+  "DataQueryTool": {
+    "summary": "The tool to offer your model for questions about the data."
+  },
+  "DataQueryError": {
+    "summary": "Thrown by validateQuery when a model’s query is not one the columns allow.",
+    "review": [
+      "A caught DataQueryError is shown as a question that couldn’t be answered, and nothing is run."
+    ],
+    "serverRendering": "Can be imported and thrown; it uses nothing from the browser."
+  },
+  "statusFromAISDK": {
+    "review": [
+      "It is given useChat’s status, so the list announces when the answer finishes."
+    ],
+    "serverRendering": "A pure function; safe on a server."
+  },
+  "describeColumnsForModel": {
+    "review": [
+      "Column names and types leave the app in this text; rows don’t."
+    ],
+    "serverRendering": "A pure function; safe on a server.",
+    "sensitive": [
+      {
+        "kind": "sent-to-model",
+        "note": "Its text holds the column names and types, for your prompt. No rows."
+      }
+    ]
+  },
+  "queryTool": {
+    "review": [
+      "The tool is offered on the server, and what the model returns goes through validateQuery."
+    ],
+    "serverRendering": "A pure function; safe on a server.",
+    "sensitive": [
+      {
+        "kind": "sent-to-model",
+        "note": "The tool it describes holds the column names and types. No rows."
+      }
+    ]
+  }
+}

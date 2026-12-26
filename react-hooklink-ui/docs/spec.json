@@ -1,0 +1,2237 @@
+{
+  "specVersion": 1,
+  "package": "@koiwu/react-hooklink-ui",
+  "version": "0.2.2",
+  "entries": [
+    "@koiwu/react-hooklink-ui/charts",
+    "@koiwu/react-hooklink-ui/charts.css",
+    "@koiwu/react-hooklink-ui/forms",
+    "@koiwu/react-hooklink-ui/forms.css",
+    "@koiwu/react-hooklink-ui/table",
+    "@koiwu/react-hooklink-ui/table.css"
+  ],
+  "exports": [
+    {
+      "name": "AreaChart",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "function AreaChart(props: Omit<LineChartProps, 'area'>): react.JSX.Element",
+      "summary": "`LineChart` with the area under each line filled.",
+      "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), a From and To form under it narrows the range without dragging.",
+      "serverRendering": "Renders its frame on the server with no data; the chart is drawn in the browser.",
+      "review": [
+        "Its numbers come from the engine through the shared view, not from rows reshaped in React."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { AreaChart } from '@koiwu/react-hooklink-ui/charts';\nimport '@koiwu/react-hooklink-ui/charts.css'; // once, at the app's root\n\nexport default function SalesArea({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  return <AreaChart data={data} label=\"Sales over time\" x=\"date\" y=\"amount\" />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "BarChart",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "function BarChart({ data, state, groupBy, measures, stacked, limit, sort, ...base }: BarChartProps): react.JSX.Element",
+      "summary": "Horizontal bars, one per value of a column, from a count, sum, mean, minimum or maximum. Choosing a bar filters the shared view.",
+      "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), Enter or Space filters by the current item, and Shift adds to the selection.",
+      "serverRendering": "Renders its frame on the server with no data; the chart is drawn in the browser.",
+      "review": [
+        "Its numbers come from the engine through the shared view, not from rows reshaped in React."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { BarChart } from '@koiwu/react-hooklink-ui/charts';\nimport '@koiwu/react-hooklink-ui/charts.css'; // once, at the app's root\n\nexport default function Revenue({ files = null }: { files?: File[] | null }) {\n  // A money column is decimal with its scale, so totals are exact.\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  return <BarChart data={data} label=\"Revenue by region\" groupBy=\"region\" measures={[{ column: 'amount', fn: 'sum' }]} />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "BarChartProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "interface BarChartProps extends LinkedProps {\n    /** The column whose values are the bars. */\n    groupBy: string;\n    /** What each bar measures. Default: how many rows. */\n    measures?: Array<{\n        column: string;\n        fn: 'count' | 'sum' | 'mean' | 'min' | 'max';\n        label?: string;\n    }>;\n    /** With more than one measure: stack them in one bar (they must add up to something) rather than side by side. */\n    stacked?: boolean;\n    /** Most bars. Default 20. */\n    limit?: number;\n    /** `value` (largest first, the default), `key`, or `none` (the order of the file). */\n    sort?: 'value' | 'key' | 'none';\n}",
+      "summary": "The props of BarChart."
+    },
+    {
+      "name": "CandlestickChart",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "function CandlestickChart({ data, state, time, open, high, low, close, volume, bucket, timeZone, ...base }: CandlestickChartProps): react.JSX.Element",
+      "summary": "Open, high, low and close for each period. A period with no records is a gap, not a flat candle. Candles are made from records in time order: open is the earliest record's open, close the latest record's close.",
+      "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), a From and To form under it narrows the range without dragging.",
+      "serverRendering": "Renders its frame on the server with no data; the chart is drawn in the browser.",
+      "review": [
+        "The open, high, low and close columns are the right way round, and timeZone says which day a time falls on."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { CandlestickChart } from '@koiwu/react-hooklink-ui/charts';\nimport '@koiwu/react-hooklink-ui/charts.css'; // once, at the app's root\n\nexport default function Prices({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  return <CandlestickChart data={data} label=\"Daily price\" time=\"date\" open=\"open\" high=\"high\" low=\"low\" close=\"close\" bucket=\"day\" />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "CandlestickChartProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "interface CandlestickChartProps extends LinkedProps {\n    time: string;\n    open: string;\n    high: string;\n    low: string;\n    close: string;\n    volume?: string;\n    /** One candle per `minute`, `hour`, `day`, `week` (from Monday), `month` or `year`. Default `day`. */\n    bucket?: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';\n    /** The time zone whose calendar the buckets follow, such as `America/New_York`. Default `UTC`. */\n    timeZone?: string;\n}",
+      "summary": "The props of CandlestickChart."
+    },
+    {
+      "name": "ChartBaseProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "interface ChartBaseProps {\n    /** The chart's name, shown above it and read aloud: \"Orders by city\". */\n    label: string;\n    /** Height in pixels. */\n    height?: number;\n    labels?: Partial<ChartLabels>;\n    className?: string;\n    classNames?: ClassNames<ChartPart>;\n}",
+      "summary": "What every chart accepts besides its data."
+    },
+    {
+      "name": "ChartLabels",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "interface ChartLabels {\n    viewAsTable: string;\n    viewAsChart: string;\n    loading: string;\n    empty: string;\n    error: string;\n    /** \"Showing 2,000 of 872,000 points.\" */\n    sampled: (shown: number, rows: number) => string;\n    /** \"3 groups are not shown.\" */\n    truncated: (hidden: number) => string;\n    tableLimited: (shown: number, total: number) => string;\n    instructions: string;\n    rangeLegend: (column: string) => string;\n    rangeFrom: string;\n    rangeTo: string;\n    apply: string;\n    clear: string;\n    rangeSet: (from: string, to: string) => string;\n    rangeCleared: string;\n    rangeStart: (value: string) => string;\n    selected: (names: string) => string;\n    cleared: string;\n    other: string;\n    missingValues: (n: number) => string;\n    invalidRows: (n: number) => string;\n    skippedRows: (n: number) => string;\n}",
+      "summary": "The words a chart says. Pass `labels` to replace any of them (a translation, say)."
+    },
+    {
+      "name": "ChartPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "type ChartPart = 'root' | 'caption' | 'legend' | 'plot' | 'status' | 'table' | 'toggle' | 'notes' | 'range'",
+      "summary": "The parts of a chart that classNames can style."
+    },
+    {
+      "name": "defaultChartLabels",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "const defaultChartLabels: ChartLabels",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./charts entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "summary": "The words the charts say, in English.",
+      "serverRendering": "A constant; safe anywhere.",
+      "review": [
+        "Every word replaced keeps its meaning, so a screen reader user hears the same thing."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { defaultChartLabels, LineChart } from '@koiwu/react-hooklink-ui/charts';\nimport '@koiwu/react-hooklink-ui/charts.css'; // once, at the app's root\n\n// The words a chart says, in English: replace the ones you need.\nconst labels = { ...defaultChartLabels, empty: 'No sales yet' };\n\nexport default function Sales({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  return <LineChart data={data} label=\"Sales\" x=\"date\" y=\"amount\" labels={labels} />;\n}",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "DonutChart",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "function DonutChart({ data, state, groupBy, measure, slices, ...base }: DonutChartProps): react.JSX.Element",
+      "summary": "A ring of shares: the biggest values of a column, and the rest together. Choosing a slice filters the shared view.",
+      "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), Enter or Space filters by the current item, and Shift adds to the selection.",
+      "serverRendering": "Renders its frame on the server with no data; the chart is drawn in the browser.",
+      "review": [
+        "It shows parts of a whole: the measure is a count or a sum, with no negative values."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { DonutChart } from '@koiwu/react-hooklink-ui/charts';\nimport '@koiwu/react-hooklink-ui/charts.css'; // once, at the app's root\n\nexport default function Channels({ files = null }: { files?: File[] | null }) {\n  // A money column is decimal with its scale, so totals are exact.\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  return <DonutChart data={data} label=\"Share by channel\" groupBy=\"channel\" measure={{ column: 'amount', fn: 'sum' }} />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "DonutChartProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "interface DonutChartProps extends LinkedProps {\n    groupBy: string;\n    /** What a slice measures. Default: how many rows. Must add up to a whole (counts, sums). */\n    measure?: {\n        column: string;\n        fn: 'count' | 'sum';\n        label?: string;\n    };\n    /** Most slices before the rest are put together as \"Other\". Default 6. */\n    slices?: number;\n}",
+      "summary": "The props of DonutChart."
+    },
+    {
+      "name": "Histogram",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "function Histogram({ data, state, column, bins, ...base }: HistogramProps): react.JSX.Element",
+      "summary": "How many rows fall in each equal-width bin of a number column. Choosing bins, or typing two values, filters the shared view to that range.",
+      "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), Enter or Space filters by the current item, and Shift adds to the selection. With a shared view (state), a From and To form under it narrows the range without dragging.",
+      "serverRendering": "Renders its frame on the server with no data; the chart is drawn in the browser.",
+      "review": [
+        "It is used for one numeric column, not for categories."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { Histogram } from '@koiwu/react-hooklink-ui/charts';\nimport '@koiwu/react-hooklink-ui/charts.css'; // once, at the app's root\n\nexport default function OrderSizes({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  return <Histogram data={data} label=\"Order sizes\" column=\"amount\" bins={20} />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "HistogramProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "interface HistogramProps extends LinkedProps {\n    /** The number or date column to count. */\n    column: string;\n    /** How many bins, 1 to 500. Default 20. */\n    bins?: number;\n}",
+      "summary": "The props of Histogram."
+    },
+    {
+      "name": "LineChart",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "function LineChart({ data, state, x, y, buckets, area, ...base }: LineChartProps): react.JSX.Element",
+      "summary": "Lines over a date, time or number. Big data is reduced in the worker so every spike and dip is kept. Choosing two points on the line, or typing two values, filters the shared view to that range.",
+      "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), a From and To form under it narrows the range without dragging.",
+      "serverRendering": "Renders its frame on the server with no data; the chart is drawn in the browser.",
+      "review": [
+        "Its numbers come from the engine through the shared view, not from rows reshaped in React."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { LineChart } from '@koiwu/react-hooklink-ui/charts';\nimport '@koiwu/react-hooklink-ui/charts.css'; // once, at the app's root\n\nexport default function Sales({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  return <LineChart data={data} label=\"Sales over time\" x=\"date\" y=\"amount\" />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "LineChartProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "interface LineChartProps extends LinkedProps {\n    /** The column along the bottom: a date, a time or a number. */\n    x: string;\n    /** The column or columns drawn as lines (at most eight). */\n    y: string | string[];\n    /** The number of slices of the x axis kept in full: each keeps its first, last, lowest and highest value. Default 600. */\n    buckets?: number;\n    /** Fill under each line. */\n    area?: boolean;\n}",
+      "summary": "The props of LineChart."
+    },
+    {
+      "name": "ScatterChart",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "function ScatterChart({ data, state, x, y, limit, ...base }: ScatterChartProps): react.JSX.Element",
+      "summary": "One dot per row, up to a limit; beyond it an even sample (with the extremes of both axes) is drawn and the chart says how many of how many. Choosing a range on x filters the shared view.",
+      "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure with a caption and a text summary; the plot is a named group with aria-roledescription=\"chart\", and a button swaps it for a table of the same numbers.",
+      "keyboard": "Tab reaches the plot. Arrow keys move between points, Home and End go to the first and last, Page Up and Page Down jump by a tenth, and Escape clears. Tab also reaches the table view button. With a shared view (state), a From and To form under it narrows the range without dragging.",
+      "serverRendering": "Renders its frame on the server with no data; the chart is drawn in the browser.",
+      "review": [
+        "Both columns are numbers or dates, and the person isn’t led to read a sample as every row."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { ScatterChart } from '@koiwu/react-hooklink-ui/charts';\nimport '@koiwu/react-hooklink-ui/charts.css'; // once, at the app's root\n\nexport default function PriceAndQuantity({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  return <ScatterChart data={data} label=\"Price against quantity\" x=\"quantity\" y=\"amount\" />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "ScatterChartProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "interface ScatterChartProps extends LinkedProps {\n    x: string;\n    y: string;\n    /** Most points drawn, 1 to 10,000. Default 2,000. Past it, an even sample that keeps the extremes is drawn and the chart says so. */\n    limit?: number;\n}",
+      "summary": "The props of ScatterChart."
+    },
+    {
+      "name": "Sparkline",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "function Sparkline({ data, state, x, y, label, width, height, className }: SparklineProps): react.JSX.Element",
+      "summary": "A tiny line with no axes, for a table cell or a stat card. Its numbers are in its text alternative; it has no table view of its own.",
+      "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "An image (role=\"img\") whose name gives the first, last, lowest and highest value.",
+      "keyboard": "None: it takes no focus.",
+      "serverRendering": "Renders its frame on the server with no data; the chart is drawn in the browser.",
+      "review": [
+        "Its label says what the line is, and a figure near it gives the value."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { Sparkline } from '@koiwu/react-hooklink-ui/charts';\nimport '@koiwu/react-hooklink-ui/charts.css'; // once, at the app's root\n\nexport default function Trend({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  return <Sparkline data={data} label=\"Sales trend\" x=\"date\" y=\"amount\" />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "SparklineProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "interface SparklineProps extends Omit<LinkedProps, 'labels' | 'classNames'> {\n    x: string;\n    y: string;\n    /** Name for screen readers: \"Revenue, last 90 days\". */\n    label: string;\n    /** Width and height in pixels. Default 120 by 28. */\n    width?: number;\n    height?: number;\n    className?: string;\n}",
+      "summary": "The props of Sparkline."
+    },
+    {
+      "name": "StatCard",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "function StatCard({ data, state, column, fn, title, unit, trend, ...base }: StatCardProps): react.JSX.Element",
+      "summary": "One headline number for the rows the shared view matches, with an optional sparkline. The number is exact, as the engine computes it.",
+      "docs": "docs/charts.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Draws DOM SVG."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/charts.css",
+      "role": "A figure captioned with the name of the number.",
+      "keyboard": "None: it takes no focus.",
+      "serverRendering": "Renders its title and a dash on the server; the figure is computed in the browser.",
+      "review": [
+        "The number is shown as the engine's exact text, not passed through Number()."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { StatCard } from '@koiwu/react-hooklink-ui/charts';\nimport '@koiwu/react-hooklink-ui/charts.css'; // once, at the app's root\n\nexport default function Total({ files = null }: { files?: File[] | null }) {\n  // A money column is decimal with its scale, so totals are exact.\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  return <StatCard data={data} title=\"Total sales\" column=\"amount\" fn=\"sum\" />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/charts.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "StatCardProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "interface StatCardProps extends Omit<LinkedProps, 'label' | 'height' | 'classNames'> {\n    /** The column to summarize. */\n    column: string;\n    /** What to show: the sum, mean, count, smallest or largest. Default `sum`. */\n    fn?: 'sum' | 'mean' | 'count' | 'min' | 'max';\n    /** Name above the number. Default: the column's header. */\n    title?: string;\n    /** Shown after the number (\"USD\", \"ms\"). */\n    unit?: string;\n    /** A date column to draw a sparkline from the same rows. */\n    trend?: {\n        x: string;\n    };\n}",
+      "summary": "The props of StatCard."
+    },
+    {
+      "name": "useLinkedQuery",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink-ui/charts",
+      "status": "stable",
+      "signature": "function useLinkedQuery(state: UseDataViewState | undefined, own: string[]): Query",
+      "summary": "The query for a chart that is linked to a shared view: every filter and the search, except the filters on the columns the chart itself lets a person choose. A chart that hid its own choice would show only what is chosen and leave nothing to change the choice to.",
+      "client": true,
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./charts entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "serverRendering": "Returns the query for the state it is given.",
+      "review": [
+        "The columns given are the chart’s own, so it shows every value it can be filtered by."
+      ],
+      "example": "import { useDataSource, useDataView, useDataViewState } from '@koiwu/react-hooklink-data/react';\nimport { useLinkedQuery } from '@koiwu/react-hooklink-ui/charts';\n\nexport default function RowsBesideAChart({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const state = useDataViewState();\n  // Every filter in the shared state except the chart's own, on \"region\".\n  const query = useLinkedQuery(state, ['region']);\n  const { total } = useDataView(data, query, { offset: 0, limit: 1 });\n  return <p>{total} rows match the other filters</p>;\n}",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "Binding",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type Binding<T extends object> = {\n    form: Form<T>;\n    name: Path<T>;\n} | {\n    form?: undefined;\n    name?: string;\n}",
+      "summary": "Where a component gets its value from: a form from `useForm` and the path of a field in it, or neither, and then you pass `value` and `onChange` yourself."
+    },
+    {
+      "name": "Checkbox",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function Checkbox<T extends object>(props: CheckboxProps<T>): react.JSX.Element",
+      "summary": "A checkbox with its label. Bound to a form it holds a boolean.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native checkbox with a label.",
+      "keyboard": "Tab reaches it and Space toggles it.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "It is a yes or no that takes effect on submit; a setting that takes effect at once is a Switch."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { Checkbox } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Terms() {\n  const form = useForm({ initialValues: { agree: false }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <Checkbox form={form} name=\"agree\" label=\"I accept the terms\" />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "CheckboxGroup",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function CheckboxGroup<T extends object>(props: CheckboxGroupProps<T>): ReactNode",
+      "summary": "Pick any number of options. Bound to a form it holds a list of the chosen values.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A fieldset of native checkboxes, named by its legend.",
+      "keyboard": "Tab moves between the boxes and Space toggles one.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "The field’s value is a list, starting as an array, and the group has one label."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { CheckboxGroup } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Pizza() {\n  const form = useForm({ initialValues: { toppings: [] as string[] }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <CheckboxGroup\n        form={form}\n        name=\"toppings\"\n        label=\"Toppings\"\n        options={[\n          { value: 'basil', label: 'Basil' },\n          { value: 'olives', label: 'Olives' },\n        ]}\n      />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "CheckboxGroupPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type CheckboxGroupPart = FieldPart | 'option' | 'input' | 'text'",
+      "summary": "The parts of CheckboxGroup that classNames can style."
+    },
+    {
+      "name": "CheckboxGroupProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type CheckboxGroupProps<T extends object> = ChoiceBase & Binding<T> & {\n    options: readonly Option[];\n    value?: readonly string[];\n    defaultValue?: readonly string[];\n    onValueChange?: (value: string[]) => void;\n    classNames?: ClassNames<CheckboxGroupPart>;\n}",
+      "summary": "The props of CheckboxGroup."
+    },
+    {
+      "name": "CheckboxPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type CheckboxPart = FieldPart | 'input'",
+      "summary": "The parts of Checkbox that classNames can style."
+    },
+    {
+      "name": "CheckboxProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type CheckboxProps<T extends object> = FieldChrome & Binding<T> & Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size'> & {\n    /** Neither on nor off, as for a \"select all\" that covers some items. The browser and screen readers report it as mixed. */\n    indeterminate?: boolean;\n    classNames?: ClassNames<CheckboxPart>;\n}",
+      "summary": "The props of Checkbox."
+    },
+    {
+      "name": "ClassNames",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type ClassNames<Part extends string> = Partial<Record<Part, string>>",
+      "summary": "Class names to add to the parts of a component, by part name."
+    },
+    {
+      "name": "Combobox",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function Combobox<T extends object>(props: ComboboxProps<T>): react.ReactNode",
+      "summary": "A text input with a list of options that narrows as the person types, following the ARIA combobox pattern: arrow keys move through the list, Enter chooses, Escape closes, and the number of results is announced. The value is the chosen option's `value`, or the text itself with `allowCustom`.",
+      "docs": "docs/components/combobox.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "An input with role=\"combobox\" that controls a listbox of options; the number of results is announced.",
+      "keyboard": "Down and Up open the list and move through it, Enter chooses without submitting the form, and Escape closes it.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "Options from a server pass filter={false} and come from onInputChange.",
+        "A list longer than limit (100) is narrowed by the text or fetched, since only limit options are drawn."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { Combobox } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Country() {\n  const form = useForm({ initialValues: { country: '' }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <Combobox\n        form={form}\n        name=\"country\"\n        label=\"Country\"\n        options={[\n          { value: 'fr', label: 'France' },\n          { value: 'gh', label: 'Ghana' },\n        ]}\n      />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "ComboboxOption",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface ComboboxOption {\n    value: string;\n    /** What is shown, and what typing is matched against. */\n    label: string;\n    disabled?: boolean;\n}",
+      "summary": "One choice of a Combobox."
+    },
+    {
+      "name": "ComboboxPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type ComboboxPart = FieldPart | 'input' | 'combobox' | 'popup' | 'listbox' | 'option' | 'empty' | 'status'",
+      "summary": "The parts of Combobox that classNames can style."
+    },
+    {
+      "name": "ComboboxProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type ComboboxProps<T extends object> = FieldChrome & Binding<T> & Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size' | 'value' | 'defaultValue' | 'onChange' | 'role' | 'list'> & {\n    options: readonly ComboboxOption[];\n    /** The chosen option's `value`, for use without a form. `''` is nothing chosen. */\n    value?: string;\n    defaultValue?: string;\n    onValueChange?: (value: string) => void;\n    /** Called as the person types. To load options from a server, set options from it and pass `filter={false}`. */\n    onInputChange?: (text: string) => void;\n    /** Which options match the text. Default: the label contains it, ignoring case. `false` shows all of `options`. */\n    filter?: false | ((option: ComboboxOption, text: string) => boolean);\n    /** Accept text that is not an option. The value is then the text itself. Default `false`. */\n    allowCustom?: boolean;\n    /** The most options shown at once. Default 100. */\n    limit?: number;\n    /** Shown, and announced, when nothing matches. Default: \"No results\". */\n    emptyLabel?: string;\n    /** Announced when the list changes. Default: \"5 results\". */\n    resultsLabel?: (count: number) => string;\n    classNames?: ClassNames<ComboboxPart>;\n}",
+      "summary": "The props of Combobox."
+    },
+    {
+      "name": "Control",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface Control {\n    id: string;\n    'aria-describedby'?: string;\n    'aria-invalid'?: true;\n    required?: boolean;\n    disabled?: boolean;\n    readOnly?: boolean;\n}",
+      "summary": "What goes on the control itself, so that the label, hint and message are tied to it."
+    },
+    {
+      "name": "CurrencyField",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function CurrencyField<T extends object>(props: CurrencyFieldProps<T>): react.ReactNode",
+      "summary": "An amount of money. The value is a decimal string such as `\"12.50\"` and never a floating point number, so cents cannot drift: `\"0.10\"` stays `\"0.10\"`. It allows only as many places as the currency has, and fills them in when the field is left.",
+      "docs": "docs/components/numbers-and-money.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A text input with a label and the currency symbol beside it.",
+      "keyboard": "Standard text input keys.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "sensitive": [
+        {
+          "kind": "money",
+          "note": "Holds an amount as an exact decimal string. Keep it a string; a JavaScript number rounds it."
+        }
+      ],
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        },
+        {
+          "id": "currency-as-number",
+          "text": "The value is a decimal string such as \"12.50\". Number() or parseFloat on it can lose a cent: keep the string, send it to the server as it is, or use a decimal library.",
+          "level": "advisory"
+        }
+      ],
+      "review": [
+        "The amount stays a string from the field to the server, never a JavaScript number.",
+        "currency is set, so the decimal places fit it (JPY has none)."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { CurrencyField } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Payment() {\n  const form = useForm({ initialValues: { amount: '' }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      {/* The value is decimal text such as \"12.50\", never a float. */}\n      <CurrencyField form={form} name=\"amount\" label=\"Amount\" currency=\"EUR\" />\n      <button>Save</button>\n    </form>\n  );\n}"
+    },
+    {
+      "name": "CurrencyFieldPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type CurrencyFieldPart = FieldPart | 'input' | 'currency'",
+      "summary": "The parts of CurrencyField that classNames can style."
+    },
+    {
+      "name": "CurrencyFieldProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type CurrencyFieldProps<T extends object> = FieldChrome & Binding<T> & Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size' | 'value' | 'defaultValue' | 'onChange'> & {\n    /** The amount as a decimal string such as `\"12.50\"`, for use without a form. */\n    value?: string;\n    defaultValue?: string;\n    onValueChange?: (value: string) => void;\n    /** An ISO 4217 code such as `\"USD\"`. It shows the currency's symbol and sets the number of decimal places. */\n    currency?: string;\n    /** Language for the symbol. Default `'en-US'`. */\n    locale?: string;\n    /** Decimal places, when you want something other than the currency's own. */\n    digits?: number;\n    /** Allow amounts below zero. Default `false`. */\n    allowNegative?: boolean;\n    decimalSeparator?: Separator;\n    classNames?: ClassNames<CurrencyFieldPart>;\n}",
+      "summary": "The props of CurrencyField."
+    },
+    {
+      "name": "cx",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "const cx: (...names: (string | false | null | undefined)[]) => string | undefined",
+      "summary": "Joins class names, leaving out what is empty.",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "Nothing to check beyond the class names it joins."
+      ],
+      "example": "import { cx } from '@koiwu/react-hooklink-ui/forms';\n\n// Joins class names, leaving out the false ones.\nexport const buttonClass = (active: boolean) => cx('button', active && 'button-active');",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "DateField",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function DateField<T extends object>({ type, ...props }: DateFieldProps<T>): react.JSX.Element",
+      "summary": "The browser's own date (or time, month, week) picker, with a label, hint and message. The value is the text the browser gives: `YYYY-MM-DD` for a date, empty when nothing is chosen. It is never a `Date`, so a time zone cannot move it a day.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native date or time input with a label.",
+      "keyboard": "The browser's own date input keys.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        },
+        {
+          "id": "date-as-date",
+          "text": "The value is the browser's text such as \"2026-12-17\", not a Date. For a date, new Date() on it reads midnight UTC, which shows the day before west of UTC: compare or send the text.",
+          "level": "advisory"
+        }
+      ],
+      "review": [
+        "The value is kept as the text the browser gives, and min and max are text of the same form."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { DateField } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Deadline() {\n  const form = useForm({ initialValues: { due: '' }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <DateField form={form} name=\"due\" label=\"Due date\" min=\"2026-01-01\" />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "sensitive": []
+    },
+    {
+      "name": "DateFieldProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type DateFieldProps<T extends object> = Omit<TextFieldProps<T>, 'type' | 'min' | 'max'> & {\n    /** Which native picker. Default: `'date'`. */\n    type?: 'date' | 'datetime-local' | 'time' | 'month' | 'week';\n    /** The earliest value, in the format the value has: `2026-01-31` for a date. */\n    min?: string;\n    max?: string;\n}",
+      "summary": "The props of DateField."
+    },
+    {
+      "name": "ErrorSummary",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function ErrorSummary<T extends object>({ form, title, labels, headingLevel, className, classNames }: ErrorSummaryProps<T>): react.JSX.Element | null",
+      "summary": "Lists what needs fixing, each message a link that moves focus to its field. It shows only while there is something to fix, and does not take focus: after a failed submit, the form already moves it to the first invalid field.",
+      "docs": "docs/components/errors.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A section named by its heading, listing each error as a link.",
+      "keyboard": "Tab moves through the links; Enter moves focus to the field.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "It is given the form and sits at the top of it; it isn't given focus by hand, since the form already moves focus to the first invalid field."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { ErrorSummary, TextField } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Subscribe() {\n  const form = useForm({\n    initialValues: { email: '' },\n    fields: { email: { validate: (value) => (String(value).includes('@') ? undefined : 'Enter an email address') } },\n    onSubmit: (values) => console.log(values),\n  });\n  return (\n    <form {...form.formProps}>\n      <ErrorSummary form={form} title=\"Check these fields\" labels={{ email: 'Email' }} />\n      <TextField form={form} name=\"email\" type=\"email\" label=\"Email\" />\n      <button>Subscribe</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "ErrorSummaryPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type ErrorSummaryPart = 'root' | 'title' | 'list' | 'item' | 'link' | 'formError'",
+      "summary": "The parts of ErrorSummary that classNames can style."
+    },
+    {
+      "name": "ErrorSummaryProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface ErrorSummaryProps<T extends object> {\n    form: Form<T>;\n    /** The heading. Default: \"There is a problem\". */\n    title?: ReactNode;\n    /** Names for fields, by path, shown before their messages: `{ email: 'Email' }`. */\n    labels?: Readonly<Record<string, string>>;\n    /** Heading level, 2 to 6. Default 2. */\n    headingLevel?: 2 | 3 | 4 | 5 | 6;\n    className?: string;\n    classNames?: ClassNames<ErrorSummaryPart>;\n}",
+      "summary": "The props of ErrorSummary."
+    },
+    {
+      "name": "Field",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function Field({ label, hint, error, required, disabled, readOnly, id, errorId, labelId: givenLabelId, kind, inline, className, classNames, children, }: FieldProps): react.JSX.Element",
+      "summary": "The label, hint and message around a control, wired together. Every component of the package uses it, and you can use it around your own control.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A label, hint and error tied to the control you render; a fieldset or radiogroup for a set of controls.",
+      "keyboard": "That of the control you render.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "Your own control inside it takes the ids Field gives, so its label, hint and message are read with it."
+      ],
+      "example": "import { Field } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Nickname() {\n  // A label, hint and error wired to a control of your own: spread what it gives you onto the control.\n  return (\n    <Field label=\"Nickname\" hint=\"Shown to others\">\n      {(control) => <input {...control} />}\n    </Field>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "FieldChrome",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface FieldChrome {\n    label: ReactNode;\n    hint?: ReactNode;\n    /** The message to show. With a `form`, the form's own message for the field is used instead. */\n    error?: ReactNode;\n    className?: string;\n}",
+      "summary": "What every field component takes besides the native props of its control."
+    },
+    {
+      "name": "FieldPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type FieldPart = 'root' | 'label' | 'required' | 'control' | 'hint' | 'error'",
+      "summary": "The parts of Field that classNames can style."
+    },
+    {
+      "name": "FieldProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface FieldProps {\n    label: ReactNode;\n    /** Help that is read with the control. */\n    hint?: ReactNode;\n    /** The message to show. Leave it out when the value is fine. */\n    error?: ReactNode;\n    required?: boolean;\n    disabled?: boolean;\n    readOnly?: boolean;\n    /** The `id` for the control. Default: made for you. */\n    id?: string;\n    /** The `id` for the message, when something else already refers to it. */\n    errorId?: string;\n    /** The `id` for the label, when something else (a list of options) is named by it. */\n    labelId?: string;\n    /**\n     * `'control'` (default) labels one control with a `<label>`. `'radiogroup'` and `'group'` label\n     * several controls: a `radiogroup` can say it is invalid, a `group` is a `fieldset`.\n     */\n    kind?: 'control' | 'radiogroup' | 'group';\n    /** Put the label beside the control, as for a checkbox. */\n    inline?: boolean;\n    className?: string;\n    classNames?: ClassNames<FieldPart>;\n    children: (control: Control) => ReactNode;\n}",
+      "summary": "The props of Field."
+    },
+    {
+      "name": "FileDrop",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function FileDrop<T extends object>(props: FileDropProps<T>): ReactNode",
+      "summary": "Choose files with a button, or drop them on the area. The button is always there, so nobody has to drag. Files that do not fit `accept`, `maxSize` or `maxFiles` are turned away with a message, and the list of chosen files can be edited with its remove buttons. Bound to a form it holds a `File[]`.",
+      "docs": "docs/components/filedrop.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A button that opens the file picker, a list of chosen files with a remove button each, and a status that says how many.",
+      "keyboard": "Tab reaches the button and each remove button; Enter or Space presses them. Dropping files is optional.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "sensitive": [
+        {
+          "kind": "passes-through",
+          "note": "Hands the files the user chooses to onFilesChange, or to the form's value. It reads only their name, size, type and date, and sends nothing."
+        }
+      ],
+      "review": [
+        "accept, maxSize and maxFiles are set where the files have limits, and the server checks them again."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { FileDrop } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Upload() {\n  const form = useForm({ initialValues: { photos: [] as File[] }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      {/* The server checks the type and size again. */}\n      <FileDrop form={form} name=\"photos\" label=\"Photos\" accept=\"image/*\" multiple maxSize={5 * 1024 * 1024} maxFiles={4} />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ]
+    },
+    {
+      "name": "FileDropPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type FileDropPart = FieldPart | 'dropzone' | 'button' | 'drop' | 'files' | 'file' | 'name' | 'size' | 'remove' | 'status'",
+      "summary": "The parts of FileDrop that classNames can style."
+    },
+    {
+      "name": "FileDropProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type FileDropProps<T extends object> = FieldChrome & Binding<T> & {\n    /** The files, for use without a form. */\n    files?: readonly File[];\n    defaultFiles?: readonly File[];\n    onFilesChange?: (files: File[]) => void;\n    /** What the browser's picker offers, and what a drop is held to: `image/*,.pdf`. */\n    accept?: string;\n    /** Allow more than one file. New files are added to the ones already chosen. */\n    multiple?: boolean;\n    /** The largest a file can be, in bytes. */\n    maxSize?: number;\n    /** The most files, with `multiple`. */\n    maxFiles?: number;\n    required?: boolean;\n    disabled?: boolean;\n    readOnly?: boolean;\n    id?: string;\n    onBlur?: () => void;\n    /** Called with the files that were turned away and why. */\n    onReject?: (rejections: FileRejection[]) => void;\n    /** The button's name. Default: \"Choose files\", or \"Choose a file\". */\n    buttonLabel?: string;\n    /** Beside the button. Default: \"or drop files here\". */\n    dropLabel?: ReactNode;\n    /** Default: \"Remove photo.png\". */\n    removeLabel?: (file: File) => string;\n    /** Announced when the list changes. Default: \"2 files selected\". */\n    filesLabel?: (count: number) => string;\n    /** The message for files that were turned away. */\n    formatReject?: (rejections: readonly FileRejection[], limits: {\n        accept?: string;\n        maxSize?: number;\n        maxFiles?: number;\n    }) => string;\n    classNames?: ClassNames<FileDropPart>;\n}",
+      "summary": "The props of FileDrop."
+    },
+    {
+      "name": "FileRejection",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface FileRejection {\n    file: File;\n    /** `'type'` is not accepted, `'size'` is too big, `'count'` would be one file too many. */\n    reason: 'type' | 'size' | 'count';\n}",
+      "summary": "A file FileDrop refused, and why."
+    },
+    {
+      "name": "formatSize",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function formatSize(bytes: number): string",
+      "summary": "1536 becomes \"1.5 KB\".",
+      "docs": "docs/components/filedrop.md",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "It is for showing a size to a person, not for comparing limits."
+      ],
+      "example": "import { formatSize } from '@koiwu/react-hooklink-ui/forms';\n\n// 1536 bytes is \"1.5 KB\".\nexport const describeFile = (file: File) => `${file.name}, ${formatSize(file.size)}`;",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "matchesAccept",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function matchesAccept(file: {\n    name: string;\n    type: string;\n}, accept: string | undefined): boolean",
+      "summary": "Whether a file fits an `accept` string such as `image/*,.pdf`, as the browser's own file picker reads it.",
+      "docs": "docs/components/filedrop.md",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "A file that matches is still checked on the server: the name and type come from the person’s machine."
+      ],
+      "example": "import { matchesAccept } from '@koiwu/react-hooklink-ui/forms';\n\n// The test FileDrop applies to its `accept` list.\nexport const images = (files: File[]) => files.filter((file) => matchesAccept(file, 'image/*'));",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "normalizeDecimal",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function normalizeDecimal(text: string, digits: number, allowNegative?: boolean): string",
+      "summary": "Turns what was typed into the decimal string it stands for, with exactly `digits` places: `12` and `12.` and `12.5` become `12.00` and `12.50` for 2 places. Text with no digits is empty, and minus zero has no minus. The value never passes through a floating point number.",
+      "docs": "docs/components/numbers-and-money.md",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "Its result stays a string; turning it into a number rounds money."
+      ],
+      "example": "import { normalizeDecimal } from '@koiwu/react-hooklink-ui/forms';\n\n// \"12.5\" with two digits is \"12.50\": text in, text out, so no float rounding.\nexport const cents = (text: string) => normalizeDecimal(text, 2);",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "NumberField",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function NumberField<T extends object>(props: NumberFieldProps<T>): react.ReactNode",
+      "summary": "A number input. It is a text input with the `spinbutton` role rather than `type=\"number\"`, so what is typed is never lost to the browser's own rules: no scroll-wheel changes, no letters, the same behaviour in every browser. Arrow keys step, and `min` and `max` apply when the field is left. Bound to a form it holds a number, or `undefined` when empty. For money, use `CurrencyField`.",
+      "docs": "docs/components/numbers-and-money.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A text input with role=\"spinbutton\" and its value, minimum and maximum.",
+      "keyboard": "Up and Down step by one step, Page Up and Page Down by ten. The value is held within min and max when the field is left.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "An empty field (undefined, or null without a form) is handled, and min, max and step are set where the value has limits."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { NumberField } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Booking() {\n  const form = useForm({ initialValues: { seats: 1 }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <NumberField form={form} name=\"seats\" label=\"Seats\" min={1} max={50} />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "NumberFieldPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type NumberFieldPart = FieldPart | 'input'",
+      "summary": "The parts of NumberField that classNames can style."
+    },
+    {
+      "name": "NumberFieldProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type NumberFieldProps<T extends object> = FieldChrome & Binding<T> & Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size' | 'value' | 'defaultValue' | 'onChange' | 'min' | 'max' | 'step'> & {\n    /** The number, for use without a form. `null` is an empty field. */\n    value?: number | null;\n    defaultValue?: number;\n    /** Called with the number, or `undefined` when the field is emptied or holds no number yet. */\n    onValueChange?: (value: number | undefined) => void;\n    min?: number;\n    max?: number;\n    /** What the arrow keys add. Default 1; Page Up and Page Down add ten times as much. */\n    step?: number;\n    /** Which mark separates the decimals in what is typed and shown. Default `'.'`. */\n    decimalSeparator?: Separator;\n    classNames?: ClassNames<NumberFieldPart>;\n}",
+      "summary": "The props of NumberField."
+    },
+    {
+      "name": "Option",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface Option {\n    value: string;\n    label: ReactNode;\n    disabled?: boolean;\n}",
+      "summary": "One choice of a Select, RadioGroup, CheckboxGroup or StateSwitch."
+    },
+    {
+      "name": "pageItems",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function pageItems(page: number, count: number, siblings?: number, boundaries?: number): (number | 'gap')[]",
+      "summary": "The page numbers to show: the first and last `boundaries`, the `siblings` on each side of the current page, and `'gap'` where pages are left out. A gap that would hide a single page shows that page instead, so a gap always saves space.",
+      "docs": "docs/components/progress-loading-steps-and-pages.md",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "Page numbers start at 1, and each gap is shown as text, not as a link."
+      ],
+      "example": "import { pageItems } from '@koiwu/react-hooklink-ui/forms';\n\n// Page 5 of 20 is [1, 'gap', 4, 5, 6, 'gap', 20].\nexport const shown = pageItems(5, 20);",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "Pagination",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function Pagination({ page: requested, pageCount, onPageChange, href, siblings, boundaries, label, previousLabel, nextLabel, pageLabel, className, classNames, }: PaginationProps): react.JSX.Element | null",
+      "summary": "Page links for a list that has several pages, as a navigation landmark. The current page says so (`aria-current=\"page\"`), Previous and Next stay focusable at the ends so focus is not lost, and nothing is shown when there is a single page.",
+      "docs": "docs/components/progress-loading-steps-and-pages.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A named nav holding a list of links or buttons, with aria-current=\"page\" on the current one.",
+      "keyboard": "Tab moves through them; Enter follows a link or presses a button.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "With href, each page is a real link the app can serve; without it, onPageChange moves the page."
+      ],
+      "example": "import { useState } from 'react';\nimport { Pagination } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Pages() {\n  const [page, setPage] = useState(1);\n  return <Pagination page={page} pageCount={12} onPageChange={setPage} label=\"Orders pages\" />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "PaginationPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type PaginationPart = 'root' | 'list' | 'item' | 'link' | 'gap' | 'previous' | 'next'",
+      "summary": "The parts of Pagination that classNames can style."
+    },
+    {
+      "name": "PaginationProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface PaginationProps {\n    /** The current page, counting from 1. */\n    page: number;\n    pageCount: number;\n    /** Called with the page the person chose. */\n    onPageChange?: (page: number) => void;\n    /** Make each page a link to this address, so pages can be opened in a new tab and followed by search engines. */\n    href?: (page: number) => string;\n    /** Pages shown on each side of the current one. Default 1. */\n    siblings?: number;\n    /** Pages always shown at each end. Default 1. */\n    boundaries?: number;\n    /** The name of the navigation landmark. Default: \"Pagination\". */\n    label?: string;\n    previousLabel?: ReactNode;\n    nextLabel?: ReactNode;\n    /** The name of a page's link, read aloud. Default: \"Page 3\". */\n    pageLabel?: (page: number) => string;\n    className?: string;\n    classNames?: ClassNames<PaginationPart>;\n}",
+      "summary": "The props of Pagination."
+    },
+    {
+      "name": "PasswordField",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function PasswordField<T extends object>({ showLabel, classNames, ...props }: PasswordFieldProps<T>): ReactNode",
+      "summary": "A password input with a button to show what was typed.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native password input with a button that shows the text (aria-pressed).",
+      "keyboard": "Tab reaches the input, then the show button, which Space or Enter presses.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "sensitive": [
+        {
+          "kind": "credential",
+          "note": "Holds a password. The input has autocomplete=current-password and a button that shows the text."
+        }
+      ],
+      "review": [
+        "autoComplete is new-password on a form that sets a password, and the value isn't logged or kept in storage."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { PasswordField } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function SetPassword() {\n  const form = useForm({ initialValues: { password: '' }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <PasswordField form={form} name=\"password\" label=\"New password\" autoComplete=\"new-password\" />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ]
+    },
+    {
+      "name": "PasswordFieldProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type PasswordFieldProps<T extends object> = Omit<TextFieldProps<T>, 'type'> & {\n    /** The name of the button that shows the password. Default: \"Show password\". */\n    showLabel?: string;\n}",
+      "summary": "The props of PasswordField."
+    },
+    {
+      "name": "ProgressBar",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function ProgressBar({ label, value, max, formatValue, showValue, className, classNames, ...root }: ProgressBarProps): react.JSX.Element",
+      "summary": "A progress bar: the native `<progress>` element with a visible name. With no `value` it is indeterminate, and with reduced motion it stops animating.",
+      "docs": "docs/components/progress-loading-steps-and-pages.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native progress element named by its label.",
+      "keyboard": "None: it takes no focus.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "It has a label, and value is left out while the length is unknown."
+      ],
+      "example": "import { ProgressBar } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Upload({ percent = 40 }: { percent?: number }) {\n  return <ProgressBar label=\"Uploading\" value={percent} max={100} />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "ProgressBarPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type ProgressBarPart = 'root' | 'header' | 'label' | 'value' | 'bar'",
+      "summary": "The parts of ProgressBar that classNames can style."
+    },
+    {
+      "name": "ProgressBarProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface ProgressBarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {\n    /** What is progressing, such as \"Uploading photos\". Always shown: a bar with no name tells nobody anything. */\n    label: ReactNode;\n    /** How far along. Leave it out when the end is not known. */\n    value?: number;\n    /** Default 100. */\n    max?: number;\n    /** How the progress reads. Default: the percentage. */\n    formatValue?: (value: number, max: number) => string;\n    /** Show the progress beside the label. Default `true`. */\n    showValue?: boolean;\n    classNames?: ClassNames<ProgressBarPart>;\n}",
+      "summary": "The props of ProgressBar."
+    },
+    {
+      "name": "RadioGroup",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function RadioGroup<T extends object>(props: RadioGroupProps<T>): ReactNode",
+      "summary": "Pick one of several options, with native radio buttons: arrow keys, right-to-left and submission work as the browser does them.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A radiogroup of native radio buttons, named by its label.",
+      "keyboard": "Tab reaches the group once, and arrow keys move and choose, as native radio buttons do.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "The choices exclude each other, and there is a value selected or an error asks for one."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { RadioGroup } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Delivery() {\n  const form = useForm({ initialValues: { delivery: 'post' }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <RadioGroup\n        form={form}\n        name=\"delivery\"\n        label=\"Delivery\"\n        options={[\n          { value: 'post', label: 'Post' },\n          { value: 'pickup', label: 'Pick up' },\n        ]}\n      />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "RadioGroupPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type RadioGroupPart = FieldPart | 'option' | 'input' | 'text'",
+      "summary": "The parts of RadioGroup that classNames can style."
+    },
+    {
+      "name": "RadioGroupProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type RadioGroupProps<T extends object> = ChoiceBase & Binding<T> & {\n    options: readonly Option[];\n    /** The selected value, for use without a form. */\n    value?: string;\n    defaultValue?: string;\n    onValueChange?: (value: string) => void;\n    classNames?: ClassNames<RadioGroupPart>;\n}",
+      "summary": "The props of RadioGroup."
+    },
+    {
+      "name": "SearchField",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function SearchField<T extends object>(props: SearchFieldProps<T>): react.ReactNode",
+      "summary": "A search input with a button that empties it. Escape empties it too, and Enter calls `onSearch`. Wrap it in `<search>` (or `role=\"search\"`) when it searches the whole site.",
+      "docs": "docs/components/search.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native search input with a label and a clear button.",
+      "keyboard": "Enter searches and Escape clears.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "It sits in a <search> element (or role=\"search\") when it searches the whole site."
+      ],
+      "example": "import { useState } from 'react';\nimport { SearchField } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function OrderSearch() {\n  const [query, setQuery] = useState('');\n  return (\n    <>\n      <SearchField label=\"Search orders\" onSearch={setQuery} />\n      <p>{query ? `Results for ${query}` : 'All orders'}</p>\n    </>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "SearchFieldPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type SearchFieldPart = TextFieldPart | 'search' | 'clear'",
+      "summary": "The parts of SearchField that classNames can style."
+    },
+    {
+      "name": "SearchFieldProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type SearchFieldProps<T extends object> = Omit<TextFieldProps<T>, 'type' | 'classNames'> & {\n    /** The name of the button that empties the field. Default: \"Clear search\". */\n    clearLabel?: string;\n    /** Called with the text when Enter is pressed. */\n    onSearch?: (value: string) => void;\n    classNames?: ClassNames<SearchFieldPart>;\n}",
+      "summary": "The props of SearchField."
+    },
+    {
+      "name": "Select",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function Select<T extends object>(props: SelectProps<T>): ReactNode",
+      "summary": "A native select menu with its label, hint and message.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native select with a label.",
+      "keyboard": "The browser's own select keys.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "A required select has a placeholder that isn’t a valid value."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { Select } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Plan() {\n  const form = useForm({ initialValues: { plan: '' }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <Select\n        form={form}\n        name=\"plan\"\n        label=\"Plan\"\n        placeholder=\"Choose a plan\"\n        options={[\n          { value: 'free', label: 'Free' },\n          { value: 'team', label: 'Team' },\n        ]}\n      />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "SelectPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type SelectPart = FieldPart | 'select' | 'option'",
+      "summary": "The parts of Select that classNames can style."
+    },
+    {
+      "name": "SelectProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type SelectProps<T extends object> = FieldChrome & Binding<T> & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'form' | 'name' | 'size' | 'multiple' | 'children'> & {\n    options: readonly Option[];\n    /** A first, empty option that asks for a choice, such as \"Choose a country\". */\n    placeholder?: string;\n    classNames?: ClassNames<SelectPart>;\n}",
+      "summary": "The props of Select."
+    },
+    {
+      "name": "Skeleton",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function Skeleton({ shape, lines, label, className, classNames, ...root }: SkeletonProps): react.JSX.Element",
+      "summary": "A grey placeholder shaped like what is coming. It is hidden from screen readers unless you give it a `label`, and holds still with reduced motion. Size it with CSS (`width`, `height`) or with `className`, which keeps the stylesheet free of inline styles.",
+      "docs": "docs/components/progress-loading-steps-and-pages.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "Hidden from screen readers, or a status that says its label when one is given.",
+      "keyboard": "None: it takes no focus.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "One Skeleton in a loading area has a label, so the area says it is loading; the rest are hidden."
+      ],
+      "example": "import { Skeleton } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Loading() {\n  return <Skeleton lines={3} label=\"Loading orders\" />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "SkeletonPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type SkeletonPart = 'root' | 'block' | 'label'",
+      "summary": "The parts of Skeleton that classNames can style."
+    },
+    {
+      "name": "SkeletonProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface SkeletonProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {\n    /** `'text'` draws lines (default), `'rect'` one block that fills its width, `'circle'` a round one. */\n    shape?: 'text' | 'rect' | 'circle';\n    /** How many lines, for `'text'`. Default 3. The last one is shorter. */\n    lines?: number;\n    /**\n     * What a screen reader says when the placeholder appears, such as \"Loading comments\". Leave it\n     * out for a placeholder that is not announced, when something else (an `aria-busy` region) says so.\n     */\n    label?: string;\n    classNames?: ClassNames<SkeletonPart>;\n}",
+      "summary": "The props of Skeleton."
+    },
+    {
+      "name": "Slider",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function Slider<T extends object>(props: SliderProps<T>): react.ReactNode",
+      "summary": "A slider for a number in a range, with the browser's own keyboard behaviour (arrows, Page keys, Home and End, and the reverse direction in right-to-left pages). Bound to a form it holds a number.",
+      "docs": "docs/components/slider.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native range input with a label.",
+      "keyboard": "Arrow keys, Page Up, Page Down, Home and End, as a native range does.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "An exact number isn’t needed, or a NumberField is beside it, and formatValue gives units."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { Slider } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Volume() {\n  const form = useForm({ initialValues: { volume: 40 }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <Slider form={form} name=\"volume\" label=\"Volume\" min={0} max={100} formatValue={(v) => `${v}%`} />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "SliderPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type SliderPart = FieldPart | 'input' | 'slider' | 'output'",
+      "summary": "The parts of Slider that classNames can style."
+    },
+    {
+      "name": "SliderProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type SliderProps<T extends object> = FieldChrome & Binding<T> & Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size' | 'value' | 'defaultValue' | 'min' | 'max' | 'step'> & {\n    /** The number, for use without a form. */\n    value?: number;\n    defaultValue?: number;\n    onValueChange?: (value: number) => void;\n    /** Default 0. */\n    min?: number;\n    /** Default 100. */\n    max?: number;\n    /** Default 1. */\n    step?: number;\n    /** How the number reads, aloud and on screen: `(n) => `${n}%``. */\n    formatValue?: (value: number) => string;\n    /** Show the number beside the slider. Default `true`. */\n    showValue?: boolean;\n    classNames?: ClassNames<SliderPart>;\n}",
+      "summary": "The props of Slider."
+    },
+    {
+      "name": "STATE_SWITCH_MAX",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "const STATE_SWITCH_MAX = 7",
+      "summary": "The most states a `StateSwitch` can show.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "works"
+        }
+      },
+      "serverRendering": "A constant; safe anywhere.",
+      "review": [
+        "A list that can grow past it uses a Select or a RadioGroup."
+      ],
+      "example": "import { STATE_SWITCH_MAX } from '@koiwu/react-hooklink-ui/forms';\n\n// More choices than this need a Select or a RadioGroup, not a StateSwitch.\nexport const useASelect = (options: readonly unknown[]) => options.length > STATE_SWITCH_MAX;",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "StateSwitch",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function StateSwitch<T extends object>(props: StateSwitchProps<T>): ReactNode",
+      "summary": "A switch with 2 to 7 states, as a group of radio buttons: ARIA's `switch` role has only on and off, and native radios give arrow keys, right-to-left behaviour and form submission.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A radiogroup of native radio buttons drawn as one switch, named by its label.",
+      "keyboard": "Tab reaches the group once, and arrow keys move and choose, as native radio buttons do.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        },
+        {
+          "id": "state-switch-options",
+          "text": "It shows 2 to 7 states, and throws a RangeError with fewer or more. For more, use a Select or a RadioGroup.",
+          "level": "required",
+          "rule": "hooklink/state-switch-options"
+        }
+      ],
+      "review": [
+        "It has 2 to 7 options, and a label that names the setting."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { StateSwitch } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Status() {\n  const form = useForm({ initialValues: { status: 'open' }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      {/* For 2 to 7 choices; use a Select or RadioGroup for more. */}\n      <StateSwitch\n        form={form}\n        name=\"status\"\n        label=\"Status\"\n        options={[\n          { value: 'open', label: 'Open' },\n          { value: 'closed', label: 'Closed' },\n        ]}\n      />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "sensitive": []
+    },
+    {
+      "name": "StateSwitchPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type StateSwitchPart = 'root' | 'label' | 'required' | 'control' | 'hint' | 'error' | 'option' | 'input' | 'text' | 'track' | 'thumb'",
+      "summary": "The parts of StateSwitch that classNames can style."
+    },
+    {
+      "name": "StateSwitchProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type StateSwitchProps<T extends object> = Omit<RadioGroupProps<T>, 'classNames'> & {\n    classNames?: ClassNames<StateSwitchPart>;\n}",
+      "summary": "The props of StateSwitch."
+    },
+    {
+      "name": "StepItem",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface StepItem {\n    label: ReactNode;\n    description?: ReactNode;\n}",
+      "summary": "One step of Steps."
+    },
+    {
+      "name": "Steps",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function Steps({ steps, current, onStepChange, label, completedLabel, orientation, className, classNames, }: StepsProps): react.JSX.Element",
+      "summary": "Where a person is in a form or process with steps: an ordered list, with `aria-current=\"step\"` on the current one and \"completed\" read after each finished step. It pairs with `useMultiStepForm`: `<Steps steps={...} current={wizard.index} />`.",
+      "docs": "docs/components/progress-loading-steps-and-pages.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A named nav with an ordered list, aria-current=\"step\" on the current step.",
+      "keyboard": "Completed steps are buttons, when onStepChange is given: Tab reaches them and Enter or Space goes back.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "current is the step the person is on, and going back keeps what they entered."
+      ],
+      "example": "import { useState } from 'react';\nimport { Steps } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Checkout() {\n  const [step, setStep] = useState(0);\n  return <Steps label=\"Checkout\" steps={[{ label: 'Cart' }, { label: 'Address' }, { label: 'Payment' }]} current={step} onStepChange={setStep} />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "StepsPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type StepsPart = 'root' | 'list' | 'item' | 'step' | 'marker' | 'text' | 'label' | 'description' | 'status'",
+      "summary": "The parts of Steps that classNames can style."
+    },
+    {
+      "name": "StepsProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface StepsProps {\n    steps: readonly StepItem[];\n    /** The step the person is on, counting from 0. Steps before it are complete. */\n    current: number;\n    /** When given, completed steps become buttons that call it with their index. */\n    onStepChange?: (index: number) => void;\n    /** The name of the navigation landmark. Default: \"Progress\". */\n    label?: string;\n    /** Said after a completed step's name. Default: \"completed\". */\n    completedLabel?: string;\n    orientation?: 'horizontal' | 'vertical';\n    className?: string;\n    classNames?: ClassNames<StepsPart>;\n}",
+      "summary": "The props of Steps."
+    },
+    {
+      "name": "SubmitButton",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function SubmitButton<T extends object>({ form, onClick, className, children, ...button }: SubmitButtonProps<T>): react.JSX.Element",
+      "summary": "The button that submits a form. While the form is submitting it says so (`aria-busy`) and does nothing when pressed, but it stays focusable: a `disabled` button drops the focus the person had.",
+      "docs": "docs/components/errors.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A submit button that sets aria-busy and aria-disabled while submitting, and stays focusable.",
+      "keyboard": "Enter or Space submits.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "It is given the form, so it is busy while the form submits; it isn't disabled, which would drop focus."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { SubmitButton, TextField } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Invite() {\n  const form = useForm({ initialValues: { email: '' }, onSubmit: (values) => console.log(values) });\n  return (\n    <form {...form.formProps}>\n      <TextField form={form} name=\"email\" type=\"email\" label=\"Email\" />\n      {/* It says it is busy while onSubmit runs, so it isn't pressed twice. */}\n      <SubmitButton form={form}>Send invite</SubmitButton>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "SubmitButtonProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type SubmitButtonProps<T extends object> = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'form'> & {\n    form: Form<T>;\n}",
+      "summary": "The props of SubmitButton."
+    },
+    {
+      "name": "Switch",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function Switch<T extends object>(props: SwitchProps<T>): react.JSX.Element",
+      "summary": "An on-or-off switch. For more than two states, use `StateSwitch`.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native checkbox with role=\"switch\".",
+      "keyboard": "Tab reaches it and Space toggles it.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "It is for on or off; a setting with more states uses StateSwitch."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { Switch } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Alerts() {\n  const form = useForm({ initialValues: { emails: true }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <Switch form={form} name=\"emails\" label=\"Email me about new orders\" />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "SwitchPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type SwitchPart = CheckboxPart | 'track' | 'thumb'",
+      "summary": "The parts of Switch that classNames can style."
+    },
+    {
+      "name": "SwitchProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type SwitchProps<T extends object> = Omit<CheckboxProps<T>, 'classNames' | 'indeterminate'> & {\n    classNames?: ClassNames<SwitchPart>;\n}",
+      "summary": "The props of Switch."
+    },
+    {
+      "name": "TextArea",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function TextArea<T extends object>(props: TextAreaProps<T>): ReactNode",
+      "summary": "A multi-line text input with its label, hint and message.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native textarea with a label.",
+      "keyboard": "Standard text input keys.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "It has a label, and a length limit where the server has one."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { TextArea } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Notes() {\n  const form = useForm({ initialValues: { notes: '' }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <TextArea form={form} name=\"notes\" label=\"Notes\" rows={4} />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "TextAreaProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type TextAreaProps<T extends object> = FieldChrome & Binding<T> & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'form' | 'name'> & {\n    classNames?: ClassNames<FieldPart | 'textarea'>;\n}",
+      "summary": "The props of TextArea."
+    },
+    {
+      "name": "TextField",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function TextField<T extends object>({ type, ...props }: TextFieldProps<T>): react.JSX.Element",
+      "summary": "A text input with its label, hint and message. With `form` and `name` it reads and writes that field of a `useForm` form, and renders again only when that field changes.",
+      "docs": "docs/components.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "A native input with a label; hint and error are tied to it.",
+      "keyboard": "Standard text input keys.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "It has a label, a type that matches the value, and autocomplete for personal details."
+      ],
+      "example": "import { useForm } from '@koiwu/react-hooklink';\nimport { TextField } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function Profile() {\n  const form = useForm({ initialValues: { name: '' }, onSubmit: (saved) => console.log(saved) });\n  return (\n    <form {...form.formProps}>\n      <TextField form={form} name=\"name\" label=\"Name\" autoComplete=\"name\" />\n      <button>Save</button>\n    </form>\n  );\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "TextFieldPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type TextFieldPart = FieldPart | 'input'",
+      "summary": "The parts of TextField that classNames can style."
+    },
+    {
+      "name": "TextFieldProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type TextFieldProps<T extends object> = FieldChrome & Binding<T> & Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size'> & {\n    type?: 'text' | 'email' | 'tel' | 'url' | 'search' | 'password';\n    classNames?: ClassNames<TextFieldPart>;\n}",
+      "summary": "The props of TextField."
+    },
+    {
+      "name": "Tooltip",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "function Tooltip({ content, children, placement, delay, open, onOpenChange, className, classNames }: TooltipProps): react.JSX.Element",
+      "summary": "A short description of an element, shown on hover and focus. It follows WCAG 1.4.13: the pointer can move onto the tooltip without it closing, it stays until the pointer or focus leaves, and Escape dismisses it. The element is described by the tooltip (`aria-describedby`), not named by it, so it still needs its own name.",
+      "docs": "docs/components/tooltip.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders HTML elements styled by CSS."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/forms.css",
+      "role": "An element with role=\"tooltip\" that describes (not names) the element you render.",
+      "keyboard": "Shows on focus and Escape hides it without moving focus.",
+      "serverRendering": "Renders its trigger on the server, closed.",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/forms.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        },
+        {
+          "id": "tooltip-is-not-a-name",
+          "text": "A tooltip is a description (aria-describedby), not a name: an icon-only button with a tooltip still needs its own aria-label. A touch screen has no hover, so a tap may show it only after the control has acted, or not at all: nothing needed to use the page goes in it.",
+          "level": "advisory"
+        }
+      ],
+      "review": [
+        "The element it describes has its own name, and is at least 24 by 24 CSS pixels.",
+        "Nothing in it is needed to use the page, since a touch screen may not show it in time, or at all."
+      ],
+      "example": "import { Tooltip } from '@koiwu/react-hooklink-ui/forms';\nimport '@koiwu/react-hooklink-ui/forms.css'; // once, at the app's root\n\nexport default function SaveDraft() {\n  // Spread the trigger props onto the element the tooltip describes, which must be focusable.\n  return (\n    <Tooltip content=\"Saves without sending\">\n      {(trigger) => (\n        <button type=\"button\" {...trigger}>\n          Save draft\n        </button>\n      )}\n    </Tooltip>\n  );\n}",
+      "sensitive": []
+    },
+    {
+      "name": "TooltipPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "type TooltipPart = 'root' | 'popup'",
+      "summary": "The parts of Tooltip that classNames can style."
+    },
+    {
+      "name": "TooltipProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface TooltipProps {\n    /** The text of the tooltip. Keep it short, and put nothing in it that is needed to use the page: a touch screen may not show it in time, or at all. */\n    content: ReactNode;\n    /** Renders the element that has the tooltip, with what it needs: `{(trigger) => <button {...trigger}>Save</button>}`. */\n    children: (trigger: TooltipTrigger) => ReactNode;\n    /** Which side of the element. Default `'top'`. There is no collision detection: choose the side with room. */\n    placement?: 'top' | 'bottom' | 'start' | 'end';\n    /** Milliseconds before a hover shows it. Focus shows it at once. Default 300. */\n    delay?: number;\n    /** Control it yourself. */\n    open?: boolean;\n    onOpenChange?: (open: boolean) => void;\n    className?: string;\n    classNames?: ClassNames<TooltipPart>;\n}",
+      "summary": "The props of Tooltip."
+    },
+    {
+      "name": "TooltipTrigger",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/forms",
+      "status": "stable",
+      "signature": "interface TooltipTrigger {\n    'aria-describedby': string;\n    onMouseEnter: MouseEventHandler;\n    onMouseLeave: MouseEventHandler;\n    onFocus: FocusEventHandler;\n    onBlur: FocusEventHandler;\n}",
+      "summary": "What goes on the element that has the tooltip. Spread it first, so your own handlers can follow."
+    },
+    {
+      "name": "checkValue",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "function checkValue(column: Pick<Column, 'type' | 'scale'>, text: string): string | undefined",
+      "summary": "Whether text is a fair value for a column of this type: the message to show if it is not. An empty value is always fine (it is a missing value). The engine decides what a value is; this is only so that a person is told at once, before the edit is made, rather than finding a cell marked invalid.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "It checks what the browser accepts; the server checks the value again."
+      ],
+      "example": "import { checkValue } from '@koiwu/react-hooklink-ui/table';\n\n// What the editor says about text for a money cell, or undefined when it will do.\nexport const problem = (text: string) => checkValue({ type: 'decimal', scale: 2 }, text);",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "ColumnConfig",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "interface ColumnConfig {\n    /** The heading. Default: the header in the file. */\n    header?: string;\n    /** Width in pixels when the person has not changed it. */\n    width?: number;\n    align?: 'start' | 'end' | 'center';\n    /** Whether the cells can be edited. Default: what the table says. */\n    editable?: boolean;\n    /** An extra check on an edit, after the check for the column's type. Return the message to show, or nothing. */\n    validate?: (value: string, row: DataRow) => string | undefined;\n    /** Shows a cell as something other than its text, such as a formatted amount. Editing still works on the text. */\n    render?: (text: string, row: DataRow) => ReactNode;\n    sortable?: boolean;\n    filterable?: boolean;\n    /** Hidden until the person shows it, unless the saved state says otherwise. */\n    hidden?: boolean;\n    pinned?: boolean;\n}",
+      "summary": "What the app says about one column. Everything is optional."
+    },
+    {
+      "name": "ColumnFilter",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "function ColumnFilter({ column, header, filter, onChange, labels, className, classNames }: ColumnFilterProps): react.JSX.Element",
+      "summary": "A filter for one column: how to compare, and what to compare with. The comparison offered fits the column's type. Typing waits for a pause before the table is asked, so that a long file is not searched for every key.",
+      "docs": "docs/table.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders an HTML table and measures DOM elements."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/table.css",
+      "role": "An operator select, the value inputs it needs, and a clear button, each named for the column.",
+      "keyboard": "Standard form keys: Tab between the controls.",
+      "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "review": [
+        "The column passed is the one from the data, with its type and scale."
+      ],
+      "example": "import { useState } from 'react';\nimport type { Column, Filter } from '@koiwu/react-hooklink-data';\nimport { ColumnFilter } from '@koiwu/react-hooklink-ui/table';\nimport '@koiwu/react-hooklink-ui/table.css'; // once, at the app's root\n\nconst amount: Column = { key: 'amount', header: 'Amount', index: 0, type: 'decimal', scale: 2 };\n\nexport default function AmountFilter() {\n  const [filter, setFilter] = useState<Filter>();\n  return <ColumnFilter column={amount} filter={filter} onChange={(next) => setFilter(next ? { ...next, column: amount.key } : undefined)} />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/table.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "ColumnFilterPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "type ColumnFilterPart = 'root' | 'operator' | 'value' | 'clear'",
+      "summary": "The parts of ColumnFilter that classNames can style."
+    },
+    {
+      "name": "ColumnFilterProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "interface ColumnFilterProps {\n    column: Column;\n    /** The name of the column in the page's words. Default: its header. */\n    header?: string;\n    /** The filter now in force on this column, if any. */\n    filter: Filter | undefined;\n    /** Called, after a short pause in typing, with the filter, or with null when there is none. */\n    onChange: (filter: Omit<Filter, 'column'> | null) => void;\n    labels?: Partial<TableLabels>;\n    className?: string;\n    classNames?: ClassNames<ColumnFilterPart>;\n}",
+      "summary": "The props of ColumnFilter."
+    },
+    {
+      "name": "ColumnState",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "interface ColumnState {\n    /** Keys of the columns that are hidden. */\n    hidden?: string[];\n    /** Widths in pixels, by key. */\n    widths?: Record<string, number>;\n    /** Keys of the columns kept at the start while the rest scroll sideways. */\n    pinned?: string[];\n}",
+      "summary": "What a person has done to the columns. Plain data, so an app can save it and give it back."
+    },
+    {
+      "name": "DataFilters",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "function DataFilters({ data, state, columns, label, labels, className, classNames }: DataFiltersProps): react.JSX.Element",
+      "summary": "The column filters of the table, on their own, for a page that puts them somewhere else.",
+      "docs": "docs/table.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders an HTML table and measures DOM elements."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/table.css",
+      "role": "A fieldset with a legend, holding a filter for each column and a button that clears them.",
+      "keyboard": "Standard form keys: Tab between the controls.",
+      "serverRendering": "Renders on the server with no columns until the data is open in the browser.",
+      "review": [
+        "It shares its state with the table or chart it filters."
+      ],
+      "example": "import { useDataSource, useDataViewState } from '@koiwu/react-hooklink-data/react';\nimport { DataFilters } from '@koiwu/react-hooklink-ui/table';\nimport '@koiwu/react-hooklink-ui/table.css'; // once, at the app's root\n\nexport default function Filters({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const state = useDataViewState();\n  return <DataFilters data={data} state={state} columns={['status', 'amount']} label=\"Filter orders\" />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/table.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ],
+      "sensitive": []
+    },
+    {
+      "name": "DataFiltersPart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "type DataFiltersPart = 'root' | 'legend' | 'item' | 'label'",
+      "summary": "The parts of DataFilters that classNames can style."
+    },
+    {
+      "name": "DataFiltersProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "interface DataFiltersProps {\n    data: UseDataSource;\n    /** The same state the table uses. */\n    state: Pick<UseDataViewState, 'filters' | 'setColumnFilter' | 'setFilters'>;\n    /** Keys of the columns to offer. Default: all. */\n    columns?: string[];\n    /** The group's name. Default: \"Filters\". */\n    label?: string;\n    labels?: Partial<TableLabels>;\n    className?: string;\n    classNames?: ClassNames<DataFiltersPart>;\n}",
+      "summary": "The props of DataFilters."
+    },
+    {
+      "name": "DataTable",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "function DataTable({ data, label, state: given, initialState, columns: configs, columnState, defaultColumnState, onColumnStateChange, mode, pageSizes, rowHeight, editable, selectable, toolbar, exportName, labels, className, classNames, }: DataTableProps): react.JSX.Element",
+      "summary": "A table of the rows in a data source, for files of any size. Shows a page at a time, or scrolls through all of them; sorts, filters and searches in the worker; chooses and edits rows; and says in words what changes.",
+      "docs": "docs/table.md",
+      "platforms": {
+        "reactNative": {
+          "status": "web-only",
+          "note": "Renders an HTML table and measures DOM elements."
+        }
+      },
+      "stylesheet": "@koiwu/react-hooklink-ui/table.css",
+      "role": "A table named by its label, in a toolbar of search, filters, columns, undo and export; it becomes a grid when editable.",
+      "keyboard": "Sort buttons in the headers take Enter or Space, with Shift to add a column. When editable, arrows, Home, End, Page Up and Page Down move between cells, Enter or F2 edits, Enter or Tab saves, Escape cancels, and Ctrl or Command with Z or Y undoes and redoes.",
+      "serverRendering": "Renders its toolbar and an empty, busy table on the server; rows arrive in the browser.",
+      "sensitive": [
+        {
+          "kind": "writes-out",
+          "note": "Its CSV export writes the rows the table's query matches, in the columns shown, to a file the person downloads."
+        },
+        {
+          "kind": "clipboard",
+          "note": "Copying the selected rows puts their cells on the clipboard."
+        }
+      ],
+      "review": [
+        "Money columns are decimal with their scale.",
+        "It has a label, and loading and error are left to the table, which says them in words."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { DataTable } from '@koiwu/react-hooklink-ui/table';\nimport '@koiwu/react-hooklink-ui/table.css'; // once, at the app's root\n\nexport default function Orders({ files = null }: { files?: File[] | null }) {\n  // A money column is decimal with its scale.\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  return <DataTable data={data} label=\"Orders\" columns={{ amount: { header: 'Amount', align: 'end' } }} />;\n}",
+      "traps": [
+        {
+          "id": "missing-stylesheet",
+          "text": "Without @koiwu/react-hooklink-ui/table.css, imported once at the app's root, it renders unstyled.",
+          "level": "recommended",
+          "rule": "hooklink/missing-stylesheet"
+        }
+      ]
+    },
+    {
+      "name": "DataTablePart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "type DataTablePart = 'root' | 'toolbar' | 'search' | 'button' | 'count' | 'selection' | 'notice' | 'scroller' | 'table' | 'head' | 'headerCell' | 'sort' | 'row' | 'cell' | 'footer' | 'empty'",
+      "summary": "The parts of DataTable that classNames can style."
+    },
+    {
+      "name": "DataTableProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "interface DataTableProps {\n    /** The data from `useDataSource`. */\n    data: UseDataSource;\n    /** The table's name, read aloud and shown to nobody: \"Orders\". */\n    label: string;\n    /** The view's state from `useDataViewState`, when something else on the page shares it (filters, a chart). Leave it out and the table keeps its own. */\n    state?: UseDataViewState;\n    /** The starting page size, sort, filters and search, when the table keeps its own state. */\n    initialState?: DataViewStateOptions;\n    /** Settings by column key. */\n    columns?: Record<string, ColumnConfig>;\n    /** Which columns are hidden, how wide, and which are pinned, when you save them. */\n    columnState?: ColumnState;\n    defaultColumnState?: ColumnState;\n    onColumnStateChange?: (state: ColumnState) => void;\n    /** `'pages'` shows one page at a time (default). `'scroll'` scrolls through all the rows, drawing only those in view. */\n    mode?: 'pages' | 'scroll';\n    /** The page sizes to offer. Default 25, 50, 100, 200. */\n    pageSizes?: number[];\n    /** Height of a row in pixels. Rows do not wrap, so every row has this height. Default 40. */\n    rowHeight?: number;\n    /** Cells can be edited. Turns the table into a grid with arrow keys. */\n    editable?: boolean;\n    /** A column of check boxes to choose rows. */\n    selectable?: boolean;\n    /** Which parts of the toolbar to show. All by default. */\n    toolbar?: boolean | {\n        search?: boolean;\n        filters?: boolean;\n        columns?: boolean;\n        export?: boolean;\n    };\n    /** The file name of an export. Default: \"export.csv\". */\n    exportName?: string;\n    labels?: Partial<TableLabels>;\n    className?: string;\n    classNames?: ClassNames<DataTablePart>;\n}",
+      "summary": "The props of DataTable."
+    },
+    {
+      "name": "DEFAULT_WIDTH",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "const DEFAULT_WIDTH = 160",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "summary": "A table column’s width in pixels when its config gives none.",
+      "serverRendering": "A constant; safe anywhere.",
+      "review": [
+        "A layout that depends on widths sets them in the column config rather than assuming this."
+      ],
+      "example": "import { DEFAULT_WIDTH } from '@koiwu/react-hooklink-ui/table';\n\n// A column is this wide, in pixels, unless its config says otherwise.\nexport const amountColumn = { width: DEFAULT_WIDTH };",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "defaultLabels",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "const defaultLabels: TableLabels",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "summary": "The words DataTable and its filters say, in English.",
+      "serverRendering": "A constant; safe anywhere.",
+      "review": [
+        "Every word replaced keeps its meaning, so a screen reader user hears the same thing."
+      ],
+      "example": "import { useDataSource } from '@koiwu/react-hooklink-data/react';\nimport { DataTable, defaultLabels } from '@koiwu/react-hooklink-ui/table';\nimport '@koiwu/react-hooklink-ui/table.css'; // once, at the app's root\n\n// The words the table says, in English: replace the ones you need.\nconst labels = { ...defaultLabels, search: 'Search orders' };\n\nexport default function Orders({ files = null }: { files?: File[] | null }) {\n  return <DataTable data={useDataSource(files)} label=\"Orders\" labels={labels} />;\n}",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "Geometry",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "interface Geometry {\n    /** Rows that match. */\n    total: number;\n    /** Height of one row, in pixels. */\n    rowHeight: number;\n    /** Height of the part of the scroller that shows rows (without the header), in pixels. */\n    body: number;\n    /** Height of the header, in pixels. */\n    header: number;\n}",
+      "summary": "The sizes the table’s scrolling is worked out from."
+    },
+    {
+      "name": "isScaled",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "const isScaled: ({ total, rowHeight }: Pick<Geometry, \"total\" | \"rowHeight\">) => boolean",
+      "summary": "True when the rows are too many to give each its own pixels.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "It is only needed for a table of your own over the same geometry."
+      ],
+      "example": "import { isScaled } from '@koiwu/react-hooklink-ui/table';\n\nconst geometry = { total: 1_000_000, rowHeight: 36, body: 400, header: 40 };\n\n// True when there are too many rows for the scrollbar to move pixel by pixel.\nexport const scaled = isScaled(geometry);",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "MAX_PINNED",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "const MAX_PINNED = 6",
+      "summary": "Pinned columns beyond this many scroll like the rest.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "serverRendering": "A constant; safe anywhere.",
+      "review": [
+        "No more columns than this are pinned."
+      ],
+      "example": "import { MAX_PINNED } from '@koiwu/react-hooklink-ui/table';\n\n// The most columns that can be pinned.\nexport const pinned = (keys: string[]) => keys.slice(0, MAX_PINNED);",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "MAX_SPACER",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "const MAX_SPACER = 10000000",
+      "summary": "The tallest scroll area made, in pixels. Under every browser's limit.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "serverRendering": "A constant; safe anywhere.",
+      "review": [
+        "It is only needed for a table of your own over the same geometry."
+      ],
+      "example": "import { MAX_SPACER } from '@koiwu/react-hooklink-ui/table';\n\n// The tallest the scrolled area gets, in pixels: beyond it, rows are scaled into the scrollbar.\nexport const needsScaling = (rows: number, rowHeight: number) => rows * rowHeight > MAX_SPACER;",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "MAX_WIDTH",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "const MAX_WIDTH = 800",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "summary": "The widest a table column can be resized to, in pixels.",
+      "serverRendering": "A constant; safe anywhere.",
+      "review": [
+        "Widths set in code are within MIN_WIDTH and MAX_WIDTH."
+      ],
+      "example": "import { MAX_WIDTH } from '@koiwu/react-hooklink-ui/table';\n\n// Resizing a column stops at this many pixels.\nexport const widest = (width: number) => Math.min(MAX_WIDTH, width);",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "MIN_WIDTH",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "const MIN_WIDTH = 64",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "summary": "The narrowest a table column can be resized to, in pixels.",
+      "serverRendering": "A constant; safe anywhere.",
+      "review": [
+        "Widths set in code are within MIN_WIDTH and MAX_WIDTH."
+      ],
+      "example": "import { MIN_WIDTH } from '@koiwu/react-hooklink-ui/table';\n\n// Resizing a column stops at this many pixels.\nexport const narrowest = (width: number) => Math.max(MIN_WIDTH, width);",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "operatorsFor",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "const operatorsFor: (type: Column[\"type\"]) => readonly Operator[]",
+      "summary": "The ways a column of this type can be filtered.",
+      "docs": "docs/table.md",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "A filter offers only the operators of its column’s type."
+      ],
+      "example": "import { operatorsFor } from '@koiwu/react-hooklink-ui/table';\n\n// The filter operators a column of each type offers.\nexport const amountOperators = operatorsFor('decimal');",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "resolveColumns",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "function resolveColumns(columns: Column[], state: ColumnState, configs?: Record<string, ColumnConfig>): ShownColumn[]",
+      "summary": "The columns to show, in order: pinned ones first, then the rest in the order of the file.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "It is given the columns of the current snapshot, and its result isn’t kept when they change."
+      ],
+      "example": "import type { Column } from '@koiwu/react-hooklink-data';\nimport { resolveColumns } from '@koiwu/react-hooklink-ui/table';\n\nconst columns: Column[] = [\n  { key: 'id', header: 'ID', index: 0, type: 'text' },\n  { key: 'amount', header: 'Amount', index: 1, type: 'decimal', scale: 2 },\n];\n\n// The columns a table with this state shows, in order, with their widths.\nexport const shown = resolveColumns(columns, { hidden: ['id'] });",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "rowAt",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "function rowAt(scrollTop: number, g: Geometry): {\n    first: number;\n    offset: number;\n}",
+      "summary": "The first row to show, and how many pixels of it are scrolled off the top.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "It is only needed for a table of your own over the same geometry."
+      ],
+      "example": "import { rowAt } from '@koiwu/react-hooklink-ui/table';\n\nconst geometry = { total: 1_000_000, rowHeight: 36, body: 400, header: 40 };\n\n// The first row in view when the table is scrolled 3600 pixels down.\nexport const firstShown = rowAt(3600, geometry).first;",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "scrollTopFor",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "function scrollTopFor(row: number, g: Geometry): number",
+      "summary": "The scroll position that puts a row at the top of the body. The inverse of `rowAt`.",
+      "platforms": {
+        "reactNative": {
+          "status": "needs-changes",
+          "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+        }
+      },
+      "serverRendering": "A pure function; safe on a server.",
+      "review": [
+        "It is only needed for a table of your own over the same geometry."
+      ],
+      "example": "import { scrollTopFor } from '@koiwu/react-hooklink-ui/table';\n\nconst geometry = { total: 1_000_000, rowHeight: 36, body: 400, header: 40 };\n\n// Where to scroll so that row 5000 is at the top.\nexport const top = scrollTopFor(5000, geometry);",
+      "traps": [],
+      "sensitive": []
+    },
+    {
+      "name": "ShownColumn",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "interface ShownColumn {\n    column: Column;\n    config: ColumnConfig;\n    header: string;\n    width: number;\n    /** Position among the pinned columns, or -1. */\n    pin: number;\n    align: 'start' | 'end' | 'center';\n}",
+      "summary": "A column as the table shows it: its header, width, pinning and alignment."
+    },
+    {
+      "name": "TableLabels",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ui/table",
+      "status": "stable",
+      "signature": "interface TableLabels {\n    search: string;\n    filters: string;\n    hideFilters: string;\n    columns: string;\n    undo: string;\n    redo: string;\n    exportCsv: string;\n    noFile: string;\n    /** Shown while the file is read, with how far along it is from 0 to 100. */\n    reading: (percent: number) => string;\n    partial: string;\n    incomplete: (left: number) => string;\n    empty: string;\n    noMatches: string;\n    clearFilters: string;\n    rowCount: (shown: number, total: number) => string;\n    /** The count of the rows chosen. */\n    selected: (count: number) => string;\n    selectPage: string;\n    selectRow: (row: number) => string;\n    selectAll: (total: number) => string;\n    clearSelection: string;\n    copy: string;\n    copied: (rows: number) => string;\n    sortBy: (header: string) => string;\n    sortedBy: (header: string, direction: 'ascending' | 'descending') => string;\n    resize: (header: string) => string;\n    narrower: string;\n    wider: string;\n    show: string;\n    pin: string;\n    rowsPerPage: string;\n    page: (page: number, count: number) => string;\n    edited: string;\n    edit: (header: string) => string;\n    cantEdit: string;\n    filterOperator: (header: string) => string;\n    filterValue: (header: string) => string;\n    filterValueTo: (header: string) => string;\n    clearFilter: (header: string) => string;\n    /** What is said after a pause when the rows shown change: the count and the order. */\n    settled: (total: number, rows: number, sort: string) => string;\n    error: string;\n    loadingRows: string;\n}",
+      "summary": "Every word the table says. Pass `labels` with the ones you change; the rest stay."
+    }
+  ]
+}

@@ -24,7 +24,14 @@ for (const name of ['ReferencePage', 'HookPage', 'ComponentPage', 'GuidePage', '
   if (name !== 'DemoToolbar' && /className="(?:toolbar|lab-head)"/.test(source)) problems.push(name + ': reuse DemoToolbar');
 }
 const pkg = (dir) => JSON.parse(fs.readFileSync(`../${dir}/package.json`, 'utf8')).version;
-const index = [`# Hooklink ${version} (core ${version}, UI ${pkg('react-hooklink-ui')}, data ${pkg('react-hooklink-data')}, AI ${pkg('react-hooklink-ai')})`, '', '> React and TypeScript hooks, forms, charts, data tools and AI pieces.', '', 'Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest. Most hooks are under 1 KB gzipped; the largest, useForm, is about 6 KB.', '', '## Documentation', ''];
+const index = [`# Hooklink ${version} (core ${version}, UI ${pkg('react-hooklink-ui')}, data ${pkg('react-hooklink-data')}, AI ${pkg('react-hooklink-ai')})`, '', '> React and TypeScript hooks, forms, charts, data tools and AI pieces.', '', 'Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest. Most hooks are under 1 KB gzipped; the largest, useForm, is about 6 KB.', '', '## When to use Hooklink', '',
+  'Use it in a React 18 or 19 app when a job below comes up, instead of writing it by hand:', '',
+  '- State, timers, storage, browser values and accessibility behaviour: `@koiwu/react-hooklink`, one hook per job, no dependencies.',
+  '- Forms held by a small typed engine (`useForm`), with accessible fields, charts and a data table: core, plus `@koiwu/react-hooklink-ui`.',
+  '- CSV or JSON files opened, summed and charted in the browser with exact decimals: `@koiwu/react-hooklink-data`.',
+  '- Streamed chat, tool approvals and answers about data from a model you call: `@koiwu/react-hooklink-ai`.', '',
+  'Use something else when the app has to run in React Native (most UI is web only), when you need a form library with a large ecosystem of adapters (React Hook Form), when you want full control of table markup (TanStack Table), or when the data belongs on a server or database.', '',
+  '## Documentation', ''];
 const chapters = [];
 const perPackage = { core: [], ui: [], data: [], ai: [] };
 const ai = [];

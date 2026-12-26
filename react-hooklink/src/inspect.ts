@@ -107,6 +107,18 @@ const inProduction = () => {
   }
 };
 
+/**
+ * Lists the values hooks hold, for development tools.
+ *
+ * @example
+ * import { inspector } from '@koiwu/react-hooklink';
+ *
+ * // Your bundler replaces this, so a production build leaves the call out.
+ * declare const process: { env: { NODE_ENV?: string } };
+ *
+ * // Call it before the app renders.
+ * if (process.env.NODE_ENV !== 'production') inspector.enable();
+ */
 export const inspector = {
   /**
    * Hooks report nothing until this is called, so call it before the app renders. In a production build

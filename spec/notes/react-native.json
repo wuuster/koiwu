@@ -1,0 +1,586 @@
+{
+  "$comment": "React Native results per export, from the React Native check of Dec 22, 2026 (koiwu issue 22), keyed by import path. scripts/spec.mjs adds them to docs/spec.json as platforms.reactNative. An export missing here wasn't checked. Hooklink doesn't support React Native yet; this only says what happens there. The AI package’s results were added for 1.6 from its source rather than that check; each says so.",
+  "@koiwu/react-hooklink": {
+    "FormPathError": {
+      "status": "works"
+    },
+    "createReducerHook": {
+      "status": "works"
+    },
+    "createSelectableContext": {
+      "status": "works"
+    },
+    "createStrictContext": {
+      "status": "works"
+    },
+    "inspector": {
+      "status": "works"
+    },
+    "useAnnouncer": {
+      "status": "needs-changes",
+      "note": "Crashes: it builds DOM live regions. Use AccessibilityInfo.announceForAccessibility."
+    },
+    "useArray": {
+      "status": "works"
+    },
+    "useAsync": {
+      "status": "works"
+    },
+    "useAsyncReducer": {
+      "status": "works"
+    },
+    "useAutoSave": {
+      "status": "works"
+    },
+    "useBoolean": {
+      "status": "works"
+    },
+    "useClickOutside": {
+      "status": "web-only",
+      "note": "Listens for document pointer events."
+    },
+    "useClipboard": {
+      "status": "needs-changes",
+      "note": "copy() returns false: there is no navigator.clipboard."
+    },
+    "useCookie": {
+      "status": "web-only",
+      "note": "Reads and writes document.cookie, which React Native doesn't have."
+    },
+    "useDebounce": {
+      "status": "works"
+    },
+    "useDerivedState": {
+      "status": "works"
+    },
+    "useDirtyState": {
+      "status": "needs-changes",
+      "note": "Crashes when warnOnLeave is on and the value is dirty."
+    },
+    "useElement": {
+      "status": "works"
+    },
+    "useElementSize": {
+      "status": "needs-changes",
+      "note": "Reports 0 by 0, since there is no ResizeObserver. Read onLayout instead."
+    },
+    "useEventCallback": {
+      "status": "works"
+    },
+    "useEventListener": {
+      "status": "web-only",
+      "note": "Adds listeners to window or DOM nodes."
+    },
+    "useField": {
+      "status": "needs-changes",
+      "note": "Pass field.onChange to onChangeText; spreading it on a TextInput stores the whole event."
+    },
+    "useFieldArray": {
+      "status": "works"
+    },
+    "useFocusTrap": {
+      "status": "web-only",
+      "note": "Moves DOM focus and handles the Tab key."
+    },
+    "useFocusVisible": {
+      "status": "web-only",
+      "note": "Reads DOM focus and keyboard events."
+    },
+    "useForm": {
+      "status": "needs-changes",
+      "note": "Spreading form.field() on a TextInput stores the whole event; pass field.onChange to onChangeText instead. Focusing the first invalid field is untested on native views."
+    },
+    "useFormState": {
+      "status": "works"
+    },
+    "useGlobalState": {
+      "status": "works"
+    },
+    "useIdle": {
+      "status": "needs-changes",
+      "note": "Crashes on window.addEventListener."
+    },
+    "useInert": {
+      "status": "web-only",
+      "note": "Sets the DOM inert attribute."
+    },
+    "useIntersectionObserver": {
+      "status": "web-only",
+      "note": "There is no IntersectionObserver."
+    },
+    "useInterval": {
+      "status": "works"
+    },
+    "useKeyStroke": {
+      "status": "web-only",
+      "note": "Listens for keyboard events on window."
+    },
+    "useLocalStorage": {
+      "status": "web-only",
+      "note": "There is no localStorage."
+    },
+    "useMediaQuery": {
+      "status": "web-only",
+      "note": "There are no CSS media queries."
+    },
+    "useMultiStepForm": {
+      "status": "works"
+    },
+    "useObjectState": {
+      "status": "works"
+    },
+    "useOnlineStatus": {
+      "status": "needs-changes",
+      "note": "Crashes on window.addEventListener. Use NetInfo."
+    },
+    "usePageVisibility": {
+      "status": "needs-changes",
+      "note": "Crashes: there is no document. Use AppState."
+    },
+    "usePersistedState": {
+      "status": "needs-changes",
+      "note": "Crashes on window.addEventListener, even with a custom storage."
+    },
+    "usePrevious": {
+      "status": "works"
+    },
+    "useReducedMotion": {
+      "status": "needs-changes",
+      "note": "Crashes on window.matchMedia. Use AccessibilityInfo.isReduceMotionEnabled."
+    },
+    "useResettableState": {
+      "status": "works"
+    },
+    "useRestoreFocus": {
+      "status": "web-only",
+      "note": "Reads document.activeElement."
+    },
+    "useRovingTabIndex": {
+      "status": "web-only",
+      "note": "Works with tabIndex and DOM order."
+    },
+    "useScroll": {
+      "status": "web-only",
+      "note": "Listens for scroll events on window or elements."
+    },
+    "useScrollLock": {
+      "status": "web-only",
+      "note": "Styles document.body."
+    },
+    "useSessionStorage": {
+      "status": "web-only",
+      "note": "There is no sessionStorage."
+    },
+    "useStateMachine": {
+      "status": "works"
+    },
+    "useStateRef": {
+      "status": "works"
+    },
+    "useThrottle": {
+      "status": "works"
+    },
+    "useTimeout": {
+      "status": "works"
+    },
+    "useURLState": {
+      "status": "web-only",
+      "note": "Reads location and history."
+    },
+    "useValidation": {
+      "status": "works"
+    },
+    "useWatch": {
+      "status": "works"
+    },
+    "useWindowSize": {
+      "status": "needs-changes",
+      "note": "Crashes on window.addEventListener. Use useWindowDimensions from react-native."
+    }
+  },
+  "@koiwu/react-hooklink-data": {
+    "AbortError": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
+    },
+    "DataError": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
+    },
+    "MemoryBudgetError": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
+    },
+    "WorkerSource": {
+      "status": "web-only",
+      "note": "Built on Web Workers, which React Native doesn't have. Use createInlineSource from @koiwu/react-hooklink-data/engine."
+    },
+    "WorkerTerminatedError": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
+    },
+    "createDataSource": {
+      "status": "web-only",
+      "note": "Built on Web Workers, which React Native doesn't have. Use createInlineSource from @koiwu/react-hooklink-data/engine."
+    },
+    "createWorkerTransport": {
+      "status": "web-only",
+      "note": "Built on Web Workers, which React Native doesn't have. Use createInlineSource from @koiwu/react-hooklink-data/engine."
+    }
+  },
+  "@koiwu/react-hooklink-data/engine": {
+    "AbortError": {
+      "status": "works"
+    },
+    "DEFAULT_LIMITS": {
+      "status": "works"
+    },
+    "DataError": {
+      "status": "works"
+    },
+    "Engine": {
+      "status": "needs-changes",
+      "note": "Opening a file fails with React Native's Blob, which has no arrayBuffer(); it needs a bytes adapter."
+    },
+    "MemoryBudgetError": {
+      "status": "works"
+    },
+    "WorkerTerminatedError": {
+      "status": "works"
+    },
+    "createInlineSource": {
+      "status": "needs-changes",
+      "note": "Opening a file fails with React Native's Blob, which has no arrayBuffer(); it needs a bytes adapter."
+    }
+  },
+  "@koiwu/react-hooklink-data/react": {
+    "MAX_SUMMARY_COLUMNS": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    },
+    "useChartData": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    },
+    "useChartDataSet": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    },
+    "useDataGroups": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    },
+    "useDataHistory": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    },
+    "useDataSource": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    },
+    "useDataSummaries": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    },
+    "useDataSummary": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    },
+    "useDataView": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    },
+    "useDataViewState": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    },
+    "useSavedView": {
+      "status": "needs-changes",
+      "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
+    }
+  },
+  "@koiwu/react-hooklink-ui/charts": {
+    "AreaChart": {
+      "status": "web-only",
+      "note": "Draws DOM SVG."
+    },
+    "BarChart": {
+      "status": "web-only",
+      "note": "Draws DOM SVG."
+    },
+    "CandlestickChart": {
+      "status": "web-only",
+      "note": "Draws DOM SVG."
+    },
+    "DonutChart": {
+      "status": "web-only",
+      "note": "Draws DOM SVG."
+    },
+    "Histogram": {
+      "status": "web-only",
+      "note": "Draws DOM SVG."
+    },
+    "LineChart": {
+      "status": "web-only",
+      "note": "Draws DOM SVG."
+    },
+    "ScatterChart": {
+      "status": "web-only",
+      "note": "Draws DOM SVG."
+    },
+    "Sparkline": {
+      "status": "web-only",
+      "note": "Draws DOM SVG."
+    },
+    "StatCard": {
+      "status": "web-only",
+      "note": "Draws DOM SVG."
+    },
+    "defaultChartLabels": {
+      "status": "needs-changes",
+      "note": "The ./charts entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "useLinkedQuery": {
+      "status": "needs-changes",
+      "note": "The ./charts entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    }
+  },
+  "@koiwu/react-hooklink-ui/forms": {
+    "Checkbox": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "CheckboxGroup": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "Combobox": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "CurrencyField": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "DateField": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "ErrorSummary": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "Field": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "FileDrop": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "NumberField": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "Pagination": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "PasswordField": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "ProgressBar": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "RadioGroup": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "STATE_SWITCH_MAX": {
+      "status": "works"
+    },
+    "SearchField": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "Select": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "Skeleton": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "Slider": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "StateSwitch": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "Steps": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "SubmitButton": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "Switch": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "TextArea": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "TextField": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "Tooltip": {
+      "status": "web-only",
+      "note": "Renders HTML elements styled by CSS."
+    },
+    "cx": {
+      "status": "works"
+    },
+    "formatSize": {
+      "status": "works"
+    },
+    "matchesAccept": {
+      "status": "works"
+    },
+    "normalizeDecimal": {
+      "status": "works"
+    },
+    "pageItems": {
+      "status": "works"
+    }
+  },
+  "@koiwu/react-hooklink-ui/table": {
+    "ColumnFilter": {
+      "status": "web-only",
+      "note": "Renders an HTML table and measures DOM elements."
+    },
+    "DEFAULT_WIDTH": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "DataFilters": {
+      "status": "web-only",
+      "note": "Renders an HTML table and measures DOM elements."
+    },
+    "DataTable": {
+      "status": "web-only",
+      "note": "Renders an HTML table and measures DOM elements."
+    },
+    "MAX_PINNED": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "MAX_SPACER": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "MAX_WIDTH": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "MIN_WIDTH": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "checkValue": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "defaultLabels": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "isScaled": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "operatorsFor": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "resolveColumns": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "rowAt": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    },
+    "scrollTopFor": {
+      "status": "needs-changes",
+      "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    }
+  },
+  "@koiwu/react-hooklink-ai": {
+    "MessageList": {
+      "status": "web-only",
+      "note": "Renders HTML elements and announces through DOM live regions. Read from its source, not run on a device."
+    },
+    "StreamingText": {
+      "status": "web-only",
+      "note": "Renders HTML elements and announces through DOM live regions. Read from its source, not run on a device."
+    },
+    "ToolCall": {
+      "status": "web-only",
+      "note": "Renders HTML elements and announces through DOM live regions. Read from its source, not run on a device."
+    },
+    "useFormSuggestions": {
+      "status": "web-only",
+      "note": "Crashes on mount: it announces through DOM live regions. Read from its source, not run on a device."
+    },
+    "useStreamAnnouncer": {
+      "status": "web-only",
+      "note": "Crashes: it announces through DOM live regions. Call AccessibilityInfo.announceForAccessibility yourself. Read from its source, not run on a device."
+    },
+    "useStickToBottom": {
+      "status": "web-only",
+      "note": "Measures and scrolls a DOM element. Read from its source, not run on a device."
+    },
+    "useTextStream": {
+      "status": "needs-changes",
+      "note": "Uses TextDecoder, which Hermes does not provide, and React Native’s fetch gives no streaming body: add a polyfill and a fetch that streams. Read from its source, not run on a device."
+    },
+    "fromAISDK": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    },
+    "statusFromAISDK": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    }
+  },
+  "@koiwu/react-hooklink-ai/data": {
+    "useDataAnswer": {
+      "status": "works",
+      "note": "Plain JavaScript over the data source you give it. Read from its source, not run on a device."
+    },
+    "queryTool": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    },
+    "validateQuery": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    },
+    "describeColumnsForModel": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    },
+    "DataQueryError": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    }
+  }
+}

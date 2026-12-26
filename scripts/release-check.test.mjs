@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { check, facts, PACKAGES } from './release-check.mjs';
+import { check, facts, LIBRARIES, needs, PACKAGES, TOOLS } from './release-check.mjs';
 
 const script = fileURLToPath(new URL('./release-check.mjs', import.meta.url));
 const made = [];
@@ -17,7 +17,7 @@ const sized = (dir) => {
 function repo(versions, changelog = (dir, version) => `# Changelog\n\n## ${version}\n\nWhat changed in ${dir}.\n`) {
   const root = mkdtempSync(join(tmpdir(), 'release-check-'));
   made.push(root);
-  for (const dir of PACKAGES) {
+  for (const dir of LIBRARIES) {
     mkdirSync(join(root, dir));
     writeFileSync(join(root, dir, 'package.json'), JSON.stringify({ name: `@koiwu/${dir}`, version: versions[dir], ...sized(dir) }));
     for (const file of ['README.md', 'AGENTS.md']) writeFileSync(join(root, dir, file), 'Import only what you use.\n');
@@ -72,6 +72,26 @@ describe('release check', () => {
     assert.match(draft.stderr, /react-hooklink-data\/CHANGELOG\.md/);
   });
 
+  it('releases the tools by their own tags, and checks them with --all where they exist', () => {
+    const root = repo(versions);
+    mkdirSync(join(root, 'hooklink-check'));
+    writeFileSync(join(root, 'hooklink-check', 'package.json'), JSON.stringify({ name: '@koiwu/hooklink-check', version: '0.1.0', dependencies: { '@koiwu/eslint-plugin-hooklink': '0.1.0' } }));
+    writeFileSync(join(root, 'hooklink-check', 'CHANGELOG.md'), '## 0.1.0\n\nFirst.\n');
+    assert.equal(check(root, 'hooklink-check-v0.1.0').name, '@koiwu/hooklink-check');
+    assert.match(spawnSync('node', [script, '--all', '--root', root], { encoding: 'utf8' }).stdout, /@koiwu\/hooklink-check 0\.1\.0/);
+    assert.deepEqual(needs(root, 'hooklink-check'), ['@koiwu/eslint-plugin-hooklink@0.1.0']);
+    assert.ok(TOOLS.every((dir) => PACKAGES.includes(dir)));
+  });
+
+  it('says what must be on npm first: what a package lists, and what it runs', () => {
+    const root = repo(versions);
+    writeFileSync(join(root, 'react-hooklink-ai', 'package.json'), JSON.stringify({ name: '@koiwu/react-hooklink-ai', version: '0.1.0', peerDependencies: { react: '^19.0.0', '@koiwu/react-hooklink': '^1.5.0' } }));
+    assert.deepEqual(needs(root, 'react-hooklink-ai'), ['@koiwu/react-hooklink@^1.5.0', '@koiwu/hooklink-init', '@koiwu/hooklink-check']);
+    assert.deepEqual(needs(root, 'react-hooklink'), []);
+    const out = execFileSync('node', [script, '--needs', 'react-hooklink-ai', '--root', root], { encoding: 'utf8' });
+    assert.equal(out, '@koiwu/react-hooklink@^1.5.0\n@koiwu/hooklink-init\n@koiwu/hooklink-check\n');
+  });
+
   it('the changelogs in this repository are ready for the versions in their package.json files', () => {
     const run = spawnSync('node', [script, '--all'], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
@@ -81,7 +101,7 @@ describe('release check', () => {
 describe('size facts', () => {
   it('match each package', () => {
   const here = join(import.meta.dirname, '..');
-  for (const dir of PACKAGES) assert.deepEqual(facts(here, dir), []);
+  for (const dir of LIBRARIES) assert.deepEqual(facts(here, dir), []);
   });
 
   it('are reported when a package no longer matches what its README says', () => {

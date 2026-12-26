@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- `docs/spec.json`, for coding tools: every export with its import path, signature, summary and a complete example that is type-checked and loaded on a server, plus its traps, review notes, server rendering, React Native and sensitive-data marks.
+- `hooklink init`, `hooklink check` and `hooklink size` run `@koiwu/hooklink-init` and `@koiwu/hooklink-check`.
+- `check_snippet` names the lint rule behind each finding and whether it is required or recommended, and agrees with the lint rules on shared cases: a decimal without a scale only where columns are declared (also `setColumnType` and columns held in a variable), no stylesheet warning for hooks, constants or type imports, sums turned into numbers by `+`, `parseInt`, `Math` or arithmetic (also behind a fallback such as `?? '0'`), and `inspector` under another name. It reads only code, not comments, strings or JSX text, knows which names a function's parameters hide, and follows development checks through `if`/`else`, `&&`, `||`, `?:`, early returns and constants.
+- React Native results in the spec come from reading the source, not from a device.
+
 ## 0.1.0
 
 First version.

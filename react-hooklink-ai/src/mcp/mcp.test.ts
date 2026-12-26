@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkSnippet } from './check';
+import { checkSnippet, STYLESHEETS } from './check';
 import { handle } from './server';
 import { callTool, TOOLS } from './tools';
 
@@ -66,6 +66,32 @@ describe('the tools', () => {
     expect(callTool(project, 'nope', {})).toMatchObject({ isError: true });
     expect(callTool(project, 'get_page', {})).toMatchObject({ isError: true });
     expect(callTool(tmpdir(), 'search_docs', { query: 'x' }).text).toContain('No Hooklink package');
+  });
+
+  it('check_snippet agrees with the lint rules on the shared cases, rule by rule', async () => {
+    for (const id of ['decimal-without-scale', 'inspector-in-production', 'sum-as-number', 'missing-stylesheet']) {
+      const { reported, clean } = JSON.parse(readFileSync(join(__dirname, `../../../spec/cases/${id}.json`), 'utf8')) as { reported: string[]; clean: string[] };
+      for (const code of reported) {
+        const found = checkSnippet(code);
+        expect(found, code).toHaveLength(1);
+        expect(found[0], code).toContain(`(hooklink/${id}, `);
+      }
+      for (const code of clean) expect(checkSnippet(code), code).toEqual([]);
+    }
+    // Every finding names a lint rule, and says it is required where the rule is an error.
+    const plugin = (await import(/* @vite-ignore */ pathToFileURL(join(__dirname, '../../../eslint-plugin-hooklink/src/index.js')).href)) as { default: { configs: { recommended: { rules: Record<string, string> } } } };
+    const named = [...readFileSync(join(__dirname, 'check.ts'), 'utf8').matchAll(/\(hooklink\/([a-z-]+), (required|recommended)\)/g)];
+    expect(named.length).toBe(4);
+    for (const [, id, level] of named) expect(level, id).toBe(plugin.default.configs.recommended.rules[`hooklink/${id}`] === 'error' ? 'required' : 'recommended');
+  });
+
+  it('knows the same components as the specs, so a type or a hook never counts as one', () => {
+    for (const [entry, , , components] of STYLESHEETS) {
+      const folder = entry.split('/')[1]!;
+      const spec = JSON.parse(readFileSync(join(__dirname, `../../../${folder}/docs/spec.json`), 'utf8')) as { exports: Array<{ name: string; kind: string; import: string }> };
+      const inSpec = spec.exports.filter((e) => e.import === entry && e.kind === 'component').map((e) => e.name);
+      expect(components.split(' ').sort(), entry).toEqual(inSpec.sort());
+    }
   });
 
   it('check_snippet finds the known traps', () => {

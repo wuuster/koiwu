@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hooklink spec",
+  "description": "Every export of one Hooklink package: what it is for, how to call it and what goes wrong with it. See spec/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "specVersion",
+    "package",
+    "version",
+    "exports"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "specVersion": {
+      "const": 1
+    },
+    "package": {
+      "type": "string",
+      "pattern": "^@koiwu/react-hooklink(-[a-z]+)?$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+    },
+    "exports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/export"
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[A-Za-z0-9.-]+)?$"
+      }
+    },
+    "removed": {
+      "type": "array",
+      "description": "Exports removed before a major release because it was necessary, such as to fix a security problem, each with the release and the reason. The stability promise allows this only with the reason given here and in the changelog.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "import", "version", "reason"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "import": { "type": "string", "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[A-Za-z0-9.-]+)?$" },
+          "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "export": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "import",
+        "status",
+        "signature"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "hook",
+            "component",
+            "function",
+            "class",
+            "constant",
+            "type"
+          ]
+        },
+        "import": {
+          "type": "string",
+          "pattern": "^@koiwu/react-hooklink(-[a-z]+)?(/[A-Za-z0-9.-]+)?$"
+        },
+        "entry": {
+          "type": "string",
+          "description": "An import path that loads this export alone, such as @koiwu/react-hooklink/useDebounce, for bundlers that don't drop unused code (React Native's Metro).",
+          "pattern": "^@koiwu/react-hooklink(-[a-z]+)?/[A-Za-z0-9.-]+$"
+        },
+        "size": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["budget"],
+          "description": "The most gzipped bytes this export may add to an app that bundles it alone, unused code dropped and React left out. CI fails the package when it is over. reason says why an export has more than its package's usual budget.",
+          "properties": {
+            "budget": { "type": "integer", "minimum": 1 },
+            "reason": { "type": "string", "minLength": 1 }
+          }
+        },
+        "status": {
+          "enum": [
+            "stable",
+            "experimental",
+            "deprecated"
+          ]
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string"
+        },
+        "example": {
+          "type": "string"
+        },
+        "docs": {
+          "type": "string",
+          "pattern": "^(docs/.+\\.md|AGENTS\\.md|README\\.md)$"
+        },
+        "stylesheet": {
+          "type": "string",
+          "pattern": "^@koiwu/react-hooklink-[a-z]+/[a-z]+\\.css$"
+        },
+        "serverRendering": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "description": "What a component is to assistive technology."
+        },
+        "keyboard": {
+          "type": "string",
+          "description": "What the keyboard does in a component."
+        },
+        "traps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "text",
+              "level"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "level": {
+                "description": "required: the lint plugin reports it as an error. recommended: as a warning. advisory: no rule checks it.",
+                "enum": ["required", "recommended", "advisory"]
+              },
+              "rule": {
+                "description": "The lint rule that checks it, if one does.",
+                "type": "string",
+                "pattern": "^hooklink/[a-z0-9]+(-[a-z0-9]+)*$"
+              }
+            }
+          }
+        },
+        "review": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "deprecated": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "use"
+          ],
+          "properties": {
+            "use": {
+              "type": "string"
+            },
+            "removedIn": {
+              "type": "string"
+            }
+          }
+        },
+        "client": {
+          "type": "boolean"
+        },
+        "replaces": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        },
+        "platforms": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reactNative": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "enum": [
+                    "works",
+                    "needs-changes",
+                    "web-only"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "sensitive": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "note"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "credential",
+                  "money",
+                  "browser-storage",
+                  "cookie",
+                  "url",
+                  "clipboard",
+                  "copies-values",
+                  "sent-to-model",
+                  "passes-through",
+                  "writes-out"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

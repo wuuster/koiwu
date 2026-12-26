@@ -1,6 +1,6 @@
 {
   "name": "@koiwu/react-hooklink",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Typed React hooks and helpers for forms, accessibility, state, storage, timers, browser APIs, async work and context.",
   "keywords": [
     "react",
@@ -60,6 +60,11 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./dist/each/*.d.ts",
+      "import": "./dist/each/*.js"
     }
   },
   "files": [
@@ -69,7 +74,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node ../scripts/spec.mjs --only react-hooklink",
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
     "lint": "eslint .",
     "test": "vitest run",

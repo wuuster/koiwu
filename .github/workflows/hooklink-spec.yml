@@ -1,0 +1,168 @@
+name: Hooklink 1.6 checks
+
+# Each package's docs/spec.json is generated from its type declarations and spec/notes/. This fails when a
+# committed spec is out of date, doesn't match spec/schema.json, or a note names an export that isn't there.
+on:
+  push:
+    branches: [master]
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'scripts/check-examples.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+  pull_request:
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'scripts/check-examples.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+
+  # The release workflow runs these checks first.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  spec:
+    name: Spec is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - name: Build the packages the spec is read from
+        run: |
+          npm run build --workspace react-hooklink
+          npm run build --workspace react-hooklink-data
+          npm run build --workspace react-hooklink-ui
+          npm run build --workspace react-hooklink-ai
+      # The builds above rewrite docs/spec.json, so this is what catches one that was not committed.
+      - name: The committed specs are what the builds write
+        run: git diff --exit-code -- '*/docs/spec.json'
+      - run: node --test scripts/spec.test.mjs
+      - run: node scripts/spec.mjs --check
+      - name: Every export's example type-checks, passes the lint rules and loads on a server
+        run: node scripts/check-examples.mjs
+
+  # The stability promise (STABILITY.md): no stable export or import path goes away outside a major release.
+  stability:
+    name: Stability promise
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test scripts/spec-diff.test.mjs
+      - name: Compare the specs with the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/spec-diff.mjs "origin/$BASE_REF"
+
+  lint-plugin:
+    name: Lint plugin (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # The plugin isn't a workspace yet, so it uses the ESLint and typescript-eslint the packages install.
+      - run: npm ci
+      - run: npm test
+        working-directory: eslint-plugin-hooklink
+
+  check:
+    name: hooklink check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Like the plugin, the check isn't a workspace yet: it uses the tools the packages install.
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # hooklink size measures the built packages.
+      - name: Build the packages
+        run: |
+          npm run build --workspace react-hooklink
+          npm run build --workspace react-hooklink-data
+          npm run build --workspace react-hooklink-ui
+          npm run build --workspace react-hooklink-ai
+      - run: npm test
+        working-directory: hooklink-check
+      # The docs site is a real Hooklink app: its table goes in the job summary.
+      - name: hooklink size on the docs site
+        run: node hooklink-check/src/size-cli.js website
+
+  init:
+    name: hooklink init (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # No dependencies: it uses only Node.
+      - run: npm test
+        working-directory: hooklink-init
+      - name: The Claude Code plugin's files
+        run: node --test hooklink-claude-plugin/test.mjs
+
+  # The action as another repository would use it, on a clean and a broken project.
+  action:
+    name: hooklink check action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - id: good
+        uses: ./hooklink-check
+        with:
+          working-directory: hooklink-check/test/fixtures/good
+      - id: bad
+        uses: ./hooklink-check
+        with:
+          working-directory: hooklink-check/test/fixtures/bad
+          fail-on-error: 'false'
+      - name: The clean project passed and the broken one didn't
+        env:
+          GOOD: ${{ steps.good.outputs.passed }}
+          BAD: ${{ steps.bad.outputs.passed }}
+        run: test "$GOOD" = true && test "$BAD" = false
+
+  # Core stays free of dependencies: React is its only peer, and its source and build import nothing else.
+  core-deps:
+    name: Core has no dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: node --test scripts/check-core-deps.test.mjs
+      - name: Build core, so its built files are checked too
+        run: npm run build --workspace react-hooklink
+      - run: node scripts/check-core-deps.mjs

@@ -1,0 +1,13 @@
+{
+  "name": "hooklink",
+  "description": "Builds React UIs with Hooklink: the hosted Hooklink MCP server, and skills that read the installed packages' notes for agents and check the code against Hooklink's lint rules.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Koiwu Beyan",
+    "url": "https://koiwu.com"
+  },
+  "homepage": "https://hooklink.github.io/",
+  "repository": "https://github.com/wuuster/koiwu",
+  "license": "MIT",
+  "keywords": ["hooklink", "react", "hooks", "forms", "accessibility", "mcp"]
+}

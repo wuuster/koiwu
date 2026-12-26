@@ -1,6 +1,6 @@
 {
   "name": "@koiwu/react-hooklink-ui",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Accessible React form components and a data table and charts for very large files, with plain, editable CSS, built on @koiwu/react-hooklink and @koiwu/react-hooklink-data.",
   "keywords": [
     "a11y",
@@ -76,7 +76,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsup && node scripts/after-build.mjs",
+    "build": "tsup && node scripts/after-build.mjs && node ../scripts/spec.mjs --only react-hooklink-ui",
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
     "lint": "eslint .",
     "test": "vitest run",

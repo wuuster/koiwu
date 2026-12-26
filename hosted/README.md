@@ -20,7 +20,11 @@ ssh -t deploy@66.179.208.194 sudo bash hooklink-setup/setup.sh
 
 nginx listens publicly; the server itself only on 127.0.0.1:4310, run by pm2 as `deploy`.
 
-After a release, set the new versions in `build.mjs`, then deploy again.
+After a release, add the new versions to `build.mjs`, then deploy again. Earlier versions stay: the server holds every version listed there, in `docs/<package>/<version>/`.
+
+## Versions
+
+An address such as `https://hooklink.org/mcp?core=1.5.0&ui=0.2.1` asks for the docs of those versions (`core`, `ui`, `data`, `ai`, or the full package names); `hooklink init` writes it from the versions a project has. A package with no version in the address is answered from the newest version the server holds. When the server doesn't hold the version asked for, it answers from the closest one in the same release line (earlier first; in 0.x the same minor), or else the newest, and the tool's answer opens with a line that says which version answered and why. Versions are matched only against the folders the server holds, so the address can't make it read anything else.
 
 ## Connect a client
 

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { StrictMode, useRef, useSyncExternalStore } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { listOps } from './formLists';
 import { FormPathError } from './formPath';
 import type { StandardIssue, StandardSchema } from './formStore';
 import { useField } from './useField';
@@ -212,7 +213,7 @@ describe('useForm: checking fields', () => {
       fields: { 'rows.*.v': { validateAsync: () => new Promise((resolve) => (answer = resolve)) } },
     });
     act(() => result.current.field('rows.0.v').onBlur());
-    act(() => result.current.store.remove('rows', 0));
+    act(() => listOps(result.current.store, 'rows').remove(0));
     await act(async () => answer('late'));
     expect(result.current.errors).toEqual({});
   });
@@ -322,7 +323,7 @@ describe('useForm: submit', () => {
     await act(async () => {
       done = result.current.submit();
     });
-    act(() => result.current.store.swap('rows', 0, 2)); // c, b, a
+    act(() => listOps(result.current.store, 'rows').swap(0, 2)); // c, b, a
     await act(async () => finish({ errors: { 'rows.0.v': 'bad a', 'rows.1.v': 'bad b' } }));
     await done;
     // "bad a" was about item "a", which is now at position 2; "bad b" is still at 1.
@@ -445,7 +446,7 @@ describe('useForm: lists', () => {
 
   it('refuses to edit something that is not a list', () => {
     const { result } = renderHook(() => useForm({ initialValues: { a: { b: 1 } } }));
-    expect(() => result.current.store.append('a', 1)).toThrow(FormPathError);
+    expect(() => listOps(result.current.store, 'a').append(1)).toThrow(FormPathError);
   });
 
   it('starts a list that does not exist yet', () => {

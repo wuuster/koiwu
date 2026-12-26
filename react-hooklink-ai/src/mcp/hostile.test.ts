@@ -41,6 +41,9 @@ const BROKEN = [
   rpc('constructor', {}), rpc('__proto__', {}), '['.repeat(30_000),
 ];
 
+// Linear work on 64 KB takes about 60 ms on a laptop and up to 360 ms on a CI runner; a quadratic pass takes seconds.
+const QUICK = 1000;
+
 describe('broken requests', () => {
   it('get an answer and never throw, so the local server stays up', () => {
     for (const line of BROKEN) expect(() => handle(line, root, '1'), line.slice(0, 80)).not.toThrow();
@@ -64,19 +67,33 @@ describe('broken requests', () => {
 
 describe('input built to be slow', () => {
   const fill = (piece: string) => piece.repeat(Math.ceil(LIMIT / piece.length)).slice(0, LIMIT - 500);
-  it.each(['columns:{', 'columns:{a ', 'Number(', 'Number(sum ', '{type:"decimal" ', '{', 'type', 'inspector.enable(', 'columns: { a: ', 'import{', 'import { ', 'NODE_ENV ', '!', 'NODE_ENV==="production")'])('checks 64 KB of %j quickly', (piece) => {
+  it.each(['columns:{', 'columns:{a ', 'Number(', 'Number(sum ', '{type:"decimal" ', '{', 'type', 'inspector.enable(', 'columns: { a: ', 'import{', 'import { ', 'NODE_ENV ', '!', 'NODE_ENV==="production")', '/[', "'", '`${', '<a>', '</a>', '/*', 'a ?? ', "{ type: 'decimal' },", '- ', 'const a = b\n', 'x.', 'Math.max('])('checks 64 KB of %j quickly', (piece) => {
     const code = fill(piece);
     const start = performance.now();
     checkSnippet(code);
-    expect(performance.now() - start).toBeLessThan(250);
+    expect(performance.now() - start).toBeLessThan(QUICK);
   });
 
   // With a call to the inspector at the end, so that the whole of the code is read for its guard.
-  it.each(['(', '(\n', 'if (a)\n', '&&\n', '\n', '{', 'if (import.meta.env.DEV) {', 'const a=', 'const a = import.meta.env.DEV\n', 'x '])('looks for a guard in 64 KB of %j quickly', (piece) => {
+  it.each(['(', '(\n', 'if (a)\n', '&&\n', '\n', '{', 'if (import.meta.env.DEV) {', 'const a=', 'const a = import.meta.env.DEV\n', 'x ', 'if (import.meta.env.DEV) x = 1, inspector.enable(), ', 'if (a) {} else ', '{const a=b;', '{const a=b;if(x){'])('looks for a guard in 64 KB of %j quickly', (piece) => {
     const code = `${piece.repeat(Math.ceil(65_536 / piece.length))}\ninspector.enable()`;
     const start = performance.now();
     checkSnippet(code);
-    expect(performance.now() - start).toBeLessThan(250);
+    expect(performance.now() - start).toBeLessThan(QUICK);
+  });
+
+  it('reads deeply nested code and much-used names quickly', () => {
+    for (const code of [`${'('.repeat(30_000)}Number(stats.sum)`, `${'{a:'.repeat(20_000)}{type:'decimal'}`, `const c = { type: 'decimal' }\n${'use(c)\n'.repeat(9000)}`]) {
+      const start = performance.now();
+      checkSnippet(code);
+      expect(performance.now() - start, code.slice(0, 40)).toBeLessThan(QUICK);
+    }
+  });
+
+  it('reads half-written code without failing', () => {
+    for (const code of ['inspector.enable()\nif\n', 'if )\ninspector.enable()', 'const\ninspector.enable()', '} else {\ninspector.enable()', '`${\ninspector.enable()', '<a\ninspector.enable()']) {
+      expect(() => checkSnippet(code), code).not.toThrow();
+    }
   });
 
   it.each(['find_hook', 'search_docs', 'get_page'])('answers a huge %s quickly', async (name) => {

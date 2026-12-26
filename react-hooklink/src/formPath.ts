@@ -42,7 +42,31 @@ export type PathValue<T, P extends string> = string extends P
     ? PathValue<Step<NonNullable<T>, Head>, Rest>
     : Step<NonNullable<T>, P>;
 
-/** Thrown when a path cannot be used: a bad segment, or a place a value cannot be written. */
+/**
+ * Thrown when a path cannot be used: a bad segment, or a place a value cannot be written.
+ *
+ * @example
+ * import { FormPathError, useForm } from '@koiwu/react-hooklink';
+ *
+ * export function Lines() {
+ *   const form = useForm({ initialValues: { lines: [{ note: '' }] } });
+ *
+ *   const note = (index: number) => {
+ *     try {
+ *       form.setValue(`lines.${index}.note`, 'Call first');
+ *     } catch (error) {
+ *       // There is no item before this one yet. Anything else is a real failure.
+ *       if (!(error instanceof FormPathError)) throw error;
+ *     }
+ *   };
+ *
+ *   return (
+ *     <button type="button" onClick={() => note(3)}>
+ *       Note the fourth line
+ *     </button>
+ *   );
+ * }
+ */
 export class FormPathError extends Error {
   constructor(message: string) {
     super(`Hooklink form: ${message}`);

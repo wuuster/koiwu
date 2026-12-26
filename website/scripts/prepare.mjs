@@ -1,12 +1,12 @@
 import { build } from 'vite';
-import { gzipSync } from 'node:zlib';
+import { only } from '../../react-hooklink/scripts/measure.mjs';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 mkdirSync('.generated', {recursive: true});
-async function bundle(entry, plugins = [], external = []) {
+async function bundle(entry, plugins = []) {
   const result = await build({
     configFile: false,
     logLevel: 'error',
@@ -14,7 +14,7 @@ async function bundle(entry, plugins = [], external = []) {
     define: {'process.env.NODE_ENV': '"production"'},
     build: {
       write: false, minify: true, target: 'es2022',
-      rolldownOptions: { input: entry, external, output: {format: 'iife', codeSplitting: false} },
+      rolldownOptions: { input: entry, output: {format: 'iife', codeSplitting: false} },
     },
   });
   return result.output.find(file => file.type === 'chunk').code;
@@ -36,33 +36,23 @@ const runtime = await bundle(resolve('scripts/runtime.js'), [{
 }]);
 if (!replaced) throw new Error('Check the preview worker entry point.');
 writeFileSync('.generated/runtime.txt', runtime);
-const measurements = {};
-for (const name of ['useBoolean', 'useDebounce', 'createSelectableContext', 'useFocusTrap', 'useForm', 'useAutoSave', 'all']) {
-  const input = resolve('.generated/measure.js');
-  const spec = name === 'all' ? '* as api' : '{' + name + ' as api}';
-  writeFileSync(input, "import " + spec + " from '@koiwu/react-hooklink'; window.example = api;");
-  const code = await bundle(input, [], [/^react(\/|$)/]);
-  measurements[name] = gzipSync(code, {level: 9}).length;
-}
-writeFileSync('.generated/size.json', JSON.stringify(measurements));
-
-// What each export of the core package costs an app that imports only it, for the table on the benchmarks page.
-const sizes = [];
-for (const name of Object.keys(await import('@koiwu/react-hooklink'))) {
-  const input = resolve('.generated/measure.js');
-  writeFileSync(input, `import {${name} as api} from '@koiwu/react-hooklink'; window.example = api;`);
-  sizes.push([name, gzipSync(await bundle(input, [], [/^react(\/|$)/]), { level: 9 }).length]);
-}
+// What each export of the core package costs an app that imports only it, for the table on the benchmarks page, and
+// all of them together. Measured as CI measures the budgets (react-hooklink/scripts/size.mjs), so the numbers match.
+const names = Object.keys(await import('@koiwu/react-hooklink'));
+const sizes = await Promise.all(names.map(async (name) => [name, (await only([name])).gzipped]));
 sizes.sort((a, b) => b[1] - a[1]);
 writeFileSync('.generated/sizes.json', JSON.stringify(sizes));
+writeFileSync('.generated/size.json', JSON.stringify({ all: (await only(names)).gzipped }));
+// The budget CI holds each core export to, from the same notes the spec is built from.
+const notes = JSON.parse(readFileSync('../spec/notes/react-hooklink.json', 'utf8'));
+const budgets = Object.fromEntries(sizes.map(([name]) => [name, notes[name]?.size?.budget ?? notes.$size.budget]));
+writeFileSync('.generated/budgets.json', JSON.stringify({ usual: notes.$size.budget, budgets }));
 
 // The same for each piece of the AI package, with React and the other Hooklink packages left out, as an app that has them already would see.
 const aiSizes = [];
 const aiPieces = { '@koiwu/react-hooklink-ai': ['useTextStream', 'StreamingText', 'useStickToBottom', 'MessageList', 'fromAISDK', 'useStreamAnnouncer', 'ToolCall', 'useFormSuggestions'], '@koiwu/react-hooklink-ai/data': ['useDataAnswer'] };
 for (const [from, pieces] of Object.entries(aiPieces)) for (const name of pieces) {
-  const input = resolve('.generated/measure.js');
-  writeFileSync(input, `import {${name} as api} from '${from}'; window.example = api;`);
-  aiSizes.push([name, gzipSync(await bundle(input, [], [/^react(\/|$)/, /^@koiwu\/react-hooklink(-data)?(\/|$)/]), { level: 9 }).length]);
+  aiSizes.push([name, (await only([name], from, ['@koiwu/react-hooklink', '@koiwu/react-hooklink-data'])).gzipped]);
 }
 writeFileSync('.generated/ai-sizes.json', JSON.stringify(aiSizes));
 

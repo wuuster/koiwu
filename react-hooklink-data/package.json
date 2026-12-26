@@ -1,6 +1,6 @@
 {
   "name": "@koiwu/react-hooklink-data",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Open CSV, TSV, NDJSON and JSON files of 100 MB or more in the browser: sort, filter, summarise, edit and export without freezing the page. A worker engine with exact decimals, plus React hooks.",
   "keywords": [
     "react",
@@ -57,7 +57,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node ../scripts/spec.mjs --only react-hooklink-data",
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",

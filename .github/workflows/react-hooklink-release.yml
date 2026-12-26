@@ -6,10 +6,13 @@ name: react-hooklink release
 #   react-hooklink-data-v0.1.0    @koiwu/react-hooklink-data
 #   react-hooklink-ui-v0.1.0      @koiwu/react-hooklink-ui
 #   react-hooklink-ai-v0.1.0      @koiwu/react-hooklink-ai
-# The components and the AI package list the core and data packages as peer dependencies, so release those first.
+#   eslint-plugin-hooklink-v0.1.0 @koiwu/eslint-plugin-hooklink
+#   hooklink-check-v0.1.0         @koiwu/hooklink-check
+#   hooklink-init-v0.1.0          @koiwu/hooklink-init
+# A package is refused while something it needs isn't on npm: RELEASING.md gives the order.
 on:
   push:
-    tags: ['react-hooklink-v*', 'react-hooklink-data-v*', 'react-hooklink-ui-v*', 'react-hooklink-ai-v*']
+    tags: ['react-hooklink-v*', 'react-hooklink-data-v*', 'react-hooklink-ui-v*', 'react-hooklink-ai-v*', 'eslint-plugin-hooklink-v*', 'hooklink-check-v*', 'hooklink-init-v*']
 
 permissions:
   contents: read
@@ -17,6 +20,10 @@ permissions:
 jobs:
   checks:
     uses: ./.github/workflows/react-hooklink-ci.yml
+
+  # The spec, the lint plugin, hooklink check, init and the Claude Code plugin.
+  tools:
+    uses: ./.github/workflows/hooklink-spec.yml
 
   prepare:
     name: Check the tag
@@ -36,7 +43,7 @@ jobs:
 
   stage:
     name: Stage ${{ needs.prepare.outputs.name }} on npm
-    needs: [checks, prepare]
+    needs: [checks, tools, prepare]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -51,16 +58,25 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
+      - name: What this package needs is already on npm
+        working-directory: .
+        env:
+          DIR: ${{ needs.prepare.outputs.dir }}
+        run: |
+          while IFS= read -r need; do
+            test -n "$(npm view "$need" version)" || { echo "::error::$need is not on npm yet. Publish it first."; exit 1; }
+          done < <(node scripts/release-check.mjs --needs "$DIR")
       - run: npm ci
         working-directory: .
       # The components and the table import the other packages, so they are built from this commit first.
       - name: Build the packages this one imports
-        if: needs.prepare.outputs.dir != 'react-hooklink'
+        if: startsWith(needs.prepare.outputs.dir, 'react-hooklink-')
         working-directory: .
         run: |
           npm run build --workspace react-hooklink
           npm run build --workspace react-hooklink-data
-      - run: npm run build
+      # The tools are plain JavaScript and have no build.
+      - run: npm run build --if-present
       - run: npm stage publish
 
   github-release:

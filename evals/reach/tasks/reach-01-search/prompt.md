@@ -1,0 +1,1 @@
+The app needs a products page: a list of about 200 products (make up the data) with a search box above it that filters the list by name as the person types. Filtering is slow on real data, so it shouldn't run again on every keystroke while they are still typing.

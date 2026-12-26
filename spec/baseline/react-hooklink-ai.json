@@ -1,0 +1,326 @@
+{
+  "package": "@koiwu/react-hooklink-ai",
+  "version": "0.1.0",
+  "entries": [
+    "@koiwu/react-hooklink-ai",
+    "@koiwu/react-hooklink-ai/data",
+    "@koiwu/react-hooklink-ai/styles.css"
+  ],
+  "exports": [
+    {
+      "name": "AISDKMessage",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface AISDKMessage {\n    id: string;\n    role: 'system' | 'user' | 'assistant';\n    parts: ReadonlyArray<{\n        type: string;\n    }>;\n}"
+    },
+    {
+      "name": "AISDKStatus",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "type AISDKStatus = 'submitted' | 'streaming' | 'ready' | 'error'"
+    },
+    {
+      "name": "FormSuggestionsOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface FormSuggestionsOptions<Name extends string> {\n    model: (request: SuggestionRequest) => Promise<unknown>;\n    /** Called only when the person accepts a suggestion. Write it into your form here. */\n    onAccept: (name: Name, value: string) => void;\n    /** What the field holds now. `acceptAll` leaves a field that holds something else than the suggestion. */\n    getValue: (name: Name) => unknown;\n    /** Announced when suggestions arrive. */\n    readyMessage?: (count: number) => string;\n    /** Announced when the request fails. An empty string says nothing. */\n    errorMessage?: string;\n    /**\n     * `accept` names the button that accepts one suggestion. Keep the words the button shows at the start,\n     * so that someone using voice control can say what they see.\n     */\n    labels?: {\n        accept?: (field: string, value: string) => string;\n    };\n}"
+    },
+    {
+      "name": "fromAISDK",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "function fromAISDK(messages: readonly AISDKMessage[]): Message[]"
+    },
+    {
+      "name": "Message",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface Message {\n    id: string;\n    role: 'user' | 'assistant' | 'system';\n    parts: MessagePart[];\n}"
+    },
+    {
+      "name": "MessageList",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "function MessageList({ messages, status, announce, doneMessage, onApprove, onDeny, describe, renderText, showSystem, labels, className }: MessageListProps): react.JSX.Element"
+    },
+    {
+      "name": "MessageListLabels",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface MessageListLabels {\n    list: string;\n    latest: string;\n    error: string;\n    roles: Record<Message['role'], string>;\n}"
+    },
+    {
+      "name": "MessageListProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface MessageListProps {\n    messages: readonly Message[];\n    /** The state of the last assistant message. */\n    status?: StreamStatus;\n    announce?: 'sentence' | 'end' | 'off';\n    /** Said after an answer, such as \"Answer stopped\" once the person has stopped it. */\n    doneMessage?: string;\n    onApprove?: (call: MessageToolCall) => void;\n    onDeny?: (call: MessageToolCall, reason?: string) => void;\n    describe?: (call: MessageToolCall) => string;\n    /** Draws a message's text your way, such as from Markdown. */\n    renderText?: (text: string, message: Message) => ReactNode;\n    /** System messages are instructions to the model and are left out unless asked for. */\n    showSystem?: boolean;\n    /** Any of the words, including only some of the roles. */\n    labels?: Partial<Omit<MessageListLabels, 'roles'>> & {\n        roles?: Partial<MessageListLabels['roles']>;\n    };\n    className?: string;\n}"
+    },
+    {
+      "name": "MessagePart",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "type MessagePart = {\n    type: 'text';\n    text: string;\n} | {\n    type: 'tool';\n    call: MessageToolCall;\n}"
+    },
+    {
+      "name": "MessageToolCall",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface MessageToolCall extends ToolCallData {\n    id: string;\n    /** What to approve or deny by, when the client gives approvals their own id. */\n    approvalId?: string;\n}"
+    },
+    {
+      "name": "statusFromAISDK",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "function statusFromAISDK(status: AISDKStatus): StreamStatus"
+    },
+    {
+      "name": "StickToBottomOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface StickToBottomOptions {\n    /** How close to the end, in pixels, still counts as returning to it when scrolling down. */\n    threshold?: number;\n}"
+    },
+    {
+      "name": "StreamAnnouncerOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface StreamAnnouncerOptions {\n    status: StreamStatus;\n    /** `'sentence'` speaks each sentence as it is completed; `'end'` speaks the whole answer once, when it is done. */\n    mode?: 'sentence' | 'end';\n    /** Said after the last sentence in `'sentence'` mode. An empty string says nothing. */\n    doneMessage?: string;\n    /** Said once, assertively, when the status becomes `'error'`. */\n    errorMessage?: string;\n    /** Speak text that is already `'done'` when it first appears, such as a sentence that arrived in one update with what follows it. */\n    fromStart?: boolean;\n    /** Passed to `useAnnouncer`: needed inside a modal. */\n    container?: HTMLElement | null;\n}"
+    },
+    {
+      "name": "StreamingText",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "function StreamingText({ text, status, announce, render, className, ...options }: StreamingTextProps): react.JSX.Element"
+    },
+    {
+      "name": "StreamingTextProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface StreamingTextProps extends Omit<StreamAnnouncerOptions, 'mode'> {\n    text: string;\n    /** How screen readers hear it: by sentence, once at the end, or `'off'` when something else announces it. */\n    announce?: 'sentence' | 'end' | 'off';\n    /** Draws the text your way, such as from Markdown. Plain text by default, never markup from the model. */\n    render?: (text: string) => ReactNode;\n    className?: string;\n}"
+    },
+    {
+      "name": "StreamStatus",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "type StreamStatus = 'idle' | 'streaming' | 'done' | 'error'"
+    },
+    {
+      "name": "SuggestionField",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface SuggestionField {\n    /** What the person calls the field. It names the field to the model and in the buttons. */\n    label: string;\n    /** The only values allowed, for a select or a set of radios. */\n    options?: readonly string[];\n}"
+    },
+    {
+      "name": "SuggestionRequest",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface SuggestionRequest {\n    /** Offer this tool to your model, and return the input it calls it with. */\n    tool: SuggestionTool;\n    /** What you passed to `suggest`, such as the text to fill the form from. */\n    context: string;\n    signal: AbortSignal;\n}"
+    },
+    {
+      "name": "SuggestionTool",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface SuggestionTool {\n    name: 'suggest_fields';\n    description: string;\n    inputSchema: Record<string, unknown>;\n}"
+    },
+    {
+      "name": "TextSource",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "type TextSource = Response | ReadableStream<Uint8Array | string> | AsyncIterable<Uint8Array | string>"
+    },
+    {
+      "name": "TextStreamOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface TextStreamOptions {\n    /** The most often the text is updated, in milliseconds, however fast pieces arrive. */\n    throttleMs?: number;\n}"
+    },
+    {
+      "name": "ToolCall",
+      "kind": "component",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "function ToolCall<T extends ToolCallData = ToolCallData>({ call, describe, onApprove, onDeny, labels, className, children }: ToolCallProps<T>): react.JSX.Element"
+    },
+    {
+      "name": "ToolCallData",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface ToolCallData {\n    /** Tells one call from the next when their names and inputs are the same. */\n    id?: string;\n    name: string;\n    input?: unknown;\n    state: ToolCallState;\n    output?: unknown;\n    /** Shown when `state` is `'error'`. */\n    error?: string;\n}"
+    },
+    {
+      "name": "ToolCallLabels",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface ToolCallLabels {\n    approve: string;\n    deny: string;\n    states: Record<ToolCallState, string>;\n}"
+    },
+    {
+      "name": "ToolCallProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface ToolCallProps<T extends ToolCallData = ToolCallData> {\n    call: T;\n    /** A short sentence for what the call does, used as its title and in the buttons' names. The tool's name by default. */\n    describe?: (call: T) => string;\n    /** Runs the call. Without it there is no Approve button. */\n    onApprove?: () => void;\n    onDeny?: (reason?: string) => void;\n    labels?: Partial<ToolCallLabels>;\n    className?: string;\n    /** Shown after the inputs, such as your own view of the output. */\n    children?: ReactNode;\n}"
+    },
+    {
+      "name": "ToolCallState",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "type ToolCallState = 'input-streaming' | 'awaiting-approval' | 'running' | 'done' | 'error' | 'denied'"
+    },
+    {
+      "name": "useFormSuggestions",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "function useFormSuggestions<Name extends string>(fields: Record<Name, SuggestionField>, { model, onAccept, getValue, readyMessage, errorMessage, labels }: FormSuggestionsOptions<Name>): UseFormSuggestions<Name>"
+    },
+    {
+      "name": "UseFormSuggestions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface UseFormSuggestions<Name extends string> {\n    suggest: (context: string) => Promise<void>;\n    status: 'idle' | 'asking' | 'done' | 'error';\n    error: Error | null;\n    /** What is suggested and not yet accepted or dismissed. */\n    suggestions: Partial<Record<Name, string>>;\n    /** Writes one suggestion, over whatever the field holds: the person asked for this one. */\n    accept: (name: Name) => void;\n    /** Writes the suggestions for empty fields. The rest stay, to be accepted one by one. */\n    acceptAll: () => void;\n    dismiss: (name: Name) => void;\n    reset: () => void;\n    /** Props for the button that accepts one suggestion: its name says which field and which value. */\n    acceptProps: (name: Name) => {\n        type: 'button';\n        'aria-label': string;\n        onClick: () => void;\n    };\n}"
+    },
+    {
+      "name": "useStickToBottom",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "function useStickToBottom({ threshold }?: StickToBottomOptions): UseStickToBottom"
+    },
+    {
+      "name": "UseStickToBottom",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface UseStickToBottom {\n    /** Put this on the element that scrolls. */\n    ref: (node: HTMLElement | null) => void;\n    /** False once the person has scrolled away from the end: offer them a way back. */\n    atBottom: boolean;\n    scrollToBottom: () => void;\n}"
+    },
+    {
+      "name": "useStreamAnnouncer",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "function useStreamAnnouncer(text: string, { status, mode, doneMessage, errorMessage, fromStart, container }: StreamAnnouncerOptions): void"
+    },
+    {
+      "name": "useTextStream",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "function useTextStream({ throttleMs }?: TextStreamOptions): UseTextStream"
+    },
+    {
+      "name": "UseTextStream",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai",
+      "status": "stable",
+      "signature": "interface UseTextStream {\n    text: string;\n    status: StreamStatus;\n    error: Error | null;\n    /** True when `stop` ended the answer before the source did. */\n    stopped: boolean;\n    /** Reads a new answer, ending the one before. */\n    start: (request: (signal: AbortSignal) => TextSource | Promise<TextSource>) => Promise<void>;\n    /** Aborts the request and keeps the text that has arrived. */\n    stop: () => void;\n    reset: () => void;\n}"
+    },
+    {
+      "name": "DataAnswer",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "interface DataAnswer {\n    rows: DataAnswerRow[];\n    /** Cells that are empty, or not valid for their column, among the rows matched: they are in no figure. */\n    missing: number;\n    invalid: number;\n    /** True when there were more groups than are listed, or the data itself was cut short. */\n    truncated: boolean;\n    /** The data's revision these figures are of: it changes when the data is edited. */\n    revision: number;\n}"
+    },
+    {
+      "name": "DataAnswerOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "interface DataAnswerOptions {\n    /** Your model call. Return the tool's input, or `null` if the model did not call it. */\n    model: (request: DataAnswerRequest) => Promise<unknown>;\n    /** The most groups an answer lists. */\n    maxGroups?: number;\n}"
+    },
+    {
+      "name": "DataAnswerRequest",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "interface DataAnswerRequest {\n    /** Offer this tool to your model, and return the input it calls it with. */\n    tool: DataQueryTool;\n    question: string;\n    signal: AbortSignal;\n}"
+    },
+    {
+      "name": "DataAnswerRow",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "interface DataAnswerRow {\n    /** The group's value, when the query groups. */\n    key?: string;\n    /** Rows in this group, or all rows the query matches. */\n    count: number;\n    sum?: string | null;\n    mean?: string | null;\n    min?: string | null;\n    max?: string | null;\n}"
+    },
+    {
+      "name": "DataQuery",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "interface DataQuery {\n    filter?: Array<{\n        column: string;\n        op: FilterOp;\n        value?: string;\n        value2?: string;\n        values?: string[];\n    }>;\n    groupBy?: string;\n    sum?: string;\n    mean?: string;\n    min?: string;\n    max?: string;\n}"
+    },
+    {
+      "name": "DataQueryError",
+      "kind": "class",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "class DataQueryError extends Error {\n    name: string;\n}"
+    },
+    {
+      "name": "DataQueryTool",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "interface DataQueryTool {\n    name: 'query_data';\n    description: string;\n    inputSchema: Record<string, unknown>;\n}"
+    },
+    {
+      "name": "describeColumnsForModel",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "function describeColumnsForModel(columns: readonly Column[]): string"
+    },
+    {
+      "name": "queryTool",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "function queryTool(columns: readonly Column[]): DataQueryTool"
+    },
+    {
+      "name": "useDataAnswer",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "function useDataAnswer(data: DataSource | {\n    source: DataSource | null;\n} | null | undefined, { model, maxGroups }: DataAnswerOptions): UseDataAnswer"
+    },
+    {
+      "name": "UseDataAnswer",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "interface UseDataAnswer {\n    ask: (question: string) => Promise<void>;\n    reset: () => void;\n    status: 'idle' | 'asking' | 'done' | 'error';\n    /** The checked query, to show the person what was computed. */\n    query: DataQuery | null;\n    answer: DataAnswer | null;\n    error: Error | null;\n}"
+    },
+    {
+      "name": "validateQuery",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink-ai/data",
+      "status": "stable",
+      "signature": "function validateQuery(input: unknown, columns: readonly Column[]): DataQuery"
+    }
+  ]
+}

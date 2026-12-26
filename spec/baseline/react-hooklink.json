@@ -1,0 +1,744 @@
+{
+  "package": "@koiwu/react-hooklink",
+  "version": "1.5.0",
+  "entries": [
+    "@koiwu/react-hooklink"
+  ],
+  "exports": [
+    {
+      "name": "AnnouncerOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface AnnouncerOptions {\n    /**\n     * Where to put the live regions. The page's `body` by default. Inside a modal\n     * (a native `<dialog>` opened with `showModal()`, or a page made inert), the\n     * rest of the page is out of reach of a screen reader, so pass the modal\n     * element here. It should have other elements inside it, not only text, which\n     * React replaces whole.\n     */\n    container?: HTMLElement | null;\n}"
+    },
+    {
+      "name": "AsyncAction",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "type AsyncAction<S, A, R = unknown> = (dispatch: AsyncDispatch<S, A>, getState: () => S) => Promise<R>"
+    },
+    {
+      "name": "AsyncDispatch",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface AsyncDispatch<S, A> {\n    <R>(action: AsyncAction<S, A, R>): Promise<R>;\n    (action: A): void;\n}"
+    },
+    {
+      "name": "AsyncState",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface AsyncState<T> {\n    data: T | undefined;\n    error: unknown;\n    loading: boolean;\n    /** Runs the task again, keeping the current data until it finishes. */\n    reload: () => void;\n}"
+    },
+    {
+      "name": "AutoSave",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface AutoSave {\n    /** `waiting` has changes not yet sent, `saving` is in flight, `error` means the last save threw. */\n    status: 'idle' | 'waiting' | 'saving' | 'saved' | 'error';\n    /** What the last save threw. */\n    error: unknown;\n    /** When the last save finished, as a timestamp. */\n    savedAt: number | undefined;\n    /** Saves any changes now, after the save in flight, and resolves when that is done. */\n    flush: () => Promise<void>;\n}"
+    },
+    {
+      "name": "AutoSaveOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface AutoSaveOptions<T> {\n    /** Milliseconds to wait after the last change. Default 1000. */\n    delay?: number;\n    /** Turn saving off. Default `true`. */\n    enabled?: boolean;\n    /** Save unsaved changes when the component unmounts. Off by default. That save is never aborted. */\n    saveOnUnmount?: boolean;\n    /** What counts as already saved. Default: the first value this hook sees. */\n    initialValue?: T;\n    isEqual?: (a: T, b: T) => boolean;\n}"
+    },
+    {
+      "name": "ContextProviderProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface ContextProviderProps<T> {\n    value: T;\n    children?: ReactNode;\n}"
+    },
+    {
+      "name": "CookieOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface CookieOptions {\n    /** Lifetime in seconds, rounded down. Without it the cookie ends with the browser session. */\n    maxAge?: number;\n    /** Defaults to `/`. */\n    path?: string;\n    domain?: string;\n    /** Defaults to `Lax`. `None` also turns `secure` on. */\n    sameSite?: 'Strict' | 'Lax' | 'None';\n    /** Send over HTTPS only. */\n    secure?: boolean;\n}"
+    },
+    {
+      "name": "createReducerHook",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function createReducerHook<S, H extends Handlers<S>>(initialState: S, handlers: H): (startWith?: S, options?: HookOptions) => readonly [S, ReducerActions<H>]"
+    },
+    {
+      "name": "createSelectableContext",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function createSelectableContext<T>(name: string): readonly [(props: ContextProviderProps<T>) => ReactElement, UseContextSelector<T>]"
+    },
+    {
+      "name": "createStrictContext",
+      "kind": "function",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function createStrictContext<T>(name: string): readonly [(props: ContextProviderProps<T>) => ReactElement, () => T]"
+    },
+    {
+      "name": "DirtyState",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface DirtyState<T> {\n    /** The value differs from the saved one. */\n    dirty: boolean;\n    /** The value that counts as saved. */\n    baseline: T;\n    /**\n     * Counts a value as saved. Pass the value that was actually sent: edits made while the\n     * save was running then stay dirty. Without one, the current value counts as saved.\n     * Call it as `markClean()`; do not pass it straight to `onClick`, which would hand it the event.\n     */\n    markClean: (savedValue?: T) => void;\n}"
+    },
+    {
+      "name": "DirtyStateOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface DirtyStateOptions<T> {\n    /** What counts as unchanged. Default: the first value this hook sees. */\n    initialValue?: T;\n    /** Ask the browser to confirm before the page is closed or reloaded while there are unsaved changes. Default `false`. */\n    warnOnLeave?: boolean;\n    /** How to compare two values. Default: by content for plain objects, lists and dates. */\n    isEqual?: (a: T, b: T) => boolean;\n}"
+    },
+    {
+      "name": "ErrorProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface ErrorProps {\n    id: string;\n    'aria-live': 'polite';\n}"
+    },
+    {
+      "name": "FieldArray",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface FieldArray<Item> {\n    items: readonly FieldArrayItem[];\n    length: number;\n    append: (item: Item) => void;\n    prepend: (item: Item) => void;\n    insert: (index: number, item: Item) => void;\n    remove: (index: number) => void;\n    move: (from: number, to: number) => void;\n    swap: (a: number, b: number) => void;\n    /** Replaces the whole list. The new items are new items: their messages and keys start over. */\n    replace: (items: readonly Item[]) => void;\n}"
+    },
+    {
+      "name": "FieldArrayItem",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface FieldArrayItem {\n    /** Stays with the item when the list is reordered. Use it as the React `key`. */\n    key: string;\n    index: number;\n}"
+    },
+    {
+      "name": "FieldOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface FieldOptions {\n    /** `'checkbox'` gives `checked` (a boolean); `'radio'` gives `checked` for the `value` below. */\n    type?: 'checkbox' | 'radio';\n    /** For a radio: the value this radio stands for. */\n    value?: string;\n    /** Keep a number instead of text. An empty field becomes `undefined`. Money should stay text. */\n    valueAsNumber?: boolean;\n}"
+    },
+    {
+      "name": "FieldProps",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface FieldProps {\n    id: string;\n    name: string;\n    value?: string | readonly string[];\n    checked?: boolean;\n    /** Takes an event from an input, or a value. */\n    onChange: (eventOrValue: unknown) => void;\n    onBlur: () => void;\n    ref: (element: HTMLElement | null) => void;\n    'aria-invalid'?: true;\n    'aria-describedby'?: string;\n}"
+    },
+    {
+      "name": "FieldRules",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface FieldRules<Values = unknown> {\n    /** Checked first, and at once. Return a message when the value is not acceptable. */\n    validate?: (value: unknown, values: Values) => string | undefined | void;\n    /** Checked only when the other checks pass. Its `signal` is aborted when a newer check starts. */\n    validateAsync?: (value: unknown, values: Values, signal: AbortSignal) => Promise<string | undefined | void>;\n}"
+    },
+    {
+      "name": "FocusTrapOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface FocusTrapOptions {\n    /**\n     * Where focus goes when the trap turns on: the first element Tab stops on\n     * (the default), the container itself, or nowhere (`false`). Focus that is\n     * already inside, such as an `autoFocus` element, is left where it is.\n     */\n    initialFocus?: 'first' | 'container' | false;\n    /** Return focus to where it was when the trap turns off. On by default. */\n    restoreFocus?: boolean;\n    /** Return focus here instead. See `useRestoreFocus`. */\n    returnTo?: HTMLElement | null;\n    /**\n     * A CSS selector for elements outside the container that still count as\n     * inside, such as a menu rendered into `body`. Anything marked\n     * `data-hooklink-keep` always does.\n     */\n    keep?: string;\n}"
+    },
+    {
+      "name": "Form",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface Form<Input extends object> {\n    /** The messages by field path, such as `errors['payments.0.amount']`. */\n    readonly errors: Readonly<Record<string, string>>;\n    readonly submitting: boolean;\n    readonly submitCount: number;\n    /** A message about the form as a whole. */\n    readonly formError: string | undefined;\n    /** What `onSubmit` threw, if it threw. */\n    readonly submitError: unknown;\n    /** Server messages left out because their fields changed after the submit. */\n    readonly droppedErrors: number;\n    /** Spread on the `<form>`. */\n    readonly formProps: {\n        onSubmit: (event?: FormEvent) => void;\n        noValidate: true;\n    };\n    /**\n     * Props for an input. The component that calls this renders again when the fields it\n     * reads change, so use `useField` in a small component for large forms.\n     */\n    field: <P extends Path<Input>>(path: P, options?: FieldOptions) => FieldProps;\n    /** Spread on the element that shows the field's message. It is the target of the input's `aria-describedby`. */\n    errorProps: (path: Path<Input>) => ErrorProps;\n    getValues: () => Input;\n    getValue: <P extends Path<Input>>(path: P) => PathValue<Input, P>;\n    setValue: <P extends Path<Input>>(path: P, value: PathValue<Input, P>) => void;\n    setError: (path: Path<Input>, message: string | undefined) => void;\n    /** Checks the given fields, or all of them, and focuses the first invalid one. Resolves to whether all passed. */\n    validate: (paths?: readonly Path<Input>[]) => Promise<boolean>;\n    /** Checks everything, then calls `onSubmit`. One submit runs at a time. Resolves to whether it went through. */\n    submit: () => Promise<boolean>;\n    reset: (values?: Input) => void;\n    resetField: (path: Path<Input>) => void;\n    focus: (path: Path<Input>) => boolean;\n    /** The `id` of the input that `field(path)` gives, for a label's `htmlFor` or a link to the field. */\n    fieldId: (path: Path<Input>) => string;\n    isDirty: (path?: Path<Input>) => boolean;\n    /** @internal Shared with `useField`, `useWatch` and `useFieldArray`. */\n    readonly store: FormStore<Input>;\n    /** @internal */\n    readonly idBase: string;\n}"
+    },
+    {
+      "name": "FormMessages",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface FormMessages {\n    /** Shown when a check throws or rejects: a check that could not run never counts as passing. */\n    validationFailed?: string;\n    /** Shown when some server errors no longer apply because their fields changed. */\n    staleErrors?: (count: number) => string;\n}"
+    },
+    {
+      "name": "FormOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface FormOptions<Input extends object, Output = Input> {\n    initialValues: Input;\n    /** Any Standard Schema: Zod, Valibot, ArkType and others. Fields hold its input type; `onSubmit` gets its output type. */\n    schema?: StandardSchema<Input, Output>;\n    /**\n     * Checks for single fields, by path. Use `*` for each item of a list, as in `'payments.*.amount'`.\n     * A field's own checks run before the schema, and a sync message skips the async check.\n     */\n    fields?: Readonly<Record<string, FieldRules<Input>>>;\n    /** When a field is checked: `'blur'` (default; then on every change once it shows an error), `'change'` or `'submit'`. */\n    validateOn?: ValidateOn;\n    onSubmit?: (values: Output, context: {\n        signal: AbortSignal;\n    }) => void | SubmitResult | Promise<void | SubmitResult>;\n    /** Take new `initialValues` in when they change, keeping fields that were edited. Default: ignore them. */\n    reinitialize?: boolean;\n    messages?: FormMessages;\n    /** A name for this form in developer tools. Only counts are reported, never values or messages. */\n    label?: string;\n}"
+    },
+    {
+      "name": "FormPathError",
+      "kind": "class",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "class FormPathError extends Error {\n    constructor(message: string);\n}"
+    },
+    {
+      "name": "FormState",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface FormState {\n    /** The messages by field path. */\n    errors: Readonly<Record<string, string>>;\n    submitting: boolean;\n    submitCount: number;\n    formError: string | undefined;\n    droppedErrors: number;\n    submitError: unknown;\n}"
+    },
+    {
+      "name": "HookOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface HookOptions {\n    /** A name for this value in developer tools. */\n    label?: string;\n}"
+    },
+    {
+      "name": "InertOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface InertOptions {\n    /**\n     * A CSS selector for elements to leave alone, such as a pop-up rendered into\n     * `body` from inside the modal. Anything marked `data-hooklink-keep`, and the\n     * live regions made by `useAnnouncer`, are always left alone.\n     */\n    keep?: string;\n    /**\n     * Also make elements that are added behind the container later inert. On by\n     * default. Turn it off only if you cannot mark the pop-ups your modal opens.\n     */\n    observe?: boolean;\n}"
+    },
+    {
+      "name": "InspectEntry",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface InspectEntry {\n    id: number;\n    /** The hook that holds the value, such as `'useBoolean'`. */\n    hook: string;\n    /** The `label` option, or the key or name the hook was given. */\n    label: string | undefined;\n    value: unknown;\n}"
+    },
+    {
+      "name": "inspector",
+      "kind": "constant",
+      "import": "@koiwu/react-hooklink",
+      "status": "experimental",
+      "signature": "const inspector: {\n    /**\n     * Hooks report nothing until this is called, so call it before the app renders. In a production build\n     * (`NODE_ENV` is `'production'`) it does nothing, so hook values are never copied there.\n     */\n    enable(): void;\n    disable(): void;\n    entries: () => InspectEntry[];\n    subscribe: (listener: () => void) => () => void;\n}"
+    },
+    {
+      "name": "IntersectionOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface IntersectionOptions {\n    /** The scrolling box to measure against. The screen by default. */\n    root?: Element | Document | null;\n    rootMargin?: string;\n    threshold?: number | number[];\n}"
+    },
+    {
+      "name": "KeyStrokeOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface KeyStrokeOptions {\n    /** Where to listen. Defaults to `window`; `null` turns the shortcut off. */\n    target?: EventTarget | null;\n    /** Stop the browser's own action, such as Ctrl+S opening \"Save page\". */\n    preventDefault?: boolean;\n    /** Do nothing while the user is typing in a text field. */\n    ignoreInputs?: boolean;\n}"
+    },
+    {
+      "name": "MultiStepForm",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface MultiStepForm<Step extends string> {\n    step: Step;\n    index: number;\n    count: number;\n    isFirst: boolean;\n    isLast: boolean;\n    /** Steps that passed `validateStep` and were left behind, in order. */\n    completed: readonly Step[];\n    /** A step is being checked. Further `next` and `goTo` forwards are ignored until it finishes; going back ends the check, and its answer is ignored. */\n    checking: boolean;\n    /** Checks this step, then moves on. Resolves to whether it moved. On the last step it checks and stays. */\n    next: () => Promise<boolean>;\n    back: () => void;\n    /** Backwards at once. Forwards, every step on the way is checked in order, and it stops at the first that says no. */\n    goTo: (step: Step) => Promise<boolean>;\n}"
+    },
+    {
+      "name": "MultiStepOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface MultiStepOptions<Step extends string> {\n    /** Where to start. Default: the first step. */\n    initialStep?: Step;\n    /**\n     * Called before moving forward from a step. Return `false`, or a promise of `false`, to stay.\n     * Typically `(step) => form.validate(fieldsOf[step])`. A check that throws counts as `false`.\n     */\n    validateStep?: (step: Step, index: number) => boolean | Promise<boolean>;\n}"
+    },
+    {
+      "name": "ObjectUpdate",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "type ObjectUpdate<T> = Partial<T> | ((current: T) => Partial<T>)"
+    },
+    {
+      "name": "Path",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "type Path<T, Depth extends number = 8> = [Depth] extends [never] ? string : 0 extends 1 & T ? string : T extends Leaf ? never : T extends readonly (infer Item)[] ? `${number}` | (Item extends Leaf ? never : `${number}.${Path<Item, Down[Depth]>}`) : {\n    [Key in keyof T & string]: NonNullable<T[Key]> extends Leaf ? Key : Key | `${Key}.${Path<NonNullable<T[Key]>, Down[Depth]>}`;\n}[keyof T & string]"
+    },
+    {
+      "name": "PathValue",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "type PathValue<T, P extends string> = string extends P ? unknown : P extends `${infer Head}.${infer Rest}` ? PathValue<Step<NonNullable<T>, Head>, Rest> : Step<NonNullable<T>, P>"
+    },
+    {
+      "name": "PersistedStateOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface PersistedStateOptions {\n    /**\n     * Where to keep the value. Defaults to `localStorage`. Declare your own\n     * provider outside the component, so it stays the same object.\n     */\n    storage?: StorageProvider;\n}"
+    },
+    {
+      "name": "ReducerActions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "type ReducerActions<H> = {\n    [K in keyof H]: H[K] extends (state: never, ...args: infer Args) => unknown ? (...args: Args) => void : never;\n}"
+    },
+    {
+      "name": "RestoreFocusOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface RestoreFocusOptions {\n    /** Do not scroll the page when focus returns. */\n    preventScroll?: boolean;\n    /** Return focus here, whatever had it. For when the opener is not the focused element. */\n    returnTo?: HTMLElement | null;\n    /**\n     * Leave focus alone if the user already moved it somewhere else that is\n     * still on the page, for example by clicking another field to close a menu.\n     */\n    keepMovedFocus?: boolean;\n}"
+    },
+    {
+      "name": "RovingTabIndex",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface RovingTabIndex<T extends HTMLElement> {\n    /** The index of the item that Tab lands on. */\n    activeIndex: number;\n    /** Make another item the one Tab lands on. Does not move focus. */\n    setActiveIndex: (index: number) => void;\n    /** Props for the element around the items. */\n    getContainerProps: () => {\n        ref: (node: T | null) => void;\n        onKeyDown: (event: KeyboardEvent$1<HTMLElement>) => void;\n        'data-roving-container': '';\n    };\n    /** Props for the item at `index`. */\n    getItemProps: (index: number) => {\n        tabIndex: 0 | -1;\n        'data-roving-item': number;\n        onFocus: () => void;\n    };\n}"
+    },
+    {
+      "name": "RovingTabIndexOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface RovingTabIndexOptions {\n    /** Which arrow keys move between items. Defaults to `'horizontal'`. */\n    orientation?: 'horizontal' | 'vertical' | 'both';\n    /** Go from the last item back to the first, and the reverse. On by default. */\n    loop?: boolean;\n    /** The item that Tab lands on first. Defaults to `0`. */\n    initialIndex?: number;\n    /**\n     * Also skip items marked `aria-disabled=\"true\"`. Off by default, because a\n     * menu keeps them in reach so they can be read, while a toolbar usually skips\n     * them. An item with the native `disabled` attribute is always skipped.\n     */\n    skipDisabled?: boolean;\n}"
+    },
+    {
+      "name": "ScrollPosition",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface ScrollPosition {\n    x: number;\n    y: number;\n}"
+    },
+    {
+      "name": "Size",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface Size {\n    width: number;\n    height: number;\n}"
+    },
+    {
+      "name": "StandardSchema",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface StandardSchema<Input = unknown, Output = Input> {\n    readonly '~standard': {\n        readonly version: 1;\n        readonly vendor: string;\n        readonly validate: (value: unknown) => StandardResult<Output> | Promise<StandardResult<Output>>;\n        readonly types?: {\n            readonly input: Input;\n            readonly output: Output;\n        } | undefined;\n    };\n}"
+    },
+    {
+      "name": "StateMachine",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface StateMachine<T> {\n    state: keyof T & string;\n    /** Moves on, if the current state handles `event`. Otherwise does nothing. */\n    send: (event: EventName<T>) => void;\n    /** Whether the current state handles `event`. */\n    can: (event: EventName<T>) => boolean;\n    /** Returns to the initial state. */\n    reset: () => void;\n}"
+    },
+    {
+      "name": "StorageProvider",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface StorageProvider {\n    getItem(key: string): string | null;\n    setItem(key: string, value: string): void;\n    removeItem(key: string): void;\n}"
+    },
+    {
+      "name": "StoredState",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "type StoredState<T> = readonly [T, (action: SetStateAction<T>) => void, () => void]"
+    },
+    {
+      "name": "SubmitResult",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface SubmitResult {\n    /** Messages from the server, by field path. They show only where the field has not changed since the submit. */\n    errors?: Readonly<Record<string, string>>;\n    /** A message about the form as a whole. */\n    formError?: string;\n}"
+    },
+    {
+      "name": "URLStateOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface URLStateOptions {\n    /** Add a history entry for each change, so Back undoes it. */\n    push?: boolean;\n}"
+    },
+    {
+      "name": "useAnnouncer",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useAnnouncer({ container }?: AnnouncerOptions): (message: string, priority?: Priority) => void"
+    },
+    {
+      "name": "useArray",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useArray<T>(initialValue?: T[] | (() => T[]), options?: HookOptions): {\n    items: T[];\n    setItems: react.Dispatch<react.SetStateAction<T[]>>;\n    push: (...added: T[]) => void;\n    updateAt: (index: number, item: T) => void;\n    removeAt: (index: number) => void;\n    clear: () => void;\n    reset: () => void;\n}"
+    },
+    {
+      "name": "useAsync",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useAsync<T>(task: (signal: AbortSignal) => Promise<T>, deps?: DependencyList, options?: HookOptions): AsyncState<T>"
+    },
+    {
+      "name": "useAsyncReducer",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useAsyncReducer<S, A>(reducer: (state: S, action: A) => S, initialState: S | (() => S), options?: HookOptions): readonly [S, AsyncDispatch<S, A>, boolean]"
+    },
+    {
+      "name": "useAutoSave",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useAutoSave<T>(value: T, save: (value: T, signal: AbortSignal) => void | Promise<void>, options?: AutoSaveOptions<T>): AutoSave"
+    },
+    {
+      "name": "useBoolean",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useBoolean(initialValue?: boolean | (() => boolean), options?: HookOptions): {\n    value: boolean;\n    setValue: react.Dispatch<react.SetStateAction<boolean>>;\n    setTrue: () => void;\n    setFalse: () => void;\n    toggle: () => void;\n}"
+    },
+    {
+      "name": "useClickOutside",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useClickOutside<T extends Element = HTMLElement>(handler: (event: PointerEvent) => void): (node: T | null) => void"
+    },
+    {
+      "name": "useClipboard",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useClipboard(resetAfter?: number): {\n    copy: (text: string) => Promise<boolean>;\n    copied: boolean;\n    error: unknown;\n}"
+    },
+    {
+      "name": "UseContextSelector",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "type UseContextSelector<T> = <R>(selector: (value: T) => R, isEqual?: (previous: R, next: R) => boolean) => R"
+    },
+    {
+      "name": "useCookie",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useCookie(name: string, serverValue?: string): readonly [\n    string | undefined,\n    (value: string, options?: CookieOptions) => void,\n    (options?: CookieOptions) => void\n]"
+    },
+    {
+      "name": "useDebounce",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useDebounce<T>(value: T, delay: number): T"
+    },
+    {
+      "name": "useDerivedState",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useDerivedState<E, R>(key: string, initialValue: [], selector: (value: E[]) => R, isEqual?: (previous: R, next: R) => boolean): readonly [R, (action: SetStateAction<E[]>) => void]\nfunction useDerivedState<T, R>(key: string, initialValue: T | (() => T), selector: (value: T) => R, isEqual?: (previous: R, next: R) => boolean): readonly [R, (action: SetStateAction<T>) => void]"
+    },
+    {
+      "name": "useDirtyState",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useDirtyState<T>(value: T, options?: DirtyStateOptions<T>): DirtyState<T>"
+    },
+    {
+      "name": "useElement",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useElement<T extends Element = HTMLElement>(): readonly [\n    T | null,\n    (node: T | null) => void\n]"
+    },
+    {
+      "name": "useElementSize",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useElementSize<T extends Element = HTMLElement>(): Size & {\n    ref: (node: T | null) => void;\n}"
+    },
+    {
+      "name": "useEventCallback",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useEventCallback<Args extends unknown[], Result>(callback: (...args: Args) => Result): (...args: Args) => Result"
+    },
+    {
+      "name": "useEventListener",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useEventListener<K extends keyof WindowEventMap>(type: K, handler: (event: WindowEventMap[K]) => void, target?: Window | null, options?: AddEventListenerOptions): void\nfunction useEventListener<K extends keyof DocumentEventMap>(type: K, handler: (event: DocumentEventMap[K]) => void, target: Document | null, options?: AddEventListenerOptions): void\nfunction useEventListener<K extends keyof HTMLElementEventMap>(type: K, handler: (event: HTMLElementEventMap[K]) => void, target: HTMLElement | null, options?: AddEventListenerOptions): void\nfunction useEventListener(type: string, handler: (event: Event) => void, target: EventTarget | null | undefined, options?: AddEventListenerOptions): void"
+    },
+    {
+      "name": "useField",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useField<Input extends object, P extends Path<Input>>(form: Form<Input>, path: P, options?: FieldOptions): UseField<PathValue<Input, P>>"
+    },
+    {
+      "name": "UseField",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface UseField<Value> {\n    value: Value;\n    /** The current message for this field, if it has one. */\n    error: string | undefined;\n    /** Whether the field has lost focus at least once. */\n    touched: boolean;\n    /** Whether the value differs from the initial value. */\n    dirty: boolean;\n    setValue: (value: Value) => void;\n    /** Marks the field as touched and checks it, as leaving it does. */\n    blur: () => void;\n    /** Props to spread on a native input, select or textarea. */\n    props: FieldProps;\n    /** Spread on the element that shows the message; the input's `aria-describedby` points at it. */\n    errorProps: {\n        id: string;\n        'aria-live': 'polite';\n    };\n}"
+    },
+    {
+      "name": "useFieldArray",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useFieldArray<Input extends object, P extends ListPaths<Input>>(form: Form<Input>, path: P): FieldArray<ItemOf<PathValue<Input, P>>>"
+    },
+    {
+      "name": "useFocusTrap",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useFocusTrap<T extends HTMLElement = HTMLElement>(active?: boolean, { initialFocus, restoreFocus, returnTo, keep }?: FocusTrapOptions): (node: T | null) => void"
+    },
+    {
+      "name": "useFocusVisible",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useFocusVisible<T extends HTMLElement = HTMLElement>(): {\n    ref: (node: T | null) => void;\n    focusVisible: boolean;\n}"
+    },
+    {
+      "name": "useForm",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useForm<Input extends object, Output = Input>(options: FormOptions<Input, Output>): Form<Input>"
+    },
+    {
+      "name": "useFormState",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useFormState<Input extends object>(form: Form<Input>): FormState"
+    },
+    {
+      "name": "useGlobalState",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useGlobalState<T>(key: string, initialValue: T | (() => T)): readonly [T, (action: SetStateAction<T>) => void]"
+    },
+    {
+      "name": "useIdle",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useIdle(timeout?: number): boolean"
+    },
+    {
+      "name": "useInert",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useInert<T extends HTMLElement = HTMLElement>(active?: boolean, { keep, observe }?: InertOptions): (node: T | null) => void"
+    },
+    {
+      "name": "useIntersectionObserver",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useIntersectionObserver<T extends Element = HTMLElement>(options?: IntersectionOptions): {\n    ref: (node: T | null) => void;\n    isIntersecting: boolean;\n    entry: IntersectionObserverEntry | undefined;\n}"
+    },
+    {
+      "name": "useInterval",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useInterval(callback: () => void, delay: number | null): void"
+    },
+    {
+      "name": "useKeyStroke",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useKeyStroke(keys: string | readonly string[], handler: (event: KeyboardEvent) => void, { target, preventDefault, ignoreInputs }?: KeyStrokeOptions): void"
+    },
+    {
+      "name": "useLocalStorage",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useLocalStorage<T>(key: string, initialValue: T): StoredState<T>"
+    },
+    {
+      "name": "useMediaQuery",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useMediaQuery(query: string, serverValue?: boolean): boolean"
+    },
+    {
+      "name": "useMultiStepForm",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useMultiStepForm<const Step extends string>(steps: readonly Step[], options?: MultiStepOptions<Step>): MultiStepForm<Step>"
+    },
+    {
+      "name": "useObjectState",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useObjectState<T extends object>(initialValue: T | (() => T), options?: HookOptions): readonly [T, (changes: ObjectUpdate<T>) => void, () => void]"
+    },
+    {
+      "name": "useOnlineStatus",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useOnlineStatus(serverValue?: boolean): boolean"
+    },
+    {
+      "name": "usePageVisibility",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function usePageVisibility(serverValue?: boolean): boolean"
+    },
+    {
+      "name": "usePersistedState",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function usePersistedState<T>(key: string, initialValue: T, options?: PersistedStateOptions): StoredState<T>"
+    },
+    {
+      "name": "usePrevious",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function usePrevious<T>(value: T): T | undefined"
+    },
+    {
+      "name": "useReducedMotion",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useReducedMotion(serverValue?: boolean): boolean"
+    },
+    {
+      "name": "useResettableState",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useResettableState<T>(initialValue: T | (() => T), options?: HookOptions): readonly [T, (action: SetStateAction<T>) => void, () => void]"
+    },
+    {
+      "name": "useRestoreFocus",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useRestoreFocus(active?: boolean, options?: RestoreFocusOptions): void"
+    },
+    {
+      "name": "useRovingTabIndex",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useRovingTabIndex<T extends HTMLElement = HTMLElement>({ orientation, loop, initialIndex, skipDisabled, }?: RovingTabIndexOptions): RovingTabIndex<T>"
+    },
+    {
+      "name": "useScroll",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useScroll(target?: Element | null, throttleMs?: number): ScrollPosition"
+    },
+    {
+      "name": "useScrollLock",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useScrollLock(locked?: boolean): void"
+    },
+    {
+      "name": "useSessionStorage",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useSessionStorage<T>(key: string, initialValue: T): StoredState<T>"
+    },
+    {
+      "name": "useStateMachine",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useStateMachine<const T extends States<T>>(definition: {\n    readonly initial: keyof T & string;\n    readonly states: T;\n}, options?: HookOptions): StateMachine<T>"
+    },
+    {
+      "name": "useStateRef",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useStateRef<T>(initialValue: T | (() => T), options?: HookOptions): StateRef<T>"
+    },
+    {
+      "name": "useThrottle",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useThrottle<T>(value: T, interval: number): T"
+    },
+    {
+      "name": "useTimeout",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useTimeout(callback: () => void, delay: number | null): void"
+    },
+    {
+      "name": "useURLState",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useURLState(key: string, initialValue?: string, options?: URLStateOptions): readonly [string, (action: SetStateAction<string>) => void, () => void]"
+    },
+    {
+      "name": "useValidation",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useValidation<T>(value: T, options?: ValidationOptions<T>): Validation"
+    },
+    {
+      "name": "useWatch",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useWatch<Input extends object>(form: Form<Input>): Input\nfunction useWatch<Input extends object, P extends Path<Input>>(form: Form<Input>, path: P): PathValue<Input, P>"
+    },
+    {
+      "name": "useWindowSize",
+      "kind": "hook",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "function useWindowSize(): Size"
+    },
+    {
+      "name": "ValidateOn",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "type ValidateOn = 'change' | 'blur' | 'submit'"
+    },
+    {
+      "name": "Validation",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface Validation {\n    /** The message for the current value, from whichever check found one. */\n    error: string | undefined;\n    /** An async check for the current value has not finished. */\n    validating: boolean;\n    /** Every check has finished and passed. Never true while checking, or while `enabled` is false. */\n    valid: boolean;\n    /** A check threw or rejected, so `error` is the failure message rather than a verdict. */\n    failed: boolean;\n}"
+    },
+    {
+      "name": "ValidationOptions",
+      "kind": "type",
+      "import": "@koiwu/react-hooklink",
+      "status": "stable",
+      "signature": "interface ValidationOptions<T> {\n    /** Checked while rendering, so there is never a frame that shows an old answer. Return a message when the value is not acceptable. */\n    validate?: (value: T) => string | undefined | void;\n    /** Checked after `debounce` milliseconds without a change, and only when `validate` found nothing. Its `signal` is aborted when the value changes. */\n    validateAsync?: (value: T, signal: AbortSignal) => Promise<string | undefined | void>;\n    /** Milliseconds to wait after the last change before the async check. Default 300. */\n    debounce?: number;\n    /** Turn checking off, for example until a field has been touched. Default `true`. */\n    enabled?: boolean;\n    /** Shown when a check throws or rejects. A check that could not run never counts as passing. */\n    failureMessage?: string;\n}"
+    }
+  ]
+}

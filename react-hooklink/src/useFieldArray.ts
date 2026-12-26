@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { listOps } from './formLists';
 import type { Path, PathValue } from './formPath';
 import type { Form } from './useForm';
 
@@ -72,12 +73,6 @@ export function useFieldArray<Input extends object, P extends ListPaths<Input>>(
   return {
     items: keys.map((key, index) => ({ key, index })),
     length: keys.length,
-    append: (item) => store.append(path, item),
-    prepend: (item) => store.prepend(path, item),
-    insert: (index, item) => store.insert(path, index, item),
-    remove: (index) => store.remove(path, index),
-    move: (from, to) => store.move(path, from, to),
-    swap: (a, b) => store.swap(path, a, b),
-    replace: (items) => store.replace(path, items),
+    ...(listOps(store, path) as Pick<FieldArray<ItemOf<PathValue<Input, P>>>, 'append' | 'prepend' | 'insert' | 'remove' | 'move' | 'swap' | 'replace'>),
   };
 }
