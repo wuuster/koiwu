@@ -51,6 +51,9 @@ if [ -f "$app/ask.mjs" ]; then
   grep -q '^ANTHROPIC_API_KEY=.' /etc/hooklink/ask.env || echo "The docs chatbot is off until /etc/hooklink/ask.env has an API key."
 fi
 
+# hooklink.org has its own logs, which logrotate deletes when the privacy policy says.
+install -d -o root -g adm -m 750 /var/log/hooklink
+install -m 644 "$here/logrotate.conf" /etc/logrotate.d/hooklink
 install -m 644 "$here/nginx/hooklink-limits.conf" /etc/nginx/conf.d/hooklink-limits.conf
 install -m 644 "$here/nginx/hooklink-mcp.conf" /etc/nginx/snippets/hooklink-mcp.conf
 
