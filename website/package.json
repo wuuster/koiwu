@@ -12,11 +12,11 @@
     "predev": "node scripts/prepare.mjs",
     "pretypecheck": "node scripts/prepare.mjs",
     "a11y": "node scripts/a11y.mjs",
+    "ask": "node scripts/ask.mjs",
     "check-version": "node scripts/check-version.mjs",
     "redirects": "node scripts/redirects.mjs",
     "templates": "node scripts/templates.mjs",
-    "smoke": "node scripts/smoke.mjs",
-    "ask": "node scripts/ask.mjs"
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@koiwu/react-hooklink": "*",
