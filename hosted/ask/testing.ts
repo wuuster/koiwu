@@ -13,12 +13,17 @@ export const PAGES = [
   page('nextjs', 'Hooklink works with the Next.js App Router.'),
 ];
 
+/** An answer that passes the checks once useDebounce has been read. */
+export const GOOD = 'Use [useDebounce](https://hooklink.github.io/useDebounce/).';
+
 /** One reply of the scripted model: words, lookups, both, or a failure. */
 export interface Step {
   text?: string[];
   calls?: Array<[name: string, input: Record<string, unknown>]>;
   stop?: Anthropic.StopReason;
   fail?: Error;
+  /** Whether the reply starts, and so costs something, before it fails. */
+  begins?: boolean;
   /** Waits for this before replying, to test stopping. */
   wait?: Promise<void>;
 }
@@ -34,9 +39,10 @@ export function scripted(steps: Step[]) {
         signals.push(options?.signal);
         const step = steps[requests.length - 1];
         if (!step) throw new Error(`The script has no step ${requests.length}.`);
-        let heard = (_: string) => {};
+        const usage = { input_tokens: 1000, output_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 4000 };
+        let heard = (_: unknown) => {};
         return {
-          on(_: 'text', listener: (piece: string) => void) {
+          on(_: 'streamEvent', listener: (event: unknown) => void) {
             heard = listener;
             return this;
           },
@@ -49,8 +55,8 @@ export function scripted(steps: Step[]) {
               });
               await Promise.race([step.wait, aborted]);
             }
+            if (step.begins ?? !step.fail) heard({ type: 'message_start', message: { usage: { ...usage, output_tokens: 1 } } });
             if (step.fail) throw step.fail;
-            step.text?.forEach((piece) => heard(piece));
             const calls = step.calls ?? [];
             return {
               content: [
@@ -58,7 +64,7 @@ export function scripted(steps: Step[]) {
                 ...calls.map(([name, input], i) => ({ type: 'tool_use', id: `call-${requests.length}-${i}`, name, input })),
               ],
               stop_reason: step.stop ?? (calls.length ? 'tool_use' : 'end_turn'),
-              usage: { input_tokens: 1000, output_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 4000 },
+              usage,
             };
           },
         };

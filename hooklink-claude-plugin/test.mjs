@@ -23,7 +23,9 @@ test('the manifest names the plugin', () => {
   // Only the manifest and the listing's icon go in .claude-plugin/.
   assert.deepEqual(readdirSync(here('./.claude-plugin/')).sort(), ['icon.png', 'plugin.json']);
   // Anthropic's directory takes a square PNG of 512 to 2048 pixels a side. A PNG's width and height are bytes 16 to 23.
-  const icon = readFileSync(here('./.claude-plugin/icon.png'));
+  // The path is from the plugin's own folder.
+  assert.equal(manifest.icon, './.claude-plugin/icon.png');
+  const icon = readFileSync(here(manifest.icon));
   const [width, height] = [icon.readUInt32BE(16), icon.readUInt32BE(20)];
   assert.ok(width === height && width >= 512 && width <= 2048);
 });
