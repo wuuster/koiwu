@@ -3,13 +3,20 @@ import { loadPages, type Page } from './docs';
 
 export interface Tool {
   name: string;
+  /** What a client shows people in place of the name. */
+  title: string;
   description: string;
+  /** Hints for the client, such as whether to ask the person before a call. Every tool here only reads Hooklink's docs. */
+  annotations: { title: string; readOnlyHint: true; openWorldHint: false };
   inputSchema: { type: 'object'; properties: Record<string, { type: 'string'; description?: string }>; required: string[] };
 }
 
-const tool = (name: string, description: string, properties: Record<string, string>): Tool => ({
+const tool = (name: string, title: string, description: string, properties: Record<string, string>): Tool => ({
   name,
+  title,
   description,
+  // The title is here as well for clients of protocol versions before 2025-06-18, which have no field of its own for it.
+  annotations: { title, readOnlyHint: true, openWorldHint: false },
   inputSchema: {
     type: 'object',
     properties: Object.fromEntries(Object.entries(properties).map(([key, about]) => [key, { type: 'string' as const, description: about }])),
@@ -19,10 +26,10 @@ const tool = (name: string, description: string, properties: Record<string, stri
 
 // Few and short: every description is sent to the model on every turn.
 export const TOOLS: Tool[] = [
-  tool('find_hook', 'Find the Hooklink hook or component for a job.', { job: 'What you need, such as "debounced search box".' }),
-  tool('get_page', 'Read one Hooklink docs page.', { name: 'Page or export name, such as "useDebounce" or "recipes".' }),
-  tool('search_docs', 'Lines of the installed Hooklink docs that hold every word of a query.', { query: 'Words to find.' }),
-  tool('check_snippet', 'Check code that uses Hooklink for known traps.', { code: 'The code.' }),
+  tool('find_hook', 'Find a hook or component', 'Find the Hooklink hook or component for a job.', { job: 'What you need, such as "debounced search box".' }),
+  tool('get_page', 'Read a docs page', 'Read one Hooklink docs page.', { name: 'Page or export name, such as "useDebounce" or "recipes".' }),
+  tool('search_docs', 'Search the docs', 'Lines of the installed Hooklink docs that hold every word of a query.', { query: 'Words to find.' }),
+  tool('check_snippet', 'Check code for known mistakes', 'Check code that uses Hooklink for known traps.', { code: 'The code.' }),
 ];
 
 const STOP = new Set(['a', 'an', 'and', 'the', 'to', 'of', 'for', 'in', 'on', 'with', 'that', 'is', 'it', 'use', 'when', 'my', 'i', 'need', 'how', 'do', 'hook', 'component', 'react']);
