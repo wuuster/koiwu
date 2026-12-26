@@ -43,9 +43,21 @@ jobs:
         with:
           path: website/dist-redirect
 
+  released:
+    # Fails, and should, while the site describes versions that aren't out: such a pull request waits for the release.
+    name: Every version on the site is released
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm run check-version -w hooklink-site
+
   deploy:
     name: Publish to Pages
-    needs: build
+    needs: [build, released]
     # Only the default branch can publish.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest

@@ -153,7 +153,8 @@ console.log(hook.signature);
 for (const trap of hook.traps) console.log('Trap:', trap.text);
 for (const line of hook.review) console.log('Review:', line);`;
 
-const eslintConfig = `// eslint.config.js
+/** The two configs on the Lint rules page. scripts/lint-examples.mjs runs both, as someone would copy them. */
+export const eslintConfig = `// eslint.config.js
 import hooklink from '@koiwu/eslint-plugin-hooklink';
 
 export default [
@@ -161,7 +162,11 @@ export default [
   hooklink.configs.recommended,
 ];`;
 
-const eslintStyles = `export default [
+export const eslintStyles = `// eslint.config.js
+import hooklink from '@koiwu/eslint-plugin-hooklink';
+
+export default [
+  // ...your other configs
   hooklink.configs.recommended,
   {
     settings: {
@@ -217,7 +222,7 @@ export const toolGuides: Record<ToolGuideName, Guide> = {
         ['`--no-install`', 'Write the files but install nothing.'],
         ['`--dry-run`', 'Show the changes and stop.'],
         ['`--yes`', 'Make the changes without asking. CI needs this, since no one is there to answer.'],
-        ['`--json`', 'Print the plan as JSON.'],
+        ['`--dry-run --json`', 'Print the plan as JSON for a script to read, and change nothing. Without `--dry-run`, plain text follows the JSON.'],
       ] },
       { type: 'h', text: 'After an upgrade' },
       { type: 'p', text: 'If you use the hosted MCP server, run the command again after you upgrade Hooklink. The server’s address names your versions, so its answers match them.' },
@@ -392,7 +397,7 @@ All of them together: 9,824 bytes gzipped.` },
       { type: 'command', code: 'npx @koiwu/hooklink-check' },
       { type: 'p', text: 'Fix anything that fails. For each warning, the code should change, or the pull request should say in a line why it is right.' },
       { type: 'h', text: '2. Look up each export' },
-      { type: 'p', text: 'Every package has a spec file with notes for reviewers. For each Hooklink export in the change, find it in `node_modules/@koiwu/<package>/docs/spec.json` and read these fields.' },
+      { type: 'p', text: 'Each library package has a spec file with notes for reviewers. For each Hooklink export in the change, find it in `node_modules/@koiwu/<package>/docs/spec.json` and read these fields.' },
       { type: 'table', head: ['Field', 'What to check'], rows: [
         ['`review`', 'The points a reviewer should confirm.'],
         ['`traps`', 'Mistakes that compile and look right. No lint rule catches some of these.'],
@@ -413,15 +418,16 @@ All of them together: 9,824 bytes gzipped.` },
   },
   'spec-file': {
     title: 'The spec file', category: 'Project tools', does: 'every export, for tools to read',
-    description: 'Each Hooklink package ships docs/spec.json: every export with its signature, a complete example, known traps, server behavior and more.',
-    lead: 'Each package includes a file that describes every export in a form tools can read. Use it to build your own checks, or let a coding agent look things up in it.',
+    description: 'Each Hooklink library package ships docs/spec.json: the signature of every export, and examples, known traps and server behavior for those you call.',
+    lead: 'Each of the four library packages includes a file that describes its exports in a form tools can read. Use it to build your own checks, or let a coding agent look things up in it.',
     blocks: [
       { type: 'h', text: 'Where it is' },
       { type: 'p', text: 'Look in `node_modules/@koiwu/<package>/docs/spec.json`. It describes the version you have installed. Core 1.6, UI 0.2.2, Data 0.2.2 and AI 0.1.1 are the first versions that have it.' },
       { type: 'h', text: 'Read it' },
       { type: 'p', text: 'This Node script prints a hook’s signature, its known traps and what a reviewer should check. Save it as `read-spec.mjs` in your project.' },
       { type: 'code', code: specScript },
-      { type: 'h', text: 'What each export has' },
+      { type: 'h', text: 'What an export has' },
+      { type: 'p', text: 'Every export has the first two rows and a `status`. Hooks, components, functions and classes you use directly also have an example, review notes and platform results. The other fields are there only where they apply. Types have fewer fields.' },
       { type: 'table', head: ['Field', 'What it holds'], rows: [
         ['`name`, `kind`, `import`', 'The export’s name, what it is and where to import it from.'],
         ['`signature`, `summary`', 'Its types, and what it does in a sentence or two.'],
@@ -432,9 +438,8 @@ All of them together: 9,824 bytes gzipped.` },
         ['`sensitive`', 'What private data it handles and where the data goes.'],
         ['`serverRendering`, `client`', 'What it does on a server, and whether it needs a client component.'],
         ['`platforms.reactNative`', '`works`, `needs-changes` or `web-only`, with a note.'],
-        ['`size`', 'The most gzipped bytes it may add. Core only.'],
+        ['`size`', 'Its size budget: the most gzipped bytes it may add. Only core has budgets.'],
       ] },
-      { type: 'p', text: 'Types such as a component’s props have fewer fields.' },
       { type: 'h', text: 'Can I rely on the format?' },
       { type: 'p', text: 'Yes, for all of 1.x. Fields keep their meaning and none goes away. New ones may be added, so ignore any you don’t know.' },
       { type: 'p', text: `The repository has [every field](${BLOB}spec/README.md) and a [JSON Schema](${BLOB}spec/schema.json).` },
