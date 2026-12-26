@@ -1,6 +1,6 @@
 import type { ComponentName } from './components';
 import { learn } from './learn';
-import { version, releaseLine, packageVersions } from './versions';
+import { version, releaseLine, packageVersions, toolVersions } from './versions';
 import { newGuides, type NewGuideName } from './newGuides';
 import { aiGuideNames, aiGuides, type AiGuideName } from './aiGuides';
 /** The pages beside the hook pages: what 1.2 brought, and the two packages that arrived with it. */
@@ -11,6 +11,10 @@ export const guideNames: GuideName[] = ['getting-started','recipes','compare','b
 /** The guides that open with live demos of the two packages, which are loaded on demand. */
 export const demoGuides: GuideName[] = ['components', 'data-table', 'charts', 'dashboard', 'data-engine', 'agent-evals', 'ai'];
 export const isGuideName = (value: string): value is GuideName => (guideNames as string[]).includes(value);
+
+/** The project tools' own pages, until they have guides here. */
+const REPO = 'https://github.com/wuuster/koiwu/tree/master/';
+const STABILITY = 'https://github.com/wuuster/koiwu/blob/master/STABILITY.md';
 
 export type Block =
   | { type: 'p'; text: string }
@@ -45,30 +49,34 @@ export const guides: Record<GuideName, Guide> = {
   'whats-new': {
     title: `What's new in ${releaseLine}`,
     category: 'Release',
-    does: 'AI pieces, and the docs over MCP',
+    does: 'set up, check and lint your code',
     description:
-      'Hooklink 1.5 adds a package of accessible AI pieces for React: streamed chat, tool approvals, computed answers about data, and docs coding agents can query.',
-    lead: '1.5 adds a fourth package, `@koiwu/react-hooklink-ai`, for apps that use AI models, and serves Hooklink’s docs to coding agents over MCP. Core, UI and Data keep their APIs, and core still has no dependencies.',
+      'Hooklink 1.6 adds one command to set up your coding agent, one to check your code, and 13 lint rules. No hook, component or engine API changes.',
+    lead: '1.6 adds tools that help people and coding agents use Hooklink correctly. One command sets up a project, one checks it, and 13 lint rules catch mistakes as they are written. The hooks, components and data engine keep their APIs.',
     blocks: [
-      { type: 'h', text: 'The AI package' },
-      { type: 'list', items: [
-        '**Computed.** `useDataAnswer` has the model write a query from column names alone, and the data engine computes every figure. No row is sent to the model.',
-        '**Approved.** `ToolCall` shows a tool call with its real inputs, and nothing runs until a person approves it.',
-        '**Heard.** `StreamingText`, `MessageList` and `useStreamAnnouncer` tell screen readers each sentence of a streamed answer, never every token.',
-        '**Light.** No runtime dependencies. Each piece is a few kilobytes gzipped; Benchmarks lists them.',
-      ] },
-      { type: 'p', text: 'Chat and streaming: `useTextStream`, `StreamingText`, `useStickToBottom`, `MessageList`, `fromAISDK` for the Vercel AI SDK’s `useChat`, and `useStreamAnnouncer`. Tools, data and forms: `ToolCall`, `useDataAnswer` and `useFormSuggestions`. Every page has a live demo with a scripted model.' },
-      { type: 'command', code: 'npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink' },
-      { type: 'links', pages: ['ai', 'MessageList', 'ToolCall', 'useDataAnswer', 'useFormSuggestions'] },
-      { type: 'h', text: 'Docs an agent can query' },
-      { type: 'p', text: 'A local MCP server and a `hooklink` command read the docs of the versions you have installed. `https://hooklink.org/mcp` serves the released docs with nothing to install.' },
-      { type: 'links', pages: ['mcp-server', 'hosted-mcp', 'command-line'] },
+      { type: 'h', text: 'Set up a project' },
+      { type: 'command', code: 'npx @koiwu/hooklink-init' },
+      { type: 'p', text: `This points your coding agents at the Hooklink docs and connects the MCP server for Claude Code, VS Code and Cursor, plus Codex if your project has a \`.codex/\` folder. If the project uses ESLint, it turns on the lint rules too. It shows every change first and asks before it writes. [Options for init](${REPO}hooklink-init#readme).` },
+      { type: 'h', text: 'Check your code' },
+      { type: 'command', code: 'npx @koiwu/hooklink-check' },
+      { type: 'p', text: `It runs the Hooklink lint rules and your own type check, and says pass or fail. Add \`--url\` with a page of your running app to test its accessibility too. A step that can’t run fails the check, so a pass means every step that applied was checked. [Options for check](${REPO}hooklink-check#readme).` },
+      { type: 'p', text: 'It uses the ESLint, TypeScript, Playwright and axe-core your project already has, and adds none of them.' },
+      { type: 'h', text: 'Lint rules' },
+      { type: 'p', text: `\`@koiwu/eslint-plugin-hooklink\` has 13 rules for mistakes that compile and look right, such as a decimal column with no scale, or an exact sum turned into a JavaScript number. In the \`recommended\` preset, only code that gives wrong results or crashes is an error. [Every rule](${REPO}eslint-plugin-hooklink#rules).` },
       { type: 'h', text: 'Also in this release' },
       { type: 'list', items: [
-        'Core: `inspector.enable()` does nothing in a production build, and each hook’s doc comment carries an example.',
-        'Data: two fixes to how decimal scales are taken from a file.',
+        '**Bundle size.** `hooklink-size` shows what each Hooklink import adds to your app, against its budget.',
+        '**Pull requests.** Two GitHub Actions run the check and keep one comment with the report.',
+        '**A spec for tools.** Each library package has a `docs/spec.json` with every export’s signature, example, known traps, and what it does on a server and in React Native. React Native isn’t officially supported yet.',
+        `**A stability promise.** What won’t break in 1.x is [written down](${STABILITY}).`,
+        `**A Claude Code plugin.** It adds the hosted MCP server and two skills. [How to install it](${REPO}hooklink-claude-plugin#readme).`,
+        '**Versioned answers.** The hosted MCP server can answer from the versions your project has, such as `https://hooklink.org/mcp?core=1.5.0`.',
       ] },
-      { type: 'h', text: 'The four packages' },
+      { type: 'links', pages: ['mcp-server', 'hosted-mcp', 'command-line'] },
+      { type: 'h', text: 'Upgrading from 1.5' },
+      { type: 'p', text: 'No hook, component or engine API changes. Update the packages you use, and add the new tools if you want them.' },
+      { type: 'links', pages: ['versions', 'changelog'] },
+      { type: 'h', text: 'The library packages' },
       {
         type: 'table',
         head: ['Package', 'Version', 'What it is for'],
@@ -77,6 +85,16 @@ export const guides: Record<GuideName, Guide> = {
           ['`@koiwu/react-hooklink-ui`', packageVersions.ui, 'Accessible form components, a data table, and charts.'],
           ['`@koiwu/react-hooklink-data`', packageVersions.data, 'An engine that opens CSV, TSV, NDJSON and JSON files of 100 MB or more in a Web Worker.'],
           ['`@koiwu/react-hooklink-ai`', packageVersions.ai, 'Streamed answers, chat, tool approvals, questions about data and form suggestions.'],
+        ],
+      },
+      { type: 'h', text: 'The project tools' },
+      {
+        type: 'table',
+        head: ['Package', 'Version', 'What it is for'],
+        rows: [
+          ['`@koiwu/hooklink-init`', toolVersions.init, 'Sets up a project and its coding agents.'],
+          ['`@koiwu/hooklink-check`', toolVersions.check, 'Checks code, accessibility and bundle size.'],
+          ['`@koiwu/eslint-plugin-hooklink`', toolVersions.eslint, 'The lint rules, for your editor and CI.'],
         ],
       },
       { type: 'h', text: 'Documentation in node_modules' },
@@ -397,7 +415,7 @@ export function FileTable() {
     category: 'Release',
     does: 'every release since the first',
     description:
-      'The release history of Hooklink, from the first hooks to bundled agent documentation in 1.3: what each version added, changed and fixed.',
+      'The release history of Hooklink, from the first hooks to the setup and checking tools in 1.6: what each version added, changed and fixed.',
     lead: 'Every release of the core package since the first, newest first, with the packages that joined it in 1.2.',
     blocks: [],
   },

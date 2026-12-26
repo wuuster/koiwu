@@ -186,7 +186,7 @@ export const aiGuides: Record<AiGuideName, Guide> = {
       { type: 'p', text: 'Another client needs the address and the Streamable HTTP transport.' },
       { type: 'list', items: [
         'It has the four tools of the local server.',
-        'It answers from released packages, not the versions in your project. For those, use the local server.',
+        'It answers from the newest released packages. For the versions in your project, name them in the address, such as `https://hooklink.org/mcp?core=1.5.0`, or use the local server.',
         '`check_snippet` sends your code to the server. Use the local one if it must not leave your machine.',
       ] },
       { type: 'h', text: 'Which one?' },
