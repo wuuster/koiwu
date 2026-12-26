@@ -1,14 +1,20 @@
 # hooklink.org
 
-`https://hooklink.org/mcp` is the MCP server of `@koiwu/react-hooklink-ai` over Streamable HTTP. Every other address on hooklink.org redirects to https://hooklink.github.io/.
+`https://hooklink.org/mcp` is the MCP server of `@koiwu/react-hooklink-ai` over Streamable HTTP. `https://hooklink.org/ask` answers the docs chatbot on the website, as described [below](#docs-chatbot). Every other address on hooklink.org redirects to https://hooklink.github.io/.
 
 It serves the docs of the released packages (pinned in `build.mjs`), answers each request on its own and needs no key. The server stores nothing about callers, and nginx does not log requests to `/mcp`; its error log can still record an IP address when a request is rejected or fails. `check_snippet` sends your code to the server; use the local `hooklink-mcp` if it must not leave your machine.
 
 ## Deploy
 
 ```bash
+npm run build --workspace website
+```
+
+```bash
 node hosted/build.mjs
 ```
+
+The chatbot answers from the site's own pages, so build the released site first. `node hosted/build.mjs --mcp-only` leaves the chatbot out.
 
 ```bash
 rsync -a --delete hosted/out/ deploy@66.179.208.194:hooklink-setup/
@@ -18,9 +24,9 @@ rsync -a --delete hosted/out/ deploy@66.179.208.194:hooklink-setup/
 ssh -t deploy@66.179.208.194 sudo bash hooklink-setup/setup.sh
 ```
 
-nginx listens publicly; the server itself only on 127.0.0.1:4310, run by pm2 as `deploy`.
+nginx listens publicly; the MCP server only on 127.0.0.1:4310 and the chatbot only on 127.0.0.1:4311, both run by pm2 as `deploy`.
 
-After a release, add the new versions to `build.mjs`, then deploy again. Earlier versions stay: the server holds every version listed there, in `docs/<package>/<version>/`.
+After a release, add the new versions to `build.mjs`, build the site, then deploy again. Until then the chatbot answers from the older pages. Earlier versions stay: the server holds every version listed there, in `docs/<package>/<version>/`.
 
 ## Versions
 
@@ -30,4 +36,60 @@ An address such as `https://hooklink.org/mcp?core=1.5.0&ui=0.2.1` asks for the d
 
 ```bash
 claude mcp add --transport http hooklink https://hooklink.org/mcp
+```
+
+## Docs chatbot
+
+`POST /ask` takes a question from the website and streams back an answer written by Claude Haiku. The model finds and reads the site's pages with the MCP server's own `find_hook` and `get_page`, at most 4 lookups a question. The code is in [`ask/`](ask).
+
+Unlike `/mcp`, **it saves each question and answer**, without the visitor's address, and sends the question to Anthropic. Email addresses, long numbers and what looks like a key are taken out before it is saved.
+
+### Turn it on
+
+1. Make a [Claude Console](https://platform.claude.com) account, buy a small amount of credit and leave auto-reload off. That credit is the hard limit on what the bot can cost.
+2. Make an API key for this bot alone, and put it in `/etc/hooklink/ask.env` on the server:
+
+   ```bash
+   ssh -t deploy@66.179.208.194 sudo nano /etc/hooklink/ask.env
+   ```
+
+3. Restart it:
+
+   ```bash
+   ssh deploy@66.179.208.194 pm2 restart hooklink-ask
+   ```
+
+The website shows its Ask button only once `ask` in `website/site.json` has the address.
+
+### Settings
+
+All in `/etc/hooklink/ask.env`, which a deploy never writes over. Restart `hooklink-ask` after a change.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `ASK_ENABLED` | `on` | `off` turns the bot off. The website then says it is unavailable. |
+| `ASK_DAILY_CAP_USD` | `off` | The most dollars a day (UTC), such as `2`. Answers already being written can pass it by a little. |
+| `ASK_LOG` | `on` | Whether to save questions. Spending is counted either way. |
+| `ASK_LOG_DAYS` | `90` | Days before a question is deleted. |
+
+A value it doesn't know stops the bot from starting, and `pm2 logs hooklink-ask` says why.
+
+### Read the questions
+
+```bash
+ssh deploy@66.179.208.194 hooklink-questions --unanswered --last 7d
+```
+
+`--each` shows the answers, `--cost` the spending and `--help` the rest. The log is `/var/lib/hooklink/questions.db`. A copy is made every night in `/var/lib/hooklink/backups`, and the newest 14 are kept, so a deleted question can stay in a copy for 14 days more. The copies are on the same server: they don't help if the server is lost.
+
+### Test it
+
+```bash
+npm test --workspace hosted
+```
+
+The tests use a stand-in for the model. To ask the real one 20 questions, 5 of which the docs can't answer, build the site and run this with `ANTHROPIC_API_KEY` set. It costs a few cents:
+
+```bash
+npm run ask:eval --workspace hosted
 ```

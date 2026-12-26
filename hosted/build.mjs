@@ -1,9 +1,10 @@
 // Puts everything the server needs in hosted/out/: one JavaScript file, the docs of the released
 // packages as npm has them, the nginx files and the setup script.
 //
-//   node hosted/build.mjs
+//   node hosted/build.mjs              with the docs chatbot, which answers from website/dist: build the site first
+//   node hosted/build.mjs --mcp-only   without it; a chatbot already on the server is left as it is
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,6 +47,22 @@ for (const [name, versions] of Object.entries(DOCS)) {
   }
 }
 rmSync(downloads, { recursive: true });
+
+if (!process.argv.includes('--mcp-only')) {
+  // The chatbot must know the same site that visitors read, so it is built from the site's own pages.
+  const site = join(here, '..', 'website', 'dist');
+  if (!existsSync(join(site, 'llms.txt'))) throw new Error('website/dist has no built site for the chatbot. Run "npm run build --workspace website" first, or pass --mcp-only.');
+  const released = JSON.parse(readFileSync(join(here, '..', 'website', 'released.json'), 'utf8'))['react-hooklink'];
+  if (!readFileSync(join(site, 'llms.txt'), 'utf8').startsWith(`# Hooklink ${released} `)) throw new Error(`website/dist is not the site for ${released}. Build it again.`);
+  const node = { bundle: true, platform: 'node', format: 'esm', target: 'node22' };
+  // The Anthropic client asks for a few of Node's own modules with require, which a module file doesn't have.
+  const banner = { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" };
+  esbuild.buildSync({ ...node, banner, entryPoints: [join(here, 'ask', 'main.ts')], outfile: join(out, 'app', 'ask.mjs') });
+  esbuild.buildSync({ ...node, entryPoints: [join(here, 'ask', 'questions.ts')], outfile: join(out, 'app', 'questions.mjs') });
+  mkdirSync(join(out, 'app', 'pages'));
+  for (const file of readdirSync(site)) if (file.endsWith('.md')) cpSync(join(site, file), join(out, 'app', 'pages', file));
+  cpSync(join(here, 'ask', 'ask.env.example'), join(out, 'ask.env.example'));
+}
 
 cpSync(join(here, 'nginx'), join(out, 'nginx'), { recursive: true });
 cpSync(join(here, 'setup.sh'), join(out, 'setup.sh'));
