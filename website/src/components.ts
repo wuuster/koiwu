@@ -624,7 +624,7 @@ export const componentDocs = {
     entry: 'data',
     does: 'open files in a worker',
     description: 'useDataSource opens CSV, TSV, NDJSON and JSON files in a Web Worker and returns a source and a live snapshot with progress, columns, types and issues.',
-    lead: 'The hook everything else starts from. Give it `File` objects and it reads them in a worker, so the page stays responsive on a file of 100 MB or more.',
+    lead: 'Open a file once and share the result between tables, charts and summaries. A worker reads the rows while the snapshot reports progress and parsing issues.',
     props: [['files', 'File[] | null | undefined', 'The files. `null` means none yet.'], ['options.columns', 'Record<string, ColumnType | ColumnSpec>', 'Types you know: `integer`, `number`, `decimal` (with `scale`), `boolean`, `date`, `text`.'], ['options.idColumn', 'string', 'A column that identifies rows, so selections and edits survive sorting.'], ['options.header, delimiter, format', '', 'Override what is detected.'], ['options.memoryBudget', 'number', 'How much memory the engine may use. A promise about the engine, not the page.'], ['returns', 'UseDataSource', '`{ source, snapshot, switching }`. `snapshot` has `status`, `progress`, `rowCount`, `columns`, `files`, `issues`, `memory`, `revision`.']],
     notes: [
       'Every column starts as `text`. The engine looks at the first rows and puts a `suggestion` on a column, but never applies it: you decide, so a column of zip codes is not quietly turned into numbers.',
@@ -632,6 +632,23 @@ export const componentDocs = {
       'Pass `null` or an empty list and nothing starts. Pass new files and the old source is disposed, with the new one reported as `switching`.',
       'The file never leaves the browser: nothing is uploaded.',
     ],
+    example: {
+      intro: 'Pass the selected files to the hook. Leave invoice IDs as text so leading zeros survive, and declare the amount with two places for cents.',
+      code: `import { useState } from 'react';
+import { useDataSource } from '@koiwu/react-hooklink-data/react';
+
+export function Invoices() {
+  const [files, setFiles] = useState<File[]>([]);
+  const { snapshot } = useDataSource(files, {
+    columns: { amount: { type: 'decimal', scale: 2 } },
+  });
+  return <>
+    <label>Invoices <input type="file" accept=".csv"
+      onChange={e => setFiles(Array.from(e.target.files ?? []))} /></label>
+    <p role="status">{snapshot.status} · {snapshot.rowCount} rows</p>
+  </>;
+}`,
+    },
     related: ['DataTable', 'useDataView', 'FileDrop'],
   },
   useDataViewState: {

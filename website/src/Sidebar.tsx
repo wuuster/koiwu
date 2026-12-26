@@ -11,8 +11,8 @@ const sections = ['Core', 'AI', 'Data', 'UI'] as const;
 type Section = typeof sections[number];
 const topics: Record<Section, GuideName[]> = {
   Core: ['getting-started', 'recipes', 'debounce-search-input', 'validate-form-zod', 'compare', 'vs-react-hook-form', 'benchmarks', 'agent-evals', 'inspector', 'contribute'],
-  UI: ['components', 'data-table', 'vs-tanstack-table', 'charts', 'dashboard'],
-  Data: ['data-engine', 'open-large-csv', 'vs-tanstack-table', 'dashboard', 'benchmarks'],
+  UI: ['components', 'data-table', 'charts', 'dashboard'],
+  Data: ['data-engine', 'open-large-csv', 'vs-tanstack-table'],
   AI: ['ai'],
 };
 export function packageFor(route: Route): Section {

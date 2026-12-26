@@ -310,7 +310,7 @@ function UseDataAnswerDemo({ data }: { data: UseDataSource }) {
           </tbody>
         </table>
       )}
-      {answer && (answer.missing > 0 || answer.truncated) && <p className="lnote">{answer.missing} empty cells left out{answer.truncated ? ', and more groups than shown' : ''}.</p>}
+      {answer && (answer.missing > 0 || answer.invalid > 0 || answer.truncated) && <p className="lnote">{answer.missing} empty and {answer.invalid} invalid values left out{answer.truncated ? ', and more groups than shown' : ''}.</p>}
       {error && <p role="alert">{error.message}</p>}
     </div>
   );

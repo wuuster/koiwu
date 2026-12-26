@@ -1,4 +1,5 @@
 import { build } from 'vite';
+import { gzipSync } from 'node:zlib';
 import { only } from '../../react-hooklink/scripts/measure.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
@@ -36,6 +37,24 @@ const runtime = await bundle(resolve('scripts/runtime.js'), [{
 }]);
 if (!replaced) throw new Error('Check the preview worker entry point.');
 writeFileSync('.generated/runtime.txt', runtime);
+// Include the emitted worker and both stylesheets in the table example. Compress each asset separately.
+const tableInput = resolve('.generated/measure-table.js');
+writeFileSync(tableInput, `import {DataTable} from '@koiwu/react-hooklink-ui/table';
+import {useDataSource} from '@koiwu/react-hooklink-data/react';
+import '@koiwu/react-hooklink-ui/forms.css';
+import '@koiwu/react-hooklink-ui/table.css';
+window.example = { DataTable, useDataSource };`);
+const tableBuild = await build({
+  configFile: false, logLevel: 'error',
+  build: {
+    write: false, minify: true, target: 'es2022',
+    rolldownOptions: { input: tableInput, external: [/^react(\/|$)/] },
+  },
+});
+const tableBytes = tableBuild.output.reduce((sum, file) =>
+  sum + gzipSync(file.type === 'chunk' ? file.code : file.source, { level: 9 }).length, 0);
+writeFileSync('.generated/table-bytes.json', JSON.stringify(tableBytes));
+
 // What each export of the core package costs an app that imports only it, for the table on the benchmarks page, and
 // all of them together. Measured as CI measures the budgets (react-hooklink/scripts/size.mjs), so the numbers match.
 const names = Object.keys(await import('@koiwu/react-hooklink'));

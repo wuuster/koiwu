@@ -52,7 +52,7 @@ import {
   StatCard,
 } from '@koiwu/react-hooklink-ui/charts';
 import type { ComponentName } from '../components';
-import { makeStocks, stockColumns } from './sample';
+import { makeStocks } from './sample';
 
 // ---------- Form fields ----------
 
@@ -425,11 +425,16 @@ function ScatterChartDemo({ data }: { data: UseDataSource }) {
 }
 // #endregion
 
-// #region c-CandlestickChart
 function CandlestickChartDemo() {
-  // makeStocks() builds a CSV File of prices for this page. Use your own file here.
   const file = useMemo(() => makeStocks(), []);
-  const prices = useDataSource([file], { columns: stockColumns });
+  return <PriceChart file={file} />;
+}
+
+// #region c-CandlestickChart
+function PriceChart({ file }: { file: File }) {
+  const prices = useDataSource([file], { columns: {
+    time: 'date', open: 'number', high: 'number', low: 'number', close: 'number', volume: 'integer',
+  } });
   return <CandlestickChart data={prices} label="Share price" time="time" open="open" high="high" low="low" close="close" volume="volume" bucket="week" timeZone="UTC" height={320} />;
 }
 // #endregion
@@ -506,20 +511,18 @@ function UseDataViewDemo({ data }: { data: UseDataSource }) {
 function UseDataSummaryDemo({ data }: { data: UseDataSource }) {
   const { stats } = useDataSummary(data, 'amount');
   if (!stats) return <p>Reading…</p>;
-  // format() reads the engine's exact text itself. Number() would round a large figure.
-  const figure = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
-  return <p>{stats.count.toLocaleString()} orders, from {stats.min} to {stats.max}, mean {stats.mean ? figure.format(stats.mean as `${number}`) : '–'}, total {stats.sum ? figure.format(stats.sum as `${number}`) : '–'}.</p>;
+  // Keep the engine’s text to preserve every decimal place.
+  return <p>{stats.count.toLocaleString()} orders, from {stats.min} to {stats.max}, mean {stats.mean ?? '–'}, total {stats.sum ?? '–'}.</p>;
 }
 // #endregion
 
 // #region c-useDataSummaries
 function UseDataSummariesDemo({ data }: { data: UseDataSource }) {
   const { stats } = useDataSummaries(data, ['amount', 'quantity', 'rating']);
-  // format() reads the engine's exact text itself. Number() would round a large figure.
-  const figure = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+  // Keep the engine’s text to preserve every decimal place.
   return (
     <ul className="rows">
-      {Object.entries(stats ?? {}).map(([key, s]) => <li key={key}><b>{key}</b>: {s.count.toLocaleString()} values, {s.missing} missing, mean {s.mean ? figure.format(s.mean as `${number}`) : '–'}</li>)}
+      {Object.entries(stats ?? {}).map(([key, s]) => <li key={key}><b>{key}</b>: {s.count.toLocaleString()} values, {s.missing} missing, mean {s.mean ?? '–'}</li>)}
     </ul>
   );
 }
@@ -529,11 +532,10 @@ function UseDataSummariesDemo({ data }: { data: UseDataSource }) {
 function UseDataGroupsDemo({ data }: { data: UseDataSource }) {
   const spec = useMemo(() => ({ groupBy: 'city', measures: [{ column: 'amount', fn: 'sum' as const }], limit: 5 }), []);
   const { groups } = useDataGroups(data, spec);
-  // format() reads the engine's exact text itself. Number() would round a large figure.
-  const whole = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+  // Keep the engine’s text to preserve every decimal place.
   return (
     <ol className="rows">
-      {(groups ?? []).map((group) => <li key={group.key}>{group.key}: ${whole.format((group.values[0] ?? '0') as `${number}`)} from {group.count.toLocaleString()} orders</li>)}
+      {(groups ?? []).map((group) => <li key={group.key}>{group.key}: ${group.values[0] ?? '–'} from {group.count.toLocaleString()} orders</li>)}
     </ol>
   );
 }

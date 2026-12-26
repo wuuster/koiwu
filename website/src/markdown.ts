@@ -28,10 +28,15 @@ export function markdownFor(route: Route) {
       code(typesFor(route),'ts'), '## Example', code(samples[route]!),bullets(n.notes),links(n.related));
   } else if (isComponentName(route)) {
     const d: ComponentDoc = componentDocs[route];
-    out.push(d.lead,code(componentImport(route)),code(labs['c-'+route]!), '## When to use it', d.when,
+    out.push(d.lead,'## Imports',code(componentImport(route)),'## Example',code(labs['c-'+route]!), '## When to use it', d.when,
       '## API', table(['Name','Type','Description'],d.props), ...(d.example ? ['## In your app', d.example.intro, code(d.example.code)] : []),bullets(d.notes),links(d.related));
   } else if (isGuideName(route)) {
-    out.push(guides[route].lead);
+    const guide = guides[route];
+    out.push(guide.lead);
+    if (guide.package) {
+      const packages = guide.package === 'data' ? ['data'] : ['ui', 'core', ...(route === 'components' ? [] : ['data'])];
+      out.push(code('npm install '+packages.map(pkg => '@koiwu/react-hooklink'+(pkg === 'core' ? '' : '-'+pkg)).join(' '), 'sh'));
+    }
     if (route === 'changelog') for (const release of releases) {
       out.push('## ' + release.version + (release.date ? ' — ' + release.date : ''), release.headline, release.summary);
       for (const section of release.sections) out.push('### ' + section.heading, bullets(section.items));
@@ -43,8 +48,8 @@ export function markdownFor(route: Route) {
         case 'h': out.push('## '+b.text); break;
         case 'example': out.push('### '+b.name,code(b.code)); break;
         case 'command': out.push(code(b.code,'sh')); break;
-        case 'code': out.push(code(b.code)); break;
-        case 'copy': break;
+        case 'code': out.push(code(b.code, /^(?:# |npm |npx |claude )/.test(b.code) ? 'sh' : 'tsx')); break;
+        case 'copy': out.push('### '+b.title, code(b.value, 'text')); break;
         case 'links': out.push(links(b.pages)); break;
         case 'list': out.push(bullets(b.items)); break;
         case 'table': out.push(table(b.head,b.rows)); break;
