@@ -7,8 +7,11 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { after, before, beforeEach, test } from 'node:test';
+import { after, before, beforeEach, test as run } from 'node:test';
 
+// The server is Linux, and so are the commands the script uses.
+const linux = process.platform === 'linux';
+const test = (name, work) => run(name, { skip: linux ? false : 'only on Linux' }, work);
 const here = import.meta.dirname;
 const work = mkdtempSync(join(tmpdir(), 'hooklink-setup-'));
 const root = join(work, 'root');
@@ -55,6 +58,7 @@ const until = async (work) => {
 };
 
 before(async () => {
+  if (!linux) return;
   for (const port of [4310, 4311]) {
     // The scripts use these ports by name, so another program there would be tested in their place.
     const free = createServer();
@@ -110,6 +114,7 @@ before(async () => {
   `);
 });
 beforeEach(() => {
+  if (!linux) return;
   stop();
   rmSync(root, { recursive: true, force: true });
   for (const name of ['reloaded', 'pm2-failed', 'nginx-failed']) rmSync(join(work, name), { force: true });
