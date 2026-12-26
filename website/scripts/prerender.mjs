@@ -23,7 +23,8 @@ for (const name of ['ReferencePage', 'HookPage', 'ComponentPage', 'GuidePage', '
   if (/\bstyle\s*=\s*\{/.test(source)) problems.push(name + ': use shared template styles');
   if (name !== 'DemoToolbar' && /className="(?:toolbar|lab-head)"/.test(source)) problems.push(name + ': reuse DemoToolbar');
 }
-const pkg = (dir) => JSON.parse(fs.readFileSync(`../${dir}/package.json`, 'utf8')).version;
+const released = JSON.parse(fs.readFileSync('released.json', 'utf8'));
+const pkg = (dir) => released[dir];
 const index = [`# Hooklink ${version} (core ${version}, UI ${pkg('react-hooklink-ui')}, data ${pkg('react-hooklink-data')}, AI ${pkg('react-hooklink-ai')})`, '', '> React and TypeScript hooks, forms, charts, data tools and AI pieces.', '', 'Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest. Most hooks are under 1 KB gzipped; the largest, useForm, is about 6 KB.', '', '## When to use Hooklink', '',
   'Use it in a React 18 or 19 app when a job below comes up, instead of writing it by hand:', '',
   '- State, timers, storage, browser values and accessibility behaviour: `@koiwu/react-hooklink`, one hook per job, no dependencies.',
