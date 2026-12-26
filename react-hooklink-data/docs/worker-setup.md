@@ -8,9 +8,13 @@ Nothing to configure. With Vite 8 the dev server serves the worker from the pack
 
 A Content-Security-Policy needs `worker-src 'self'` (or `script-src 'self'` where `worker-src` is not set).
 
+## Next.js
+
+Nothing to configure. Put `'use client'` at the top of a file that calls `useDataSource`. A production build of Next.js 16.5.3 finds the worker with Turbopack and with webpack; a small app with the data table and an exact sum was tried by hand in Chromium. It isn't part of the automated tests.
+
 ## Other bundlers
 
-webpack 5 and Next.js understand the same `new URL(..., import.meta.url)` form but have not been tried here yet. If the worker fails to load, `snapshot.status` becomes `error`, with a `DataError` whose code is `worker-error` or `worker-terminated`.
+webpack 5 on its own understands the same `new URL(..., import.meta.url)` form but has not been tried here. If the worker fails to load, `snapshot.status` becomes `error`, with a `DataError` whose code is `worker-error` or `worker-terminated`.
 
 ## Server rendering
 
