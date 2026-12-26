@@ -65,7 +65,7 @@ export const agentLine = major > 1 || minor >= 3
   ? 'This app uses Hooklink. Before you use `@koiwu/react-hooklink`, `@koiwu/react-hooklink-ui`, `@koiwu/react-hooklink-data` or `@koiwu/react-hooklink-ai`, read the `AGENTS.md` in that package (`node_modules/@koiwu/<package>/AGENTS.md`).'
   : '';
 
-export type NewGuideName = 'debounce-search-input' | 'validate-form-zod' | 'open-large-csv' | 'inspector' | 'contribute' | 'vs-react-hook-form' | 'vs-tanstack-table' | 'agent-evals';
+export type NewGuideName = 'privacy' | 'debounce-search-input' | 'validate-form-zod' | 'open-large-csv' | 'inspector' | 'contribute' | 'vs-react-hook-form' | 'vs-tanstack-table' | 'agent-evals';
 
 export const newGuides: Record<NewGuideName, Guide> = {
   'agent-evals': {
@@ -331,6 +331,51 @@ createRoot(document.getElementById('root')!).render(<Menu />);` },
       { type: 'h', text: 'Stop collecting values' },
       { type: 'p', text: 'Call the function returned by `subscribe` to stop listening. Call `inspector.disable()` to stop reporting and clear all entries. The example does both on hot replacement. Reload after removing the debugging code.' },
       { type: 'p', text: 'Filtering console output still leaves other values in the inspector, including cookies and saved form data. Use test data and keep snapshots out of shared logs. Since 1.5, `enable()` does nothing when `NODE_ENV` is `production`. This experimental API can change in any release.' },
+    ],
+  },
+  privacy: {
+    title: 'Privacy policy', category: 'About', does: 'what is collected and why',
+    description: 'What the Hooklink website, the docs server at hooklink.org, the Claude Code plugin and the npm packages collect, and who receives it.',
+    lead: 'Hooklink collects very little. There are no accounts and no ads, and nothing you send is sold.',
+    blocks: [
+      { type: 'p', text: 'This policy covers the Hooklink packages, this website, the docs server at `hooklink.org/mcp` and the Hooklink plugin for Claude Code. Koiwu Beyan runs all of them. Last changed December 26, 2026.' },
+      { type: 'h', text: 'The npm packages' },
+      { type: 'p', text: 'They collect nothing and send nothing to us. Files you open with the data engine stay in the browser. The MCP server you run on your own computer makes no network requests.' },
+      { type: 'h', text: 'The docs server and the Claude Code plugin' },
+      { type: 'p', text: 'The plugin connects your coding agent to `hooklink.org/mcp`. You can also connect other tools to that address.' },
+      { type: 'table', head: ['What the server gets', 'What happens to it'], rows: [
+        ['Search words and page names', 'Used to find the answer, then dropped. Not saved.'],
+        ['Code your agent sends to `check_snippet`', 'Checked in memory, then dropped. Not saved.'],
+        ['Package versions in the address', 'Used to choose which docs to answer from. Not logged, unless the web server itself has a fault.'],
+        ['Your IP address', 'Used for a moment to limit how fast one address can ask. Requests aren’t logged, whether they work or are refused. If the web server itself has a fault, such as a full disk, its error log can record the IP address and the address asked for.'],
+        ['A visit to any other `hooklink.org` address', 'Sent on to this website. The server’s log records the visit: its IP address, time, address and browser.'],
+      ] },
+      { type: 'p', text: 'These logs are deleted automatically within 12 months.' },
+      { type: 'p', text: 'The server needs no account, and doesn’t ask who you are. It doesn’t use what you send to train AI models. If your code must not leave your computer, use the local server instead.' },
+      { type: 'links', pages: ['mcp-server', 'hosted-mcp'] },
+      { type: 'h', text: 'This website' },
+      { type: 'list', items: [
+        '**Visits.** Google Analytics counts page views and a few clicks, such as copying code, sharing a page or saying whether a page helped. It sets cookies. Ad features are off. It doesn’t load if your browser sends Do Not Track or Global Privacy Control.',
+        '**Your settings.** The theme and text size you choose are saved in your own browser and aren’t sent anywhere.',
+        '**Code you edit.** Examples run in your browser. If you open one in StackBlitz, its code is sent to StackBlitz.',
+        '**Hosting.** GitHub Pages serves this site and may log visitors’ IP addresses for security.',
+      ] },
+      { type: 'h', text: 'Who else receives data' },
+      { type: 'table', head: ['Company', 'What it does'], rows: [
+        ['[Google](https://policies.google.com/privacy)', 'Counts visits to this website.'],
+        ['[GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)', 'Hosts this website, the source code and the issues.'],
+        ['IONOS', 'Rents us the server that runs `hooklink.org`.'],
+        ['StackBlitz', 'Runs an example, only if you choose to open it there.'],
+      ] },
+      { type: 'p', text: 'Your coding agent is a separate product. What you type into it is covered by its maker’s own policy.' },
+      { type: 'h', text: 'Your choices' },
+      { type: 'list', items: [
+        'Turn on Global Privacy Control or Do Not Track in your browser to stop analytics here.',
+        'Use the local MCP server to keep every lookup on your computer.',
+        'Ask what we hold about you, or ask us to delete it. Because there are no accounts, that is usually nothing.',
+      ] },
+      { type: 'h', text: 'Changes and questions' },
+      { type: 'p', text: 'If this policy changes, this page is updated first, with a new date at the top. For questions, use the Email link under “Meet the creator” on the [home page](https://hooklink.github.io/#about).' },
     ],
   },
   contribute: {
