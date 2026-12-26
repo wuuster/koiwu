@@ -142,14 +142,16 @@ export const learn = {
   },
   versions: {
     title:'Versions & migration',category:'Releases',does:`upgrade Hooklink to ${releaseLine}`,
-    description:`Download versioned Hooklink API documentation and follow the upgrade path to ${releaseLine}. Check package versions, bundled docs and form behavior.`,
+    description:`Download versioned Hooklink API documentation and follow the upgrade path to ${releaseLine}. See what changed for existing code.`,
     lead:`The live examples use core ${version}, UI ${packageVersions.ui}, Data ${packageVersions.data} and AI ${packageVersions.ai}. Download a versioned README to check the API your project uses.`,
     blocks:[
       {type:'h',text:'Upgrade your packages'},
       {type:'command',code:`npm install @koiwu/react-hooklink@${version}`},
       {type:'list',items:['Keep your current named imports. Core 1.1 added accessibility hooks and 1.2 added form hooks. Both support React 18 and 19.',
         'If you tested an early form preview, remove the `draft` option. Released `useForm` holds values in memory. Choose the fields and storage destination yourself if using `useAutoSave`.',
-        `UI ${packageVersions.ui}, Data ${packageVersions.data} and AI ${packageVersions.ai} are optional. Recheck imports, styles and worker bundling when upgrading. 1.5 changes no existing API: \`inspector.enable()\` now does nothing in a production build, and Data fixes two cases where a decimal scale was taken from a file.`,
+        `UI ${packageVersions.ui}, Data ${packageVersions.data} and AI ${packageVersions.ai} are optional. Update the ones you use together with core.`,
+        '**From 1.5 to 1.6:** no hook, component or engine API changes. The setup, check and lint tools are separate packages, so nothing new is added to your app.',
+        '**From 1.3 to 1.5:** `inspector.enable()` does nothing in a production build, and Data fixes two cases where a decimal scale was taken from a file.',
         `To add AI features, install \`@koiwu/react-hooklink-ai\`. It needs core 1.5 or later.`]},
       {type:'links',pages:['whats-new','changelog','recipes']},
     ],

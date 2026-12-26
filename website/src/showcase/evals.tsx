@@ -269,9 +269,14 @@ const roadmap = [
     description: 'Docs and AGENTS.md inside each package, the pointer line in getting started, and these evals.',
   },
   {
-    label: '1.5',
+    label: '1.5, released Dec 25, 2026',
     description:
       'One release for both plans. A new AI package with streaming and chat pieces, an adapter for the Vercel AI SDK, tool approvals, useDataAnswer and form suggestions. A local and a hosted MCP server, and a command line for the docs.',
+  },
+  {
+    label: '1.6',
+    description:
+      'Commands that set up a project and check its code, lint rules, a machine-readable spec in each library package, a Claude Code plugin, and hosted MCP answers for the versions a project has.',
   },
   {
     label: 'Evals, as needed',

@@ -1,6 +1,9 @@
 {
-  "react-hooklink": "1.5.0",
-  "react-hooklink-ui": "0.2.1",
-  "react-hooklink-data": "0.2.1",
-  "react-hooklink-ai": "0.1.0"
+  "react-hooklink": "1.6.0",
+  "react-hooklink-ui": "0.2.2",
+  "react-hooklink-data": "0.2.2",
+  "react-hooklink-ai": "0.1.1",
+  "eslint-plugin-hooklink": "0.1.0",
+  "hooklink-check": "0.1.0",
+  "hooklink-init": "0.1.0"
 }

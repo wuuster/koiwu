@@ -13,8 +13,65 @@ export interface Release {
 /** The history of `@koiwu/react-hooklink`, newest first, written for people choosing a version to upgrade to. */
 export const releases: Release[] = [
   {
-    version: '1.5.0',
+    version: '1.6.0',
     date: '',
+    headline: 'Tools that set up, check and lint Hooklink code',
+    summary: 'Three new packages: one connects a project’s coding agents to Hooklink, one checks the code that uses it, and one holds the lint rules. Each library package now carries a machine-readable spec. No hook, component or engine API changes.',
+    sections: [
+      {
+        heading: 'New: `@koiwu/hooklink-init` 0.1.0',
+        items: [
+          'Installs the packages, adds the pointer line to `AGENTS.md` and `CLAUDE.md`, connects the MCP server for Claude Code, VS Code, Cursor and Codex, and turns on the lint rules where the project uses ESLint.',
+          'Shows every change first and asks before it writes. A second run on a project that is set up changes nothing.',
+        ],
+      },
+      {
+        heading: 'New: `@koiwu/hooklink-check` 0.1.0',
+        items: [
+          '`hooklink-check` runs the Hooklink lint rules, the project’s type check and an accessibility test of a running page, and says pass or fail.',
+          '`hooklink-size` shows what each Hooklink import adds to the app, against its budget.',
+          'Two GitHub Actions run the check on a pull request and keep one comment with the report.',
+        ],
+      },
+      {
+        heading: 'New: `@koiwu/eslint-plugin-hooklink` 0.1.0',
+        items: [
+          '13 rules for mistakes that compile and look right, such as a decimal column without a scale or a sum turned into a JavaScript number.',
+          'Two presets: `recommended`, where only code that gives wrong results or crashes is an error, and `strict`, where every rule is.',
+        ],
+      },
+      {
+        heading: 'Changed in `@koiwu/react-hooklink` 1.6.0',
+        items: [
+          '`docs/spec.json` lists every export with its import path, signature, a complete example, known traps, server rendering, React Native support and size budget.',
+          'Types such as `HookOptions` and `StorageProvider` can be imported from the single-export paths that use them.',
+          'A written stability promise for 1.x.',
+        ],
+      },
+      {
+        heading: 'Changed in `@koiwu/react-hooklink-ai` 0.1.1',
+        items: [
+          'The `hooklink` command also runs `init`, `check` and `size`.',
+          '`check_snippet` names the lint rule behind each finding, and reads only code, leaving out comments and strings.',
+          '`docs/spec.json`, as in core.',
+        ],
+      },
+      {
+        heading: 'Changed in UI 0.2.2 and Data 0.2.2',
+        items: ['`docs/spec.json`, as in core. UI also lists each component’s role and keyboard behaviour. No code changes.'],
+      },
+      {
+        heading: 'Claude Code plugin and hosted MCP server',
+        items: [
+          'A Claude Code plugin adds the hosted MCP server and two skills: one reads the installed docs before a Hooklink export is used, the other checks the change.',
+          'The hosted server can answer from the versions a project has, named in its address, such as `https://hooklink.org/mcp?core=1.5.0`.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '1.5.0',
+    date: '2026-12-25',
     headline: 'A package for AI features, and the docs over MCP',
     summary: 'A new package for streamed answers, chat, tool approvals, questions about your data and form suggestions, with no runtime dependencies. A local and a hosted MCP server and a command line serve the docs to coding agents. Core still has no dependencies.',
     sections: [

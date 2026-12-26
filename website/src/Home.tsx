@@ -25,17 +25,16 @@ function NewIn() {
       </svg><span>{releaseLine}</span></div>
       <div>
         <p className="eyebrow-small">Version {version}</p>
-        <h2 id="new-in">Introducing Hooklink AI</h2>
+        <h2 id="new-in">Set it up. Check it. Ship it.</h2>
         <p>
-          <code>@koiwu/react-hooklink-ai</code> brings accessible AI streaming, a person’s approval before tools run, answers about your
-          data calculated by the data engine, and developer docs your coding agent reads over MCP. Bring your own model and SDK.
+          <code>hooklink-init</code> connects your coding agents to the docs, <code>hooklink-check</code> tests your code before you ship,
+          and 13 lint rules catch mistakes as they are written. The hooks and components keep their APIs.
         </p>
         <p className="new-links">
-          <Link to="ai">AI overview</Link>
-          <Link to="MessageList">MessageList</Link>
-          <Link to="ToolCall">ToolCall</Link>
-          <Link to="useDataAnswer">useDataAnswer</Link>
+          <Link to="whats-new">What’s new</Link>
+          <Link to="versions">Upgrade</Link>
           <Link to="mcp-server">MCP server</Link>
+          <Link to="ai">AI overview</Link>
         </p>
       </div>
     </section>
