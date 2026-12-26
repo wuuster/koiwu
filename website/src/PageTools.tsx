@@ -4,6 +4,7 @@ import { track } from './analytics';
 import { isComponentName } from './components';
 import { isHookName } from './catalog';
 import { isGuideName } from './guides';
+import { toolGuideNames } from './toolGuides';
 import { metaFor, urlFor, type Route } from './seo';
 import { updatedOn } from './updated';
 import { learn } from './learn';
@@ -19,6 +20,7 @@ function sourceOf(route: Route) {
   if (route === 'changelog') return 'website/src/changelog.ts';
   if (Object.hasOwn(learn, route)) return 'website/src/learn.ts';
   if (Object.hasOwn(newGuides, route)) return 'website/src/newGuides.ts';
+  if ((toolGuideNames as string[]).includes(route)) return 'website/src/toolGuides.ts';
   if (isGuideName(route)) return 'website/src/guides.ts';
   return 'website/src/Home.tsx';
 }

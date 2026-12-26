@@ -345,7 +345,7 @@ createRoot(document.getElementById('root')!).render(<Menu />);` },
         '[Read the contributing guide](https://github.com/wuuster/koiwu/blob/master/CONTRIBUTING.md) for setup, tests and how the docs are built',
       ] },
       { type: 'h', text: 'What is next' },
-      { type: 'p', text: '1.3 puts docs for coding agents inside each package. 1.5 serves them over MCP and adds a package for apps that use AI models. Ideas for the AI pieces are especially welcome: open a feature request.' },
+      { type: 'p', text: '1.3 puts docs for coding agents inside each package. 1.5 serves them over MCP and adds a package for apps that use AI models. 1.6 adds tools that set up a project and check its code. Ideas for the AI pieces are especially welcome: open a feature request.' },
     ],
   },
 };
