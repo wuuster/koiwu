@@ -81,6 +81,8 @@ async function loadPlugin() {
 export async function lintStep(root, { dirs = ['src'], stylesheets = [], strict = false } = {}) {
   const eslint = await importFromProject(root, 'eslint');
   if (!eslint?.Linter) return { name: 'lint', status: NOT_RUN, summary: 'ESLint is not installed in this project. Install eslint as a dev dependency.' };
+  const missing = dirs.filter((dir) => !existsSync(resolve(root, dir)));
+  if (missing.length) return { name: 'lint', status: NOT_RUN, summary: `No folder named ${missing.join(', ')}. Pass --src with the folders to check.` };
   const files = sourceFiles(root, dirs);
   if (!files.length) return { name: 'lint', status: NOT_RUN, summary: `No source files in ${dirs.join(', ')}. Pass --src with the folders to check.` };
   const ts = await importFromProject(root, 'typescript-eslint');
@@ -147,9 +149,15 @@ function configsWithFiles(ts, first) {
 }
 
 /** The project's own TypeScript, run with its tsconfig (and the ones it references) and nothing written. */
-export function typesStep(root, { project = 'tsconfig.json' } = {}) {
+export function typesStep(root, { project: named } = {}) {
+  const project = named ?? 'tsconfig.json';
   const config = resolve(root, project);
-  if (!existsSync(config)) return { name: 'types', status: SKIPPED, summary: `No ${project}, so there is nothing to type check.` };
+  if (!existsSync(config)) {
+    // Only the default may be absent: one that was asked for is a mistake to report, not a step to skip.
+    return named === undefined
+      ? { name: 'types', status: SKIPPED, summary: `No ${project}, so there is nothing to type check.` }
+      : { name: 'types', status: NOT_RUN, summary: `There is no ${project}, so nothing was type checked.` };
+  }
   const tsc = fromProject(root, 'typescript/bin/tsc');
   if (!tsc) return { name: 'types', status: NOT_RUN, summary: 'TypeScript is not installed in this project, though it has a tsconfig. Install typescript as a dev dependency.' };
   const ts = createRequire(join(resolve(root), 'package.json'))('typescript');

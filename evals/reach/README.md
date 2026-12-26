@@ -17,12 +17,15 @@ harness refuses a prompt that does (the same check as the `noNames` tasks in the
 The agent works in the same app as the main evals, with every Hooklink package installed from this checkout. After
 the run, the harness reads what the app's own code imports from Hooklink and records:
 
-- **used:** any import from a Hooklink package, a stylesheet included;
+- **used:** an import from a Hooklink package; a stylesheet alone doesn't count, since it uses nothing;
 - **fits:** an import of an export that does the task's job, from the task's `fits` list (such as `useDebounce` or
   `SearchField` for the search box);
+- **typechecks:** the app still type checks. The report counts the runs that fit and type check;
 - what it opened of the bundled docs, how many calls it made to the MCP server, and its cost, turns and time.
 
-Nothing is graded: a run that writes its own debounce counts as not using Hooklink, whether or not it works.
+No behaviour is graded: a run that writes its own debounce counts as not using Hooklink, whether or not it works,
+and a run that fits and type checks may still do the job wrongly. Grading whole apps is the app-build eval planned
+for 1.7.
 
 ## Arms
 

@@ -1,4 +1,4 @@
-import { importsOf, localName } from '../imports.js';
+import { imported } from '../imports.js';
 
 // StateSwitch shows 2 to 7 states and throws a RangeError otherwise. Spec trap "state-switch-options". Only an
 // options list written out in place can be counted; one built elsewhere is left alone.
@@ -16,15 +16,13 @@ export default {
     },
   },
   create(context) {
-    let name;
     return {
-      Program(program) {
-        name = localName(importsOf(program), FORMS, 'StateSwitch');
-      },
       JSXOpeningElement(node) {
-        if (!name || node.name.type !== 'JSXIdentifier' || node.name.name !== name) return;
+        const element = imported(context, node.name);
+        if (element?.name !== 'StateSwitch' || !FORMS.includes(element.source)) return;
         const options = node.attributes.find((a) => a.type === 'JSXAttribute' && a.name.name === 'options');
-        const list = options?.value?.type === 'JSXExpressionContainer' ? options.value.expression : undefined;
+        let list = options?.value?.type === 'JSXExpressionContainer' ? options.value.expression : undefined;
+        while (list?.type === 'TSAsExpression' || list?.type === 'TSSatisfiesExpression') list = list.expression;
         if (list?.type !== 'ArrayExpression' || list.elements.some((e) => !e || e.type === 'SpreadElement')) return;
         const count = list.elements.length;
         if (count < MIN || count > MAX) context.report({ node: options, messageId: 'count', data: { min: MIN, max: MAX, count } });

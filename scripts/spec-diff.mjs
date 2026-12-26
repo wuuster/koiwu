@@ -8,9 +8,10 @@
 // unless the package's major version went up (0.x: its minor), or the spec's `removed` list gives the reason it had
 // to go early (from `$removed` in spec/notes/<package>.json). It lists, without failing, every export whose
 // signature changed, since a changed signature can be compatible (a new optional option) or not, and that takes a
-// person to judge. A package with no spec at the earlier commit is skipped.
+// person to judge. A package with no spec at the earlier commit, which is every package before 1.6, is compared with
+// the released API kept in spec/baseline/ (written by scripts/spec.mjs --baseline), or skipped without one.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PACKAGES } from './spec.mjs';
@@ -25,6 +26,9 @@ export function mayBreak(before, after) {
 }
 
 const key = (e) => `${e.import} ${e.name}`;
+// A changed comment inside a type is not a changed signature.
+// Nor is the number a bundler adds to a name it has imported twice, such as KeyboardEvent$1.
+const code = (signature) => signature.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1').replace(/(\w)\$\d+\b/g, '$1').replace(/\s+/g, ' ').trim();
 
 /** What changed between two specs of one package. */
 export function diff(before, after) {
@@ -46,7 +50,7 @@ export function diff(before, after) {
       continue;
     }
     if (old.status === 'stable' && next.status === 'experimental') breaking.push(`${old.name} from ${old.import} went from stable to experimental`);
-    if (old.signature !== next.signature) changed.push(`${old.name} from ${old.import}`);
+    if (code(old.signature) !== code(next.signature)) changed.push(`${old.name} from ${old.import}`);
   }
   for (const [id, e] of now) if (!was.has(id)) added.push(`${e.name} from ${e.import}`);
   const entriesNow = new Set(after.entries ?? []);
@@ -63,6 +67,11 @@ function specAt(ref, dir) {
   }
 }
 
+function baseline(dir) {
+  const file = join(ROOT, 'spec', 'baseline', `${dir}.json`);
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined;
+}
+
 function main() {
   const args = process.argv.slice(2);
   const ref = args.find((a) => !a.startsWith('--'));
@@ -72,12 +81,14 @@ function main() {
   }
   const results = [];
   for (const dir of PACKAGES) {
-    const before = specAt(ref, dir);
+    const at = specAt(ref, dir);
+    const before = at ?? baseline(dir);
     if (!before) {
-      results.push({ package: dir, skipped: `no docs/spec.json at ${ref}` });
+      results.push({ package: dir, skipped: `no docs/spec.json at ${ref}, and no spec/baseline/${dir}.json` });
       continue;
     }
-    results.push(diff(before, JSON.parse(readFileSync(join(ROOT, dir, 'docs', 'spec.json'), 'utf8'))));
+    const result = diff(before, JSON.parse(readFileSync(join(ROOT, dir, 'docs', 'spec.json'), 'utf8')));
+    results.push(at ? result : { ...result, baseline: true });
   }
   const failed = results.filter((r) => r.breaking?.length && !r.allowed);
   if (args.includes('--json')) console.log(JSON.stringify(results, null, 2));
@@ -87,7 +98,7 @@ function main() {
         console.log(`${r.package}: skipped, ${r.skipped}.`);
         continue;
       }
-      const head = `${r.package} ${r.from} to ${r.to}:`;
+      const head = `${r.package} ${r.from} to ${r.to}${r.baseline ? ' (compared with spec/baseline/)' : ''}:`;
       if (!r.breaking.length && !r.removedEarly.length && !r.changed.length && !r.added.length) console.log(`${head} no change to its exports.`);
       else console.log(head);
       for (const b of r.breaking) console.log(`  ${r.allowed ? 'removed (allowed in this release)' : 'BREAKING'}: ${b}`);

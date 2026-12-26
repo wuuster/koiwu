@@ -75,3 +75,9 @@ test('measures every export with --all, and reads its options', async () => {
   const result = await size(fixture, { all: true, only: ['useForm', 'DataTable'] });
   assert.deepEqual(result.rows.map((r) => r.name), ['DataTable', 'useForm']);
 });
+
+test('a name asked for and not imported is a problem, so the command fails', async () => {
+  const result = await size(fixture, { only: ['useDebounce', 'useNothing'] });
+  assert.deepEqual(result.rows.map((r) => r.name), ['useDebounce']);
+  assert.match(result.problems.join(' '), /not measured: useNothing/);
+});

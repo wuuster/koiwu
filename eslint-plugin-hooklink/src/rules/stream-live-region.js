@@ -1,4 +1,4 @@
-import { importsOf, localName } from '../imports.js';
+import { imported } from '../imports.js';
 
 // StreamingText and useStreamAnnouncer speak streamed text in sentences. Inside aria-live or role="alert" (or
 // "status" or "log", which are live regions too) it is read again, token by token. Spec trap "stream-live-region".
@@ -36,8 +36,11 @@ export default {
     },
   },
   create(context) {
-    let streaming;
-    let announcer;
+    let announcer = false;
+    const isAI = (node, name) => {
+      const found = imported(context, node);
+      return found?.name === name && AI.includes(found.source);
+    };
     // Names passed to useStreamAnnouncer in this file, such as `text` in useStreamAnnouncer(text, { status }).
     const announced = new Set();
     // Expressions shown inside a live region, checked once the whole file is read.
@@ -47,24 +50,22 @@ export default {
       return false;
     };
     return {
-      Program(program) {
-        const imports = importsOf(program);
-        streaming = localName(imports, AI, 'StreamingText');
-        announcer = localName(imports, AI, 'useStreamAnnouncer');
-      },
       CallExpression(node) {
-        if (announcer && node.callee.type === 'Identifier' && node.callee.name === announcer) for (const n of namesIn(node.arguments[0])) announced.add(n);
+        if (!isAI(node.callee, 'useStreamAnnouncer')) return;
+        announcer = true;
+        for (const n of namesIn(node.arguments[0])) announced.add(n);
       },
       JSXOpeningElement(node) {
-        if (!streaming || node.name.type !== 'JSXIdentifier' || node.name.name !== streaming) return;
+        if (!isAI(node.name, 'StreamingText')) return;
         const announce = text(attr(node, 'announce'));
         if (announce !== 'off' && liveAncestor(node.parent)) context.report({ node, messageId: 'component' });
       },
       JSXExpressionContainer(node) {
-        if (announcer && node.parent?.type !== 'JSXAttribute' && liveAncestor(node)) shown.push(node);
+        if (node.parent?.type !== 'JSXAttribute' && liveAncestor(node)) shown.push(node);
       },
       // At the end, since the hook can be called below the markup that shows its text.
       'Program:exit'() {
+        if (!announcer) return;
         for (const node of shown) {
           const name = [...namesIn(node.expression)].find((n) => announced.has(n));
           if (name) context.report({ node, messageId: 'announced', data: { name } });

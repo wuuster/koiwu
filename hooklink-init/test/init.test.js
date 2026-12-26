@@ -252,3 +252,34 @@ describe('files that are easy to damage', () => {
     assert.deepEqual(readdirSync(outside), ['shared.md']);
   });
 });
+
+describe('what init writes on a first run, and what it leaves', () => {
+  it('names the versions it has just installed, so a second run changes nothing', () => {
+    const dir = project({ 'package.json': '{}' });
+    const install = (cmd) => {
+      writeFileSync(join(dir, 'package.json'), '{"dependencies":{"@koiwu/react-hooklink":"^1.5.0"}}');
+      mkdirSync(join(dir, 'node_modules', '@koiwu', 'react-hooklink'), { recursive: true });
+      writeFileSync(join(dir, 'node_modules', '@koiwu', 'react-hooklink', 'package.json'), '{"version":"1.5.0"}');
+      return { status: 0 };
+    };
+    assert.deepEqual(apply(plan(dir), { run: install }), { ok: true });
+    for (const file of ['.mcp.json', '.cursor/mcp.json']) assert.match(text(dir, file), /mcp\?core=1\.5\.0/);
+    assert.ok(plan(dir).files.every((f) => f.action !== 'create' && f.action !== 'update'));
+  });
+
+  it('still writes its files when the install fails', () => {
+    const dir = project({ 'package.json': '{}' });
+    assert.equal(apply(plan(dir), { run: () => ({ status: 1 }) }).ok, false);
+    assert.match(text(dir, 'AGENTS.md'), /hooklink:start/);
+  });
+
+  it('leaves an mcpServers that is not an object as it found it', () => {
+    for (const value of ['["abc"]', '"abc"', 'null', '3']) {
+      const before = `{"mcpServers":${value},"keep":true}`;
+      assert.throws(() => withServer(before, { url: 'x' }), /not an object/);
+      const dir = project({ 'package.json': '{}', '.mcp.json': before });
+      apply(plan(dir, { install: false }), noInstall);
+      assert.equal(text(dir, '.mcp.json'), before);
+    }
+  });
+});

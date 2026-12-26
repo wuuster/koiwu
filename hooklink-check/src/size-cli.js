@@ -8,7 +8,7 @@ const HELP = `Usage: hooklink-size [folder] [options]
 
 Shows what each Hooklink import costs the app: gzipped with unused code dropped, as Vite, webpack and Next.js
 build it, and as React Native's Metro builds it, which keeps the whole module an import names.
-Exits 1 when an import is over the size budget its package sets, or nothing could be measured.
+Exits 1 when an import is over the size budget its package sets, or any import could not be measured.
 
 Options:
   --src <folders>   Folders whose imports to measure, comma-separated (default: src)
@@ -57,8 +57,7 @@ async function main() {
   const result = await size(parsed.root, parsed.options);
   console.log(parsed.options.json ? JSON.stringify(result, null, 2) : parsed.options.markdown ? formatSizeMarkdown(result) : formatSize(result));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${formatSizeMarkdown(result)}\n`);
-  const nothing = !result.rows.length && result.problems.length > 0;
-  process.exitCode = nothing || result.rows.some((r) => r.over) ? 1 : 0;
+  process.exitCode = result.problems.length || result.rows.some((r) => r.over) ? 1 : 0;
 }
 
 const self = fileURLToPath(import.meta.url);

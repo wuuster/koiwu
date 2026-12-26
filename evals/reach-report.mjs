@@ -1,5 +1,6 @@
 // Summarises default-reach runs (evals/reach.mjs): for each arm, how many runs used Hooklink at all, how many used
-// an export that fits the task, how many opened the bundled docs, and what a run cost. There is no bar: the numbers
+// an export that fits the task, how many did that and still type check, how many opened the bundled docs, and what
+// a run cost. There is no bar: the numbers
 // are where they are, reported to compare with the next measure.
 //
 //   node evals/reach-report.mjs evals/results/reach-claude-*            Markdown to stdout
@@ -38,6 +39,7 @@ export function summarise(records) {
       runs: runs.length,
       used: runs.filter((r) => r.used).length,
       fits: runs.filter((r) => r.fits).length,
+      typed: runs.filter((r) => r.fits && r.typechecks).length,
       docsRead: runs.filter((r) => r.docsRead).length,
       mcpRuns: runs.filter((r) => r.mcpCalls > 0).length,
       costUsd: costs.reduce((a, b) => a + b, 0),
@@ -58,16 +60,17 @@ export function summarise(records) {
 
 export function formatReach(summary) {
   const lines = ['# Default reach', '', 'How often the agent used Hooklink when it was installed but not mentioned. Ranges are 95% intervals.', ''];
-  lines.push('| Arm | Used Hooklink | Used an export that fits | Opened the docs | Used the MCP server | Cost |', '|---|---|---|---|---|---|');
+  lines.push('| Arm | Used Hooklink | Used an export that fits | Fits and type checks | Opened the docs | Used the MCP server | Cost |', '|---|---|---|---|---|---|---|');
   for (const a of summary.arms) {
     const cost = a.meanCostUsd === null ? 'n/a' : `$${a.costUsd.toFixed(2)} ($${a.meanCostUsd.toFixed(2)} a run)`;
-    lines.push(`| ${a.arm} | ${share(a.used, a.runs)} | ${share(a.fits, a.runs)} | ${a.docsRead} | ${a.mcpRuns} | ${cost} |`);
+    lines.push(`| ${a.arm} | ${share(a.used, a.runs)} | ${share(a.fits, a.runs)} | ${share(a.typed, a.runs)} | ${a.docsRead} | ${a.mcpRuns} | ${cost} |`);
   }
   const arms = summary.arms.map((a) => a.arm);
   lines.push('', '## By task', '', 'Runs that used an export that fits, out of the runs.', '', `| Task | ${arms.join(' | ')} |`, `|---|${arms.map(() => '---|').join('')}`);
   for (const t of summary.tasks) lines.push(`| ${t.task} | ${arms.map((arm) => `${t.arms[arm].fits} of ${t.arms[arm].runs}`).join(' | ')} |`);
   const used = Object.entries(summary.exportsUsed).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (used.length) lines.push('', `Exports used, by runs: ${used.map(([name, n]) => `${name} ${n}`).join(', ')}.`);
+  lines.push('', 'Type checking is not proof that the job is done: no run here is tested for behaviour.');
   if (summary.leftOut) lines.push('', `${summary.leftOut} run${summary.leftOut === 1 ? '' : 's'} left out (never started, or every tool call failed).`);
   return lines.join('\n');
 }

@@ -4,8 +4,7 @@ One command that sets a project up so coding agents reach for Hooklink. It write
 measured a saving for, the pointer line, into every place an agent reads first, and connects the Hooklink MCP
 server.
 
-New in Hooklink 1.6. It is not on npm yet; `hooklink init` in `@koiwu/react-hooklink-ai`'s command line will run
-it once 1.5 is merged.
+New in Hooklink 1.6. `hooklink init` from `@koiwu/react-hooklink-ai` 0.1.1 or later runs it too.
 
 ## What it changes
 
@@ -17,7 +16,7 @@ it once 1.5 is merged.
 | `.mcp.json` | The `hooklink` MCP server for Claude Code, which VS Code also reads. The hosted server's address names the versions the project has, such as `https://hooklink.org/mcp?core=1.5.0`, so it answers from their docs; run init again after an upgrade |
 | `.cursor/mcp.json` | The `hooklink` MCP server for Cursor |
 | `.codex/config.toml` | The `hooklink` MCP server for Codex, between `# hooklink:start` and `# hooklink:end`. Only when the project has a `.codex/` folder or you pass `--codex`; Codex reads it once you trust the project. A `hooklink` server the project wrote itself is left alone. |
-| `eslint.config.js` (or `.mjs`, `.ts`, `.mts`) | Turns on the Hooklink lint rules with the `recommended` preset: one import and `hooklink.configs.recommended` at the end of the exported list, and `@koiwu/eslint-plugin-hooklink` installed as a dev dependency. Not yet: the plugin isn't on npm, so for now this happens only in a project that already has it, and otherwise init says it left the rules off. |
+| `eslint.config.js` (or `.mjs`, `.ts`, `.mts`) | Turns on the Hooklink lint rules with the `recommended` preset: one import and `hooklink.configs.recommended` at the end of the exported list, and `@koiwu/eslint-plugin-hooklink` installed as a dev dependency. |
 
 It shows every change first and asks before it writes. Where no one can answer, as in CI, it changes nothing
 unless you pass `--yes`.

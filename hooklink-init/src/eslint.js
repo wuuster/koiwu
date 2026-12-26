@@ -6,10 +6,11 @@ import { join } from 'node:path';
 
 export const PLUGIN = '@koiwu/eslint-plugin-hooklink';
 /**
- * Set to true in the release that publishes the plugin. Until then init only turns the rules on in a project that
- * already has the plugin: installing it would fail, and a config that imports it would stop ESLint.
+ * True from Hooklink 1.6, which publishes the plugin. While false, init only turns the rules on in a project that
+ * already has the plugin: installing it would fail, and a config that imports it would stop ESLint. The release
+ * workflow checks that the plugin is on npm before it stages this package.
  */
-export const PLUGIN_PUBLISHED = false;
+export const PLUGIN_PUBLISHED = true;
 const FLAT = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts'];
 const LEGACY = ['.eslintrc', '.eslintrc.js', '.eslintrc.cjs', '.eslintrc.json', '.eslintrc.yaml', '.eslintrc.yml'];
 

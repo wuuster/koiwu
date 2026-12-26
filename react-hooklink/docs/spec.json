@@ -67,7 +67,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface AnnouncerOptions {\n    /**\n     * Where to put the live regions. The page's `body` by default. Inside a modal\n     * (a native `<dialog>` opened with `showModal()`, or a page made inert), the\n     * rest of the page is out of reach of a screen reader, so pass the modal\n     * element here. It should have other elements inside it, not only text, which\n     * React replaces whole.\n     */\n    container?: HTMLElement | null;\n}",
-      "entry": "@koiwu/react-hooklink/useAnnouncer"
+      "entry": "@koiwu/react-hooklink/useAnnouncer",
+      "summary": "The options of useAnnouncer."
     },
     {
       "name": "AsyncAction",
@@ -75,6 +76,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "type AsyncAction<S, A, R = unknown> = (dispatch: AsyncDispatch<S, A>, getState: () => S) => Promise<R>",
+      "summary": "An action that is itself asynchronous work: it is given dispatch and getState.",
       "entry": "@koiwu/react-hooklink/useAsyncReducer"
     },
     {
@@ -83,6 +85,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface AsyncDispatch<S, A> {\n    <R>(action: AsyncAction<S, A, R>): Promise<R>;\n    (action: A): void;\n}",
+      "summary": "The dispatch of useAsyncReducer: takes a plain action, or an async one whose result it returns.",
       "entry": "@koiwu/react-hooklink/useAsyncReducer"
     },
     {
@@ -91,6 +94,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface AsyncState<T> {\n    data: T | undefined;\n    error: unknown;\n    loading: boolean;\n    /** Runs the task again, keeping the current data until it finishes. */\n    reload: () => void;\n}",
+      "summary": "What useAsync returns: the data, the error, whether it is loading, and reload.",
       "entry": "@koiwu/react-hooklink/useAsync"
     },
     {
@@ -99,6 +103,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface AutoSave {\n    /** `waiting` has changes not yet sent, `saving` is in flight, `error` means the last save threw. */\n    status: 'idle' | 'waiting' | 'saving' | 'saved' | 'error';\n    /** What the last save threw. */\n    error: unknown;\n    /** When the last save finished, as a timestamp. */\n    savedAt: number | undefined;\n    /** Saves any changes now, after the save in flight, and resolves when that is done. */\n    flush: () => Promise<void>;\n}",
+      "summary": "What useAutoSave returns: the status, the last error, when it saved, and controls.",
       "entry": "@koiwu/react-hooklink/useAutoSave"
     },
     {
@@ -107,7 +112,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface AutoSaveOptions<T> {\n    /** Milliseconds to wait after the last change. Default 1000. */\n    delay?: number;\n    /** Turn saving off. Default `true`. */\n    enabled?: boolean;\n    /** Save unsaved changes when the component unmounts. Off by default. That save is never aborted. */\n    saveOnUnmount?: boolean;\n    /** What counts as already saved. Default: the first value this hook sees. */\n    initialValue?: T;\n    isEqual?: (a: T, b: T) => boolean;\n}",
-      "entry": "@koiwu/react-hooklink/useAutoSave"
+      "entry": "@koiwu/react-hooklink/useAutoSave",
+      "summary": "The options of useAutoSave."
     },
     {
       "name": "ContextProviderProps",
@@ -115,6 +121,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface ContextProviderProps<T> {\n    value: T;\n    children?: ReactNode;\n}",
+      "summary": "The props of the providers the context helpers make.",
       "entry": "@koiwu/react-hooklink/createStrictContext"
     },
     {
@@ -123,7 +130,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface CookieOptions {\n    /** Lifetime in seconds, rounded down. Without it the cookie ends with the browser session. */\n    maxAge?: number;\n    /** Defaults to `/`. */\n    path?: string;\n    domain?: string;\n    /** Defaults to `Lax`. `None` also turns `secure` on. */\n    sameSite?: 'Strict' | 'Lax' | 'None';\n    /** Send over HTTPS only. */\n    secure?: boolean;\n}",
-      "entry": "@koiwu/react-hooklink/useCookie"
+      "entry": "@koiwu/react-hooklink/useCookie",
+      "summary": "The options of useCookie."
     },
     {
       "name": "createReducerHook",
@@ -147,7 +155,9 @@
         "It is called once at module level, not inside a component.",
         "Each handler returns the new state and doesn't change the state it is given."
       ],
-      "entry": "@koiwu/react-hooklink/createReducerHook"
+      "entry": "@koiwu/react-hooklink/createReducerHook",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "createSelectableContext",
@@ -172,7 +182,9 @@
         "The provider gets a new value for each change, never the old one changed in place.",
         "A selector that builds a new object or array passes isEqual."
       ],
-      "entry": "@koiwu/react-hooklink/createSelectableContext"
+      "entry": "@koiwu/react-hooklink/createSelectableContext",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "createStrictContext",
@@ -196,7 +208,9 @@
         "It is created at module level, not inside a component.",
         "Every component that calls its hook renders inside its provider."
       ],
-      "entry": "@koiwu/react-hooklink/createStrictContext"
+      "entry": "@koiwu/react-hooklink/createStrictContext",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "DirtyState",
@@ -204,6 +218,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface DirtyState<T> {\n    /** The value differs from the saved one. */\n    dirty: boolean;\n    /** The value that counts as saved. */\n    baseline: T;\n    /**\n     * Counts a value as saved. Pass the value that was actually sent: edits made while the\n     * save was running then stay dirty. Without one, the current value counts as saved.\n     * Call it as `markClean()`; do not pass it straight to `onClick`, which would hand it the event.\n     */\n    markClean: (savedValue?: T) => void;\n}",
+      "summary": "What useDirtyState returns: whether the value changed, its baseline and markClean.",
       "entry": "@koiwu/react-hooklink/useDirtyState"
     },
     {
@@ -212,7 +227,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface DirtyStateOptions<T> {\n    /** What counts as unchanged. Default: the first value this hook sees. */\n    initialValue?: T;\n    /** Ask the browser to confirm before the page is closed or reloaded while there are unsaved changes. Default `false`. */\n    warnOnLeave?: boolean;\n    /** How to compare two values. Default: by content for plain objects, lists and dates. */\n    isEqual?: (a: T, b: T) => boolean;\n}",
-      "entry": "@koiwu/react-hooklink/useDirtyState"
+      "entry": "@koiwu/react-hooklink/useDirtyState",
+      "summary": "The options of useDirtyState."
     },
     {
       "name": "ErrorProps",
@@ -220,6 +236,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface ErrorProps {\n    id: string;\n    'aria-live': 'polite';\n}",
+      "summary": "The props to spread onto the element that shows a field’s error.",
       "entry": "@koiwu/react-hooklink/useForm"
     },
     {
@@ -228,6 +245,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface FieldArray<Item> {\n    items: readonly FieldArrayItem[];\n    length: number;\n    append: (item: Item) => void;\n    prepend: (item: Item) => void;\n    insert: (index: number, item: Item) => void;\n    remove: (index: number) => void;\n    move: (from: number, to: number) => void;\n    swap: (a: number, b: number) => void;\n    /** Replaces the whole list. The new items are new items: their messages and keys start over. */\n    replace: (items: readonly Item[]) => void;\n}",
+      "summary": "What useFieldArray returns: the items of a list field and the calls that change it.",
       "entry": "@koiwu/react-hooklink/useFieldArray"
     },
     {
@@ -236,6 +254,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface FieldArrayItem {\n    /** Stays with the item when the list is reordered. Use it as the React `key`. */\n    key: string;\n    index: number;\n}",
+      "summary": "One item of a list field, with a key that stays with it when items move.",
       "entry": "@koiwu/react-hooklink/useFieldArray"
     },
     {
@@ -244,7 +263,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface FieldOptions {\n    /** `'checkbox'` gives `checked` (a boolean); `'radio'` gives `checked` for the `value` below. */\n    type?: 'checkbox' | 'radio';\n    /** For a radio: the value this radio stands for. */\n    value?: string;\n    /** Keep a number instead of text. An empty field becomes `undefined`. Money should stay text. */\n    valueAsNumber?: boolean;\n}",
-      "entry": "@koiwu/react-hooklink/useForm"
+      "entry": "@koiwu/react-hooklink/useForm",
+      "summary": "The options of useField."
     },
     {
       "name": "FieldProps",
@@ -252,7 +272,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface FieldProps {\n    id: string;\n    name: string;\n    value?: string | readonly string[];\n    checked?: boolean;\n    /** Takes an event from an input, or a value. */\n    onChange: (eventOrValue: unknown) => void;\n    onBlur: () => void;\n    ref: (element: HTMLElement | null) => void;\n    'aria-invalid'?: true;\n    'aria-describedby'?: string;\n}",
-      "entry": "@koiwu/react-hooklink/useForm"
+      "entry": "@koiwu/react-hooklink/useForm",
+      "summary": "The props of useField."
     },
     {
       "name": "FieldRules",
@@ -260,6 +281,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface FieldRules<Values = unknown> {\n    /** Checked first, and at once. Return a message when the value is not acceptable. */\n    validate?: (value: unknown, values: Values) => string | undefined | void;\n    /** Checked only when the other checks pass. Its `signal` is aborted when a newer check starts. */\n    validateAsync?: (value: unknown, values: Values, signal: AbortSignal) => Promise<string | undefined | void>;\n}",
+      "summary": "How one form field is validated, and when.",
       "entry": "@koiwu/react-hooklink/useForm"
     },
     {
@@ -268,7 +290,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface FocusTrapOptions {\n    /**\n     * Where focus goes when the trap turns on: the first element Tab stops on\n     * (the default), the container itself, or nowhere (`false`). Focus that is\n     * already inside, such as an `autoFocus` element, is left where it is.\n     */\n    initialFocus?: 'first' | 'container' | false;\n    /** Return focus to where it was when the trap turns off. On by default. */\n    restoreFocus?: boolean;\n    /** Return focus here instead. See `useRestoreFocus`. */\n    returnTo?: HTMLElement | null;\n    /**\n     * A CSS selector for elements outside the container that still count as\n     * inside, such as a menu rendered into `body`. Anything marked\n     * `data-hooklink-keep` always does.\n     */\n    keep?: string;\n}",
-      "entry": "@koiwu/react-hooklink/useFocusTrap"
+      "entry": "@koiwu/react-hooklink/useFocusTrap",
+      "summary": "The options of useFocusTrap."
     },
     {
       "name": "Form",
@@ -276,6 +299,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface Form<Input extends object> {\n    /** The messages by field path, such as `errors['payments.0.amount']`. */\n    readonly errors: Readonly<Record<string, string>>;\n    readonly submitting: boolean;\n    readonly submitCount: number;\n    /** A message about the form as a whole. */\n    readonly formError: string | undefined;\n    /** What `onSubmit` threw, if it threw. */\n    readonly submitError: unknown;\n    /** Server messages left out because their fields changed after the submit. */\n    readonly droppedErrors: number;\n    /** Spread on the `<form>`. */\n    readonly formProps: {\n        onSubmit: (event?: FormEvent) => void;\n        noValidate: true;\n    };\n    /**\n     * Props for an input. The component that calls this renders again when the fields it\n     * reads change, so use `useField` in a small component for large forms.\n     */\n    field: <P extends Path<Input>>(path: P, options?: FieldOptions) => FieldProps;\n    /** Spread on the element that shows the field's message. It is the target of the input's `aria-describedby`. */\n    errorProps: (path: Path<Input>) => ErrorProps;\n    getValues: () => Input;\n    getValue: <P extends Path<Input>>(path: P) => PathValue<Input, P>;\n    setValue: <P extends Path<Input>>(path: P, value: PathValue<Input, P>) => void;\n    setError: (path: Path<Input>, message: string | undefined) => void;\n    /** Checks the given fields, or all of them, and focuses the first invalid one. Resolves to whether all passed. */\n    validate: (paths?: readonly Path<Input>[]) => Promise<boolean>;\n    /** Checks everything, then calls `onSubmit`. One submit runs at a time. Resolves to whether it went through. */\n    submit: () => Promise<boolean>;\n    reset: (values?: Input) => void;\n    resetField: (path: Path<Input>) => void;\n    focus: (path: Path<Input>) => boolean;\n    /** The `id` of the input that `field(path)` gives, for a label's `htmlFor` or a link to the field. */\n    fieldId: (path: Path<Input>) => string;\n    isDirty: (path?: Path<Input>) => boolean;\n    /** @internal Shared with `useField`, `useWatch` and `useFieldArray`. */\n    readonly store: FormStore<Input>;\n    /** @internal */\n    readonly idBase: string;\n}",
+      "summary": "What useForm returns: values, errors, the props for fields and the form, and calls that change them.",
       "entry": "@koiwu/react-hooklink/useForm"
     },
     {
@@ -284,6 +308,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface FormMessages {\n    /** Shown when a check throws or rejects: a check that could not run never counts as passing. */\n    validationFailed?: string;\n    /** Shown when some server errors no longer apply because their fields changed. */\n    staleErrors?: (count: number) => string;\n}",
+      "summary": "The messages a form announces, to replace.",
       "entry": "@koiwu/react-hooklink/useForm"
     },
     {
@@ -292,7 +317,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface FormOptions<Input extends object, Output = Input> {\n    initialValues: Input;\n    /** Any Standard Schema: Zod, Valibot, ArkType and others. Fields hold its input type; `onSubmit` gets its output type. */\n    schema?: StandardSchema<Input, Output>;\n    /**\n     * Checks for single fields, by path. Use `*` for each item of a list, as in `'payments.*.amount'`.\n     * A field's own checks run before the schema, and a sync message skips the async check.\n     */\n    fields?: Readonly<Record<string, FieldRules<Input>>>;\n    /** When a field is checked: `'blur'` (default; then on every change once it shows an error), `'change'` or `'submit'`. */\n    validateOn?: ValidateOn;\n    onSubmit?: (values: Output, context: {\n        signal: AbortSignal;\n    }) => void | SubmitResult | Promise<void | SubmitResult>;\n    /** Take new `initialValues` in when they change, keeping fields that were edited. Default: ignore them. */\n    reinitialize?: boolean;\n    messages?: FormMessages;\n    /** A name for this form in developer tools. Only counts are reported, never values or messages. */\n    label?: string;\n}",
-      "entry": "@koiwu/react-hooklink/useForm"
+      "entry": "@koiwu/react-hooklink/useForm",
+      "summary": "The options of useForm."
     },
     {
       "name": "FormPathError",
@@ -301,7 +327,7 @@
       "status": "stable",
       "signature": "class FormPathError extends Error {\n    constructor(message: string);\n}",
       "summary": "Thrown when a path cannot be used: a bad segment, or a place a value cannot be written.",
-      "example": "try {\n  form.setValue(path, value);\n} catch (error) {\n  if (!(error instanceof FormPathError)) throw error;\n}",
+      "example": "import { FormPathError, useForm } from '@koiwu/react-hooklink';\n\nexport function Lines() {\n  const form = useForm({ initialValues: { lines: [{ note: '' }] } });\n\n  const note = (index: number) => {\n    try {\n      form.setValue(`lines.${index}.note`, 'Call first');\n    } catch (error) {\n      // There is no item before this one yet. Anything else is a real failure.\n      if (!(error instanceof FormPathError)) throw error;\n    }\n  };\n\n  return (\n    <button type=\"button\" onClick={() => note(3)}>\n      Note the fourth line\n    </button>\n  );\n}",
       "platforms": {
         "reactNative": {
           "status": "works"
@@ -314,7 +340,9 @@
       "review": [
         "A path built from data, such as a key from a server, is checked or the error caught, since a bad path throws."
       ],
-      "entry": "@koiwu/react-hooklink/useForm"
+      "entry": "@koiwu/react-hooklink/useForm",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "FormState",
@@ -322,6 +350,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface FormState {\n    /** The messages by field path. */\n    errors: Readonly<Record<string, string>>;\n    submitting: boolean;\n    submitCount: number;\n    formError: string | undefined;\n    droppedErrors: number;\n    submitError: unknown;\n}",
+      "summary": "What useFormState reads from a form: errors, submitting and the rest.",
       "entry": "@koiwu/react-hooklink/useFormState"
     },
     {
@@ -330,6 +359,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface HookOptions {\n    /** A name for this value in developer tools. */\n    label?: string;\n}",
+      "summary": "Options every value-holding hook takes: a label shown by the inspector.",
       "entry": "@koiwu/react-hooklink/createReducerHook"
     },
     {
@@ -338,7 +368,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface InertOptions {\n    /**\n     * A CSS selector for elements to leave alone, such as a pop-up rendered into\n     * `body` from inside the modal. Anything marked `data-hooklink-keep`, and the\n     * live regions made by `useAnnouncer`, are always left alone.\n     */\n    keep?: string;\n    /**\n     * Also make elements that are added behind the container later inert. On by\n     * default. Turn it off only if you cannot mark the pop-ups your modal opens.\n     */\n    observe?: boolean;\n}",
-      "entry": "@koiwu/react-hooklink/useInert"
+      "entry": "@koiwu/react-hooklink/useInert",
+      "summary": "The options of useInert."
     },
     {
       "name": "InspectEntry",
@@ -356,7 +387,7 @@
       "status": "experimental",
       "signature": "const inspector: {\n    /**\n     * Hooks report nothing until this is called, so call it before the app renders. In a production build\n     * (`NODE_ENV` is `'production'`) it does nothing, so hook values are never copied there.\n     */\n    enable(): void;\n    disable(): void;\n    entries: () => InspectEntry[];\n    subscribe: (listener: () => void) => () => void;\n}",
       "summary": "Lists the values hooks hold, for development tools.",
-      "example": "if (import.meta.env.DEV) inspector.enable();",
+      "example": "import { inspector } from '@koiwu/react-hooklink';\n\n// Your bundler replaces this, so a production build leaves the call out.\ndeclare const process: { env: { NODE_ENV?: string } };\n\n// Call it before the app renders.\nif (process.env.NODE_ENV !== 'production') inspector.enable();",
       "platforms": {
         "reactNative": {
           "status": "works"
@@ -375,7 +406,9 @@
       "traps": [
         {
           "id": "inspector-in-production",
-          "text": "inspector.enable() copies hook values, cookies and saved data included. Call it only behind a development check your bundler removes, such as import.meta.env.DEV."
+          "text": "inspector.enable() copies hook values, cookies and saved data included. Call it only behind a development check your bundler removes, such as import.meta.env.DEV.",
+          "level": "recommended",
+          "rule": "hooklink/inspector-in-production"
         }
       ],
       "review": [
@@ -389,6 +422,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface IntersectionOptions {\n    /** The scrolling box to measure against. The screen by default. */\n    root?: Element | Document | null;\n    rootMargin?: string;\n    threshold?: number | number[];\n}",
+      "summary": "When useIntersectionObserver reports: the root, margin and thresholds.",
       "entry": "@koiwu/react-hooklink/useIntersectionObserver"
     },
     {
@@ -397,7 +431,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface KeyStrokeOptions {\n    /** Where to listen. Defaults to `window`; `null` turns the shortcut off. */\n    target?: EventTarget | null;\n    /** Stop the browser's own action, such as Ctrl+S opening \"Save page\". */\n    preventDefault?: boolean;\n    /** Do nothing while the user is typing in a text field. */\n    ignoreInputs?: boolean;\n}",
-      "entry": "@koiwu/react-hooklink/useKeyStroke"
+      "entry": "@koiwu/react-hooklink/useKeyStroke",
+      "summary": "The options of useKeyStroke."
     },
     {
       "name": "MultiStepForm",
@@ -405,6 +440,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface MultiStepForm<Step extends string> {\n    step: Step;\n    index: number;\n    count: number;\n    isFirst: boolean;\n    isLast: boolean;\n    /** Steps that passed `validateStep` and were left behind, in order. */\n    completed: readonly Step[];\n    /** A step is being checked. Further `next` and `goTo` forwards are ignored until it finishes; going back ends the check, and its answer is ignored. */\n    checking: boolean;\n    /** Checks this step, then moves on. Resolves to whether it moved. On the last step it checks and stays. */\n    next: () => Promise<boolean>;\n    back: () => void;\n    /** Backwards at once. Forwards, every step on the way is checked in order, and it stops at the first that says no. */\n    goTo: (step: Step) => Promise<boolean>;\n}",
+      "summary": "What useMultiStepForm returns: the step, where it is among them, and the moves.",
       "entry": "@koiwu/react-hooklink/useMultiStepForm"
     },
     {
@@ -413,6 +449,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface MultiStepOptions<Step extends string> {\n    /** Where to start. Default: the first step. */\n    initialStep?: Step;\n    /**\n     * Called before moving forward from a step. Return `false`, or a promise of `false`, to stay.\n     * Typically `(step) => form.validate(fieldsOf[step])`. A check that throws counts as `false`.\n     */\n    validateStep?: (step: Step, index: number) => boolean | Promise<boolean>;\n}",
+      "summary": "The options of useMultiStepForm.",
       "entry": "@koiwu/react-hooklink/useMultiStepForm"
     },
     {
@@ -421,6 +458,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "type ObjectUpdate<T> = Partial<T> | ((current: T) => Partial<T>)",
+      "summary": "A change to useObjectState: some of the fields, or a function that returns them.",
       "entry": "@koiwu/react-hooklink/useObjectState"
     },
     {
@@ -447,7 +485,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface PersistedStateOptions {\n    /**\n     * Where to keep the value. Defaults to `localStorage`. Declare your own\n     * provider outside the component, so it stays the same object.\n     */\n    storage?: StorageProvider;\n}",
-      "entry": "@koiwu/react-hooklink/usePersistedState"
+      "entry": "@koiwu/react-hooklink/usePersistedState",
+      "summary": "The options of usePersistedState."
     },
     {
       "name": "ReducerActions",
@@ -464,7 +503,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface RestoreFocusOptions {\n    /** Do not scroll the page when focus returns. */\n    preventScroll?: boolean;\n    /** Return focus here, whatever had it. For when the opener is not the focused element. */\n    returnTo?: HTMLElement | null;\n    /**\n     * Leave focus alone if the user already moved it somewhere else that is\n     * still on the page, for example by clicking another field to close a menu.\n     */\n    keepMovedFocus?: boolean;\n}",
-      "entry": "@koiwu/react-hooklink/useRestoreFocus"
+      "entry": "@koiwu/react-hooklink/useRestoreFocus",
+      "summary": "The options of useRestoreFocus."
     },
     {
       "name": "RovingTabIndex",
@@ -472,6 +512,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface RovingTabIndex<T extends HTMLElement> {\n    /** The index of the item that Tab lands on. */\n    activeIndex: number;\n    /** Make another item the one Tab lands on. Does not move focus. */\n    setActiveIndex: (index: number) => void;\n    /** Props for the element around the items. */\n    getContainerProps: () => {\n        ref: (node: T | null) => void;\n        onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;\n        'data-roving-container': '';\n    };\n    /** Props for the item at `index`. */\n    getItemProps: (index: number) => {\n        tabIndex: 0 | -1;\n        'data-roving-item': number;\n        onFocus: () => void;\n    };\n}",
+      "summary": "What useRovingTabIndex returns: the active item and the props for the list and its items.",
       "entry": "@koiwu/react-hooklink/useRovingTabIndex"
     },
     {
@@ -480,7 +521,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface RovingTabIndexOptions {\n    /** Which arrow keys move between items. Defaults to `'horizontal'`. */\n    orientation?: 'horizontal' | 'vertical' | 'both';\n    /** Go from the last item back to the first, and the reverse. On by default. */\n    loop?: boolean;\n    /** The item that Tab lands on first. Defaults to `0`. */\n    initialIndex?: number;\n    /**\n     * Also skip items marked `aria-disabled=\"true\"`. Off by default, because a\n     * menu keeps them in reach so they can be read, while a toolbar usually skips\n     * them. An item with the native `disabled` attribute is always skipped.\n     */\n    skipDisabled?: boolean;\n}",
-      "entry": "@koiwu/react-hooklink/useRovingTabIndex"
+      "entry": "@koiwu/react-hooklink/useRovingTabIndex",
+      "summary": "The options of useRovingTabIndex."
     },
     {
       "name": "ScrollPosition",
@@ -488,6 +530,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface ScrollPosition {\n    x: number;\n    y: number;\n}",
+      "summary": "A scroll position in pixels.",
       "entry": "@koiwu/react-hooklink/useScroll"
     },
     {
@@ -496,6 +539,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface Size {\n    width: number;\n    height: number;\n}",
+      "summary": "A width and height in pixels.",
       "entry": "@koiwu/react-hooklink/useWindowSize"
     },
     {
@@ -504,6 +548,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface StandardSchema<Input = unknown, Output = Input> {\n    readonly '~standard': {\n        readonly version: 1;\n        readonly vendor: string;\n        readonly validate: (value: unknown) => StandardResult<Output> | Promise<StandardResult<Output>>;\n        readonly types?: {\n            readonly input: Input;\n            readonly output: Output;\n        } | undefined;\n    };\n}",
+      "summary": "A validation schema that follows Standard Schema, such as one from Zod or Valibot.",
       "entry": "@koiwu/react-hooklink/useForm"
     },
     {
@@ -512,6 +557,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface StateMachine<T> {\n    state: keyof T & string;\n    /** Moves on, if the current state handles `event`. Otherwise does nothing. */\n    send: (event: EventName<T>) => void;\n    /** Whether the current state handles `event`. */\n    can: (event: EventName<T>) => boolean;\n    /** Returns to the initial state. */\n    reset: () => void;\n}",
+      "summary": "What useStateMachine returns: the state, send and can.",
       "entry": "@koiwu/react-hooklink/useStateMachine"
     },
     {
@@ -529,6 +575,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "type StoredState<T> = readonly [T, (action: SetStateAction<T>) => void, () => void]",
+      "summary": "What the storage hooks return: the value, its setter, and a call that forgets it.",
       "entry": "@koiwu/react-hooklink/useLocalStorage"
     },
     {
@@ -537,6 +584,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface SubmitResult {\n    /** Messages from the server, by field path. They show only where the field has not changed since the submit. */\n    errors?: Readonly<Record<string, string>>;\n    /** A message about the form as a whole. */\n    formError?: string;\n}",
+      "summary": "What onSubmit may return to show errors the server found.",
       "entry": "@koiwu/react-hooklink/useForm"
     },
     {
@@ -545,7 +593,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface URLStateOptions {\n    /** Add a history entry for each change, so Back undoes it. */\n    push?: boolean;\n}",
-      "entry": "@koiwu/react-hooklink/useURLState"
+      "entry": "@koiwu/react-hooklink/useURLState",
+      "summary": "The options of useURLState."
     },
     {
       "name": "useAnnouncer",
@@ -570,14 +619,16 @@
       "traps": [
         {
           "id": "announce-in-render",
-          "text": "Call the function from an event handler or an effect, not while rendering."
+          "text": "Call the function from an event handler or an effect, not while rendering.",
+          "level": "advisory"
         }
       ],
       "review": [
         "Messages are announced from an event or an effect, not during render.",
         "'assertive' is kept for what can't wait, such as an error."
       ],
-      "entry": "@koiwu/react-hooklink/useAnnouncer"
+      "entry": "@koiwu/react-hooklink/useAnnouncer",
+      "sensitive": []
     },
     {
       "name": "useArray",
@@ -601,7 +652,9 @@
       "review": [
         "The list changes only through its helpers or setItems, never by changing items in place."
       ],
-      "entry": "@koiwu/react-hooklink/useArray"
+      "entry": "@koiwu/react-hooklink/useArray",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useAsync",
@@ -625,13 +678,15 @@
       "traps": [
         {
           "id": "unstable-deps",
-          "text": "An object or array made during render, put in the dependency list, is new every time, and the component re-renders until React stops it with \"Too many re-renders\"."
+          "text": "An object or array made during render, put in the dependency list, is new every time, and the component re-renders until React stops it with \"Too many re-renders\".",
+          "level": "advisory"
         }
       ],
       "review": [
         "Every dependency is a primitive, state, or comes from useMemo."
       ],
-      "entry": "@koiwu/react-hooklink/useAsync"
+      "entry": "@koiwu/react-hooklink/useAsync",
+      "sensitive": []
     },
     {
       "name": "useAsyncReducer",
@@ -656,7 +711,9 @@
         "The reducer stays pure: the async work is in a function passed to dispatch.",
         "An async action uses the latest state it is given, not state captured when it started."
       ],
-      "entry": "@koiwu/react-hooklink/useAsyncReducer"
+      "entry": "@koiwu/react-hooklink/useAsyncReducer",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useAutoSave",
@@ -686,7 +743,8 @@
       "traps": [
         {
           "id": "no-retry",
-          "text": "A failed save is not retried by itself: the next change, or flush(), tries again."
+          "text": "A failed save is not retried by itself: the next change, or flush(), tries again.",
+          "level": "advisory"
         }
       ],
       "review": [
@@ -716,7 +774,9 @@
       "review": [
         "toggle or the setter's function form is used where the next value depends on the current one."
       ],
-      "entry": "@koiwu/react-hooklink/useBoolean"
+      "entry": "@koiwu/react-hooklink/useBoolean",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useClickOutside",
@@ -742,7 +802,9 @@
         "The returned ref is on the element, and a button that opens it is inside that element.",
         "Content the element renders through a portal is handled, since it counts as outside."
       ],
-      "entry": "@koiwu/react-hooklink/useClickOutside"
+      "entry": "@koiwu/react-hooklink/useClickOutside",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useClipboard",
@@ -773,7 +835,8 @@
       "review": [
         "copy runs from a click or key press, and a failure (error) is shown to the person."
       ],
-      "entry": "@koiwu/react-hooklink/useClipboard"
+      "entry": "@koiwu/react-hooklink/useClipboard",
+      "traps": []
     },
     {
       "name": "UseContextSelector",
@@ -781,6 +844,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "type UseContextSelector<T> = <R>(selector: (value: T) => R, isEqual?: (previous: R, next: R) => boolean) => R",
+      "summary": "The hook createSelectableContext makes: reads one part of the context value.",
       "entry": "@koiwu/react-hooklink/createSelectableContext"
     },
     {
@@ -813,7 +877,8 @@
         "It doesn't hold an auth token or anything else that should be HttpOnly.",
         "Server rendering passes the cookie's value as the second argument where the first render needs it."
       ],
-      "entry": "@koiwu/react-hooklink/useCookie"
+      "entry": "@koiwu/react-hooklink/useCookie",
+      "traps": []
     },
     {
       "name": "useDebounce",
@@ -837,7 +902,8 @@
       "traps": [
         {
           "id": "unstable-value",
-          "text": "Values are compared with Object.is, so a new object or array on every render never settles. Pass a primitive, state, or a value from useMemo."
+          "text": "Values are compared with Object.is, so a new object or array on every render never settles. Pass a primitive, state, or a value from useMemo.",
+          "level": "advisory"
         }
       ],
       "review": [
@@ -846,7 +912,8 @@
       "replaces": [
         "debounce-effect"
       ],
-      "entry": "@koiwu/react-hooklink/useDebounce"
+      "entry": "@koiwu/react-hooklink/useDebounce",
+      "sensitive": []
     },
     {
       "name": "useDerivedState",
@@ -871,7 +938,9 @@
         "Every call with the same key passes the same initial value and type.",
         "A selector that builds a new object or array passes isEqual."
       ],
-      "entry": "@koiwu/react-hooklink/useDerivedState"
+      "entry": "@koiwu/react-hooklink/useDerivedState",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useDirtyState",
@@ -896,13 +965,15 @@
       "traps": [
         {
           "id": "mark-clean-event",
-          "text": "markClean(value) takes the value that was saved. Passing markClean straight to onClick gives it the click event."
+          "text": "markClean(value) takes the value that was saved. Passing markClean straight to onClick gives it the click event.",
+          "level": "advisory"
         }
       ],
       "review": [
         "markClean is given the value that was saved, once the save has succeeded."
       ],
-      "entry": "@koiwu/react-hooklink/useDirtyState"
+      "entry": "@koiwu/react-hooklink/useDirtyState",
+      "sensitive": []
     },
     {
       "name": "useElement",
@@ -926,7 +997,9 @@
       "review": [
         "The node it returns is read after render, and code handles null while the element is missing."
       ],
-      "entry": "@koiwu/react-hooklink/useElement"
+      "entry": "@koiwu/react-hooklink/useElement",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useElementSize",
@@ -951,13 +1024,15 @@
       "traps": [
         {
           "id": "ref-read-while-rendering",
-          "text": "Take ref out as you call it (const { ref, width } = useElementSize()). Writing size.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports."
+          "text": "Take ref out as you call it (const { ref, width } = useElementSize()). Writing size.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports.",
+          "level": "advisory"
         }
       ],
       "review": [
         "The size is read from the hook's values, not from the ref during render, and zero before the first measurement is handled."
       ],
-      "entry": "@koiwu/react-hooklink/useElementSize"
+      "entry": "@koiwu/react-hooklink/useElementSize",
+      "sensitive": []
     },
     {
       "name": "useEventCallback",
@@ -981,7 +1056,9 @@
       "review": [
         "The function it returns is called from events and effects, not during render."
       ],
-      "entry": "@koiwu/react-hooklink/useEventCallback"
+      "entry": "@koiwu/react-hooklink/useEventCallback",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useEventListener",
@@ -1009,7 +1086,9 @@
       "replaces": [
         "event-listener-effect"
       ],
-      "entry": "@koiwu/react-hooklink/useEventListener"
+      "entry": "@koiwu/react-hooklink/useEventListener",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useField",
@@ -1034,7 +1113,9 @@
       "review": [
         "The input spreads the field's props, and its message element spreads its error props."
       ],
-      "entry": "@koiwu/react-hooklink/useField"
+      "entry": "@koiwu/react-hooklink/useField",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "UseField",
@@ -1042,7 +1123,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface UseField<Value> {\n    value: Value;\n    /** The current message for this field, if it has one. */\n    error: string | undefined;\n    /** Whether the field has lost focus at least once. */\n    touched: boolean;\n    /** Whether the value differs from the initial value. */\n    dirty: boolean;\n    setValue: (value: Value) => void;\n    /** Marks the field as touched and checks it, as leaving it does. */\n    blur: () => void;\n    /** Props to spread on a native input, select or textarea. */\n    props: FieldProps;\n    /** Spread on the element that shows the message; the input's `aria-describedby` points at it. */\n    errorProps: {\n        id: string;\n        'aria-live': 'polite';\n    };\n}",
-      "entry": "@koiwu/react-hooklink/useField"
+      "entry": "@koiwu/react-hooklink/useField",
+      "summary": "What useField returns."
     },
     {
       "name": "useFieldArray",
@@ -1066,13 +1148,15 @@
       "traps": [
         {
           "id": "index-as-key",
-          "text": "Use item.key as the React key, not the index: the index moves when an item is removed, and an item's messages go with its key."
+          "text": "Use item.key as the React key, not the index: the index moves when an item is removed, and an item's messages go with its key.",
+          "level": "advisory"
         }
       ],
       "review": [
         "The list renders with key={item.key}."
       ],
-      "entry": "@koiwu/react-hooklink/useFieldArray"
+      "entry": "@koiwu/react-hooklink/useFieldArray",
+      "sensitive": []
     },
     {
       "name": "useFocusTrap",
@@ -1098,18 +1182,21 @@
       "traps": [
         {
           "id": "no-escape-close",
-          "text": "It keeps Tab inside and returns focus when active turns off, but it does not close on Escape. Add useKeyStroke('esc', close)."
+          "text": "It keeps Tab inside and returns focus when active turns off, but it does not close on Escape. Add useKeyStroke('esc', close).",
+          "level": "advisory"
         },
         {
           "id": "no-aria",
-          "text": "It adds no ARIA. The element needs role=\"dialog\", aria-modal=\"true\" and a name."
+          "text": "It adds no ARIA. The element needs role=\"dialog\", aria-modal=\"true\" and a name.",
+          "level": "advisory"
         }
       ],
       "review": [
         "A native <dialog> with showModal() wasn't enough here.",
         "Escape closes the modal, and the element has role, aria-modal and a name."
       ],
-      "entry": "@koiwu/react-hooklink/useFocusTrap"
+      "entry": "@koiwu/react-hooklink/useFocusTrap",
+      "sensitive": []
     },
     {
       "name": "useFocusVisible",
@@ -1134,13 +1221,15 @@
       "traps": [
         {
           "id": "ref-read-while-rendering",
-          "text": "Take ref out as you call it. Writing result.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports."
+          "text": "Take ref out as you call it. Writing result.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports.",
+          "level": "advisory"
         }
       ],
       "review": [
         "CSS :focus-visible couldn't do this; the hook is used only for what CSS can't reach."
       ],
-      "entry": "@koiwu/react-hooklink/useFocusVisible"
+      "entry": "@koiwu/react-hooklink/useFocusVisible",
+      "sensitive": []
     },
     {
       "name": "useForm",
@@ -1166,18 +1255,21 @@
       "traps": [
         {
           "id": "spread-field-props",
-          "text": "Spread all of form.field(path) on the input, and form.errorProps(path) on the element that shows the message, or the message is not tied to the input."
+          "text": "Spread all of form.field(path) on the input, and form.errorProps(path) on the element that shows the message, or the message is not tied to the input.",
+          "level": "advisory"
         },
         {
           "id": "focus-needs-ref",
-          "text": "A failed submit focuses the first invalid field only if its input got the ref from form.field."
+          "text": "A failed submit focuses the first invalid field only if its input got the ref from form.field.",
+          "level": "advisory"
         }
       ],
       "review": [
         "Every input spreads form.field(path), and every message element spreads form.errorProps(path).",
         "Rules for each item of a list use * in the path, such as lines.*.amount."
       ],
-      "entry": "@koiwu/react-hooklink/useForm"
+      "entry": "@koiwu/react-hooklink/useForm",
+      "sensitive": []
     },
     {
       "name": "useFormState",
@@ -1201,7 +1293,9 @@
       "review": [
         "It is used where a component shows only form-wide state, such as a submit button or a list of problems."
       ],
-      "entry": "@koiwu/react-hooklink/useFormState"
+      "entry": "@koiwu/react-hooklink/useFormState",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useGlobalState",
@@ -1225,13 +1319,15 @@
       "traps": [
         {
           "id": "first-initial-value-wins",
-          "text": "One value is kept per key for the page, and the first component to reach the screen decides its initial value. Give each key one initial value and one type everywhere."
+          "text": "One value is kept per key for the page, and the first component to reach the screen decides its initial value. Give each key one initial value and one type everywhere.",
+          "level": "advisory"
         }
       ],
       "review": [
         "Every call with the same key passes the same initial value and type."
       ],
-      "entry": "@koiwu/react-hooklink/useGlobalState"
+      "entry": "@koiwu/react-hooklink/useGlobalState",
+      "sensitive": []
     },
     {
       "name": "useIdle",
@@ -1256,7 +1352,9 @@
       "review": [
         "What happens when the person goes idle is undone when they come back."
       ],
-      "entry": "@koiwu/react-hooklink/useIdle"
+      "entry": "@koiwu/react-hooklink/useIdle",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useInert",
@@ -1281,13 +1379,15 @@
       "traps": [
         {
           "id": "modal-placement",
-          "text": "It only makes what sits beside the modal inert, never what the modal sits inside. Render the modal next to the page content or in a portal."
+          "text": "It only makes what sits beside the modal inert, never what the modal sits inside. Render the modal next to the page content or in a portal.",
+          "level": "advisory"
         }
       ],
       "review": [
         "The ref is on the modal itself, which sits beside the content it makes inert, not inside it."
       ],
-      "entry": "@koiwu/react-hooklink/useInert"
+      "entry": "@koiwu/react-hooklink/useInert",
+      "sensitive": []
     },
     {
       "name": "useIntersectionObserver",
@@ -1312,13 +1412,15 @@
       "traps": [
         {
           "id": "ref-read-while-rendering",
-          "text": "Take ref out as you call it. Writing result.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports."
+          "text": "Take ref out as you call it. Writing result.ref in JSX reads a property while rendering, which React's react-hooks/refs rule reports.",
+          "level": "advisory"
         }
       ],
       "review": [
         "Visibility is read from isIntersecting, not from the ref during render."
       ],
-      "entry": "@koiwu/react-hooklink/useIntersectionObserver"
+      "entry": "@koiwu/react-hooklink/useIntersectionObserver",
+      "sensitive": []
     },
     {
       "name": "useInterval",
@@ -1345,7 +1447,9 @@
       "replaces": [
         "interval-effect"
       ],
-      "entry": "@koiwu/react-hooklink/useInterval"
+      "entry": "@koiwu/react-hooklink/useInterval",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useKeyStroke",
@@ -1371,7 +1475,9 @@
         "The keys don't take over a shortcut the browser or a screen reader needs.",
         "A single-key shortcut such as '?' sets ignoreInputs, so typing in a field doesn't trigger it."
       ],
-      "entry": "@koiwu/react-hooklink/useKeyStroke"
+      "entry": "@koiwu/react-hooklink/useKeyStroke",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useLocalStorage",
@@ -1402,7 +1508,8 @@
       "traps": [
         {
           "id": "saved-state-is-json",
-          "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked, so data from an older version of the app can come back."
+          "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked, so data from an older version of the app can come back.",
+          "level": "advisory"
         }
       ],
       "review": [
@@ -1439,7 +1546,9 @@
       "replaces": [
         "match-media-effect"
       ],
-      "entry": "@koiwu/react-hooklink/useMediaQuery"
+      "entry": "@koiwu/react-hooklink/useMediaQuery",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useMultiStepForm",
@@ -1463,7 +1572,9 @@
       "review": [
         "Each step's check runs before the step is left."
       ],
-      "entry": "@koiwu/react-hooklink/useMultiStepForm"
+      "entry": "@koiwu/react-hooklink/useMultiStepForm",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useObjectState",
@@ -1487,7 +1598,9 @@
       "review": [
         "Nested objects are replaced whole, since updates merge one level deep."
       ],
-      "entry": "@koiwu/react-hooklink/useObjectState"
+      "entry": "@koiwu/react-hooklink/useObjectState",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useOnlineStatus",
@@ -1512,7 +1625,9 @@
       "review": [
         "true isn't taken to mean a request will succeed: failures are still handled."
       ],
-      "entry": "@koiwu/react-hooklink/useOnlineStatus"
+      "entry": "@koiwu/react-hooklink/useOnlineStatus",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "usePageVisibility",
@@ -1537,7 +1652,9 @@
       "review": [
         "Work paused while the tab is hidden starts again when it is shown."
       ],
-      "entry": "@koiwu/react-hooklink/usePageVisibility"
+      "entry": "@koiwu/react-hooklink/usePageVisibility",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "usePersistedState",
@@ -1568,7 +1685,8 @@
       "traps": [
         {
           "id": "saved-state-is-json",
-          "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked, so data from an older version of the app can come back."
+          "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked, so data from an older version of the app can come back.",
+          "level": "advisory"
         }
       ],
       "review": [
@@ -1599,13 +1717,15 @@
       "traps": [
         {
           "id": "unstable-value",
-          "text": "Values are compared with Object.is, so an object or array made during render is new every time, and the component re-renders until React stops it with \"Too many re-renders\". Pass a primitive, state, or a value from useMemo."
+          "text": "Values are compared with Object.is, so an object or array made during render is new every time, and the component re-renders until React stops it with \"Too many re-renders\". Pass a primitive, state, or a value from useMemo.",
+          "level": "advisory"
         }
       ],
       "review": [
         "The value passed in is a primitive, state, or comes from useMemo."
       ],
-      "entry": "@koiwu/react-hooklink/usePrevious"
+      "entry": "@koiwu/react-hooklink/usePrevious",
+      "sensitive": []
     },
     {
       "name": "useReducedMotion",
@@ -1630,7 +1750,9 @@
       "review": [
         "Motion starts only when it returns false, and the calm version renders first."
       ],
-      "entry": "@koiwu/react-hooklink/useReducedMotion"
+      "entry": "@koiwu/react-hooklink/useReducedMotion",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useResettableState",
@@ -1654,7 +1776,9 @@
       "review": [
         "reset restores the initial value the component was given, which is what the person expects to get back."
       ],
-      "entry": "@koiwu/react-hooklink/useResettableState"
+      "entry": "@koiwu/react-hooklink/useResettableState",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useRestoreFocus",
@@ -1679,7 +1803,9 @@
       "review": [
         "It is paired with whatever moves focus in, unless useFocusTrap already does both."
       ],
-      "entry": "@koiwu/react-hooklink/useRestoreFocus"
+      "entry": "@koiwu/react-hooklink/useRestoreFocus",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useRovingTabIndex",
@@ -1706,7 +1832,9 @@
         "The element around the items spreads getContainerProps() and each item spreads getItemProps(index).",
         "The group has a role and a name, such as role=\"toolbar\" with aria-label."
       ],
-      "entry": "@koiwu/react-hooklink/useRovingTabIndex"
+      "entry": "@koiwu/react-hooklink/useRovingTabIndex",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useScroll",
@@ -1731,7 +1859,9 @@
       "review": [
         "The throttle suits what the position drives, and a target from useElement is null-safe."
       ],
-      "entry": "@koiwu/react-hooklink/useScroll"
+      "entry": "@koiwu/react-hooklink/useScroll",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useScrollLock",
@@ -1756,7 +1886,9 @@
       "review": [
         "The lock turns off when the modal closes or unmounts."
       ],
-      "entry": "@koiwu/react-hooklink/useScrollLock"
+      "entry": "@koiwu/react-hooklink/useScrollLock",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useSessionStorage",
@@ -1787,7 +1919,8 @@
       "traps": [
         {
           "id": "saved-state-is-json",
-          "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked."
+          "text": "The value is saved with JSON.stringify: a Date comes back as a string, and a Map or Set as {}. The saved shape is not checked.",
+          "level": "advisory"
         }
       ],
       "review": [
@@ -1818,7 +1951,9 @@
         "A definition declared outside the component has as const.",
         "Every transition the UI offers is listed in the definition."
       ],
-      "entry": "@koiwu/react-hooklink/useStateMachine"
+      "entry": "@koiwu/react-hooklink/useStateMachine",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useStateRef",
@@ -1842,7 +1977,9 @@
       "review": [
         "The ref is read in event handlers and effects for the latest value, and the state is what renders."
       ],
-      "entry": "@koiwu/react-hooklink/useStateRef"
+      "entry": "@koiwu/react-hooklink/useStateRef",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useThrottle",
@@ -1866,13 +2003,15 @@
       "traps": [
         {
           "id": "unstable-value",
-          "text": "Values are compared with Object.is, so a new object or array on every render counts as a change every time. Pass a primitive, state, or a value from useMemo."
+          "text": "Values are compared with Object.is, so a new object or array on every render counts as a change every time. Pass a primitive, state, or a value from useMemo.",
+          "level": "advisory"
         }
       ],
       "review": [
         "The value passed in is a primitive, state, or comes from useMemo."
       ],
-      "entry": "@koiwu/react-hooklink/useThrottle"
+      "entry": "@koiwu/react-hooklink/useThrottle",
+      "sensitive": []
     },
     {
       "name": "useTimeout",
@@ -1896,7 +2035,9 @@
       "review": [
         "null is passed to cancel, rather than a timeout started and cleared by hand."
       ],
-      "entry": "@koiwu/react-hooklink/useTimeout"
+      "entry": "@koiwu/react-hooklink/useTimeout",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useURLState",
@@ -1927,7 +2068,8 @@
       "review": [
         "The value is fine to share in a link, since it shows in the address bar and in history."
       ],
-      "entry": "@koiwu/react-hooklink/useURLState"
+      "entry": "@koiwu/react-hooklink/useURLState",
+      "traps": []
     },
     {
       "name": "useValidation",
@@ -1951,7 +2093,9 @@
       "review": [
         "The value is a primitive or memoized, and an async check uses its abort signal."
       ],
-      "entry": "@koiwu/react-hooklink/useValidation"
+      "entry": "@koiwu/react-hooklink/useValidation",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useWatch",
@@ -1975,7 +2119,9 @@
       "review": [
         "It watches one path where only one field matters, since watching everything renders on every change."
       ],
-      "entry": "@koiwu/react-hooklink/useWatch"
+      "entry": "@koiwu/react-hooklink/useWatch",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "useWindowSize",
@@ -2000,7 +2146,9 @@
       "review": [
         "Zero during server rendering is handled, or CSS does the layout instead."
       ],
-      "entry": "@koiwu/react-hooklink/useWindowSize"
+      "entry": "@koiwu/react-hooklink/useWindowSize",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "ValidateOn",
@@ -2008,6 +2156,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "type ValidateOn = 'change' | 'blur' | 'submit'",
+      "summary": "When a field is validated: on change, on blur, or on submit.",
       "entry": "@koiwu/react-hooklink/useForm"
     },
     {
@@ -2016,6 +2165,7 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface Validation {\n    /** The message for the current value, from whichever check found one. */\n    error: string | undefined;\n    /** An async check for the current value has not finished. */\n    validating: boolean;\n    /** Every check has finished and passed. Never true while checking, or while `enabled` is false. */\n    valid: boolean;\n    /** A check threw or rejected, so `error` is the failure message rather than a verdict. */\n    failed: boolean;\n}",
+      "summary": "What useValidation returns about a value.",
       "entry": "@koiwu/react-hooklink/useValidation"
     },
     {
@@ -2024,7 +2174,8 @@
       "import": "@koiwu/react-hooklink",
       "status": "stable",
       "signature": "interface ValidationOptions<T> {\n    /** Checked while rendering, so there is never a frame that shows an old answer. Return a message when the value is not acceptable. */\n    validate?: (value: T) => string | undefined | void;\n    /** Checked after `debounce` milliseconds without a change, and only when `validate` found nothing. Its `signal` is aborted when the value changes. */\n    validateAsync?: (value: T, signal: AbortSignal) => Promise<string | undefined | void>;\n    /** Milliseconds to wait after the last change before the async check. Default 300. */\n    debounce?: number;\n    /** Turn checking off, for example until a field has been touched. Default `true`. */\n    enabled?: boolean;\n    /** Shown when a check throws or rejects. A check that could not run never counts as passing. */\n    failureMessage?: string;\n}",
-      "entry": "@koiwu/react-hooklink/useValidation"
+      "entry": "@koiwu/react-hooklink/useValidation",
+      "summary": "The options of useValidation."
     }
   ]
 }

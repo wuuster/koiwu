@@ -142,7 +142,8 @@
             "additionalProperties": false,
             "required": [
               "id",
-              "text"
+              "text",
+              "level"
             ],
             "properties": {
               "id": {
@@ -152,6 +153,15 @@
               "text": {
                 "type": "string",
                 "minLength": 1
+              },
+              "level": {
+                "description": "required: the lint plugin reports it as an error. recommended: as a warning. advisory: no rule checks it.",
+                "enum": ["required", "recommended", "advisory"]
+              },
+              "rule": {
+                "description": "The lint rule that checks it, if one does.",
+                "type": "string",
+                "pattern": "^hooklink/[a-z0-9]+(-[a-z0-9]+)*$"
               }
             }
           }

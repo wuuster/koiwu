@@ -1,0 +1,24 @@
+name: Hooklink check comment
+description: Keeps one comment on the pull request with the report that the Hooklink check action wrote. Run it in its own job, so that the job with the token runs none of the project's code.
+author: Koiwu Beyan
+
+inputs:
+  report:
+    description: The report file, as downloaded from the check job.
+    default: hooklink-check.md
+  github-token:
+    description: The token used to comment. The job needs pull-requests write permission.
+    default: ${{ github.token }}
+  comment-author:
+    description: The account the token comments as. Only that account's earlier comment is updated.
+    default: github-actions[bot]
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        INPUT_REPORT: ${{ inputs.report }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_COMMENT_AUTHOR: ${{ inputs.comment-author }}
+      run: node "$GITHUB_ACTION_PATH/../src/comment.js"

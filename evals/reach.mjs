@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { agents, invalidReason, readDocs } from './lib/agents.mjs';
 import { EVALS, POINTER, REPO, WORK, namesIn, parseArgs, sh } from './lib/common.mjs';
-import { collectImports } from './lib/grade.mjs';
+import { collectImports, typeCheck } from './lib/grade.mjs';
 
 export const REACH_ARMS = ['installed', 'pointer', 'plugin', 'mcp'];
 const TASKS = join(EVALS, 'reach', 'tasks');
@@ -48,10 +48,11 @@ export function loadReachTasks(which = 'all') {
 /** What a finished app's own code takes from Hooklink: packages, exports, and whether any of them fits the task. */
 export function reachOf(appDir, task) {
   const { names, bare } = collectImports(appDir);
-  const packages = new Set([...names.keys(), ...bare].map((source) => /^@koiwu\/[^/]+/.exec(source)?.[0]).filter(Boolean));
+  // A stylesheet alone uses nothing of Hooklink's, so it doesn't count.
+  const sources = [...names.keys(), ...bare].filter((source) => !source.endsWith('.css'));
+  const packages = new Set(sources.map((source) => /^@koiwu\/[^/]+/.exec(source)?.[0]).filter(Boolean));
   const exports = [...new Set([...names.values()].flatMap((set) => [...set]))].sort();
   const fitting = exports.filter((name) => task.fits.includes(name));
-  // A stylesheet import alone is still using Hooklink, so it counts as reach, though it fits no job.
   return { used: packages.size > 0, packages: [...packages].sort(), exports, fitting, fits: fitting.length > 0 };
 }
 
@@ -137,6 +138,7 @@ async function main() {
       pluginDir,
     });
     const reach = reachOf(appDir, task);
+    const typechecks = await typeCheck(appDir);
     writeFileSync(join(out, 'logs', `${id}.log`), String(ran.log ?? '').slice(-2_000_000));
     const record = {
       id,
@@ -146,6 +148,7 @@ async function main() {
       agent: args.agent,
       arm: args.arm,
       ...reach,
+      typechecks,
       exitCode: ran.exitCode,
       timedOut: ran.timedOut,
       error: ran.error ?? null,

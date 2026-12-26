@@ -157,3 +157,16 @@ describe('hooklink check does not pass what it has not checked', () => {
     assert.equal((await check(dir, { skip: ['lint', 'types', 'accessibility'] })).passed, false);
   });
 });
+
+describe('what was asked for and is missing', () => {
+  it('fails on a tsconfig or a folder named by hand that does not exist, and only skips the default one', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hooklink-check-'));
+    assert.equal(typesStep(dir).status, SKIPPED);
+    assert.equal(typesStep(dir, { project: 'absent.json' }).status, NOT_RUN);
+    assert.equal(typesStep(dir, { project: 'tsconfig.json' }).status, NOT_RUN);
+    const step = await lintStep(fixture('good'), { dirs: ['src', 'absent'] });
+    assert.equal(step.status, NOT_RUN);
+    assert.match(step.summary, /absent/);
+    assert.equal((await check(fixture('good'), { project: 'absent.json' })).passed, false);
+  });
+});

@@ -75,6 +75,11 @@ describe('the tools', () => {
     expect(checkSnippet("{ type: 'decimal', scale: 2 }")).toEqual([]);
     const cases = JSON.parse(readFileSync(join(__dirname, '../../../spec/cases/decimal-scale.json'), 'utf8')) as { reported: string[]; clean: string[] };
     for (const code of cases.reported) expect(checkSnippet(code), code).toHaveLength(1);
+    // Every finding names a lint rule that the plugin has.
+    const rules = readFileSync(join(__dirname, '../../../eslint-plugin-hooklink/src/index.js'), 'utf8');
+    const named = [...readFileSync(join(__dirname, 'check.ts'), 'utf8').matchAll(/\(hooklink\/([a-z-]+)\)/g)].map((m) => m[1]!);
+    expect(named.length).toBe(5);
+    for (const id of named) expect(rules, id).toContain(`'${id}':`);
     for (const code of cases.clean) expect(checkSnippet(code), code).toEqual([]);
     expect(checkSnippet("import { TextField } from '@koiwu/react-hooklink-ui/forms';")[0]).toContain('forms.css');
     expect(checkSnippet("import '@koiwu/react-hooklink-ui/table.css'; import { DataTable } from '@koiwu/react-hooklink-ui/table';")).toEqual([]);

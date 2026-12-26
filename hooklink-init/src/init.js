@@ -100,7 +100,9 @@ export function withServer(text, entry) {
     config = JSON.parse(body);
     if (typeof config !== 'object' || config === null || Array.isArray(config)) throw new Error('it is not a JSON object');
   }
-  const servers = config.mcpServers && typeof config.mcpServers === 'object' ? config.mcpServers : {};
+  const servers = config.mcpServers === undefined ? {} : config.mcpServers;
+  // An array or a string here is not a list of servers, and writing into it would rewrite the project's own data.
+  if (typeof servers !== 'object' || servers === null || Array.isArray(servers)) throw new Error('its "mcpServers" is not an object');
   const next = { ...config, mcpServers: { ...servers, hooklink: entry } };
   // An entry that is already right leaves the file as it is, however it is laid out.
   if (JSON.stringify(servers.hooklink) === JSON.stringify(entry)) return text;
@@ -230,7 +232,8 @@ export function plan(root, options = {}) {
       try {
         add(file, before, withServer(before, serverEntry(client, mcp, url)), `the ${mcp} Hooklink MCP server for ${client === 'claude' ? 'Claude Code' : 'Cursor'}`);
       } catch (error) {
-        files.push({ file, action: 'skip', before, after: before, note: `it can't be read as JSON (${error.message}), so it is left alone` });
+        const why = error instanceof SyntaxError ? `it can't be read as JSON (${error.message})` : error.message;
+        files.push({ file, action: 'skip', before, after: before, note: `${why}, so it is left alone` });
       }
     }
   }
@@ -269,22 +272,35 @@ export function plan(root, options = {}) {
     if (missing.length) install.push(installCommand(manager, missing));
     if ((lint.kind === 'edit' || lint.kind === 'manual') && !hasPlugin) install.push(installCommand(manager, [PLUGIN], { dev: true }));
   }
-  return { root, manager, mcp, packages: wanted, install, files };
+  return { root, manager, mcp, packages: wanted, install, files, options };
 }
 
-/** Writes what the plan shows and runs its install command. `run` is replaceable for tests. */
+/**
+ * Runs the plan's install commands and writes its files. `run` is replaceable for tests. The packages are installed
+ * first and the files planned again, so the hosted server's address names the versions that were just installed.
+ * Only files the plan showed as changing are written.
+ */
 export function apply(planned, { run = (cmd, cwd) => spawnSync(cmd[0], cmd.slice(1), { cwd, stdio: 'inherit', shell: process.platform === 'win32' }) } = {}) {
-  for (const f of planned.files) {
-    if (f.action !== 'create' && f.action !== 'update') continue;
+  const writes = (f) => f.action === 'create' || f.action === 'update';
+  let failed;
+  for (const cmd of planned.install) {
+    const result = run(cmd, planned.root);
+    if (result?.status !== 0) {
+      failed = `${cmd.join(' ')} stopped with code ${result?.status}. The files were written; install the packages yourself.`;
+      break;
+    }
+  }
+  let files = planned.files.filter(writes);
+  if (planned.install.length && !failed) {
+    const shown = new Set(files.map((f) => f.file));
+    files = plan(planned.root, planned.options).files.filter((f) => shown.has(f.file) && writes(f));
+  }
+  for (const f of files) {
     const path = join(planned.root, f.file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, f.after);
   }
-  for (const cmd of planned.install) {
-    const result = run(cmd, planned.root);
-    if (result?.status !== 0) return { ok: false, message: `${cmd.join(' ')} stopped with code ${result?.status}. The files were written; install the packages yourself.` };
-  }
-  return { ok: true };
+  return failed ? { ok: false, message: failed } : { ok: true };
 }
 
 const SYMBOL = { create: '+ create', update: '~ update', unchanged: '  as is ', skip: '! skip  ', manual: '! by hand' };

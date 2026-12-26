@@ -17,6 +17,7 @@ const { rules } = plugin;
 // The cases the MCP server's check_snippet is held to as well.
 const cases = JSON.parse(readFileSync(new URL('../../spec/cases/decimal-scale.json', import.meta.url), 'utf8'));
 
+const DATA = "import { openFile } from '@koiwu/react-hooklink-data';\n";
 tester.run('decimal-without-scale', rules['decimal-without-scale'], {
   valid: [
     ...cases.clean,
@@ -24,10 +25,16 @@ tester.run('decimal-without-scale', rules['decimal-without-scale'], {
     "const c = { amount: { type: 'number' } };",
     "const c = { ...base, type: 'decimal' };",
     "const c = { columns: { name: 'text' } };",
+    `${DATA}const columns = { amount: { type: 'decimal', ...{ scale: 2 } } };`,
+    `${DATA}const columns = { amount: { type: 'decimal', ...money() } };`,
   ],
   invalid: [
     ...cases.reported.map((code) => ({ code, errors: 1 })),
-    { code: "import type from '@koiwu/react-hooklink-data';\nconst spec = { 'type': 'decimal' };", errors: [{ messageId: 'missing' }] },
+    { code: `${DATA}const columns = { amount: { 'type': 'decimal' } };`, errors: [{ messageId: 'missing' }] },
+    { code: `${DATA}const money = { type: 'decimal' };\nopenFile(file, { columns: { amount: money } });`, errors: [{ messageId: 'missing' }] },
+    { code: `${DATA}const money = { type: 'decimal' } satisfies ColumnSpec;`, errors: [{ messageId: 'missing' }] },
+    { code: `${DATA}source.setColumnType('amount', { type: 'decimal', ...{} });`, errors: [{ messageId: 'missing' }] },
+    { code: `${DATA}const columns = { amount: 'decimal' };`, errors: [{ messageId: 'shorthand' }] },
   ],
 });
 

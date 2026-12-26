@@ -1,6 +1,6 @@
 {
   "name": "@koiwu/react-hooklink-ai",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AI pieces for React apps: streamed answers and chat that screen readers can follow, a tool approval step, computed answers about your data, form suggestions, and the Hooklink docs over MCP or the command line.",
   "keywords": [
     "a11y",

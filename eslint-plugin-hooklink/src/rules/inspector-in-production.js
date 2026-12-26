@@ -1,4 +1,4 @@
-import { importsOf, localName } from '../imports.js';
+import { imported } from '../imports.js';
 
 // inspector.enable() copies hook values, saved data included. Spec trap "inspector-in-production".
 const SOURCES = ['@koiwu/react-hooklink', '@koiwu/react-hooklink/inspector'];
@@ -59,16 +59,12 @@ export default {
     },
   },
   create(context) {
-    let inspector;
     const source = context.sourceCode;
     return {
-      Program(program) {
-        inspector = localName(importsOf(program), SOURCES, 'inspector');
-      },
       CallExpression(node) {
-        const callee = node.callee;
-        if (!inspector || callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier' || callee.object.name !== inspector) return;
-        if (callee.property.type !== 'Identifier' || callee.property.name !== 'enable') return;
+        // However it is reached: inspector.enable(), an alias of inspector, or a namespace import.
+        const called = imported(context, node.callee);
+        if (called?.name !== 'inspector.enable' || !SOURCES.includes(called.source)) return;
         const path = [...source.getAncestors(node), node];
         if (path.some((child, i) => i > 0 && guards(path[i - 1], child))) return;
         context.report({ node, messageId: 'production' });

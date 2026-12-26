@@ -5,11 +5,9 @@ is written, whether a person or a coding agent wrote it. The first rules, and `s
 package's `docs/spec.json`, so the spec, this plugin and `hooklink check` name a mistake the same way; the others
 read the spec itself.
 
-New in Hooklink 1.6. It is not on npm yet.
+New in Hooklink 1.6.
 
 ## Install
-
-Once it is published:
 
 ```sh
 npm install --save-dev @koiwu/eslint-plugin-hooklink
@@ -26,7 +24,9 @@ export default [
 ```
 
 The rules read the import statements in each file, so they need no type information and work with any parser
-that ESLint can use for your files, such as `typescript-eslint` for TypeScript.
+that ESLint can use for your files, such as `typescript-eslint` for TypeScript. A rule that looks for a Hooklink
+export finds it under another name too: through a namespace import (`import * as forms from …`) or a variable set
+from it.
 
 ## Presets
 
@@ -59,20 +59,27 @@ export default [hooklink.configs.strict];
 
 In `strict`, every rule is an error.
 
-The rules from `no-browser-only-in-ssr` on in the list below read the specs the project has installed
-(`node_modules/@koiwu/*/docs/spec.json`), so they follow the version in use: a package without a spec, such as
-1.5 or older, is left alone by the rules that need one.
+`no-browser-only-in-ssr`, `no-web-only-in-native`, `native-needs-changes`, `no-deep-import`, `no-deprecated` and
+`prefer-built-in-hook` read the specs the project has installed (`node_modules/@koiwu/*/docs/spec.json`), so they
+follow the version in use. A package without a spec, such as core 1.5 or older, is left alone by them.
 
 ### decimal-without-scale
 
 A `decimal` column with no `scale` has its scale guessed from the first rows, and later values with more places
-are invalid and left out of sums. Reports `{ type: 'decimal' }` with no `scale` beside it, and the shorthand
-`columns: { amount: 'decimal' }`.
+are invalid and left out of sums. Reports `{ type: 'decimal' }` with no `scale`, the shorthand
+`columns: { amount: 'decimal' }`, and `setColumnType(name, 'decimal')`.
 
 ```ts
 openFile(file, { columns: { amount: { type: 'decimal' } } }); // reported
 openFile(file, { columns: { amount: { type: 'decimal', scale: 2 } } }); // fine
+source.setColumnType?.('amount', 'decimal'); // reported
 ```
+
+Other code uses `type: 'decimal'` too, so an object is read only where it declares a column: under `columns`, passed
+to `openFile()` or `setColumnType()`, typed as `ColumnSpec` or `ColumnType`, or held in a variable that is named
+after columns or ends up in one of those places. Only files that import the data or AI package, and `openFile()`
+calls, are checked. A spread of an object written in place is read; a spread of anything else could carry the
+`scale`, so it isn't reported.
 
 ### sum-as-number
 

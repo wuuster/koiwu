@@ -28,17 +28,19 @@ test('a run records what the app takes from Hooklink, and whether it fits the ta
     const task = { fits: ['useDebounce'] };
     writeFileSync(join(app, 'src', 'App.tsx'), "import { useState } from 'react';\nexport const App = () => null;\n");
     assert.deepEqual(reachOf(app, task), { used: false, packages: [], exports: [], fitting: [], fits: false });
+    writeFileSync(join(app, 'src', 'Styles.tsx'), "import '@koiwu/react-hooklink-ui/table.css';\n");
+    assert.equal(reachOf(app, task).used, false, 'a stylesheet alone');
     writeFileSync(join(app, 'src', 'Search.tsx'), "import { useDebounce, type Form } from '@koiwu/react-hooklink/useDebounce';\nimport '@koiwu/react-hooklink-ui/forms.css';\n");
-    assert.deepEqual(reachOf(app, task), { used: true, packages: ['@koiwu/react-hooklink', '@koiwu/react-hooklink-ui'], exports: ['useDebounce'], fitting: ['useDebounce'], fits: true });
+    assert.deepEqual(reachOf(app, task), { used: true, packages: ['@koiwu/react-hooklink'], exports: ['useDebounce'], fitting: ['useDebounce'], fits: true });
   } finally {
     rmSync(app, { recursive: true, force: true });
   }
 });
 
 test('the summary counts valid runs by arm, in order, with intervals', () => {
-  const run = (arm, task, used, fits, extra = {}) => ({ arm, task, used, fits, exports: fits ? ['useDebounce'] : [], docsRead: false, mcpCalls: 0, costUsd: 0.2, invalid: null, ...extra });
+  const run = (arm, task, used, fits, extra = {}) => ({ arm, task, used, fits, typechecks: true, exports: fits ? ['useDebounce'] : [], docsRead: false, mcpCalls: 0, costUsd: 0.2, invalid: null, ...extra });
   const summary = summarise([run('pointer', 'a', true, true), run('installed', 'a', false, false), run('installed', 'b', true, false), run('installed', 'a', false, false, { invalid: 'never started' })]);
-  assert.deepEqual(summary.arms.map((a) => [a.arm, a.runs, a.used, a.fits]), [['installed', 2, 1, 0], ['pointer', 1, 1, 1]]);
+  assert.deepEqual(summary.arms.map((a) => [a.arm, a.runs, a.used, a.fits, a.typed]), [['installed', 2, 1, 0, 0], ['pointer', 1, 1, 1, 1]]);
   assert.equal(summary.leftOut, 1);
   const { low, high } = wilson(5, 10);
   assert.ok(low > 0.18 && low < 0.25 && high > 0.75 && high < 0.82);

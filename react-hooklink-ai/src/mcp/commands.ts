@@ -9,6 +9,7 @@ export const USAGE = `Usage: hooklink <command> [--root <project folder>]
   search <words>    Print the lines that hold every word
   init [options]    Set the project up for coding agents (runs @koiwu/hooklink-init; init --help)
   check [options]   Run the lint rules, type check and accessibility test (runs @koiwu/hooklink-check)
+  size [options]    Show what each Hooklink import adds to the app (runs @koiwu/hooklink-check)
 
 Exit code: 0 found, 1 nothing found, 2 wrong usage.`;
 

@@ -1,3 +1,4 @@
+import { imported } from '../imports.js';
 import { isHooklink, specsFor } from '../spec.js';
 
 // The spec's platforms.reactNative, from the React Native check (issue 22). Hooklink doesn't support React Native
@@ -24,22 +25,32 @@ export function nativeRule(status) {
     const filename = context.filename ?? '';
     let native = context.settings?.hooklink?.platform === 'react-native' || NATIVE_FILE.test(filename);
     const imports = [];
+    // Uses through `import * as name`, looked up once the whole file is known to be native or not.
+    const members = [];
+    const use = (node) => {
+      const found = imported(context, node);
+      const object = imported(context, node.object);
+      if (object?.name === '*' && found && isHooklink(found.source)) members.push({ node, ...found });
+    };
+    const report = (node, source, name) => {
+      const rn = specsFor(context).find(source, name)?.platforms?.reactNative;
+      if (rn?.status === status) context.report({ node, messageId: webOnly ? 'webOnly' : 'needsChanges', data: { name, source, note: rn.note ?? '' } });
+    };
     return {
       ImportDeclaration(node) {
         if (node.source.value === 'react-native') native = true;
         if (isHooklink(node.source.value) && node.importKind !== 'type') imports.push(node);
       },
+      MemberExpression: use,
+      JSXMemberExpression: use,
       'Program:exit'() {
         if (!native) return;
-        const spec = specsFor(context);
         for (const node of imports) {
           for (const s of node.specifiers) {
-            if (s.type !== 'ImportSpecifier' || s.importKind === 'type') continue;
-            const name = s.imported.name ?? s.imported.value;
-            const rn = spec.find(node.source.value, name)?.platforms?.reactNative;
-            if (rn?.status === status) context.report({ node: s, messageId: webOnly ? 'webOnly' : 'needsChanges', data: { name, source: node.source.value, note: rn.note ?? '' } });
+            if (s.type === 'ImportSpecifier' && s.importKind !== 'type') report(s, node.source.value, s.imported.name ?? s.imported.value);
           }
         }
+        for (const { node, source, name } of members) report(node, source, name);
       },
     };
   },

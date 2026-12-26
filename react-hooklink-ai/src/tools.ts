@@ -1,9 +1,9 @@
-// `hooklink init` and `hooklink check` are their own packages, so that this one stays free of dependencies.
+// `hooklink init`, `check` and `size` are their own packages, so that this one stays free of dependencies.
 // The project's copy runs when it has one; otherwise npx fetches it, after asking.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const TOOLS: Record<string, string> = { init: '@koiwu/hooklink-init', check: '@koiwu/hooklink-check' };
+const TOOLS: Record<string, string> = { init: '@koiwu/hooklink-init', check: '@koiwu/hooklink-check', size: '@koiwu/hooklink-check' };
 
 export interface Run {
   file: string;

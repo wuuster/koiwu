@@ -53,14 +53,14 @@ describe('hooklink init and ESLint', () => {
   it('leaves ESLint alone while the plugin is not on npm, unless the project already has it', () => {
     const config = 'export default [\n  {},\n];\n';
     const dir = project({ 'eslint.config.js': config }, { eslint: '^10.0.0' });
-    const p = plan(dir, { mcp: 'none', cursor: false });
+    const p = plan(dir, { mcp: 'none', cursor: false, pluginPublished: false });
     assert.equal(eslintEntry(p).action, 'skip');
     assert.match(eslintEntry(p).note, /not on npm yet/);
     assert.ok(!p.install.flat().includes('@koiwu/eslint-plugin-hooklink'));
     apply(p, { run: () => ({ status: 0 }) });
     assert.equal(readFileSync(join(dir, 'eslint.config.js'), 'utf8'), config);
     const has = project({ 'eslint.config.js': config }, { eslint: '^10.0.0', '@koiwu/eslint-plugin-hooklink': 'file:../plugin' });
-    const q = plan(has, { mcp: 'none', cursor: false });
+    const q = plan(has, { mcp: 'none', cursor: false, pluginPublished: false });
     assert.equal(eslintEntry(q).action, 'update');
     assert.ok(!q.install.flat().includes('@koiwu/eslint-plugin-hooklink'));
   });

@@ -127,7 +127,11 @@ export async function size(root = '.', { dirs = ['src'], all = false, only = [],
     }
   }
   let list = [...wanted.values()];
-  if (only.length) list = list.filter((row) => only.includes(row.name));
+  if (only.length) {
+    list = list.filter((row) => only.includes(row.name));
+    const absent = only.filter((name) => !list.some((row) => row.name === name));
+    if (absent.length) problems.push(`Not found among the imports, so not measured: ${absent.join(', ')}.`);
+  }
 
   const loaded = new Map();
   const whole = async (path) => {

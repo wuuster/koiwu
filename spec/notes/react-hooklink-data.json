@@ -1,5 +1,47 @@
 {
   "$comment": "Hand-written parts of @koiwu/react-hooklink-data's spec, by export. The traps match the MCP server's check_snippet, and the lint plugin will reuse their ids. scripts/spec.mjs adds them to docs/spec.json.",
+  "$noTraps": [
+    "AbortError",
+    "createDataSource",
+    "createInlineSource",
+    "createWorkerTransport",
+    "DataError",
+    "DEFAULT_LIMITS",
+    "Engine",
+    "MAX_SUMMARY_COLUMNS",
+    "MemoryBudgetError",
+    "useChartData",
+    "useChartDataSet",
+    "useDataHistory",
+    "useDataSource",
+    "useDataView",
+    "useDataViewState",
+    "useSavedView",
+    "WorkerSource",
+    "WorkerTerminatedError"
+  ],
+  "$notSensitive": [
+    "AbortError",
+    "createDataSource",
+    "createInlineSource",
+    "createWorkerTransport",
+    "DataError",
+    "DEFAULT_LIMITS",
+    "Engine",
+    "MAX_SUMMARY_COLUMNS",
+    "MemoryBudgetError",
+    "useChartData",
+    "useChartDataSet",
+    "useDataGroups",
+    "useDataHistory",
+    "useDataSource",
+    "useDataSummaries",
+    "useDataSummary",
+    "useDataView",
+    "useDataViewState",
+    "WorkerSource",
+    "WorkerTerminatedError"
+  ],
   "ColumnSpec": {
     "traps": [
       {
@@ -9,7 +51,8 @@
     ],
     "review": [
       "Every decimal column declares its scale."
-    ]
+    ],
+    "summary": "How to read a column. A decimal column needs its scale, or its values are rounded."
   },
   "useDataSummary": {
     "traps": [
@@ -20,7 +63,8 @@
     ],
     "review": [
       "Sums and means are shown as the text the engine returns, not passed through Number()."
-    ]
+    ],
+    "serverRendering": "Returns no result and loading false; queries run in the browser."
   },
   "useDataSummaries": {
     "traps": [
@@ -31,7 +75,8 @@
     ],
     "review": [
       "Sums and means are shown as the text the engine returns, not passed through Number()."
-    ]
+    ],
+    "serverRendering": "Returns no result and loading false; queries run in the browser."
   },
   "useDataGroups": {
     "traps": [
@@ -42,13 +87,15 @@
     ],
     "review": [
       "Sums and means are shown as the text the engine returns, not passed through Number()."
-    ]
+    ],
+    "serverRendering": "Returns no result and loading false; queries run in the browser."
   },
   "createDataSource": {
     "client": true,
     "review": [
       "dispose() is called when the source is no longer used, which ends the worker and frees its memory."
-    ]
+    ],
+    "serverRendering": "Browser only: it starts a Web Worker, so call it in an effect or an event handler, not while rendering."
   },
   "useSavedView": {
     "sensitive": [
@@ -60,61 +107,216 @@
     "review": [
       "restore() runs in an effect or an event handler, not during render.",
       "It is fine for the filter values to be kept in localStorage on this device."
-    ]
+    ],
+    "serverRendering": "Reads no storage: saved is false until the page has loaded."
   },
   "AbortError": {
     "review": [
       "A caught AbortError is treated as a cancel, not shown as a failure."
-    ]
+    ],
+    "serverRendering": "Can be imported and thrown; it uses nothing from the browser."
   },
   "createInlineSource": {
     "review": [
       "The file is small enough to open on the main thread, or createDataSource is used instead."
-    ]
+    ],
+    "serverRendering": "Runs on a server: no worker and nothing from the browser."
   },
   "createWorkerTransport": {
     "review": [
       "The app's build serves the worker file that sits next to this one in the package."
-    ]
+    ],
+    "serverRendering": "Browser only: it starts a Web Worker, so call it in an effect or an event handler, not while rendering."
   },
   "MemoryBudgetError": {
     "review": [
       "It is caught and shown to the person, so a file that is too big doesn't break the page."
-    ]
+    ],
+    "serverRendering": "Can be imported and thrown; it uses nothing from the browser."
   },
   "WorkerTerminatedError": {
     "review": [
       "A request that ends this way is reported or retried, not left waiting."
-    ]
+    ],
+    "serverRendering": "Can be imported and thrown; it uses nothing from the browser."
   },
   "useChartData": {
     "review": [
       "null is passed for the spec while there is nothing to draw yet."
-    ]
+    ],
+    "serverRendering": "Returns no result and loading false; queries run in the browser."
   },
   "useChartDataSet": {
     "review": [
       "There are at most 12 specs, and they share one query."
-    ]
+    ],
+    "serverRendering": "Returns no result and loading false; queries run in the browser."
   },
   "useDataHistory": {
     "review": [
       "Cells the engine refused, with their reasons, are shown to the person."
-    ]
+    ],
+    "serverRendering": "Returns nothing to undo or redo."
   },
   "useDataSource": {
     "review": [
       "It is called where the source should live as long as the component that shows it."
-    ]
+    ],
+    "serverRendering": "Returns an empty snapshot and no source; the source and its worker are made in the browser."
   },
   "useDataView": {
     "review": [
       "loading, stale and error are shown, since the rows on screen stay from the earlier query until the new ones arrive."
-    ]
+    ],
+    "serverRendering": "Returns no result and loading false; queries run in the browser."
   },
   "useDataViewState": {
     "review": [
       "Its values are what is handed to useDataView, not a copy kept by hand."
-    ]
+    ],
+    "serverRendering": "Returns the first page with the initial sort, filters and search."
+  },
+  "AggregateRow": {
+    "summary": "One group of an aggregate: its key, its row count and each measure as exact text."
+  },
+  "AggregateSpec": {
+    "summary": "What to group rows by, and what to measure in each group."
+  },
+  "ChartResult": {
+    "summary": "The points a chart draws, for the kind of chart asked for."
+  },
+  "Collation": {
+    "summary": "How text is ordered when sorting."
+  },
+  "Column": {
+    "summary": "A column of the data: its key, header, type and, for decimal, its scale."
+  },
+  "ColumnType": {
+    "summary": "The type of a column’s values."
+  },
+  "DataRow": {
+    "summary": "One row: its cells as text, and where it came from."
+  },
+  "DataSource": {
+    "summary": "What holds the data and answers queries: the worker source, the engine, or your own."
+  },
+  "DataSourceCapabilities": {
+    "summary": "What a data source can do."
+  },
+  "Direction": {
+    "summary": "Ascending or descending."
+  },
+  "EditResult": {
+    "summary": "The outcome of an edit: the new revision and how many cells changed."
+  },
+  "ErrorInfo": {
+    "summary": "The details of a data error: a code, a message and where it happened."
+  },
+  "ExportOptions": {
+    "summary": "What an export writes. CSV is made safe for spreadsheets unless mode is raw."
+  },
+  "FileSummary": {
+    "summary": "What was read from one file, including the rows rejected."
+  },
+  "Filter": {
+    "summary": "One condition on one column."
+  },
+  "FilterOp": {
+    "summary": "How a filter compares."
+  },
+  "Format": {
+    "summary": "The file formats the engine reads."
+  },
+  "FromWorker": {
+    "summary": "A message from the worker, for writing a transport of your own."
+  },
+  "Issue": {
+    "summary": "A problem found while reading a file."
+  },
+  "IssueKind": {
+    "summary": "The kind of problem found while reading a file."
+  },
+  "Issues": {
+    "summary": "The problems found while reading, with counts."
+  },
+  "OpenOptions": {
+    "summary": "How files are opened: format, column types and limits."
+  },
+  "Patch": {
+    "summary": "One cell edit."
+  },
+  "Query": {
+    "summary": "Which rows, in what order: sort, filters and search."
+  },
+  "RequestOptions": {
+    "summary": "Options of one request to a data source: a signal that cancels it."
+  },
+  "Rows": {
+    "summary": "A page of rows, with the total that match."
+  },
+  "Snapshot": {
+    "summary": "A data source’s current state: status, columns, row count and issues."
+  },
+  "SortSpec": {
+    "summary": "One column to sort by."
+  },
+  "SourceOptions": {
+    "summary": "How the worker source behaves: cancel grace and restarts."
+  },
+  "Stats": {
+    "summary": "Figures of one column. Sums and means are exact text, not numbers."
+  },
+  "Status": {
+    "summary": "Where a data source is in opening its files."
+  },
+  "ToWorker": {
+    "summary": "A message to the worker, for writing a transport of your own."
+  },
+  "TransportFactory": {
+    "summary": "Makes the connection between a source and its worker."
+  },
+  "EngineFile": {
+    "summary": "A file the engine can read."
+  },
+  "Page": {
+    "summary": "Which rows of the result to return."
+  },
+  "Selection": {
+    "summary": "The rows chosen in a table, as ids, or all of them."
+  },
+  "WorkerSource": {
+    "summary": "A data source whose engine runs in a Web Worker; createDataSource makes one.",
+    "review": [
+      "It is disposed when it is no longer used, which ends its worker."
+    ],
+    "serverRendering": "Browser only: it starts a Web Worker, so call it in an effect or an event handler, not while rendering."
+  },
+  "DataError": {
+    "summary": "What the engine throws: a code, a message and, where known, the file, row and column.",
+    "review": [
+      "What is shown to the person says which file, row and column, and code decides on error.code, not on the message."
+    ],
+    "serverRendering": "Can be imported and thrown; it uses nothing from the browser."
+  },
+  "DEFAULT_LIMITS": {
+    "summary": "The most bytes, columns, depth and digits the engine accepts unless told otherwise.",
+    "review": [
+      "Limits for files from strangers are lowered, not raised."
+    ],
+    "serverRendering": "A constant; safe anywhere."
+  },
+  "Engine": {
+    "summary": "The data engine itself, run where it is created, such as on a server or in a test.",
+    "review": [
+      "It is used on a server or in a test; an app’s page uses createDataSource so reading a file doesn’t block it.",
+      "It is disposed when it is no longer used."
+    ],
+    "serverRendering": "Runs on a server: no worker and nothing from the browser."
+  },
+  "MAX_SUMMARY_COLUMNS": {
+    "review": [
+      "No more columns than this are asked of useDataSummaries at once."
+    ],
+    "serverRendering": "A constant; safe anywhere."
   }
 }

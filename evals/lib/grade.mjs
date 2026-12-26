@@ -93,6 +93,17 @@ export function checkImports(appDir, task) {
 
 const tail = (text, n = 4000) => (text.length > n ? `…${text.slice(-n)}` : text);
 
+/** Whether an app's src/ type checks under the grader's tsconfig, for a run that has no task tests to grade it. */
+export async function typeCheck(appDir) {
+  const grading = join(appDir, GRADE_DIR);
+  rmSync(grading, { recursive: true, force: true });
+  mkdirSync(grading, { recursive: true });
+  writeFileSync(join(grading, 'tsconfig.json'), JSON.stringify(tsconfig, null, 2));
+  const types = await run(join(appDir, 'node_modules', '.bin', 'tsc'), ['-p', join(grading, 'tsconfig.json')], { cwd: appDir, timeoutMs: 180_000 });
+  rmSync(grading, { recursive: true, force: true });
+  return types.code === 0;
+}
+
 export async function grade(appDir, task) {
   const grading = join(appDir, GRADE_DIR);
   rmSync(grading, { recursive: true, force: true });

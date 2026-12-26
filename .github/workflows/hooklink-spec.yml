@@ -5,9 +5,12 @@ name: Hooklink 1.6 checks
 on:
   push:
     branches: [master]
-    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'scripts/check-examples.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
   pull_request:
-    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'scripts/check-examples.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+
+  # The release workflow runs these checks first.
+  workflow_call:
 
 permissions:
   contents: read
@@ -34,6 +37,8 @@ jobs:
         run: git diff --exit-code -- '*/docs/spec.json'
       - run: node --test scripts/spec.test.mjs
       - run: node scripts/spec.mjs --check
+      - name: Every export's example type-checks, passes the lint rules and loads on a server
+        run: node scripts/check-examples.mjs
 
   # The stability promise (STABILITY.md): no stable export or import path goes away outside a major release.
   stability:
@@ -120,7 +125,7 @@ jobs:
       - name: The Claude Code plugin's files
         run: node --test hooklink-claude-plugin/test.mjs
 
-  # The action as another repository would use it, on a clean and a broken project, without commenting.
+  # The action as another repository would use it, on a clean and a broken project.
   action:
     name: hooklink check action
     runs-on: ubuntu-latest
@@ -135,12 +140,10 @@ jobs:
         uses: ./hooklink-check
         with:
           working-directory: hooklink-check/test/fixtures/good
-          comment: 'false'
       - id: bad
         uses: ./hooklink-check
         with:
           working-directory: hooklink-check/test/fixtures/bad
-          comment: 'false'
           fail-on-error: 'false'
       - name: The clean project passed and the broken one didn't
         env:

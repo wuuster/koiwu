@@ -1,7 +1,7 @@
 {
   "specVersion": 1,
   "package": "@koiwu/react-hooklink-data",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "entries": [
     "@koiwu/react-hooklink-data",
     "@koiwu/react-hooklink-data/engine",
@@ -21,23 +21,29 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
         }
       },
+      "serverRendering": "Can be imported and thrown; it uses nothing from the browser.",
       "review": [
         "A caught AbortError is treated as a cancel, not shown as a failure."
-      ]
+      ],
+      "example": "import { AbortError, createDataSource } from '@koiwu/react-hooklink-data';\n\nexport async function search(files: File[], text: string, signal: AbortSignal) {\n  const source = createDataSource(files);\n  try {\n    return await source.getRows({ search: text }, { offset: 0, limit: 20 }, { signal });\n  } catch (error) {\n    // The signal ended the work: nothing to report.\n    if (error instanceof AbortError) return null;\n    throw error;\n  }\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "AggregateRow",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface AggregateRow {\n    key: string;\n    count: number;\n    values: Array<string | null>;\n}"
+      "signature": "interface AggregateRow {\n    key: string;\n    count: number;\n    values: Array<string | null>;\n}",
+      "summary": "One group of an aggregate: its key, its row count and each measure as exact text."
     },
     {
       "name": "AggregateSpec",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface AggregateSpec {\n    groupBy: string;\n    measures?: Array<{\n        column: string;\n        fn: 'count' | 'sum' | 'mean' | 'min' | 'max';\n    }>;\n    /** Most groups returned. Default 1,000. */\n    limit?: number;\n}"
+      "signature": "interface AggregateSpec {\n    groupBy: string;\n    measures?: Array<{\n        column: string;\n        fn: 'count' | 'sum' | 'mean' | 'min' | 'max';\n    }>;\n    /** Most groups returned. Default 1,000. */\n    limit?: number;\n}",
+      "summary": "What to group rows by, and what to measure in each group."
     },
     {
       "name": "ChartBucket",
@@ -52,7 +58,8 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type ChartResult = {\n    kind: 'series';\n    revision: number;\n    /** Points in order along x, never out of order. `y` is null where the data has a gap. `bucket` indexes `buckets`. */\n    points: Array<{\n        x: number;\n        y: number | null;\n        bucket: number;\n    }>;\n    buckets: ChartBucket[];\n    /** Rows used, and rows with a missing or invalid x or y that were left out. */\n    rows: number;\n    skipped: number;\n} | {\n    kind: 'histogram';\n    revision: number;\n    /** The bin edges, for drawing: bin `i` runs from `edges[i]` to `edges[i + 1]`. */\n    edges: number[];\n    counts: number[];\n    missing: number;\n    invalid: number;\n    min: number | null;\n    max: number | null;\n    /**\n     * The same edges as the text a filter on the column reads, exact (a decimal column's edges are decimals with its scale; a whole-number\n     * column's are whole numbers). A bin holds its lower edge and not its upper one, except the last bin (unless `lastClosed` is false), which holds\n     * both, so choosing bin `i` is `gte bounds[i]` and `lt bounds[i + 1]` (the last: `between`) and selects exactly the `counts[i]` rows counted. Absent for dates,\n     * whose edges are whole milliseconds. For a column of whole numbers or decimals (`exact` is true) they are written in full even past 9,007,199,254,740,991,\n     * where the numbers in `edges` are rounded; for a column of other numbers they are the text of each edge as a number.\n     */\n    bounds?: string[];\n    /** True when `bounds` are exact digits (whole-number and decimal columns) and `edges` may be rounded copies of them. */\n    exact?: boolean;\n    /** The lowest and the highest value as exact text, when `exact` (the numbers in `min` and `max` may be rounded copies). */\n    extent?: [string, string];\n    /** False when the last bin does not hold its upper edge either (a whole-number or decimal column with a bin for each possible value). Otherwise the last bin holds both. */\n    lastClosed?: boolean;\n} | {\n    kind: 'scatter';\n    revision: number;\n    points: Array<[number, number]>;\n    rows: number; /** True when only some rows are drawn. */\n    sampled: boolean;\n    skipped: number;\n} | {\n    kind: 'ohlc';\n    revision: number;\n    /**\n     * Each bucket that has records. `start` is its start as milliseconds on the calendar of `timeZone` (a wall clock read as UTC), for labels;\n     * `from` and `to` are the real instants (milliseconds since 1970 UTC) at which it starts and the next one starts, which are what a filter on the\n     * time column needs. A day on which the clocks change is 23 or 25 hours from `from` to `to`. Empty buckets are absent: a gap.\n     */\n    candles: Array<{\n        start: number;\n        from: number;\n        to: number;\n        open: number;\n        high: number;\n        low: number;\n        close: number;\n        volume: number | null;\n        count: number;\n    }>;\n    timeZone: string;\n    missing: number;\n    /** Records whose high is below their low, left out. */\n    invalid: number;\n}"
+      "signature": "type ChartResult = {\n    kind: 'series';\n    revision: number;\n    /** Points in order along x, never out of order. `y` is null where the data has a gap. `bucket` indexes `buckets`. */\n    points: Array<{\n        x: number;\n        y: number | null;\n        bucket: number;\n    }>;\n    buckets: ChartBucket[];\n    /** Rows used, and rows with a missing or invalid x or y that were left out. */\n    rows: number;\n    skipped: number;\n} | {\n    kind: 'histogram';\n    revision: number;\n    /** The bin edges, for drawing: bin `i` runs from `edges[i]` to `edges[i + 1]`. */\n    edges: number[];\n    counts: number[];\n    missing: number;\n    invalid: number;\n    min: number | null;\n    max: number | null;\n    /**\n     * The same edges as the text a filter on the column reads, exact (a decimal column's edges are decimals with its scale; a whole-number\n     * column's are whole numbers). A bin holds its lower edge and not its upper one, except the last bin (unless `lastClosed` is false), which holds\n     * both, so choosing bin `i` is `gte bounds[i]` and `lt bounds[i + 1]` (the last: `between`) and selects exactly the `counts[i]` rows counted. Absent for dates,\n     * whose edges are whole milliseconds. For a column of whole numbers or decimals (`exact` is true) they are written in full even past 9,007,199,254,740,991,\n     * where the numbers in `edges` are rounded; for a column of other numbers they are the text of each edge as a number.\n     */\n    bounds?: string[];\n    /** True when `bounds` are exact digits (whole-number and decimal columns) and `edges` may be rounded copies of them. */\n    exact?: boolean;\n    /** The lowest and the highest value as exact text, when `exact` (the numbers in `min` and `max` may be rounded copies). */\n    extent?: [string, string];\n    /** False when the last bin does not hold its upper edge either (a whole-number or decimal column with a bin for each possible value). Otherwise the last bin holds both. */\n    lastClosed?: boolean;\n} | {\n    kind: 'scatter';\n    revision: number;\n    points: Array<[number, number]>;\n    rows: number; /** True when only some rows are drawn. */\n    sampled: boolean;\n    skipped: number;\n} | {\n    kind: 'ohlc';\n    revision: number;\n    /**\n     * Each bucket that has records. `start` is its start as milliseconds on the calendar of `timeZone` (a wall clock read as UTC), for labels;\n     * `from` and `to` are the real instants (milliseconds since 1970 UTC) at which it starts and the next one starts, which are what a filter on the\n     * time column needs. A day on which the clocks change is 23 or 25 hours from `from` to `to`. Empty buckets are absent: a gap.\n     */\n    candles: Array<{\n        start: number;\n        from: number;\n        to: number;\n        open: number;\n        high: number;\n        low: number;\n        close: number;\n        volume: number | null;\n        count: number;\n    }>;\n    timeZone: string;\n    missing: number;\n    /** Records whose high is below their low, left out. */\n    invalid: number;\n}",
+      "summary": "The points a chart draws, for the kind of chart asked for."
     },
     {
       "name": "ChartSpec",
@@ -67,14 +74,16 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type Collation = 'locale' | 'code' | 'natural'"
+      "signature": "type Collation = 'locale' | 'code' | 'natural'",
+      "summary": "How text is ordered when sorting."
     },
     {
       "name": "Column",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Column {\n    /** Unique within the source: the header text, or `header#position` when the header is repeated. */\n    key: string;\n    /** The header as written (or `Column 1` when the file has no header row). */\n    header: string;\n    /** Position among the columns. */\n    index: number;\n    type: ColumnType;\n    /** Decimal places, for `decimal` columns. */\n    scale?: number;\n    timeZone?: string;\n    /** What the values look like. Offered, never applied: you choose the type. */\n    suggestion?: {\n        type: ColumnType;\n        scale?: number;\n        reason: string;\n    };\n}"
+      "signature": "interface Column {\n    /** Unique within the source: the header text, or `header#position` when the header is repeated. */\n    key: string;\n    /** The header as written (or `Column 1` when the file has no header row). */\n    header: string;\n    /** Position among the columns. */\n    index: number;\n    type: ColumnType;\n    /** Decimal places, for `decimal` columns. */\n    scale?: number;\n    timeZone?: string;\n    /** What the values look like. Offered, never applied: you choose the type. */\n    suggestion?: {\n        type: ColumnType;\n        scale?: number;\n        reason: string;\n    };\n}",
+      "summary": "A column of the data: its key, header, type and, for decimal, its scale."
     },
     {
       "name": "ColumnSpec",
@@ -82,10 +91,13 @@
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
       "signature": "interface ColumnSpec {\n    type?: ColumnType;\n    /**\n     * Decimal places of a `decimal` column. Values with more places are invalid. When left out, the most places in the first rows\n     * (`sampleRows`), never fewer than 2 and never more than 20, which leaves room for 18 whole digits in later rows.\n     */\n    scale?: number;\n    /** For dates without an offset: flag times that do not exist (clocks going forward) or happen twice. */\n    timeZone?: string;\n    /** Text that means true or false in a `boolean` column, ignoring case. Default: true/yes/1 and false/no/0. */\n    trueValues?: string[];\n    falseValues?: string[];\n}",
+      "summary": "How to read a column. A decimal column needs its scale, or its values are rounded.",
       "traps": [
         {
           "id": "decimal-without-scale",
-          "text": "A decimal column with no scale has its scale guessed from the first rows, and later values with more places are invalid and left out of sums. Declare { type: 'decimal', scale: N }."
+          "text": "A decimal column with no scale has its scale guessed from the first rows, and later values with more places are invalid and left out of sums. Declare { type: 'decimal', scale: N }.",
+          "level": "required",
+          "rule": "hooklink/decimal-without-scale"
         }
       ],
       "review": [
@@ -97,7 +109,8 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' | 'date'"
+      "signature": "type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' | 'date'",
+      "summary": "The type of a column’s values."
     },
     {
       "name": "createDataSource",
@@ -114,9 +127,13 @@
         }
       },
       "client": true,
+      "serverRendering": "Browser only: it starts a Web Worker, so call it in an effect or an event handler, not while rendering.",
       "review": [
         "dispose() is called when the source is no longer used, which ends the worker and frees its memory."
-      ]
+      ],
+      "example": "import { createDataSource } from '@koiwu/react-hooklink-data';\n\n// Call in the browser, such as from an event handler: it starts a Web Worker.\nexport function open(files: File[]) {\n  const source = createDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  const stop = source.subscribe(() => console.log(source.getSnapshot().rowCount));\n  return () => {\n    stop();\n    source.dispose();\n  };\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "createWorkerTransport",
@@ -131,9 +148,13 @@
           "note": "Built on Web Workers, which React Native doesn't have. Use createInlineSource from @koiwu/react-hooklink-data/engine."
         }
       },
+      "serverRendering": "Browser only: it starts a Web Worker, so call it in an effect or an event handler, not while rendering.",
       "review": [
         "The app's build serves the worker file that sits next to this one in the package."
-      ]
+      ],
+      "example": "import { WorkerSource, createWorkerTransport } from '@koiwu/react-hooklink-data';\n\n// The transport createDataSource uses. Pass it, or one of your own, to WorkerSource. Browser only.\nexport const open = (files: File[]) => new WorkerSource(files, {}, createWorkerTransport);",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "DataError",
@@ -146,112 +167,135 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
         }
-      }
+      },
+      "summary": "What the engine throws: a code, a message and, where known, the file, row and column.",
+      "serverRendering": "Can be imported and thrown; it uses nothing from the browser.",
+      "review": [
+        "What is shown to the person says which file, row and column, and code decides on error.code, not on the message."
+      ],
+      "example": "import { DataError, createDataSource } from '@koiwu/react-hooklink-data';\n\nexport async function countRows(files: File[]) {\n  const source = createDataSource(files);\n  try {\n    return (await source.getRows({}, { offset: 0, limit: 1 })).total;\n  } catch (error) {\n    if (error instanceof DataError) console.error(error.code, error.file, error.row, error.column);\n    throw error;\n  }\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "DataRow",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface DataRow {\n    /** Position among all rows of the source, before any filter or sort. Stable; use it to address edits. */\n    row: number;\n    /** Identity that survives sorting, filtering and paging: `file:record`, or the id column's text. */\n    id: string;\n    /** The record's position in its file, starting at 1 (the header is not counted). */\n    record: number;\n    /** Which file it came from, when several were added together. */\n    file: number;\n    /** The text of each requested column, as in the file or as edited. Nothing is rounded or reformatted. */\n    cells: string[];\n    /** Positions in `cells` that have been edited. */\n    edited?: number[];\n}"
+      "signature": "interface DataRow {\n    /** Position among all rows of the source, before any filter or sort. Stable; use it to address edits. */\n    row: number;\n    /** Identity that survives sorting, filtering and paging: `file:record`, or the id column's text. */\n    id: string;\n    /** The record's position in its file, starting at 1 (the header is not counted). */\n    record: number;\n    /** Which file it came from, when several were added together. */\n    file: number;\n    /** The text of each requested column, as in the file or as edited. Nothing is rounded or reformatted. */\n    cells: string[];\n    /** Positions in `cells` that have been edited. */\n    edited?: number[];\n}",
+      "summary": "One row: its cells as text, and where it came from."
     },
     {
       "name": "DataSource",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface DataSource {\n    readonly capabilities: DataSourceCapabilities;\n    subscribe(listener: () => void): () => void;\n    getSnapshot(): Snapshot;\n    getRows(query: Query, range: {\n        offset: number;\n        limit: number;\n        columns?: string[];\n    }, options?: RequestOptions): Promise<Rows>;\n    stats?(column: string, query: Query, options?: RequestOptions & {\n        unique?: boolean;\n    }): Promise<Stats & {\n        revision: number;\n    }>;\n    aggregate?(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{\n        revision: number;\n        groups: AggregateRow[];\n        truncated: boolean;\n    }>;\n    /** Reduces the rows a query matches to the numbers a chart draws: downsampled series, bins, a sample, candles. */\n    chart?(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;\n    edit?: {\n        apply(patches: Patch[], options?: {\n            revision?: number;\n        }): Promise<EditResult>;\n        undo(): Promise<EditResult>;\n        redo(): Promise<EditResult>;\n    };\n    export?(query: Query, options?: ExportOptions): ReadableStream<Uint8Array>;\n    /** Sets the type of a column. Rows are re-read lazily. */\n    setColumnType?(column: string, spec: ColumnSpec | ColumnType): Promise<void>;\n    dispose(): void;\n}"
+      "signature": "interface DataSource {\n    readonly capabilities: DataSourceCapabilities;\n    subscribe(listener: () => void): () => void;\n    getSnapshot(): Snapshot;\n    getRows(query: Query, range: {\n        offset: number;\n        limit: number;\n        columns?: string[];\n    }, options?: RequestOptions): Promise<Rows>;\n    stats?(column: string, query: Query, options?: RequestOptions & {\n        unique?: boolean;\n    }): Promise<Stats & {\n        revision: number;\n    }>;\n    aggregate?(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{\n        revision: number;\n        groups: AggregateRow[];\n        truncated: boolean;\n    }>;\n    /** Reduces the rows a query matches to the numbers a chart draws: downsampled series, bins, a sample, candles. */\n    chart?(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;\n    edit?: {\n        apply(patches: Patch[], options?: {\n            revision?: number;\n        }): Promise<EditResult>;\n        undo(): Promise<EditResult>;\n        redo(): Promise<EditResult>;\n    };\n    export?(query: Query, options?: ExportOptions): ReadableStream<Uint8Array>;\n    /** Sets the type of a column. Rows are re-read lazily. */\n    setColumnType?(column: string, spec: ColumnSpec | ColumnType): Promise<void>;\n    dispose(): void;\n}",
+      "summary": "What holds the data and answers queries: the worker source, the engine, or your own."
     },
     {
       "name": "DataSourceCapabilities",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface DataSourceCapabilities {\n    edit: boolean;\n    export: boolean;\n    aggregate: boolean;\n    /** True when the rows can change under you (a server push). Files are not live. */\n    live: boolean;\n}"
+      "signature": "interface DataSourceCapabilities {\n    edit: boolean;\n    export: boolean;\n    aggregate: boolean;\n    /** True when the rows can change under you (a server push). Files are not live. */\n    live: boolean;\n}",
+      "summary": "What a data source can do."
     },
     {
       "name": "Direction",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type Direction = 'asc' | 'desc'"
+      "signature": "type Direction = 'asc' | 'desc'",
+      "summary": "Ascending or descending."
     },
     {
       "name": "EditResult",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface EditResult {\n    revision: number;\n    applied: number;\n}"
+      "signature": "interface EditResult {\n    revision: number;\n    applied: number;\n}",
+      "summary": "The outcome of an edit: the new revision and how many cells changed."
     },
     {
       "name": "ErrorInfo",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface ErrorInfo {\n    code: ErrorCode;\n    message: string;\n    /** The file the problem is in, by name. */\n    file?: string;\n    /** The record number, counting from 0 in the file. */\n    row?: number;\n    column?: string;\n}"
+      "signature": "interface ErrorInfo {\n    code: ErrorCode;\n    message: string;\n    /** The file the problem is in, by name. */\n    file?: string;\n    /** The record number, counting from 0 in the file. */\n    row?: number;\n    column?: string;\n}",
+      "summary": "The details of a data error: a code, a message and where it happened."
     },
     {
       "name": "ExportOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface ExportOptions {\n    format?: 'csv' | 'json';\n    /** `safe` (default) is made for spreadsheets: formulas are defused. `raw` writes the values as they are. */\n    mode?: 'safe' | 'raw';\n    /** Which columns, in what order. Default: all. */\n    columns?: string[];\n    delimiter?: string;\n    /** A byte order mark at the start of a CSV, so spreadsheets read it as UTF-8. Default: on for `safe`. */\n    bom?: boolean;\n    signal?: AbortSignal;\n}"
+      "signature": "interface ExportOptions {\n    format?: 'csv' | 'json';\n    /** `safe` (default) is made for spreadsheets: formulas are defused. `raw` writes the values as they are. */\n    mode?: 'safe' | 'raw';\n    /** Which columns, in what order. Default: all. */\n    columns?: string[];\n    delimiter?: string;\n    /** A byte order mark at the start of a CSV, so spreadsheets read it as UTF-8. Default: on for `safe`. */\n    bom?: boolean;\n    signal?: AbortSignal;\n}",
+      "summary": "What an export writes. CSV is made safe for spreadsheets unless mode is raw."
     },
     {
       "name": "FileSummary",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface FileSummary {\n    name: string;\n    size: number;\n    format: Format;\n    /** Records found, records kept as rows, and records left out because they are malformed. */\n    records: number;\n    rows: number;\n    rejected: number;\n    blank: number;\n}"
+      "signature": "interface FileSummary {\n    name: string;\n    size: number;\n    format: Format;\n    /** Records found, records kept as rows, and records left out because they are malformed. */\n    records: number;\n    rows: number;\n    rejected: number;\n    blank: number;\n}",
+      "summary": "What was read from one file, including the rows rejected."
     },
     {
       "name": "Filter",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Filter {\n    column: string;\n    op: FilterOp;\n    /** The operand, as text: it is read the way the column reads its own values. */\n    value?: string;\n    /** The upper end of `between`. */\n    value2?: string;\n    /** For `in`. */\n    values?: string[];\n    /** Text operators ignore case unless this is true. */\n    caseSensitive?: boolean;\n    /** Keep the rows that do NOT match. */\n    not?: boolean;\n}"
+      "signature": "interface Filter {\n    column: string;\n    op: FilterOp;\n    /** The operand, as text: it is read the way the column reads its own values. */\n    value?: string;\n    /** The upper end of `between`. */\n    value2?: string;\n    /** For `in`. */\n    values?: string[];\n    /** Text operators ignore case unless this is true. */\n    caseSensitive?: boolean;\n    /** Keep the rows that do NOT match. */\n    not?: boolean;\n}",
+      "summary": "One condition on one column."
     },
     {
       "name": "FilterOp",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type FilterOp = 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'in' | 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'between' | 'isTrue' | 'isFalse' | 'isPresent' | 'isMissing' | 'isInvalid'"
+      "signature": "type FilterOp = 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'in' | 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'between' | 'isTrue' | 'isFalse' | 'isPresent' | 'isMissing' | 'isInvalid'",
+      "summary": "How a filter compares."
     },
     {
       "name": "Format",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type Format = 'csv' | 'tsv' | 'ndjson' | 'json'"
+      "signature": "type Format = 'csv' | 'tsv' | 'ndjson' | 'json'",
+      "summary": "The file formats the engine reads."
     },
     {
       "name": "FromWorker",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type FromWorker = {\n    t: 'snapshot';\n    snapshot: Snapshot;\n} | {\n    t: 'result';\n    id: number;\n    value: unknown;\n} | {\n    t: 'error';\n    id: number;\n    error: ErrorInfo;\n}\n/** One piece of an export; `bytes: null` means the end. */\n | {\n    t: 'chunk';\n    id: number;\n    bytes: Uint8Array | null;\n}"
+      "signature": "type FromWorker = {\n    t: 'snapshot';\n    snapshot: Snapshot;\n} | {\n    t: 'result';\n    id: number;\n    value: unknown;\n} | {\n    t: 'error';\n    id: number;\n    error: ErrorInfo;\n}\n/** One piece of an export; `bytes: null` means the end. */\n | {\n    t: 'chunk';\n    id: number;\n    bytes: Uint8Array | null;\n}",
+      "summary": "A message from the worker, for writing a transport of your own."
     },
     {
       "name": "Issue",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    column?: string;\n    message: string;\n}"
+      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    column?: string;\n    message: string;\n}",
+      "summary": "A problem found while reading a file."
     },
     {
       "name": "IssueKind",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type IssueKind = 'ragged' | 'unclosed-quote' | 'invalid-record' | 'not-object' | 'duplicate-id' | 'missing-id' | 'blank' | 'truncated' | 'trailing-data' | 'loose-value' | 'duplicate-header' | 'empty-header' | 'unknown-field'"
+      "signature": "type IssueKind = 'ragged' | 'unclosed-quote' | 'invalid-record' | 'not-object' | 'duplicate-id' | 'missing-id' | 'blank' | 'truncated' | 'trailing-data' | 'loose-value' | 'duplicate-header' | 'empty-header' | 'unknown-field'",
+      "summary": "The kind of problem found while reading a file."
     },
     {
       "name": "Issues",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Issues {\n    /** The first problems, capped, so a hostile file cannot fill memory with messages. */\n    items: Issue[];\n    /** How many there were of each kind, always complete. */\n    counts: Partial<Record<IssueKind, number>>;\n    /** True when `items` stopped before the end. */\n    capped: boolean;\n}"
+      "signature": "interface Issues {\n    /** The first problems, capped, so a hostile file cannot fill memory with messages. */\n    items: Issue[];\n    /** How many there were of each kind, always complete. */\n    counts: Partial<Record<IssueKind, number>>;\n    /** True when `items` stopped before the end. */\n    capped: boolean;\n}",
+      "summary": "The problems found while reading, with counts."
     },
     {
       "name": "Limits",
@@ -274,86 +318,101 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
         }
       },
+      "serverRendering": "Can be imported and thrown; it uses nothing from the browser.",
       "review": [
         "It is caught and shown to the person, so a file that is too big doesn't break the page."
-      ]
+      ],
+      "example": "import { MemoryBudgetError, createDataSource } from '@koiwu/react-hooklink-data';\n\nexport async function open(files: File[]) {\n  const source = createDataSource(files, { memoryBudget: 256 * 1024 * 1024 });\n  try {\n    return await source.getRows({}, { offset: 0, limit: 20 });\n  } catch (error) {\n    if (error instanceof MemoryBudgetError) return 'These files are too large to open here.';\n    throw error;\n  }\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "OpenOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface OpenOptions {\n    /** Override what the file name and first bytes say. */\n    format?: Format;\n    /** Default: found from the first rows. */\n    delimiter?: string;\n    /** Whether the first row of a CSV is the header. Default true. */\n    header?: boolean;\n    /** Types by column key or by header. */\n    columns?: Record<string, ColumnSpec | ColumnType>;\n    /** Several files: `separate` is the hook's job (one source each); `append` joins them as one table. */\n    append?: boolean;\n    /** A column whose text identifies a row. Default: file and record number. */\n    idColumn?: string;\n    /** Derived data above this many bytes is refused, not allocated. Default 256 MB. */\n    memoryBudget?: number;\n    limits?: Partial<Limits>;\n    /** For `suggestion`s, and the scale of a `decimal` column declared without one: how many rows to look at. Default 1,000. */\n    sampleRows?: number;\n    /** Most edits kept for undo, in bytes. Default 32 MB. */\n    historyBytes?: number;\n}"
+      "signature": "interface OpenOptions {\n    /** Override what the file name and first bytes say. */\n    format?: Format;\n    /** Default: found from the first rows. */\n    delimiter?: string;\n    /** Whether the first row of a CSV is the header. Default true. */\n    header?: boolean;\n    /** Types by column key or by header. */\n    columns?: Record<string, ColumnSpec | ColumnType>;\n    /** Several files: `separate` is the hook's job (one source each); `append` joins them as one table. */\n    append?: boolean;\n    /** A column whose text identifies a row. Default: file and record number. */\n    idColumn?: string;\n    /** Derived data above this many bytes is refused, not allocated. Default 256 MB. */\n    memoryBudget?: number;\n    limits?: Partial<Limits>;\n    /** For `suggestion`s, and the scale of a `decimal` column declared without one: how many rows to look at. Default 1,000. */\n    sampleRows?: number;\n    /** Most edits kept for undo, in bytes. Default 32 MB. */\n    historyBytes?: number;\n}",
+      "summary": "How files are opened: format, column types and limits."
     },
     {
       "name": "Patch",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Patch {\n    /** `DataRow.row`. */\n    row: number;\n    column: string;\n    value: string;\n    /** What the editor showed. When given and the cell has changed since, the edit is refused as stale. */\n    expected?: string;\n}"
+      "signature": "interface Patch {\n    /** `DataRow.row`. */\n    row: number;\n    column: string;\n    value: string;\n    /** What the editor showed. When given and the cell has changed since, the edit is refused as stale. */\n    expected?: string;\n}",
+      "summary": "One cell edit."
     },
     {
       "name": "Query",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n}"
+      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n}",
+      "summary": "Which rows, in what order: sort, filters and search."
     },
     {
       "name": "RequestOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface RequestOptions {\n    signal?: AbortSignal;\n}"
+      "signature": "interface RequestOptions {\n    signal?: AbortSignal;\n}",
+      "summary": "Options of one request to a data source: a signal that cancels it."
     },
     {
       "name": "Rows",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Rows {\n    /** The revision these rows were read at. Compare with the snapshot's: if they differ, the rows are stale. */\n    revision: number;\n    /** How many rows match the query. */\n    total: number;\n    offset: number;\n    /** The keys of the columns, in the order of each row's `cells`. */\n    columns: string[];\n    rows: DataRow[];\n    /** True while the file is still being read and these rows come from its beginning only. */\n    partial?: boolean;\n}"
+      "signature": "interface Rows {\n    /** The revision these rows were read at. Compare with the snapshot's: if they differ, the rows are stale. */\n    revision: number;\n    /** How many rows match the query. */\n    total: number;\n    offset: number;\n    /** The keys of the columns, in the order of each row's `cells`. */\n    columns: string[];\n    rows: DataRow[];\n    /** True while the file is still being read and these rows come from its beginning only. */\n    partial?: boolean;\n}",
+      "summary": "A page of rows, with the total that match."
     },
     {
       "name": "Snapshot",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Snapshot {\n    status: Status;\n    /** Counts up whenever what the rows show could change: opening, edits, undo and redo. */\n    revision: number;\n    columns: Column[];\n    /** Rows in the source, before any filter. While opening it is a lower bound. */\n    rowCount: number;\n    /** 0 to 1 while opening. */\n    progress: number;\n    files: FileSummary[];\n    issues: Issues;\n    /** True when some records were left out, or the file was cut short. The table is not the whole file. */\n    incomplete: boolean;\n    error: ErrorInfo | null;\n    /** Memory the engine has counted against its budget, its highest value, and the budget. */\n    memory: {\n        used: number;\n        peak: number;\n        limit: number;\n    };\n    edits: {\n        count: number;\n        canUndo: boolean;\n        canRedo: boolean;\n    };\n    /** Columns whose values have warnings (dates in a clock change, for example). */\n    warnings: Record<string, number>;\n    /** How many times the worker was ended and replaced (it crashed, or did not stop when asked). */\n    restarts?: number;\n}"
+      "signature": "interface Snapshot {\n    status: Status;\n    /** Counts up whenever what the rows show could change: opening, edits, undo and redo. */\n    revision: number;\n    columns: Column[];\n    /** Rows in the source, before any filter. While opening it is a lower bound. */\n    rowCount: number;\n    /** 0 to 1 while opening. */\n    progress: number;\n    files: FileSummary[];\n    issues: Issues;\n    /** True when some records were left out, or the file was cut short. The table is not the whole file. */\n    incomplete: boolean;\n    error: ErrorInfo | null;\n    /** Memory the engine has counted against its budget, its highest value, and the budget. */\n    memory: {\n        used: number;\n        peak: number;\n        limit: number;\n    };\n    edits: {\n        count: number;\n        canUndo: boolean;\n        canRedo: boolean;\n    };\n    /** Columns whose values have warnings (dates in a clock change, for example). */\n    warnings: Record<string, number>;\n    /** How many times the worker was ended and replaced (it crashed, or did not stop when asked). */\n    restarts?: number;\n}",
+      "summary": "A data source’s current state: status, columns, row count and issues."
     },
     {
       "name": "SortSpec",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface SortSpec {\n    column: string;\n    direction?: Direction;\n    /** `locale` (default), `natural` (numbers inside text in order) or `code` (code-unit order, fastest). */\n    collation?: Collation;\n}"
+      "signature": "interface SortSpec {\n    column: string;\n    direction?: Direction;\n    /** `locale` (default), `natural` (numbers inside text in order) or `code` (code-unit order, fastest). */\n    collation?: Collation;\n}",
+      "summary": "One column to sort by."
     },
     {
       "name": "SourceOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface SourceOptions {\n    /** How long a cancelled request may take to stop before the worker is ended and made again. Default 2000 ms. */\n    cancelGraceMs?: number;\n    /** How many times a crashed or stuck worker is replaced before the source gives up. Default 2. */\n    maxRestarts?: number;\n}"
+      "signature": "interface SourceOptions {\n    /** How long a cancelled request may take to stop before the worker is ended and made again. Default 2000 ms. */\n    cancelGraceMs?: number;\n    /** How many times a crashed or stuck worker is replaced before the source gives up. Default 2. */\n    maxRestarts?: number;\n}",
+      "summary": "How the worker source behaves: cancel grace and restarts."
     },
     {
       "name": "Stats",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Stats {\n    /** Rows counted: those with a usable value. */\n    count: number;\n    missing: number;\n    invalid: number;\n    /** The source text of the smallest and largest values. Null when there are none. */\n    min: string | null;\n    max: string | null;\n    /** Exact for integers and decimals; floating point (compensated) for `number`. Null for text and booleans. */\n    sum: string | null;\n    mean: string | null;\n    /** Distinct values. Only when asked for. */\n    unique?: number;\n    /** Booleans. */\n    trueCount?: number;\n}"
+      "signature": "interface Stats {\n    /** Rows counted: those with a usable value. */\n    count: number;\n    missing: number;\n    invalid: number;\n    /** The source text of the smallest and largest values. Null when there are none. */\n    min: string | null;\n    max: string | null;\n    /** Exact for integers and decimals; floating point (compensated) for `number`. Null for text and booleans. */\n    sum: string | null;\n    mean: string | null;\n    /** Distinct values. Only when asked for. */\n    unique?: number;\n    /** Booleans. */\n    trueCount?: number;\n}",
+      "summary": "Figures of one column. Sums and means are exact text, not numbers."
     },
     {
       "name": "Status",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type Status = 'idle' | 'opening' | 'ready' | 'error'"
+      "signature": "type Status = 'idle' | 'opening' | 'ready' | 'error'",
+      "summary": "Where a data source is in opening its files."
     },
     {
       "name": "ToWorker",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type ToWorker = \n/** The name is sent beside the blob because not every environment keeps it when a File is copied. */\n{\n    t: 'open';\n    files: Array<{\n        blob: Blob;\n        name: string;\n    }>;\n    options: OpenOptions;\n} | {\n    t: 'call';\n    id: number;\n    method: CallMethod;\n    args: unknown[];\n} | {\n    t: 'cancel';\n    id: number;\n} | {\n    t: 'export.start';\n    id: number;\n    query: Query;\n    options: Omit<ExportOptions, 'signal'>;\n} | {\n    t: 'export.pull';\n    id: number;\n} | {\n    t: 'export.cancel';\n    id: number;\n} | {\n    t: 'dispose';\n}"
+      "signature": "type ToWorker = \n/** The name is sent beside the blob because not every environment keeps it when a File is copied. */\n{\n    t: 'open';\n    files: Array<{\n        blob: Blob;\n        name: string;\n    }>;\n    options: OpenOptions;\n} | {\n    t: 'call';\n    id: number;\n    method: CallMethod;\n    args: unknown[];\n} | {\n    t: 'cancel';\n    id: number;\n} | {\n    t: 'export.start';\n    id: number;\n    query: Query;\n    options: Omit<ExportOptions, 'signal'>;\n} | {\n    t: 'export.pull';\n    id: number;\n} | {\n    t: 'export.cancel';\n    id: number;\n} | {\n    t: 'dispose';\n}",
+      "summary": "A message to the worker, for writing a transport of your own."
     },
     {
       "name": "Transport",
@@ -368,7 +427,8 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "type TransportFactory = () => Transport"
+      "signature": "type TransportFactory = () => Transport",
+      "summary": "Makes the connection between a source and its worker."
     },
     {
       "name": "WorkerSource",
@@ -381,7 +441,15 @@
           "status": "web-only",
           "note": "Built on Web Workers, which React Native doesn't have. Use createInlineSource from @koiwu/react-hooklink-data/engine."
         }
-      }
+      },
+      "summary": "A data source whose engine runs in a Web Worker; createDataSource makes one.",
+      "serverRendering": "Browser only: it starts a Web Worker, so call it in an effect or an event handler, not while rendering.",
+      "review": [
+        "It is disposed when it is no longer used, which ends its worker."
+      ],
+      "example": "import { WorkerSource, createWorkerTransport } from '@koiwu/react-hooklink-data';\n\n// A data source whose engine runs in a Web Worker. Most apps call createDataSource instead.\nexport async function firstPage(files: File[]) {\n  const source = new WorkerSource(files, {}, createWorkerTransport, { maxRestarts: 1 });\n  try {\n    const page = await source.getRows({}, { offset: 0, limit: 10 });\n    return page.rows;\n  } finally {\n    source.dispose();\n  }\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "WorkerTerminatedError",
@@ -396,9 +464,13 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta)."
         }
       },
+      "serverRendering": "Can be imported and thrown; it uses nothing from the browser.",
       "review": [
         "A request that ends this way is reported or retried, not left waiting."
-      ]
+      ],
+      "example": "import { WorkerTerminatedError, createDataSource } from '@koiwu/react-hooklink-data';\n\nexport async function firstRows(files: File[]) {\n  const source = createDataSource(files);\n  try {\n    return await source.getRows({}, { offset: 0, limit: 20 });\n  } catch (error) {\n    // The worker stopped, for example because the source was closed or the browser ended it.\n    if (error instanceof WorkerTerminatedError) return null;\n    throw error;\n  }\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "AbortError",
@@ -412,23 +484,29 @@
           "status": "works"
         }
       },
+      "serverRendering": "Can be imported and thrown; it uses nothing from the browser.",
       "review": [
         "A caught AbortError is treated as a cancel, not shown as a failure."
-      ]
+      ],
+      "example": "import { AbortError, createInlineSource } from '@koiwu/react-hooklink-data/engine';\n\nexport async function sum(csv: string, signal: AbortSignal) {\n  const source = createInlineSource([new Blob([csv])]);\n  try {\n    return (await source.stats('amount', {}, { signal })).sum;\n  } catch (error) {\n    if (error instanceof AbortError) return null;\n    throw error;\n  }\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "AggregateRow",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface AggregateRow {\n    key: string;\n    count: number;\n    values: Array<string | null>;\n}"
+      "signature": "interface AggregateRow {\n    key: string;\n    count: number;\n    values: Array<string | null>;\n}",
+      "summary": "One group of an aggregate: its key, its row count and each measure as exact text."
     },
     {
       "name": "AggregateSpec",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface AggregateSpec {\n    groupBy: string;\n    measures?: Array<{\n        column: string;\n        fn: 'count' | 'sum' | 'mean' | 'min' | 'max';\n    }>;\n    /** Most groups returned. Default 1,000. */\n    limit?: number;\n}"
+      "signature": "interface AggregateSpec {\n    groupBy: string;\n    measures?: Array<{\n        column: string;\n        fn: 'count' | 'sum' | 'mean' | 'min' | 'max';\n    }>;\n    /** Most groups returned. Default 1,000. */\n    limit?: number;\n}",
+      "summary": "What to group rows by, and what to measure in each group."
     },
     {
       "name": "ChartBucket",
@@ -443,7 +521,8 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "type ChartResult = {\n    kind: 'series';\n    revision: number;\n    /** Points in order along x, never out of order. `y` is null where the data has a gap. `bucket` indexes `buckets`. */\n    points: Array<{\n        x: number;\n        y: number | null;\n        bucket: number;\n    }>;\n    buckets: ChartBucket[];\n    /** Rows used, and rows with a missing or invalid x or y that were left out. */\n    rows: number;\n    skipped: number;\n} | {\n    kind: 'histogram';\n    revision: number;\n    /** The bin edges, for drawing: bin `i` runs from `edges[i]` to `edges[i + 1]`. */\n    edges: number[];\n    counts: number[];\n    missing: number;\n    invalid: number;\n    min: number | null;\n    max: number | null;\n    /**\n     * The same edges as the text a filter on the column reads, exact (a decimal column's edges are decimals with its scale; a whole-number\n     * column's are whole numbers). A bin holds its lower edge and not its upper one, except the last bin (unless `lastClosed` is false), which holds\n     * both, so choosing bin `i` is `gte bounds[i]` and `lt bounds[i + 1]` (the last: `between`) and selects exactly the `counts[i]` rows counted. Absent for dates,\n     * whose edges are whole milliseconds. For a column of whole numbers or decimals (`exact` is true) they are written in full even past 9,007,199,254,740,991,\n     * where the numbers in `edges` are rounded; for a column of other numbers they are the text of each edge as a number.\n     */\n    bounds?: string[];\n    /** True when `bounds` are exact digits (whole-number and decimal columns) and `edges` may be rounded copies of them. */\n    exact?: boolean;\n    /** The lowest and the highest value as exact text, when `exact` (the numbers in `min` and `max` may be rounded copies). */\n    extent?: [string, string];\n    /** False when the last bin does not hold its upper edge either (a whole-number or decimal column with a bin for each possible value). Otherwise the last bin holds both. */\n    lastClosed?: boolean;\n} | {\n    kind: 'scatter';\n    revision: number;\n    points: Array<[number, number]>;\n    rows: number; /** True when only some rows are drawn. */\n    sampled: boolean;\n    skipped: number;\n} | {\n    kind: 'ohlc';\n    revision: number;\n    /**\n     * Each bucket that has records. `start` is its start as milliseconds on the calendar of `timeZone` (a wall clock read as UTC), for labels;\n     * `from` and `to` are the real instants (milliseconds since 1970 UTC) at which it starts and the next one starts, which are what a filter on the\n     * time column needs. A day on which the clocks change is 23 or 25 hours from `from` to `to`. Empty buckets are absent: a gap.\n     */\n    candles: Array<{\n        start: number;\n        from: number;\n        to: number;\n        open: number;\n        high: number;\n        low: number;\n        close: number;\n        volume: number | null;\n        count: number;\n    }>;\n    timeZone: string;\n    missing: number;\n    /** Records whose high is below their low, left out. */\n    invalid: number;\n}"
+      "signature": "type ChartResult = {\n    kind: 'series';\n    revision: number;\n    /** Points in order along x, never out of order. `y` is null where the data has a gap. `bucket` indexes `buckets`. */\n    points: Array<{\n        x: number;\n        y: number | null;\n        bucket: number;\n    }>;\n    buckets: ChartBucket[];\n    /** Rows used, and rows with a missing or invalid x or y that were left out. */\n    rows: number;\n    skipped: number;\n} | {\n    kind: 'histogram';\n    revision: number;\n    /** The bin edges, for drawing: bin `i` runs from `edges[i]` to `edges[i + 1]`. */\n    edges: number[];\n    counts: number[];\n    missing: number;\n    invalid: number;\n    min: number | null;\n    max: number | null;\n    /**\n     * The same edges as the text a filter on the column reads, exact (a decimal column's edges are decimals with its scale; a whole-number\n     * column's are whole numbers). A bin holds its lower edge and not its upper one, except the last bin (unless `lastClosed` is false), which holds\n     * both, so choosing bin `i` is `gte bounds[i]` and `lt bounds[i + 1]` (the last: `between`) and selects exactly the `counts[i]` rows counted. Absent for dates,\n     * whose edges are whole milliseconds. For a column of whole numbers or decimals (`exact` is true) they are written in full even past 9,007,199,254,740,991,\n     * where the numbers in `edges` are rounded; for a column of other numbers they are the text of each edge as a number.\n     */\n    bounds?: string[];\n    /** True when `bounds` are exact digits (whole-number and decimal columns) and `edges` may be rounded copies of them. */\n    exact?: boolean;\n    /** The lowest and the highest value as exact text, when `exact` (the numbers in `min` and `max` may be rounded copies). */\n    extent?: [string, string];\n    /** False when the last bin does not hold its upper edge either (a whole-number or decimal column with a bin for each possible value). Otherwise the last bin holds both. */\n    lastClosed?: boolean;\n} | {\n    kind: 'scatter';\n    revision: number;\n    points: Array<[number, number]>;\n    rows: number; /** True when only some rows are drawn. */\n    sampled: boolean;\n    skipped: number;\n} | {\n    kind: 'ohlc';\n    revision: number;\n    /**\n     * Each bucket that has records. `start` is its start as milliseconds on the calendar of `timeZone` (a wall clock read as UTC), for labels;\n     * `from` and `to` are the real instants (milliseconds since 1970 UTC) at which it starts and the next one starts, which are what a filter on the\n     * time column needs. A day on which the clocks change is 23 or 25 hours from `from` to `to`. Empty buckets are absent: a gap.\n     */\n    candles: Array<{\n        start: number;\n        from: number;\n        to: number;\n        open: number;\n        high: number;\n        low: number;\n        close: number;\n        volume: number | null;\n        count: number;\n    }>;\n    timeZone: string;\n    missing: number;\n    /** Records whose high is below their low, left out. */\n    invalid: number;\n}",
+      "summary": "The points a chart draws, for the kind of chart asked for."
     },
     {
       "name": "ChartSpec",
@@ -458,14 +537,16 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "type Collation = 'locale' | 'code' | 'natural'"
+      "signature": "type Collation = 'locale' | 'code' | 'natural'",
+      "summary": "How text is ordered when sorting."
     },
     {
       "name": "Column",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Column {\n    /** Unique within the source: the header text, or `header#position` when the header is repeated. */\n    key: string;\n    /** The header as written (or `Column 1` when the file has no header row). */\n    header: string;\n    /** Position among the columns. */\n    index: number;\n    type: ColumnType;\n    /** Decimal places, for `decimal` columns. */\n    scale?: number;\n    timeZone?: string;\n    /** What the values look like. Offered, never applied: you choose the type. */\n    suggestion?: {\n        type: ColumnType;\n        scale?: number;\n        reason: string;\n    };\n}"
+      "signature": "interface Column {\n    /** Unique within the source: the header text, or `header#position` when the header is repeated. */\n    key: string;\n    /** The header as written (or `Column 1` when the file has no header row). */\n    header: string;\n    /** Position among the columns. */\n    index: number;\n    type: ColumnType;\n    /** Decimal places, for `decimal` columns. */\n    scale?: number;\n    timeZone?: string;\n    /** What the values look like. Offered, never applied: you choose the type. */\n    suggestion?: {\n        type: ColumnType;\n        scale?: number;\n        reason: string;\n    };\n}",
+      "summary": "A column of the data: its key, header, type and, for decimal, its scale."
     },
     {
       "name": "ColumnSpec",
@@ -473,10 +554,13 @@
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
       "signature": "interface ColumnSpec {\n    type?: ColumnType;\n    /**\n     * Decimal places of a `decimal` column. Values with more places are invalid. When left out, the most places in the first rows\n     * (`sampleRows`), never fewer than 2 and never more than 20, which leaves room for 18 whole digits in later rows.\n     */\n    scale?: number;\n    /** For dates without an offset: flag times that do not exist (clocks going forward) or happen twice. */\n    timeZone?: string;\n    /** Text that means true or false in a `boolean` column, ignoring case. Default: true/yes/1 and false/no/0. */\n    trueValues?: string[];\n    falseValues?: string[];\n}",
+      "summary": "How to read a column. A decimal column needs its scale, or its values are rounded.",
       "traps": [
         {
           "id": "decimal-without-scale",
-          "text": "A decimal column with no scale has its scale guessed from the first rows, and later values with more places are invalid and left out of sums. Declare { type: 'decimal', scale: N }."
+          "text": "A decimal column with no scale has its scale guessed from the first rows, and later values with more places are invalid and left out of sums. Declare { type: 'decimal', scale: N }.",
+          "level": "required",
+          "rule": "hooklink/decimal-without-scale"
         }
       ],
       "review": [
@@ -488,7 +572,8 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' | 'date'"
+      "signature": "type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' | 'date'",
+      "summary": "The type of a column’s values."
     },
     {
       "name": "createInlineSource",
@@ -504,9 +589,13 @@
           "note": "Opening a file fails with React Native's Blob, which has no arrayBuffer(); it needs a bytes adapter."
         }
       },
+      "serverRendering": "Runs on a server: no worker and nothing from the browser.",
       "review": [
         "The file is small enough to open on the main thread, or createDataSource is used instead."
-      ]
+      ],
+      "example": "import { createInlineSource } from '@koiwu/react-hooklink-data/engine';\n\n// No worker: the engine runs where it is called, such as a server or a test.\nexport async function total(csv: string) {\n  const source = createInlineSource([new Blob([csv])], { columns: { amount: { type: 'decimal', scale: 2 } } });\n  const stats = await source.stats('amount', {});\n  source.dispose();\n  return stats.sum;\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "DataError",
@@ -518,28 +607,39 @@
         "reactNative": {
           "status": "works"
         }
-      }
+      },
+      "summary": "What the engine throws: a code, a message and, where known, the file, row and column.",
+      "serverRendering": "Can be imported and thrown; it uses nothing from the browser.",
+      "review": [
+        "What is shown to the person says which file, row and column, and code decides on error.code, not on the message."
+      ],
+      "example": "import { DataError, createInlineSource } from '@koiwu/react-hooklink-data/engine';\n\nexport async function check(csv: string) {\n  const source = createInlineSource([new Blob([csv])]);\n  try {\n    await source.getRows({}, { offset: 0, limit: 1 });\n    return null;\n  } catch (error) {\n    if (error instanceof DataError) return { code: error.code, message: error.message };\n    throw error;\n  }\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "DataRow",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface DataRow {\n    /** Position among all rows of the source, before any filter or sort. Stable; use it to address edits. */\n    row: number;\n    /** Identity that survives sorting, filtering and paging: `file:record`, or the id column's text. */\n    id: string;\n    /** The record's position in its file, starting at 1 (the header is not counted). */\n    record: number;\n    /** Which file it came from, when several were added together. */\n    file: number;\n    /** The text of each requested column, as in the file or as edited. Nothing is rounded or reformatted. */\n    cells: string[];\n    /** Positions in `cells` that have been edited. */\n    edited?: number[];\n}"
+      "signature": "interface DataRow {\n    /** Position among all rows of the source, before any filter or sort. Stable; use it to address edits. */\n    row: number;\n    /** Identity that survives sorting, filtering and paging: `file:record`, or the id column's text. */\n    id: string;\n    /** The record's position in its file, starting at 1 (the header is not counted). */\n    record: number;\n    /** Which file it came from, when several were added together. */\n    file: number;\n    /** The text of each requested column, as in the file or as edited. Nothing is rounded or reformatted. */\n    cells: string[];\n    /** Positions in `cells` that have been edited. */\n    edited?: number[];\n}",
+      "summary": "One row: its cells as text, and where it came from."
     },
     {
       "name": "DataSource",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface DataSource {\n    readonly capabilities: DataSourceCapabilities;\n    subscribe(listener: () => void): () => void;\n    getSnapshot(): Snapshot;\n    getRows(query: Query, range: {\n        offset: number;\n        limit: number;\n        columns?: string[];\n    }, options?: RequestOptions): Promise<Rows>;\n    stats?(column: string, query: Query, options?: RequestOptions & {\n        unique?: boolean;\n    }): Promise<Stats & {\n        revision: number;\n    }>;\n    aggregate?(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{\n        revision: number;\n        groups: AggregateRow[];\n        truncated: boolean;\n    }>;\n    /** Reduces the rows a query matches to the numbers a chart draws: downsampled series, bins, a sample, candles. */\n    chart?(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;\n    edit?: {\n        apply(patches: Patch[], options?: {\n            revision?: number;\n        }): Promise<EditResult>;\n        undo(): Promise<EditResult>;\n        redo(): Promise<EditResult>;\n    };\n    export?(query: Query, options?: ExportOptions): ReadableStream<Uint8Array>;\n    /** Sets the type of a column. Rows are re-read lazily. */\n    setColumnType?(column: string, spec: ColumnSpec | ColumnType): Promise<void>;\n    dispose(): void;\n}"
+      "signature": "interface DataSource {\n    readonly capabilities: DataSourceCapabilities;\n    subscribe(listener: () => void): () => void;\n    getSnapshot(): Snapshot;\n    getRows(query: Query, range: {\n        offset: number;\n        limit: number;\n        columns?: string[];\n    }, options?: RequestOptions): Promise<Rows>;\n    stats?(column: string, query: Query, options?: RequestOptions & {\n        unique?: boolean;\n    }): Promise<Stats & {\n        revision: number;\n    }>;\n    aggregate?(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{\n        revision: number;\n        groups: AggregateRow[];\n        truncated: boolean;\n    }>;\n    /** Reduces the rows a query matches to the numbers a chart draws: downsampled series, bins, a sample, candles. */\n    chart?(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;\n    edit?: {\n        apply(patches: Patch[], options?: {\n            revision?: number;\n        }): Promise<EditResult>;\n        undo(): Promise<EditResult>;\n        redo(): Promise<EditResult>;\n    };\n    export?(query: Query, options?: ExportOptions): ReadableStream<Uint8Array>;\n    /** Sets the type of a column. Rows are re-read lazily. */\n    setColumnType?(column: string, spec: ColumnSpec | ColumnType): Promise<void>;\n    dispose(): void;\n}",
+      "summary": "What holds the data and answers queries: the worker source, the engine, or your own."
     },
     {
       "name": "DataSourceCapabilities",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface DataSourceCapabilities {\n    edit: boolean;\n    export: boolean;\n    aggregate: boolean;\n    /** True when the rows can change under you (a server push). Files are not live. */\n    live: boolean;\n}"
+      "signature": "interface DataSourceCapabilities {\n    edit: boolean;\n    export: boolean;\n    aggregate: boolean;\n    /** True when the rows can change under you (a server push). Files are not live. */\n    live: boolean;\n}",
+      "summary": "What a data source can do."
     },
     {
       "name": "DEFAULT_LIMITS",
@@ -551,21 +651,31 @@
         "reactNative": {
           "status": "works"
         }
-      }
+      },
+      "summary": "The most bytes, columns, depth and digits the engine accepts unless told otherwise.",
+      "serverRendering": "A constant; safe anywhere.",
+      "review": [
+        "Limits for files from strangers are lowered, not raised."
+      ],
+      "example": "import { DEFAULT_LIMITS, createInlineSource } from '@koiwu/react-hooklink-data/engine';\n\n// Tighter limits for files from strangers.\nexport const openUpload = (file: Blob) =>\n  createInlineSource([file], { limits: { maxColumns: Math.min(50, DEFAULT_LIMITS.maxColumns), maxRecordBytes: 64 * 1024 } });",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "Direction",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "type Direction = 'asc' | 'desc'"
+      "signature": "type Direction = 'asc' | 'desc'",
+      "summary": "Ascending or descending."
     },
     {
       "name": "EditResult",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface EditResult {\n    revision: number;\n    applied: number;\n}"
+      "signature": "interface EditResult {\n    revision: number;\n    applied: number;\n}",
+      "summary": "The outcome of an edit: the new revision and how many cells changed."
     },
     {
       "name": "Engine",
@@ -578,77 +688,96 @@
           "status": "needs-changes",
           "note": "Opening a file fails with React Native's Blob, which has no arrayBuffer(); it needs a bytes adapter."
         }
-      }
+      },
+      "summary": "The data engine itself, run where it is created, such as on a server or in a test.",
+      "serverRendering": "Runs on a server: no worker and nothing from the browser.",
+      "review": [
+        "It is used on a server or in a test; an app’s page uses createDataSource so reading a file doesn’t block it.",
+        "It is disposed when it is no longer used."
+      ],
+      "example": "import { Engine } from '@koiwu/react-hooklink-data/engine';\n\nexport async function countRows(csv: string) {\n  const engine = new Engine();\n  await engine.open([new Blob([csv])]);\n  const page = await engine.getRows({}, { offset: 0, limit: 1 });\n  engine.dispose();\n  return page.total;\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "EngineFile",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "type EngineFile = Blob & {\n    name?: string;\n}"
+      "signature": "type EngineFile = Blob & {\n    name?: string;\n}",
+      "summary": "A file the engine can read."
     },
     {
       "name": "ErrorInfo",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface ErrorInfo {\n    code: ErrorCode;\n    message: string;\n    /** The file the problem is in, by name. */\n    file?: string;\n    /** The record number, counting from 0 in the file. */\n    row?: number;\n    column?: string;\n}"
+      "signature": "interface ErrorInfo {\n    code: ErrorCode;\n    message: string;\n    /** The file the problem is in, by name. */\n    file?: string;\n    /** The record number, counting from 0 in the file. */\n    row?: number;\n    column?: string;\n}",
+      "summary": "The details of a data error: a code, a message and where it happened."
     },
     {
       "name": "ExportOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface ExportOptions {\n    format?: 'csv' | 'json';\n    /** `safe` (default) is made for spreadsheets: formulas are defused. `raw` writes the values as they are. */\n    mode?: 'safe' | 'raw';\n    /** Which columns, in what order. Default: all. */\n    columns?: string[];\n    delimiter?: string;\n    /** A byte order mark at the start of a CSV, so spreadsheets read it as UTF-8. Default: on for `safe`. */\n    bom?: boolean;\n    signal?: AbortSignal;\n}"
+      "signature": "interface ExportOptions {\n    format?: 'csv' | 'json';\n    /** `safe` (default) is made for spreadsheets: formulas are defused. `raw` writes the values as they are. */\n    mode?: 'safe' | 'raw';\n    /** Which columns, in what order. Default: all. */\n    columns?: string[];\n    delimiter?: string;\n    /** A byte order mark at the start of a CSV, so spreadsheets read it as UTF-8. Default: on for `safe`. */\n    bom?: boolean;\n    signal?: AbortSignal;\n}",
+      "summary": "What an export writes. CSV is made safe for spreadsheets unless mode is raw."
     },
     {
       "name": "FileSummary",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface FileSummary {\n    name: string;\n    size: number;\n    format: Format;\n    /** Records found, records kept as rows, and records left out because they are malformed. */\n    records: number;\n    rows: number;\n    rejected: number;\n    blank: number;\n}"
+      "signature": "interface FileSummary {\n    name: string;\n    size: number;\n    format: Format;\n    /** Records found, records kept as rows, and records left out because they are malformed. */\n    records: number;\n    rows: number;\n    rejected: number;\n    blank: number;\n}",
+      "summary": "What was read from one file, including the rows rejected."
     },
     {
       "name": "Filter",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Filter {\n    column: string;\n    op: FilterOp;\n    /** The operand, as text: it is read the way the column reads its own values. */\n    value?: string;\n    /** The upper end of `between`. */\n    value2?: string;\n    /** For `in`. */\n    values?: string[];\n    /** Text operators ignore case unless this is true. */\n    caseSensitive?: boolean;\n    /** Keep the rows that do NOT match. */\n    not?: boolean;\n}"
+      "signature": "interface Filter {\n    column: string;\n    op: FilterOp;\n    /** The operand, as text: it is read the way the column reads its own values. */\n    value?: string;\n    /** The upper end of `between`. */\n    value2?: string;\n    /** For `in`. */\n    values?: string[];\n    /** Text operators ignore case unless this is true. */\n    caseSensitive?: boolean;\n    /** Keep the rows that do NOT match. */\n    not?: boolean;\n}",
+      "summary": "One condition on one column."
     },
     {
       "name": "FilterOp",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "type FilterOp = 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'in' | 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'between' | 'isTrue' | 'isFalse' | 'isPresent' | 'isMissing' | 'isInvalid'"
+      "signature": "type FilterOp = 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'in' | 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'between' | 'isTrue' | 'isFalse' | 'isPresent' | 'isMissing' | 'isInvalid'",
+      "summary": "How a filter compares."
     },
     {
       "name": "Format",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "type Format = 'csv' | 'tsv' | 'ndjson' | 'json'"
+      "signature": "type Format = 'csv' | 'tsv' | 'ndjson' | 'json'",
+      "summary": "The file formats the engine reads."
     },
     {
       "name": "Issue",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    column?: string;\n    message: string;\n}"
+      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    column?: string;\n    message: string;\n}",
+      "summary": "A problem found while reading a file."
     },
     {
       "name": "IssueKind",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "type IssueKind = 'ragged' | 'unclosed-quote' | 'invalid-record' | 'not-object' | 'duplicate-id' | 'missing-id' | 'blank' | 'truncated' | 'trailing-data' | 'loose-value' | 'duplicate-header' | 'empty-header' | 'unknown-field'"
+      "signature": "type IssueKind = 'ragged' | 'unclosed-quote' | 'invalid-record' | 'not-object' | 'duplicate-id' | 'missing-id' | 'blank' | 'truncated' | 'trailing-data' | 'loose-value' | 'duplicate-header' | 'empty-header' | 'unknown-field'",
+      "summary": "The kind of problem found while reading a file."
     },
     {
       "name": "Issues",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Issues {\n    /** The first problems, capped, so a hostile file cannot fill memory with messages. */\n    items: Issue[];\n    /** How many there were of each kind, always complete. */\n    counts: Partial<Record<IssueKind, number>>;\n    /** True when `items` stopped before the end. */\n    capped: boolean;\n}"
+      "signature": "interface Issues {\n    /** The first problems, capped, so a hostile file cannot fill memory with messages. */\n    items: Issue[];\n    /** How many there were of each kind, always complete. */\n    counts: Partial<Record<IssueKind, number>>;\n    /** True when `items` stopped before the end. */\n    capped: boolean;\n}",
+      "summary": "The problems found while reading, with counts."
     },
     {
       "name": "Limits",
@@ -670,72 +799,85 @@
           "status": "works"
         }
       },
+      "serverRendering": "Can be imported and thrown; it uses nothing from the browser.",
       "review": [
         "It is caught and shown to the person, so a file that is too big doesn't break the page."
-      ]
+      ],
+      "example": "import { MemoryBudgetError, createInlineSource } from '@koiwu/react-hooklink-data/engine';\n\nexport async function open(file: Blob) {\n  const source = createInlineSource([file], { memoryBudget: 64 * 1024 * 1024 });\n  try {\n    return await source.getRows({}, { offset: 0, limit: 20 });\n  } catch (error) {\n    if (error instanceof MemoryBudgetError) return 'This file is too large.';\n    throw error;\n  }\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "OpenOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface OpenOptions {\n    /** Override what the file name and first bytes say. */\n    format?: Format;\n    /** Default: found from the first rows. */\n    delimiter?: string;\n    /** Whether the first row of a CSV is the header. Default true. */\n    header?: boolean;\n    /** Types by column key or by header. */\n    columns?: Record<string, ColumnSpec | ColumnType>;\n    /** Several files: `separate` is the hook's job (one source each); `append` joins them as one table. */\n    append?: boolean;\n    /** A column whose text identifies a row. Default: file and record number. */\n    idColumn?: string;\n    /** Derived data above this many bytes is refused, not allocated. Default 256 MB. */\n    memoryBudget?: number;\n    limits?: Partial<Limits>;\n    /** For `suggestion`s, and the scale of a `decimal` column declared without one: how many rows to look at. Default 1,000. */\n    sampleRows?: number;\n    /** Most edits kept for undo, in bytes. Default 32 MB. */\n    historyBytes?: number;\n}"
+      "signature": "interface OpenOptions {\n    /** Override what the file name and first bytes say. */\n    format?: Format;\n    /** Default: found from the first rows. */\n    delimiter?: string;\n    /** Whether the first row of a CSV is the header. Default true. */\n    header?: boolean;\n    /** Types by column key or by header. */\n    columns?: Record<string, ColumnSpec | ColumnType>;\n    /** Several files: `separate` is the hook's job (one source each); `append` joins them as one table. */\n    append?: boolean;\n    /** A column whose text identifies a row. Default: file and record number. */\n    idColumn?: string;\n    /** Derived data above this many bytes is refused, not allocated. Default 256 MB. */\n    memoryBudget?: number;\n    limits?: Partial<Limits>;\n    /** For `suggestion`s, and the scale of a `decimal` column declared without one: how many rows to look at. Default 1,000. */\n    sampleRows?: number;\n    /** Most edits kept for undo, in bytes. Default 32 MB. */\n    historyBytes?: number;\n}",
+      "summary": "How files are opened: format, column types and limits."
     },
     {
       "name": "Patch",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Patch {\n    /** `DataRow.row`. */\n    row: number;\n    column: string;\n    value: string;\n    /** What the editor showed. When given and the cell has changed since, the edit is refused as stale. */\n    expected?: string;\n}"
+      "signature": "interface Patch {\n    /** `DataRow.row`. */\n    row: number;\n    column: string;\n    value: string;\n    /** What the editor showed. When given and the cell has changed since, the edit is refused as stale. */\n    expected?: string;\n}",
+      "summary": "One cell edit."
     },
     {
       "name": "Query",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n}"
+      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n}",
+      "summary": "Which rows, in what order: sort, filters and search."
     },
     {
       "name": "RequestOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface RequestOptions {\n    signal?: AbortSignal;\n}"
+      "signature": "interface RequestOptions {\n    signal?: AbortSignal;\n}",
+      "summary": "Options of one request to a data source: a signal that cancels it."
     },
     {
       "name": "Rows",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Rows {\n    /** The revision these rows were read at. Compare with the snapshot's: if they differ, the rows are stale. */\n    revision: number;\n    /** How many rows match the query. */\n    total: number;\n    offset: number;\n    /** The keys of the columns, in the order of each row's `cells`. */\n    columns: string[];\n    rows: DataRow[];\n    /** True while the file is still being read and these rows come from its beginning only. */\n    partial?: boolean;\n}"
+      "signature": "interface Rows {\n    /** The revision these rows were read at. Compare with the snapshot's: if they differ, the rows are stale. */\n    revision: number;\n    /** How many rows match the query. */\n    total: number;\n    offset: number;\n    /** The keys of the columns, in the order of each row's `cells`. */\n    columns: string[];\n    rows: DataRow[];\n    /** True while the file is still being read and these rows come from its beginning only. */\n    partial?: boolean;\n}",
+      "summary": "A page of rows, with the total that match."
     },
     {
       "name": "Snapshot",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Snapshot {\n    status: Status;\n    /** Counts up whenever what the rows show could change: opening, edits, undo and redo. */\n    revision: number;\n    columns: Column[];\n    /** Rows in the source, before any filter. While opening it is a lower bound. */\n    rowCount: number;\n    /** 0 to 1 while opening. */\n    progress: number;\n    files: FileSummary[];\n    issues: Issues;\n    /** True when some records were left out, or the file was cut short. The table is not the whole file. */\n    incomplete: boolean;\n    error: ErrorInfo | null;\n    /** Memory the engine has counted against its budget, its highest value, and the budget. */\n    memory: {\n        used: number;\n        peak: number;\n        limit: number;\n    };\n    edits: {\n        count: number;\n        canUndo: boolean;\n        canRedo: boolean;\n    };\n    /** Columns whose values have warnings (dates in a clock change, for example). */\n    warnings: Record<string, number>;\n    /** How many times the worker was ended and replaced (it crashed, or did not stop when asked). */\n    restarts?: number;\n}"
+      "signature": "interface Snapshot {\n    status: Status;\n    /** Counts up whenever what the rows show could change: opening, edits, undo and redo. */\n    revision: number;\n    columns: Column[];\n    /** Rows in the source, before any filter. While opening it is a lower bound. */\n    rowCount: number;\n    /** 0 to 1 while opening. */\n    progress: number;\n    files: FileSummary[];\n    issues: Issues;\n    /** True when some records were left out, or the file was cut short. The table is not the whole file. */\n    incomplete: boolean;\n    error: ErrorInfo | null;\n    /** Memory the engine has counted against its budget, its highest value, and the budget. */\n    memory: {\n        used: number;\n        peak: number;\n        limit: number;\n    };\n    edits: {\n        count: number;\n        canUndo: boolean;\n        canRedo: boolean;\n    };\n    /** Columns whose values have warnings (dates in a clock change, for example). */\n    warnings: Record<string, number>;\n    /** How many times the worker was ended and replaced (it crashed, or did not stop when asked). */\n    restarts?: number;\n}",
+      "summary": "A data source’s current state: status, columns, row count and issues."
     },
     {
       "name": "SortSpec",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface SortSpec {\n    column: string;\n    direction?: Direction;\n    /** `locale` (default), `natural` (numbers inside text in order) or `code` (code-unit order, fastest). */\n    collation?: Collation;\n}"
+      "signature": "interface SortSpec {\n    column: string;\n    direction?: Direction;\n    /** `locale` (default), `natural` (numbers inside text in order) or `code` (code-unit order, fastest). */\n    collation?: Collation;\n}",
+      "summary": "One column to sort by."
     },
     {
       "name": "Stats",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Stats {\n    /** Rows counted: those with a usable value. */\n    count: number;\n    missing: number;\n    invalid: number;\n    /** The source text of the smallest and largest values. Null when there are none. */\n    min: string | null;\n    max: string | null;\n    /** Exact for integers and decimals; floating point (compensated) for `number`. Null for text and booleans. */\n    sum: string | null;\n    mean: string | null;\n    /** Distinct values. Only when asked for. */\n    unique?: number;\n    /** Booleans. */\n    trueCount?: number;\n}"
+      "signature": "interface Stats {\n    /** Rows counted: those with a usable value. */\n    count: number;\n    missing: number;\n    invalid: number;\n    /** The source text of the smallest and largest values. Null when there are none. */\n    min: string | null;\n    max: string | null;\n    /** Exact for integers and decimals; floating point (compensated) for `number`. Null for text and booleans. */\n    sum: string | null;\n    mean: string | null;\n    /** Distinct values. Only when asked for. */\n    unique?: number;\n    /** Booleans. */\n    trueCount?: number;\n}",
+      "summary": "Figures of one column. Sums and means are exact text, not numbers."
     },
     {
       "name": "Status",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "type Status = 'idle' | 'opening' | 'ready' | 'error'"
+      "signature": "type Status = 'idle' | 'opening' | 'ready' | 'error'",
+      "summary": "Where a data source is in opening its files."
     },
     {
       "name": "WorkerTerminatedError",
@@ -749,23 +891,29 @@
           "status": "works"
         }
       },
+      "serverRendering": "Can be imported and thrown; it uses nothing from the browser.",
       "review": [
         "A request that ends this way is reported or retried, not left waiting."
-      ]
+      ],
+      "example": "import { WorkerTerminatedError } from '@koiwu/react-hooklink-data/engine';\n\n// Thrown by a source that runs in a worker; this entry exports it so server code can name it too.\nexport const isWorkerLoss = (error: unknown) => error instanceof WorkerTerminatedError;",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "AggregateRow",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface AggregateRow {\n    key: string;\n    count: number;\n    values: Array<string | null>;\n}"
+      "signature": "interface AggregateRow {\n    key: string;\n    count: number;\n    values: Array<string | null>;\n}",
+      "summary": "One group of an aggregate: its key, its row count and each measure as exact text."
     },
     {
       "name": "AggregateSpec",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface AggregateSpec {\n    groupBy: string;\n    measures?: Array<{\n        column: string;\n        fn: 'count' | 'sum' | 'mean' | 'min' | 'max';\n    }>;\n    /** Most groups returned. Default 1,000. */\n    limit?: number;\n}"
+      "signature": "interface AggregateSpec {\n    groupBy: string;\n    measures?: Array<{\n        column: string;\n        fn: 'count' | 'sum' | 'mean' | 'min' | 'max';\n    }>;\n    /** Most groups returned. Default 1,000. */\n    limit?: number;\n}",
+      "summary": "What to group rows by, and what to measure in each group."
     },
     {
       "name": "ChartBucket",
@@ -780,7 +928,8 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "type ChartResult = {\n    kind: 'series';\n    revision: number;\n    /** Points in order along x, never out of order. `y` is null where the data has a gap. `bucket` indexes `buckets`. */\n    points: Array<{\n        x: number;\n        y: number | null;\n        bucket: number;\n    }>;\n    buckets: ChartBucket[];\n    /** Rows used, and rows with a missing or invalid x or y that were left out. */\n    rows: number;\n    skipped: number;\n} | {\n    kind: 'histogram';\n    revision: number;\n    /** The bin edges, for drawing: bin `i` runs from `edges[i]` to `edges[i + 1]`. */\n    edges: number[];\n    counts: number[];\n    missing: number;\n    invalid: number;\n    min: number | null;\n    max: number | null;\n    /**\n     * The same edges as the text a filter on the column reads, exact (a decimal column's edges are decimals with its scale; a whole-number\n     * column's are whole numbers). A bin holds its lower edge and not its upper one, except the last bin (unless `lastClosed` is false), which holds\n     * both, so choosing bin `i` is `gte bounds[i]` and `lt bounds[i + 1]` (the last: `between`) and selects exactly the `counts[i]` rows counted. Absent for dates,\n     * whose edges are whole milliseconds. For a column of whole numbers or decimals (`exact` is true) they are written in full even past 9,007,199,254,740,991,\n     * where the numbers in `edges` are rounded; for a column of other numbers they are the text of each edge as a number.\n     */\n    bounds?: string[];\n    /** True when `bounds` are exact digits (whole-number and decimal columns) and `edges` may be rounded copies of them. */\n    exact?: boolean;\n    /** The lowest and the highest value as exact text, when `exact` (the numbers in `min` and `max` may be rounded copies). */\n    extent?: [string, string];\n    /** False when the last bin does not hold its upper edge either (a whole-number or decimal column with a bin for each possible value). Otherwise the last bin holds both. */\n    lastClosed?: boolean;\n} | {\n    kind: 'scatter';\n    revision: number;\n    points: Array<[number, number]>;\n    rows: number; /** True when only some rows are drawn. */\n    sampled: boolean;\n    skipped: number;\n} | {\n    kind: 'ohlc';\n    revision: number;\n    /**\n     * Each bucket that has records. `start` is its start as milliseconds on the calendar of `timeZone` (a wall clock read as UTC), for labels;\n     * `from` and `to` are the real instants (milliseconds since 1970 UTC) at which it starts and the next one starts, which are what a filter on the\n     * time column needs. A day on which the clocks change is 23 or 25 hours from `from` to `to`. Empty buckets are absent: a gap.\n     */\n    candles: Array<{\n        start: number;\n        from: number;\n        to: number;\n        open: number;\n        high: number;\n        low: number;\n        close: number;\n        volume: number | null;\n        count: number;\n    }>;\n    timeZone: string;\n    missing: number;\n    /** Records whose high is below their low, left out. */\n    invalid: number;\n}"
+      "signature": "type ChartResult = {\n    kind: 'series';\n    revision: number;\n    /** Points in order along x, never out of order. `y` is null where the data has a gap. `bucket` indexes `buckets`. */\n    points: Array<{\n        x: number;\n        y: number | null;\n        bucket: number;\n    }>;\n    buckets: ChartBucket[];\n    /** Rows used, and rows with a missing or invalid x or y that were left out. */\n    rows: number;\n    skipped: number;\n} | {\n    kind: 'histogram';\n    revision: number;\n    /** The bin edges, for drawing: bin `i` runs from `edges[i]` to `edges[i + 1]`. */\n    edges: number[];\n    counts: number[];\n    missing: number;\n    invalid: number;\n    min: number | null;\n    max: number | null;\n    /**\n     * The same edges as the text a filter on the column reads, exact (a decimal column's edges are decimals with its scale; a whole-number\n     * column's are whole numbers). A bin holds its lower edge and not its upper one, except the last bin (unless `lastClosed` is false), which holds\n     * both, so choosing bin `i` is `gte bounds[i]` and `lt bounds[i + 1]` (the last: `between`) and selects exactly the `counts[i]` rows counted. Absent for dates,\n     * whose edges are whole milliseconds. For a column of whole numbers or decimals (`exact` is true) they are written in full even past 9,007,199,254,740,991,\n     * where the numbers in `edges` are rounded; for a column of other numbers they are the text of each edge as a number.\n     */\n    bounds?: string[];\n    /** True when `bounds` are exact digits (whole-number and decimal columns) and `edges` may be rounded copies of them. */\n    exact?: boolean;\n    /** The lowest and the highest value as exact text, when `exact` (the numbers in `min` and `max` may be rounded copies). */\n    extent?: [string, string];\n    /** False when the last bin does not hold its upper edge either (a whole-number or decimal column with a bin for each possible value). Otherwise the last bin holds both. */\n    lastClosed?: boolean;\n} | {\n    kind: 'scatter';\n    revision: number;\n    points: Array<[number, number]>;\n    rows: number; /** True when only some rows are drawn. */\n    sampled: boolean;\n    skipped: number;\n} | {\n    kind: 'ohlc';\n    revision: number;\n    /**\n     * Each bucket that has records. `start` is its start as milliseconds on the calendar of `timeZone` (a wall clock read as UTC), for labels;\n     * `from` and `to` are the real instants (milliseconds since 1970 UTC) at which it starts and the next one starts, which are what a filter on the\n     * time column needs. A day on which the clocks change is 23 or 25 hours from `from` to `to`. Empty buckets are absent: a gap.\n     */\n    candles: Array<{\n        start: number;\n        from: number;\n        to: number;\n        open: number;\n        high: number;\n        low: number;\n        close: number;\n        volume: number | null;\n        count: number;\n    }>;\n    timeZone: string;\n    missing: number;\n    /** Records whose high is below their low, left out. */\n    invalid: number;\n}",
+      "summary": "The points a chart draws, for the kind of chart asked for."
     },
     {
       "name": "ChartSpec",
@@ -795,14 +944,16 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "type Collation = 'locale' | 'code' | 'natural'"
+      "signature": "type Collation = 'locale' | 'code' | 'natural'",
+      "summary": "How text is ordered when sorting."
     },
     {
       "name": "Column",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Column {\n    /** Unique within the source: the header text, or `header#position` when the header is repeated. */\n    key: string;\n    /** The header as written (or `Column 1` when the file has no header row). */\n    header: string;\n    /** Position among the columns. */\n    index: number;\n    type: ColumnType;\n    /** Decimal places, for `decimal` columns. */\n    scale?: number;\n    timeZone?: string;\n    /** What the values look like. Offered, never applied: you choose the type. */\n    suggestion?: {\n        type: ColumnType;\n        scale?: number;\n        reason: string;\n    };\n}"
+      "signature": "interface Column {\n    /** Unique within the source: the header text, or `header#position` when the header is repeated. */\n    key: string;\n    /** The header as written (or `Column 1` when the file has no header row). */\n    header: string;\n    /** Position among the columns. */\n    index: number;\n    type: ColumnType;\n    /** Decimal places, for `decimal` columns. */\n    scale?: number;\n    timeZone?: string;\n    /** What the values look like. Offered, never applied: you choose the type. */\n    suggestion?: {\n        type: ColumnType;\n        scale?: number;\n        reason: string;\n    };\n}",
+      "summary": "A column of the data: its key, header, type and, for decimal, its scale."
     },
     {
       "name": "ColumnSpec",
@@ -810,10 +961,13 @@
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
       "signature": "interface ColumnSpec {\n    type?: ColumnType;\n    /**\n     * Decimal places of a `decimal` column. Values with more places are invalid. When left out, the most places in the first rows\n     * (`sampleRows`), never fewer than 2 and never more than 20, which leaves room for 18 whole digits in later rows.\n     */\n    scale?: number;\n    /** For dates without an offset: flag times that do not exist (clocks going forward) or happen twice. */\n    timeZone?: string;\n    /** Text that means true or false in a `boolean` column, ignoring case. Default: true/yes/1 and false/no/0. */\n    trueValues?: string[];\n    falseValues?: string[];\n}",
+      "summary": "How to read a column. A decimal column needs its scale, or its values are rounded.",
       "traps": [
         {
           "id": "decimal-without-scale",
-          "text": "A decimal column with no scale has its scale guessed from the first rows, and later values with more places are invalid and left out of sums. Declare { type: 'decimal', scale: N }."
+          "text": "A decimal column with no scale has its scale guessed from the first rows, and later values with more places are invalid and left out of sums. Declare { type: 'decimal', scale: N }.",
+          "level": "required",
+          "rule": "hooklink/decimal-without-scale"
         }
       ],
       "review": [
@@ -825,119 +979,136 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' | 'date'"
+      "signature": "type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' | 'date'",
+      "summary": "The type of a column’s values."
     },
     {
       "name": "DataRow",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface DataRow {\n    /** Position among all rows of the source, before any filter or sort. Stable; use it to address edits. */\n    row: number;\n    /** Identity that survives sorting, filtering and paging: `file:record`, or the id column's text. */\n    id: string;\n    /** The record's position in its file, starting at 1 (the header is not counted). */\n    record: number;\n    /** Which file it came from, when several were added together. */\n    file: number;\n    /** The text of each requested column, as in the file or as edited. Nothing is rounded or reformatted. */\n    cells: string[];\n    /** Positions in `cells` that have been edited. */\n    edited?: number[];\n}"
+      "signature": "interface DataRow {\n    /** Position among all rows of the source, before any filter or sort. Stable; use it to address edits. */\n    row: number;\n    /** Identity that survives sorting, filtering and paging: `file:record`, or the id column's text. */\n    id: string;\n    /** The record's position in its file, starting at 1 (the header is not counted). */\n    record: number;\n    /** Which file it came from, when several were added together. */\n    file: number;\n    /** The text of each requested column, as in the file or as edited. Nothing is rounded or reformatted. */\n    cells: string[];\n    /** Positions in `cells` that have been edited. */\n    edited?: number[];\n}",
+      "summary": "One row: its cells as text, and where it came from."
     },
     {
       "name": "DataSource",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface DataSource {\n    readonly capabilities: DataSourceCapabilities;\n    subscribe(listener: () => void): () => void;\n    getSnapshot(): Snapshot;\n    getRows(query: Query, range: {\n        offset: number;\n        limit: number;\n        columns?: string[];\n    }, options?: RequestOptions): Promise<Rows>;\n    stats?(column: string, query: Query, options?: RequestOptions & {\n        unique?: boolean;\n    }): Promise<Stats & {\n        revision: number;\n    }>;\n    aggregate?(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{\n        revision: number;\n        groups: AggregateRow[];\n        truncated: boolean;\n    }>;\n    /** Reduces the rows a query matches to the numbers a chart draws: downsampled series, bins, a sample, candles. */\n    chart?(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;\n    edit?: {\n        apply(patches: Patch[], options?: {\n            revision?: number;\n        }): Promise<EditResult>;\n        undo(): Promise<EditResult>;\n        redo(): Promise<EditResult>;\n    };\n    export?(query: Query, options?: ExportOptions): ReadableStream<Uint8Array>;\n    /** Sets the type of a column. Rows are re-read lazily. */\n    setColumnType?(column: string, spec: ColumnSpec | ColumnType): Promise<void>;\n    dispose(): void;\n}"
+      "signature": "interface DataSource {\n    readonly capabilities: DataSourceCapabilities;\n    subscribe(listener: () => void): () => void;\n    getSnapshot(): Snapshot;\n    getRows(query: Query, range: {\n        offset: number;\n        limit: number;\n        columns?: string[];\n    }, options?: RequestOptions): Promise<Rows>;\n    stats?(column: string, query: Query, options?: RequestOptions & {\n        unique?: boolean;\n    }): Promise<Stats & {\n        revision: number;\n    }>;\n    aggregate?(spec: AggregateSpec, query: Query, options?: RequestOptions): Promise<{\n        revision: number;\n        groups: AggregateRow[];\n        truncated: boolean;\n    }>;\n    /** Reduces the rows a query matches to the numbers a chart draws: downsampled series, bins, a sample, candles. */\n    chart?(spec: ChartSpec, query: Query, options?: RequestOptions): Promise<ChartResult>;\n    edit?: {\n        apply(patches: Patch[], options?: {\n            revision?: number;\n        }): Promise<EditResult>;\n        undo(): Promise<EditResult>;\n        redo(): Promise<EditResult>;\n    };\n    export?(query: Query, options?: ExportOptions): ReadableStream<Uint8Array>;\n    /** Sets the type of a column. Rows are re-read lazily. */\n    setColumnType?(column: string, spec: ColumnSpec | ColumnType): Promise<void>;\n    dispose(): void;\n}",
+      "summary": "What holds the data and answers queries: the worker source, the engine, or your own."
     },
     {
       "name": "DataSourceCapabilities",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface DataSourceCapabilities {\n    edit: boolean;\n    export: boolean;\n    aggregate: boolean;\n    /** True when the rows can change under you (a server push). Files are not live. */\n    live: boolean;\n}"
+      "signature": "interface DataSourceCapabilities {\n    edit: boolean;\n    export: boolean;\n    aggregate: boolean;\n    /** True when the rows can change under you (a server push). Files are not live. */\n    live: boolean;\n}",
+      "summary": "What a data source can do."
     },
     {
       "name": "DataSourceOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "type DataSourceOptions = OpenOptions & SourceOptions & {\n    /**\n     * Makes the source. The default runs the engine in a Web Worker. Pass `createInlineSource` from\n     * \"@koiwu/react-hooklink-data/engine\" for tests, or your own source (a server, for example).\n     * Changing this function does not reopen the files.\n     */\n    create?: (files: File[], options: OpenOptions & SourceOptions) => DataSource;\n}"
+      "signature": "type DataSourceOptions = OpenOptions & SourceOptions & {\n    /**\n     * Makes the source. The default runs the engine in a Web Worker. Pass `createInlineSource` from\n     * \"@koiwu/react-hooklink-data/engine\" for tests, or your own source (a server, for example).\n     * Changing this function does not reopen the files.\n     */\n    create?: (files: File[], options: OpenOptions & SourceOptions) => DataSource;\n}",
+      "summary": "The options of useDataSource."
     },
     {
       "name": "DataViewStateOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface DataViewStateOptions {\n    pageSize?: number;\n    sort?: SortSpec[];\n    filters?: Filter[];\n    search?: string;\n}"
+      "signature": "interface DataViewStateOptions {\n    pageSize?: number;\n    sort?: SortSpec[];\n    filters?: Filter[];\n    search?: string;\n}",
+      "summary": "The options of useDataViewState."
     },
     {
       "name": "Direction",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "type Direction = 'asc' | 'desc'"
+      "signature": "type Direction = 'asc' | 'desc'",
+      "summary": "Ascending or descending."
     },
     {
       "name": "EditResult",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface EditResult {\n    revision: number;\n    applied: number;\n}"
+      "signature": "interface EditResult {\n    revision: number;\n    applied: number;\n}",
+      "summary": "The outcome of an edit: the new revision and how many cells changed."
     },
     {
       "name": "ErrorInfo",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface ErrorInfo {\n    code: ErrorCode;\n    message: string;\n    /** The file the problem is in, by name. */\n    file?: string;\n    /** The record number, counting from 0 in the file. */\n    row?: number;\n    column?: string;\n}"
+      "signature": "interface ErrorInfo {\n    code: ErrorCode;\n    message: string;\n    /** The file the problem is in, by name. */\n    file?: string;\n    /** The record number, counting from 0 in the file. */\n    row?: number;\n    column?: string;\n}",
+      "summary": "The details of a data error: a code, a message and where it happened."
     },
     {
       "name": "ExportOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface ExportOptions {\n    format?: 'csv' | 'json';\n    /** `safe` (default) is made for spreadsheets: formulas are defused. `raw` writes the values as they are. */\n    mode?: 'safe' | 'raw';\n    /** Which columns, in what order. Default: all. */\n    columns?: string[];\n    delimiter?: string;\n    /** A byte order mark at the start of a CSV, so spreadsheets read it as UTF-8. Default: on for `safe`. */\n    bom?: boolean;\n    signal?: AbortSignal;\n}"
+      "signature": "interface ExportOptions {\n    format?: 'csv' | 'json';\n    /** `safe` (default) is made for spreadsheets: formulas are defused. `raw` writes the values as they are. */\n    mode?: 'safe' | 'raw';\n    /** Which columns, in what order. Default: all. */\n    columns?: string[];\n    delimiter?: string;\n    /** A byte order mark at the start of a CSV, so spreadsheets read it as UTF-8. Default: on for `safe`. */\n    bom?: boolean;\n    signal?: AbortSignal;\n}",
+      "summary": "What an export writes. CSV is made safe for spreadsheets unless mode is raw."
     },
     {
       "name": "FileSummary",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface FileSummary {\n    name: string;\n    size: number;\n    format: Format;\n    /** Records found, records kept as rows, and records left out because they are malformed. */\n    records: number;\n    rows: number;\n    rejected: number;\n    blank: number;\n}"
+      "signature": "interface FileSummary {\n    name: string;\n    size: number;\n    format: Format;\n    /** Records found, records kept as rows, and records left out because they are malformed. */\n    records: number;\n    rows: number;\n    rejected: number;\n    blank: number;\n}",
+      "summary": "What was read from one file, including the rows rejected."
     },
     {
       "name": "Filter",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Filter {\n    column: string;\n    op: FilterOp;\n    /** The operand, as text: it is read the way the column reads its own values. */\n    value?: string;\n    /** The upper end of `between`. */\n    value2?: string;\n    /** For `in`. */\n    values?: string[];\n    /** Text operators ignore case unless this is true. */\n    caseSensitive?: boolean;\n    /** Keep the rows that do NOT match. */\n    not?: boolean;\n}"
+      "signature": "interface Filter {\n    column: string;\n    op: FilterOp;\n    /** The operand, as text: it is read the way the column reads its own values. */\n    value?: string;\n    /** The upper end of `between`. */\n    value2?: string;\n    /** For `in`. */\n    values?: string[];\n    /** Text operators ignore case unless this is true. */\n    caseSensitive?: boolean;\n    /** Keep the rows that do NOT match. */\n    not?: boolean;\n}",
+      "summary": "One condition on one column."
     },
     {
       "name": "FilterOp",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "type FilterOp = 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'in' | 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'between' | 'isTrue' | 'isFalse' | 'isPresent' | 'isMissing' | 'isInvalid'"
+      "signature": "type FilterOp = 'contains' | 'equals' | 'startsWith' | 'endsWith' | 'in' | 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'between' | 'isTrue' | 'isFalse' | 'isPresent' | 'isMissing' | 'isInvalid'",
+      "summary": "How a filter compares."
     },
     {
       "name": "Format",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "type Format = 'csv' | 'tsv' | 'ndjson' | 'json'"
+      "signature": "type Format = 'csv' | 'tsv' | 'ndjson' | 'json'",
+      "summary": "The file formats the engine reads."
     },
     {
       "name": "Issue",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    column?: string;\n    message: string;\n}"
+      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    column?: string;\n    message: string;\n}",
+      "summary": "A problem found while reading a file."
     },
     {
       "name": "IssueKind",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "type IssueKind = 'ragged' | 'unclosed-quote' | 'invalid-record' | 'not-object' | 'duplicate-id' | 'missing-id' | 'blank' | 'truncated' | 'trailing-data' | 'loose-value' | 'duplicate-header' | 'empty-header' | 'unknown-field'"
+      "signature": "type IssueKind = 'ragged' | 'unclosed-quote' | 'invalid-record' | 'not-object' | 'duplicate-id' | 'missing-id' | 'blank' | 'truncated' | 'trailing-data' | 'loose-value' | 'duplicate-header' | 'empty-header' | 'unknown-field'",
+      "summary": "The kind of problem found while reading a file."
     },
     {
       "name": "Issues",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Issues {\n    /** The first problems, capped, so a hostile file cannot fill memory with messages. */\n    items: Issue[];\n    /** How many there were of each kind, always complete. */\n    counts: Partial<Record<IssueKind, number>>;\n    /** True when `items` stopped before the end. */\n    capped: boolean;\n}"
+      "signature": "interface Issues {\n    /** The first problems, capped, so a hostile file cannot fill memory with messages. */\n    items: Issue[];\n    /** How many there were of each kind, always complete. */\n    counts: Partial<Record<IssueKind, number>>;\n    /** True when `items` stopped before the end. */\n    capped: boolean;\n}",
+      "summary": "The problems found while reading, with counts."
     },
     {
       "name": "Limits",
@@ -960,49 +1131,62 @@
           "status": "needs-changes",
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
-      }
+      },
+      "serverRendering": "A constant; safe anywhere.",
+      "review": [
+        "No more columns than this are asked of useDataSummaries at once."
+      ],
+      "example": "import { MAX_SUMMARY_COLUMNS } from '@koiwu/react-hooklink-data/react';\n\n// useDataSummaries takes at most this many columns at once.\nexport const columnsToSummarise = (all: string[]) => all.slice(0, MAX_SUMMARY_COLUMNS);",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "OpenOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface OpenOptions {\n    /** Override what the file name and first bytes say. */\n    format?: Format;\n    /** Default: found from the first rows. */\n    delimiter?: string;\n    /** Whether the first row of a CSV is the header. Default true. */\n    header?: boolean;\n    /** Types by column key or by header. */\n    columns?: Record<string, ColumnSpec | ColumnType>;\n    /** Several files: `separate` is the hook's job (one source each); `append` joins them as one table. */\n    append?: boolean;\n    /** A column whose text identifies a row. Default: file and record number. */\n    idColumn?: string;\n    /** Derived data above this many bytes is refused, not allocated. Default 256 MB. */\n    memoryBudget?: number;\n    limits?: Partial<Limits>;\n    /** For `suggestion`s, and the scale of a `decimal` column declared without one: how many rows to look at. Default 1,000. */\n    sampleRows?: number;\n    /** Most edits kept for undo, in bytes. Default 32 MB. */\n    historyBytes?: number;\n}"
+      "signature": "interface OpenOptions {\n    /** Override what the file name and first bytes say. */\n    format?: Format;\n    /** Default: found from the first rows. */\n    delimiter?: string;\n    /** Whether the first row of a CSV is the header. Default true. */\n    header?: boolean;\n    /** Types by column key or by header. */\n    columns?: Record<string, ColumnSpec | ColumnType>;\n    /** Several files: `separate` is the hook's job (one source each); `append` joins them as one table. */\n    append?: boolean;\n    /** A column whose text identifies a row. Default: file and record number. */\n    idColumn?: string;\n    /** Derived data above this many bytes is refused, not allocated. Default 256 MB. */\n    memoryBudget?: number;\n    limits?: Partial<Limits>;\n    /** For `suggestion`s, and the scale of a `decimal` column declared without one: how many rows to look at. Default 1,000. */\n    sampleRows?: number;\n    /** Most edits kept for undo, in bytes. Default 32 MB. */\n    historyBytes?: number;\n}",
+      "summary": "How files are opened: format, column types and limits."
     },
     {
       "name": "Page",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Page {\n    offset: number;\n    limit: number;\n    /** Column keys to return; default all. */\n    columns?: string[];\n}"
+      "signature": "interface Page {\n    offset: number;\n    limit: number;\n    /** Column keys to return; default all. */\n    columns?: string[];\n}",
+      "summary": "Which rows of the result to return."
     },
     {
       "name": "Patch",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Patch {\n    /** `DataRow.row`. */\n    row: number;\n    column: string;\n    value: string;\n    /** What the editor showed. When given and the cell has changed since, the edit is refused as stale. */\n    expected?: string;\n}"
+      "signature": "interface Patch {\n    /** `DataRow.row`. */\n    row: number;\n    column: string;\n    value: string;\n    /** What the editor showed. When given and the cell has changed since, the edit is refused as stale. */\n    expected?: string;\n}",
+      "summary": "One cell edit."
     },
     {
       "name": "Query",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n}"
+      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n}",
+      "summary": "Which rows, in what order: sort, filters and search."
     },
     {
       "name": "RequestOptions",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface RequestOptions {\n    signal?: AbortSignal;\n}"
+      "signature": "interface RequestOptions {\n    signal?: AbortSignal;\n}",
+      "summary": "Options of one request to a data source: a signal that cancels it."
     },
     {
       "name": "Rows",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Rows {\n    /** The revision these rows were read at. Compare with the snapshot's: if they differ, the rows are stale. */\n    revision: number;\n    /** How many rows match the query. */\n    total: number;\n    offset: number;\n    /** The keys of the columns, in the order of each row's `cells`. */\n    columns: string[];\n    rows: DataRow[];\n    /** True while the file is still being read and these rows come from its beginning only. */\n    partial?: boolean;\n}"
+      "signature": "interface Rows {\n    /** The revision these rows were read at. Compare with the snapshot's: if they differ, the rows are stale. */\n    revision: number;\n    /** How many rows match the query. */\n    total: number;\n    offset: number;\n    /** The keys of the columns, in the order of each row's `cells`. */\n    columns: string[];\n    rows: DataRow[];\n    /** True while the file is still being read and these rows come from its beginning only. */\n    partial?: boolean;\n}",
+      "summary": "A page of rows, with the total that match."
     },
     {
       "name": "SavedView",
@@ -1017,42 +1201,48 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface SavedViewOptions {\n    /** Where it is kept under. */\n    key: string;\n    /** Default: `localStorage` when there is one. */\n    storage?: ViewStorage | null;\n    /**\n     * The columns whose filter values may be kept. Default none: a filter value is often what a person typed, so it is\n     * kept only for columns you name. The sort and page size are always kept; the search text is kept with `search: true`.\n     */\n    filterColumns?: string[];\n    search?: boolean;\n    /** Your own settings to keep and give back. */\n    extra?: unknown;\n    /** Called with `extra` when a view is restored. */\n    onRestoreExtra?: (extra: unknown) => void;\n    /** Keep the view whenever it changes, after it has been still for this many milliseconds. Default: only when `save()` is called. */\n    autoSave?: number | false;\n}"
+      "signature": "interface SavedViewOptions {\n    /** Where it is kept under. */\n    key: string;\n    /** Default: `localStorage` when there is one. */\n    storage?: ViewStorage | null;\n    /**\n     * The columns whose filter values may be kept. Default none: a filter value is often what a person typed, so it is\n     * kept only for columns you name. The sort and page size are always kept; the search text is kept with `search: true`.\n     */\n    filterColumns?: string[];\n    search?: boolean;\n    /** Your own settings to keep and give back. */\n    extra?: unknown;\n    /** Called with `extra` when a view is restored. */\n    onRestoreExtra?: (extra: unknown) => void;\n    /** Keep the view whenever it changes, after it has been still for this many milliseconds. Default: only when `save()` is called. */\n    autoSave?: number | false;\n}",
+      "summary": "The options of useSavedView."
     },
     {
       "name": "Selection",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Selection {\n    /** False: `ids` are the selected rows. True: every row the query matches is selected except `ids`. */\n    all: boolean;\n    ids: ReadonlySet<string>;\n    isSelected(id: string): boolean;\n    /** How many rows are selected, given how many the query matches. */\n    count(total: number): number;\n}"
+      "signature": "interface Selection {\n    /** False: `ids` are the selected rows. True: every row the query matches is selected except `ids`. */\n    all: boolean;\n    ids: ReadonlySet<string>;\n    isSelected(id: string): boolean;\n    /** How many rows are selected, given how many the query matches. */\n    count(total: number): number;\n}",
+      "summary": "The rows chosen in a table, as ids, or all of them."
     },
     {
       "name": "Snapshot",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Snapshot {\n    status: Status;\n    /** Counts up whenever what the rows show could change: opening, edits, undo and redo. */\n    revision: number;\n    columns: Column[];\n    /** Rows in the source, before any filter. While opening it is a lower bound. */\n    rowCount: number;\n    /** 0 to 1 while opening. */\n    progress: number;\n    files: FileSummary[];\n    issues: Issues;\n    /** True when some records were left out, or the file was cut short. The table is not the whole file. */\n    incomplete: boolean;\n    error: ErrorInfo | null;\n    /** Memory the engine has counted against its budget, its highest value, and the budget. */\n    memory: {\n        used: number;\n        peak: number;\n        limit: number;\n    };\n    edits: {\n        count: number;\n        canUndo: boolean;\n        canRedo: boolean;\n    };\n    /** Columns whose values have warnings (dates in a clock change, for example). */\n    warnings: Record<string, number>;\n    /** How many times the worker was ended and replaced (it crashed, or did not stop when asked). */\n    restarts?: number;\n}"
+      "signature": "interface Snapshot {\n    status: Status;\n    /** Counts up whenever what the rows show could change: opening, edits, undo and redo. */\n    revision: number;\n    columns: Column[];\n    /** Rows in the source, before any filter. While opening it is a lower bound. */\n    rowCount: number;\n    /** 0 to 1 while opening. */\n    progress: number;\n    files: FileSummary[];\n    issues: Issues;\n    /** True when some records were left out, or the file was cut short. The table is not the whole file. */\n    incomplete: boolean;\n    error: ErrorInfo | null;\n    /** Memory the engine has counted against its budget, its highest value, and the budget. */\n    memory: {\n        used: number;\n        peak: number;\n        limit: number;\n    };\n    edits: {\n        count: number;\n        canUndo: boolean;\n        canRedo: boolean;\n    };\n    /** Columns whose values have warnings (dates in a clock change, for example). */\n    warnings: Record<string, number>;\n    /** How many times the worker was ended and replaced (it crashed, or did not stop when asked). */\n    restarts?: number;\n}",
+      "summary": "A data source’s current state: status, columns, row count and issues."
     },
     {
       "name": "SortSpec",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface SortSpec {\n    column: string;\n    direction?: Direction;\n    /** `locale` (default), `natural` (numbers inside text in order) or `code` (code-unit order, fastest). */\n    collation?: Collation;\n}"
+      "signature": "interface SortSpec {\n    column: string;\n    direction?: Direction;\n    /** `locale` (default), `natural` (numbers inside text in order) or `code` (code-unit order, fastest). */\n    collation?: Collation;\n}",
+      "summary": "One column to sort by."
     },
     {
       "name": "Stats",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Stats {\n    /** Rows counted: those with a usable value. */\n    count: number;\n    missing: number;\n    invalid: number;\n    /** The source text of the smallest and largest values. Null when there are none. */\n    min: string | null;\n    max: string | null;\n    /** Exact for integers and decimals; floating point (compensated) for `number`. Null for text and booleans. */\n    sum: string | null;\n    mean: string | null;\n    /** Distinct values. Only when asked for. */\n    unique?: number;\n    /** Booleans. */\n    trueCount?: number;\n}"
+      "signature": "interface Stats {\n    /** Rows counted: those with a usable value. */\n    count: number;\n    missing: number;\n    invalid: number;\n    /** The source text of the smallest and largest values. Null when there are none. */\n    min: string | null;\n    max: string | null;\n    /** Exact for integers and decimals; floating point (compensated) for `number`. Null for text and booleans. */\n    sum: string | null;\n    mean: string | null;\n    /** Distinct values. Only when asked for. */\n    unique?: number;\n    /** Booleans. */\n    trueCount?: number;\n}",
+      "summary": "Figures of one column. Sums and means are exact text, not numbers."
     },
     {
       "name": "Status",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "type Status = 'idle' | 'opening' | 'ready' | 'error'"
+      "signature": "type Status = 'idle' | 'opening' | 'ready' | 'error'",
+      "summary": "Where a data source is in opening its files."
     },
     {
       "name": "useChartData",
@@ -1069,16 +1259,22 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
       },
+      "serverRendering": "Returns no result and loading false; queries run in the browser.",
       "review": [
         "null is passed for the spec while there is nothing to draw yet."
-      ]
+      ],
+      "example": "import { useChartData, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function AmountsOverTime({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const { chart, loading } = useChartData(data, { kind: 'series', x: 'date', y: 'amount', buckets: 100 });\n  if (chart?.kind !== 'series') return <p>{loading ? 'Loading' : 'No data'}</p>;\n  return <p>{chart.points.length} points to draw</p>;\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "UseChartData",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseChartData {\n    /** The reduced numbers for the spec, or null before the first answer or when the source cannot chart. */\n    chart: ChartResult | null;\n    loading: boolean;\n    /** `chart` answers an earlier spec or query and a newer answer is loading. */\n    stale: boolean;\n    error: Error | null;\n}"
+      "signature": "interface UseChartData {\n    /** The reduced numbers for the spec, or null before the first answer or when the source cannot chart. */\n    chart: ChartResult | null;\n    loading: boolean;\n    /** `chart` answers an earlier spec or query and a newer answer is loading. */\n    stale: boolean;\n    error: Error | null;\n}",
+      "example": "import { useChartData, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function AmountsOverTime({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const { chart, loading } = useChartData(data, { kind: 'series', x: 'date', y: 'amount', buckets: 100 });\n  if (chart?.kind !== 'series') return <p>{loading ? 'Loading' : 'No data'}</p>;\n  return <p>{chart.points.length} points to draw</p>;\n}",
+      "summary": "What useChartData returns."
     },
     {
       "name": "useChartDataSet",
@@ -1095,16 +1291,22 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
       },
+      "serverRendering": "Returns no result and loading false; queries run in the browser.",
       "review": [
         "There are at most 12 specs, and they share one query."
-      ]
+      ],
+      "example": "import { useChartDataSet, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function TwoCharts({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  // Both are computed from the same revision of the data, so they never disagree.\n  const { charts } = useChartDataSet(data, [\n    { kind: 'histogram', column: 'amount', bins: 20 },\n    { kind: 'scatter', x: 'quantity', y: 'amount' },\n  ]);\n  return <p>{charts?.length ?? 0} charts ready</p>;\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "UseChartDataSet",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseChartDataSet {\n    /** One answer per spec, in order; null before the first. */\n    charts: ChartResult[] | null;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}"
+      "signature": "interface UseChartDataSet {\n    /** One answer per spec, in order; null before the first. */\n    charts: ChartResult[] | null;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}",
+      "example": "import { useChartDataSet, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function TwoCharts({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  // Both are computed from the same revision of the data, so they never disagree.\n  const { charts } = useChartDataSet(data, [\n    { kind: 'histogram', column: 'amount', bins: 20 },\n    { kind: 'scatter', x: 'quantity', y: 'amount' },\n  ]);\n  return <p>{charts?.length ?? 0} charts ready</p>;\n}",
+      "summary": "What useChartDataSet returns."
     },
     {
       "name": "useDataGroups",
@@ -1121,22 +1323,29 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
       },
+      "serverRendering": "Returns no result and loading false; queries run in the browser.",
       "traps": [
         {
           "id": "sum-as-number",
-          "text": "Group sums and means come back as exact text. Turning them into JavaScript numbers rounds them: show the text."
+          "text": "Group sums and means come back as exact text. Turning them into JavaScript numbers rounds them: show the text.",
+          "level": "required",
+          "rule": "hooklink/sum-as-number"
         }
       ],
       "review": [
         "Sums and means are shown as the text the engine returns, not passed through Number()."
-      ]
+      ],
+      "example": "import { useDataGroups, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function ByCustomer({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  const { groups } = useDataGroups(data, { groupBy: 'customer', measures: [{ column: 'amount', fn: 'sum' }], limit: 10 });\n  return (\n    <ul>\n      {groups?.map((group) => (\n        <li key={group.key}>\n          {group.key}: {group.values[0]}\n        </li>\n      ))}\n    </ul>\n  );\n}",
+      "sensitive": []
     },
     {
       "name": "UseDataGroups",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseDataGroups {\n    groups: AggregateRow[] | null;\n    /** There are more groups than `limit`; only the first are returned. */\n    truncated: boolean;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}"
+      "signature": "interface UseDataGroups {\n    groups: AggregateRow[] | null;\n    /** There are more groups than `limit`; only the first are returned. */\n    truncated: boolean;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}",
+      "example": "import { useDataGroups, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function ByCustomer({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  const { groups } = useDataGroups(data, { groupBy: 'customer', measures: [{ column: 'amount', fn: 'sum' }], limit: 10 });\n  return (\n    <ul>\n      {groups?.map((group) => (\n        <li key={group.key}>\n          {group.key}: {group.values[0]}\n        </li>\n      ))}\n    </ul>\n  );\n}",
+      "summary": "What useDataGroups returns."
     },
     {
       "name": "useDataHistory",
@@ -1153,16 +1362,22 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
       },
+      "serverRendering": "Returns nothing to undo or redo.",
       "review": [
         "Cells the engine refused, with their reasons, are shown to the person."
-      ]
+      ],
+      "example": "import { useDataHistory, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function EditCell({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const history = useDataHistory(data);\n  return (\n    <>\n      <button type=\"button\" disabled={history.busy} onClick={() => void history.apply([{ row: 0, column: 'customer', value: 'Ada' }])}>\n        Rename the first customer\n      </button>\n      <button type=\"button\" disabled={!history.canUndo} onClick={() => void history.undo()}>\n        Undo\n      </button>\n    </>\n  );\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "UseDataHistory",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseDataHistory {\n    /** Edits made and not undone. */\n    count: number;\n    canUndo: boolean;\n    canRedo: boolean;\n    /** An edit, undo or redo is on its way. */\n    busy: boolean;\n    apply(patches: Patch[], options?: {\n        revision?: number;\n    }): Promise<EditResult>;\n    undo(): Promise<EditResult>;\n    redo(): Promise<EditResult>;\n}"
+      "signature": "interface UseDataHistory {\n    /** Edits made and not undone. */\n    count: number;\n    canUndo: boolean;\n    canRedo: boolean;\n    /** An edit, undo or redo is on its way. */\n    busy: boolean;\n    apply(patches: Patch[], options?: {\n        revision?: number;\n    }): Promise<EditResult>;\n    undo(): Promise<EditResult>;\n    redo(): Promise<EditResult>;\n}",
+      "example": "import { useDataHistory, useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function EditCell({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const history = useDataHistory(data);\n  return (\n    <>\n      <button type=\"button\" disabled={history.busy} onClick={() => void history.apply([{ row: 0, column: 'customer', value: 'Ada' }])}>\n        Rename the first customer\n      </button>\n      <button type=\"button\" disabled={!history.canUndo} onClick={() => void history.undo()}>\n        Undo\n      </button>\n    </>\n  );\n}",
+      "summary": "What useDataHistory returns."
     },
     {
       "name": "useDataSource",
@@ -1179,16 +1394,22 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
       },
+      "serverRendering": "Returns an empty snapshot and no source; the source and its worker are made in the browser.",
       "review": [
         "It is called where the source should live as long as the component that shows it."
-      ]
+      ],
+      "example": "import { useState } from 'react';\nimport { useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function OpenFile() {\n  const [files, setFiles] = useState<File[] | null>(null);\n  const data = useDataSource(files);\n  return (\n    <>\n      <input type=\"file\" accept=\".csv,.json\" aria-label=\"Data file\" onChange={(e) => setFiles([...(e.target.files ?? [])])} />\n      <p>\n        {data.snapshot.status}: {data.snapshot.rowCount} rows\n      </p>\n    </>\n  );\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "UseDataSource",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseDataSource {\n    /** The source to read from, or null before any files are given. */\n    source: DataSource | null;\n    snapshot: Snapshot;\n    /** True while a new source is opening and the previous one is still shown. */\n    switching: boolean;\n}"
+      "signature": "interface UseDataSource {\n    /** The source to read from, or null before any files are given. */\n    source: DataSource | null;\n    snapshot: Snapshot;\n    /** True while a new source is opening and the previous one is still shown. */\n    switching: boolean;\n}",
+      "example": "import { useState } from 'react';\nimport { useDataSource } from '@koiwu/react-hooklink-data/react';\n\nexport default function OpenFile() {\n  const [files, setFiles] = useState<File[] | null>(null);\n  const data = useDataSource(files);\n  return (\n    <>\n      <input type=\"file\" accept=\".csv,.json\" aria-label=\"Data file\" onChange={(e) => setFiles([...(e.target.files ?? [])])} />\n      <p>\n        {data.snapshot.status}: {data.snapshot.rowCount} rows\n      </p>\n    </>\n  );\n}",
+      "summary": "What useDataSource returns."
     },
     {
       "name": "useDataSummaries",
@@ -1205,22 +1426,29 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
       },
+      "serverRendering": "Returns no result and loading false; queries run in the browser.",
       "traps": [
         {
           "id": "sum-as-number",
-          "text": "A sum or mean comes back as exact text. Turning it into a JavaScript number with Number() or parseFloat rounds it: show the text."
+          "text": "A sum or mean comes back as exact text. Turning it into a JavaScript number with Number() or parseFloat rounds it: show the text.",
+          "level": "required",
+          "rule": "hooklink/sum-as-number"
         }
       ],
       "review": [
         "Sums and means are shown as the text the engine returns, not passed through Number()."
-      ]
+      ],
+      "example": "import { useDataSource, useDataSummaries } from '@koiwu/react-hooklink-data/react';\n\nexport default function Ranges({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const { stats } = useDataSummaries(data, ['date', 'amount']);\n  return (\n    <ul>\n      {Object.entries(stats ?? {}).map(([column, s]) => (\n        <li key={column}>\n          {column}: {s.min} to {s.max}, {s.missing} missing\n        </li>\n      ))}\n    </ul>\n  );\n}",
+      "sensitive": []
     },
     {
       "name": "UseDataSummaries",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseDataSummaries {\n    /** Statistics by column key. */\n    stats: Record<string, Stats> | null;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}"
+      "signature": "interface UseDataSummaries {\n    /** Statistics by column key. */\n    stats: Record<string, Stats> | null;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}",
+      "example": "import { useDataSource, useDataSummaries } from '@koiwu/react-hooklink-data/react';\n\nexport default function Ranges({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const { stats } = useDataSummaries(data, ['date', 'amount']);\n  return (\n    <ul>\n      {Object.entries(stats ?? {}).map(([column, s]) => (\n        <li key={column}>\n          {column}: {s.min} to {s.max}, {s.missing} missing\n        </li>\n      ))}\n    </ul>\n  );\n}",
+      "summary": "What useDataSummaries returns."
     },
     {
       "name": "useDataSummary",
@@ -1237,22 +1465,29 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
       },
+      "serverRendering": "Returns no result and loading false; queries run in the browser.",
       "traps": [
         {
           "id": "sum-as-number",
-          "text": "A sum or mean comes back as exact text. Turning it into a JavaScript number with Number() or parseFloat rounds it: show the text."
+          "text": "A sum or mean comes back as exact text. Turning it into a JavaScript number with Number() or parseFloat rounds it: show the text.",
+          "level": "required",
+          "rule": "hooklink/sum-as-number"
         }
       ],
       "review": [
         "Sums and means are shown as the text the engine returns, not passed through Number()."
-      ]
+      ],
+      "example": "import { useDataSource, useDataSummary } from '@koiwu/react-hooklink-data/react';\n\nexport default function Total({ files = null }: { files?: File[] | null }) {\n  // A money column is decimal with its scale, so the sum is exact.\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  const { stats } = useDataSummary(data, 'amount');\n  // Show the text the engine returns. Number(stats.sum) would round it.\n  return <p>Total: {stats?.sum ?? '…'}</p>;\n}",
+      "sensitive": []
     },
     {
       "name": "UseDataSummary",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseDataSummary {\n    stats: (Stats & {\n        revision: number;\n    }) | null;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}"
+      "signature": "interface UseDataSummary {\n    stats: (Stats & {\n        revision: number;\n    }) | null;\n    loading: boolean;\n    stale: boolean;\n    error: Error | null;\n}",
+      "example": "import { useDataSource, useDataSummary } from '@koiwu/react-hooklink-data/react';\n\nexport default function Total({ files = null }: { files?: File[] | null }) {\n  // A money column is decimal with its scale, so the sum is exact.\n  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 } } });\n  const { stats } = useDataSummary(data, 'amount');\n  // Show the text the engine returns. Number(stats.sum) would round it.\n  return <p>Total: {stats?.sum ?? '…'}</p>;\n}",
+      "summary": "What useDataSummary returns."
     },
     {
       "name": "useDataView",
@@ -1269,16 +1504,22 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
       },
+      "serverRendering": "Returns no result and loading false; queries run in the browser.",
       "review": [
         "loading, stale and error are shown, since the rows on screen stay from the earlier query until the new ones arrive."
-      ]
+      ],
+      "example": "import { useDataSource, useDataView } from '@koiwu/react-hooklink-data/react';\n\nexport default function FirstRows({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const view = useDataView(data, { sort: [{ column: 'date', direction: 'desc' }] }, { offset: 0, limit: 20 });\n  if (view.error) return <p role=\"alert\">{view.error.message}</p>;\n  return (\n    <table aria-label=\"Payments\">\n      <tbody>\n        {view.rows.map((row) => (\n          <tr key={row.id}>\n            {row.cells.map((cell, i) => (\n              <td key={view.columns[i]}>{cell}</td>\n            ))}\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  );\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "UseDataView",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseDataView {\n    /** The latest answer, or null before the first. */\n    result: Rows | null;\n    rows: DataRow[];\n    /** How many rows match the query (before paging). */\n    total: number;\n    /** Column keys of `rows[i].cells`, in order. */\n    columns: string[];\n    /** True while the file is still opening and only its first rows are shown. */\n    partial: boolean;\n    loading: boolean;\n    /** `rows` belong to an earlier query or page and a newer answer is loading. */\n    stale: boolean;\n    error: Error | null;\n}"
+      "signature": "interface UseDataView {\n    /** The latest answer, or null before the first. */\n    result: Rows | null;\n    rows: DataRow[];\n    /** How many rows match the query (before paging). */\n    total: number;\n    /** Column keys of `rows[i].cells`, in order. */\n    columns: string[];\n    /** True while the file is still opening and only its first rows are shown. */\n    partial: boolean;\n    loading: boolean;\n    /** `rows` belong to an earlier query or page and a newer answer is loading. */\n    stale: boolean;\n    error: Error | null;\n}",
+      "example": "import { useDataSource, useDataView } from '@koiwu/react-hooklink-data/react';\n\nexport default function FirstRows({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const view = useDataView(data, { sort: [{ column: 'date', direction: 'desc' }] }, { offset: 0, limit: 20 });\n  if (view.error) return <p role=\"alert\">{view.error.message}</p>;\n  return (\n    <table aria-label=\"Payments\">\n      <tbody>\n        {view.rows.map((row) => (\n          <tr key={row.id}>\n            {row.cells.map((cell, i) => (\n              <td key={view.columns[i]}>{cell}</td>\n            ))}\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  );\n}",
+      "summary": "What useDataView returns."
     },
     {
       "name": "useDataViewState",
@@ -1295,16 +1536,22 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
       },
+      "serverRendering": "Returns the first page with the initial sort, filters and search.",
       "review": [
         "Its values are what is handed to useDataView, not a copy kept by hand."
-      ]
+      ],
+      "example": "import { useDataSource, useDataView, useDataViewState } from '@koiwu/react-hooklink-data/react';\n\nexport default function SearchableRows({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const state = useDataViewState({ pageSize: 25 });\n  const view = useDataView(data, state.query, { offset: state.offset, limit: state.pageSize });\n  return (\n    <>\n      <input type=\"search\" aria-label=\"Search rows\" onChange={(e) => state.setSearch(e.target.value)} />\n      <button type=\"button\" onClick={() => state.setPage(state.page + 1)} disabled={state.offset + state.pageSize >= view.total}>\n        Next page\n      </button>\n      <p>{view.total} rows match</p>\n    </>\n  );\n}",
+      "traps": [],
+      "sensitive": []
     },
     {
       "name": "UseDataViewState",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseDataViewState {\n    /** What to ask the source for. The same object until sort, filters or search change. */\n    query: Query;\n    /** Zero-based page. */\n    page: number;\n    pageSize: number;\n    offset: number;\n    pageCount(total: number): number;\n    setPage(page: number): void;\n    setPageSize(pageSize: number): void;\n    sort: SortSpec[];\n    setSort(sort: SortSpec[]): void;\n    /** Cycles ascending, descending, off for one column. With `additive`, other columns keep their place in the sort. */\n    toggleSort(column: string, options?: {\n        additive?: boolean;\n    }): void;\n    filters: Filter[];\n    setFilters(filters: Filter[]): void;\n    /** Replaces every filter on one column with this one, or removes them with null. */\n    setColumnFilter(column: string, filter: Omit<Filter, 'column'> | null): void;\n    search: string;\n    setSearch(search: string): void;\n    /** Back to the options this was started with: first page, no selection. */\n    reset(): void;\n    selection: Selection;\n    toggleSelected(id: string): void;\n    /** Selects or deselects these rows (the rows of the page on screen, for a header checkbox). */\n    setSelected(ids: string[], selected: boolean): void;\n    /** Selects everything the current query matches, not only the page on screen. */\n    selectAll(): void;\n    clearSelection(): void;\n}"
+      "signature": "interface UseDataViewState {\n    /** What to ask the source for. The same object until sort, filters or search change. */\n    query: Query;\n    /** Zero-based page. */\n    page: number;\n    pageSize: number;\n    offset: number;\n    pageCount(total: number): number;\n    setPage(page: number): void;\n    setPageSize(pageSize: number): void;\n    sort: SortSpec[];\n    setSort(sort: SortSpec[]): void;\n    /** Cycles ascending, descending, off for one column. With `additive`, other columns keep their place in the sort. */\n    toggleSort(column: string, options?: {\n        additive?: boolean;\n    }): void;\n    filters: Filter[];\n    setFilters(filters: Filter[]): void;\n    /** Replaces every filter on one column with this one, or removes them with null. */\n    setColumnFilter(column: string, filter: Omit<Filter, 'column'> | null): void;\n    search: string;\n    setSearch(search: string): void;\n    /** Back to the options this was started with: first page, no selection. */\n    reset(): void;\n    selection: Selection;\n    toggleSelected(id: string): void;\n    /** Selects or deselects these rows (the rows of the page on screen, for a header checkbox). */\n    setSelected(ids: string[], selected: boolean): void;\n    /** Selects everything the current query matches, not only the page on screen. */\n    selectAll(): void;\n    clearSelection(): void;\n}",
+      "example": "import { useDataSource, useDataView, useDataViewState } from '@koiwu/react-hooklink-data/react';\n\nexport default function SearchableRows({ files = null }: { files?: File[] | null }) {\n  const data = useDataSource(files);\n  const state = useDataViewState({ pageSize: 25 });\n  const view = useDataView(data, state.query, { offset: state.offset, limit: state.pageSize });\n  return (\n    <>\n      <input type=\"search\" aria-label=\"Search rows\" onChange={(e) => state.setSearch(e.target.value)} />\n      <button type=\"button\" onClick={() => state.setPage(state.page + 1)} disabled={state.offset + state.pageSize >= view.total}>\n        Next page\n      </button>\n      <p>{view.total} rows match</p>\n    </>\n  );\n}",
+      "summary": "What useDataViewState returns."
     },
     {
       "name": "useSavedView",
@@ -1321,6 +1568,7 @@
           "note": "Hermes can't compile this entry today because of the worker start line (import.meta). With that patched, it runs over an inline source."
         }
       },
+      "serverRendering": "Reads no storage: saved is false until the page has loaded.",
       "sensitive": [
         {
           "kind": "browser-storage",
@@ -1330,14 +1578,18 @@
       "review": [
         "restore() runs in an effect or an event handler, not during render.",
         "It is fine for the filter values to be kept in localStorage on this device."
-      ]
+      ],
+      "example": "import { useDataViewState, useSavedView } from '@koiwu/react-hooklink-data/react';\n\nexport default function SaveFilters() {\n  const state = useDataViewState();\n  // Filters are written to storage, so keep columns that hold personal data out of them.\n  const saved = useSavedView(state, { key: 'payments-view', filterColumns: ['status'], search: false });\n  return (\n    <>\n      <button type=\"button\" onClick={saved.save}>\n        Save view\n      </button>\n      <button type=\"button\" onClick={saved.clear} disabled={!saved.saved}>\n        Forget it\n      </button>\n    </>\n  );\n}",
+      "traps": []
     },
     {
       "name": "UseSavedView",
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseSavedView {\n    /** There is a kept view under this key. */\n    saved: boolean;\n    /** Keeps the view as it is now. */\n    save(): void;\n    /** Puts the kept view back. False when there is none, or what was kept cannot be used. */\n    restore(): boolean;\n    /** Forgets the kept view. */\n    clear(): void;\n}"
+      "signature": "interface UseSavedView {\n    /** There is a kept view under this key. */\n    saved: boolean;\n    /** Keeps the view as it is now. */\n    save(): void;\n    /** Puts the kept view back. False when there is none, or what was kept cannot be used. */\n    restore(): boolean;\n    /** Forgets the kept view. */\n    clear(): void;\n}",
+      "example": "import { useDataViewState, useSavedView } from '@koiwu/react-hooklink-data/react';\n\nexport default function SaveFilters() {\n  const state = useDataViewState();\n  // Filters are written to storage, so keep columns that hold personal data out of them.\n  const saved = useSavedView(state, { key: 'payments-view', filterColumns: ['status'], search: false });\n  return (\n    <>\n      <button type=\"button\" onClick={saved.save}>\n        Save view\n      </button>\n      <button type=\"button\" onClick={saved.clear} disabled={!saved.saved}>\n        Forget it\n      </button>\n    </>\n  );\n}",
+      "summary": "What useSavedView returns."
     },
     {
       "name": "ViewStorage",

@@ -18,8 +18,7 @@ is skipped and doesn't fail it.
 It uses the ESLint, typescript-eslint, TypeScript, Playwright and axe-core that the project already has, so the
 check runs with the versions the project builds with and adds none of them. Global installs don't count.
 
-New in Hooklink 1.6. It is not on npm yet; `hooklink check` in `@koiwu/react-hooklink-ai`'s command line will run
-it once 1.5 is merged.
+New in Hooklink 1.6. `hooklink check` and `hooklink size` from `@koiwu/react-hooklink-ai` 0.1.1 or later run it too.
 
 ## Use
 
@@ -66,8 +65,12 @@ process.exitCode = report.passed ? 0 : 1;
 
 ## On pull requests (GitHub Action)
 
-The action in this folder runs the check on a pull request, writes the report to the job summary, and keeps one
-comment on the pull request up to date with it. Install the project's packages first, since the check uses them.
+The action in this folder runs the check on a pull request and writes the report to the job summary. A second action,
+in `comment/`, keeps one comment on the pull request up to date with it.
+
+They run in two jobs on purpose. The check runs the project's own ESLint, TypeScript and packages, so it runs the
+pull request's code. That job gets no permission to write. The job that comments can write, and runs none of the
+project's code.
 
 ```yaml
 # .github/workflows/hooklink.yml
@@ -76,24 +79,43 @@ on: pull_request
 
 permissions:
   contents: read
-  pull-requests: write # for the comment; leave it out with comment: false
 
 jobs:
-  hooklink:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci
-      - uses: wuuster/koiwu/hooklink-check@react-hooklink-v1.6.0
+      - id: hooklink
+        uses: wuuster/koiwu/hooklink-check@react-hooklink-v1.6.0
         with:
           src: src
           stylesheets: '@koiwu/react-hooklink-ui/forms.css'
+      - if: always() && steps.hooklink.outputs.report
+        uses: actions/upload-artifact@v4
+        with:
+          name: hooklink-check
+          path: ${{ steps.hooklink.outputs.report }}
+
+  comment:
+    needs: check
+    if: always() && needs.check.result != 'skipped' && needs.check.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hooklink-check
+      - uses: wuuster/koiwu/hooklink-check/comment@react-hooklink-v1.6.0
 ```
 
-Pin a released tag or a commit instead of the branch once 1.6 is released.
+The tag exists once 1.6 is released. Until then, pin a commit.
 
 | Input | Default | Meaning |
 | --- | --- | --- |
@@ -104,11 +126,13 @@ Pin a released tag or a commit instead of the branch once 1.6 is released.
 | `stylesheets` | none | Hooklink stylesheets the app imports once at its root |
 | `skip` | none | Steps to leave out |
 | `strict` | `false` | Fail on warnings too |
-| `comment` | `true` | Keep one comment on the pull request with the report |
 | `fail-on-error` | `true` | Fail the job when the check fails |
 
-The output `passed` is `true` or `false`. A pull request from a fork gets a read-only token, so it can't be commented
-on; the report is still in the job summary and the log.
+The outputs are `passed` (`true` or `false`) and `report`, the path of the Markdown report.
+
+The comment action takes `report` (default `hooklink-check.md`), `github-token` and `comment-author` (default
+`github-actions[bot]`; only that account's earlier comment is updated). A pull request from a fork gets a read-only
+token, so it can't be commented on; the report is still in the check job's summary and log.
 
 ## Size of each import (hooklink size)
 

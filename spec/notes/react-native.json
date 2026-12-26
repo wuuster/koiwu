@@ -1,5 +1,5 @@
 {
-  "$comment": "React Native results per export, from the React Native check of Dec 22, 2026 (koiwu issue 22), keyed by import path. scripts/spec.mjs adds them to docs/spec.json as platforms.reactNative. An export missing here wasn't checked. Hooklink doesn't support React Native yet; this only says what happens there.",
+  "$comment": "React Native results per export, from the React Native check of Dec 22, 2026 (koiwu issue 22), keyed by import path. scripts/spec.mjs adds them to docs/spec.json as platforms.reactNative. An export missing here wasn't checked. Hooklink doesn't support React Native yet; this only says what happens there. The AI package’s results were added for 1.6 from its source rather than that check; each says so.",
   "@koiwu/react-hooklink": {
     "FormPathError": {
       "status": "works"
@@ -521,6 +521,66 @@
     "scrollTopFor": {
       "status": "needs-changes",
       "note": "The ./table entry imports the data package's ./react entry, which Hermes can't compile today because of an import.meta line."
+    }
+  },
+  "@koiwu/react-hooklink-ai": {
+    "MessageList": {
+      "status": "web-only",
+      "note": "Renders HTML elements and announces through DOM live regions. Read from its source, not run on a device."
+    },
+    "StreamingText": {
+      "status": "web-only",
+      "note": "Renders HTML elements and announces through DOM live regions. Read from its source, not run on a device."
+    },
+    "ToolCall": {
+      "status": "web-only",
+      "note": "Renders HTML elements and announces through DOM live regions. Read from its source, not run on a device."
+    },
+    "useFormSuggestions": {
+      "status": "web-only",
+      "note": "Crashes on mount: it announces through DOM live regions. Read from its source, not run on a device."
+    },
+    "useStreamAnnouncer": {
+      "status": "web-only",
+      "note": "Crashes: it announces through DOM live regions. Call AccessibilityInfo.announceForAccessibility yourself. Read from its source, not run on a device."
+    },
+    "useStickToBottom": {
+      "status": "web-only",
+      "note": "Measures and scrolls a DOM element. Read from its source, not run on a device."
+    },
+    "useTextStream": {
+      "status": "needs-changes",
+      "note": "Uses TextDecoder, which Hermes does not provide, and React Native’s fetch gives no streaming body: add a polyfill and a fetch that streams. Read from its source, not run on a device."
+    },
+    "fromAISDK": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    },
+    "statusFromAISDK": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    }
+  },
+  "@koiwu/react-hooklink-ai/data": {
+    "useDataAnswer": {
+      "status": "works",
+      "note": "Plain JavaScript over the data source you give it. Read from its source, not run on a device."
+    },
+    "queryTool": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    },
+    "validateQuery": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    },
+    "describeColumnsForModel": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
+    },
+    "DataQueryError": {
+      "status": "works",
+      "note": "Plain JavaScript. Read from its source, not run on a device."
     }
   }
 }

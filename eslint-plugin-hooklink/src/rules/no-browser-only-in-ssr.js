@@ -1,3 +1,4 @@
+import { imported } from '../imports.js';
 import { isHooklink, specsFor } from '../spec.js';
 
 // A hook runs only in a client component. In a React Server Component, calling one fails when the page renders.
@@ -25,7 +26,6 @@ export default {
     },
   },
   create(context) {
-    const locals = new Map();
     let server = false;
     return {
       Program(program) {
@@ -33,22 +33,15 @@ export default {
         if (directives.includes('use client')) return;
         const imports = program.body.filter((n) => n.type === 'ImportDeclaration');
         server = context.settings?.hooklink?.serverComponents === true || isAppRouterFile(context.filename ?? '') || imports.some((n) => n.source.value === 'server-only');
-        if (!server) return;
-        const spec = specsFor(context);
-        for (const node of imports) {
-          if (!isHooklink(node.source.value) || node.importKind === 'type') continue;
-          for (const s of node.specifiers) {
-            if (s.type !== 'ImportSpecifier' || s.importKind === 'type') continue;
-            const name = s.imported.name ?? s.imported.value;
-            const found = spec.find(node.source.value, name);
-            // Without a spec, a name like useX is still a hook.
-            if (found ? found.client : /^use[A-Z0-9]/.test(name)) locals.set(s.local.name, name);
-          }
-        }
       },
       CallExpression(node) {
-        if (!server || node.callee.type !== 'Identifier' || !locals.has(node.callee.name)) return;
-        context.report({ node, messageId: 'server', data: { name: locals.get(node.callee.name) } });
+        if (!server) return;
+        // By name, through a namespace import or through a variable.
+        const called = imported(context, node.callee);
+        if (!called || !isHooklink(called.source)) return;
+        const found = specsFor(context).find(called.source, called.name);
+        // Without a spec, a name like useX is still a hook.
+        if (found ? found.client : /^use[A-Z0-9]/.test(called.name)) context.report({ node, messageId: 'server', data: { name: called.name } });
       },
     };
   },

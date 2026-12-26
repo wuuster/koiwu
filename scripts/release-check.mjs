@@ -4,6 +4,7 @@
 //   node scripts/release-check.mjs react-hooklink-data-v0.1.0          check one tag
 //   node scripts/release-check.mjs react-hooklink-data-v0.1.0 --notes  print the changelog entry for that version
 //   node scripts/release-check.mjs --all                               check the version each package has now
+//   node scripts/release-check.mjs --needs react-hooklink-ai           what must be on npm before it is published
 //
 // A tag is the package's folder name, "-v", and the version: react-hooklink-v1.2.0, react-hooklink-data-v0.1.0, react-hooklink-ui-v0.1.0.
 // Options: --root <folder> checks another checkout (the tests use it). When GITHUB_OUTPUT is set, the folder and the package name are
@@ -12,7 +13,23 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PACKAGES = ['react-hooklink', 'react-hooklink-data', 'react-hooklink-ui', 'react-hooklink-ai'];
+export const LIBRARIES = ['react-hooklink', 'react-hooklink-data', 'react-hooklink-ui', 'react-hooklink-ai'];
+export const TOOLS = ['eslint-plugin-hooklink', 'hooklink-check', 'hooklink-init'];
+export const PACKAGES = [...LIBRARIES, ...TOOLS];
+
+// What a package runs or installs without listing it in package.json.
+const ALSO_NEEDS = {
+  'react-hooklink-ai': ['@koiwu/hooklink-init', '@koiwu/hooklink-check'],
+  'hooklink-init': ['@koiwu/eslint-plugin-hooklink'],
+};
+
+/** What must already be on npm when a package is published, as `name` or `name@range`. */
+export function needs(root, dir) {
+  const { peerDependencies, dependencies } = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8'));
+  const listed = Object.entries({ ...peerDependencies, ...dependencies }).filter(([name]) => name.startsWith('@koiwu/'));
+  const also = (ALSO_NEEDS[dir] ?? []).filter((name) => !listed.some(([known]) => known === name));
+  return [...listed.map(([name, range]) => `${name}@${range}`), ...also];
+}
 
 /** Finds the folder a tag is for, and says what is wrong if it does not match that package's version. Returns { dir, name, version, entry }. */
 export function check(root, tag) {
@@ -66,16 +83,23 @@ function main(argv) {
   const at = args.indexOf('--root');
   if (at >= 0) root = resolve(args.splice(at, 2)[1] ?? '.');
   const notes = args.includes('--notes');
+  const asked = args.indexOf('--needs');
+  if (asked >= 0) {
+    for (const need of needs(root, args[asked + 1] ?? '')) console.log(need);
+    return;
+  }
   const all = args.includes('--all');
   const tag = args.find((arg) => !arg.startsWith('--'));
   try {
     if (all) {
-      for (const dir of PACKAGES) {
+      // A checkout from before 1.6 has no tools.
+      const present = PACKAGES.filter((dir) => LIBRARIES.includes(dir) || existsSync(join(root, dir, 'package.json')));
+      for (const dir of present) {
         const { version } = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8'));
         const found = check(root, `${dir}-v${version}`);
         console.log(`${found.name} ${found.version}: tag ${dir}-v${found.version} matches package.json and CHANGELOG.md`);
       }
-      const problems = PACKAGES.flatMap((dir) => facts(root, dir));
+      const problems = LIBRARIES.flatMap((dir) => facts(root, dir));
       if (problems.length) throw new Error(problems.join('\n'));
       return;
     }

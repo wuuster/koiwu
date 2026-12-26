@@ -4,6 +4,95 @@
     "budget": 1024,
     "$comment": "The gzipped bytes one export may add to an app that bundles it alone with unused code dropped, React left out, as react-hooklink/scripts/size.mjs measures it. Every export gets this budget unless its own size says otherwise, with a reason. An exception goes as soon as the export fits again."
   },
+  "$noTraps": [
+    "createReducerHook",
+    "createSelectableContext",
+    "createStrictContext",
+    "FormPathError",
+    "useArray",
+    "useAsyncReducer",
+    "useBoolean",
+    "useClickOutside",
+    "useClipboard",
+    "useCookie",
+    "useDerivedState",
+    "useElement",
+    "useEventCallback",
+    "useEventListener",
+    "useField",
+    "useFormState",
+    "useIdle",
+    "useInterval",
+    "useKeyStroke",
+    "useMediaQuery",
+    "useMultiStepForm",
+    "useObjectState",
+    "useOnlineStatus",
+    "usePageVisibility",
+    "useReducedMotion",
+    "useResettableState",
+    "useRestoreFocus",
+    "useRovingTabIndex",
+    "useScroll",
+    "useScrollLock",
+    "useStateMachine",
+    "useStateRef",
+    "useTimeout",
+    "useURLState",
+    "useValidation",
+    "useWatch",
+    "useWindowSize"
+  ],
+  "$notSensitive": [
+    "createReducerHook",
+    "createSelectableContext",
+    "createStrictContext",
+    "FormPathError",
+    "useAnnouncer",
+    "useArray",
+    "useAsync",
+    "useAsyncReducer",
+    "useBoolean",
+    "useClickOutside",
+    "useDebounce",
+    "useDerivedState",
+    "useDirtyState",
+    "useElement",
+    "useElementSize",
+    "useEventCallback",
+    "useEventListener",
+    "useField",
+    "useFieldArray",
+    "useFocusTrap",
+    "useFocusVisible",
+    "useForm",
+    "useFormState",
+    "useGlobalState",
+    "useIdle",
+    "useInert",
+    "useIntersectionObserver",
+    "useInterval",
+    "useKeyStroke",
+    "useMediaQuery",
+    "useMultiStepForm",
+    "useObjectState",
+    "useOnlineStatus",
+    "usePageVisibility",
+    "usePrevious",
+    "useReducedMotion",
+    "useResettableState",
+    "useRestoreFocus",
+    "useRovingTabIndex",
+    "useScroll",
+    "useScrollLock",
+    "useStateMachine",
+    "useStateRef",
+    "useThrottle",
+    "useTimeout",
+    "useValidation",
+    "useWatch",
+    "useWindowSize"
+  ],
   "useDebounce": {
     "traps": [
       {
@@ -553,5 +642,89 @@
       "It watches one path where only one field matters, since watching everything renders on every change."
     ],
     "serverRendering": "Returns the form's initial values."
+  },
+  "AsyncAction": {
+    "summary": "An action that is itself asynchronous work: it is given dispatch and getState."
+  },
+  "AsyncDispatch": {
+    "summary": "The dispatch of useAsyncReducer: takes a plain action, or an async one whose result it returns."
+  },
+  "AsyncState": {
+    "summary": "What useAsync returns: the data, the error, whether it is loading, and reload."
+  },
+  "AutoSave": {
+    "summary": "What useAutoSave returns: the status, the last error, when it saved, and controls."
+  },
+  "ContextProviderProps": {
+    "summary": "The props of the providers the context helpers make."
+  },
+  "DirtyState": {
+    "summary": "What useDirtyState returns: whether the value changed, its baseline and markClean."
+  },
+  "ErrorProps": {
+    "summary": "The props to spread onto the element that shows a field’s error."
+  },
+  "FieldArray": {
+    "summary": "What useFieldArray returns: the items of a list field and the calls that change it."
+  },
+  "FieldArrayItem": {
+    "summary": "One item of a list field, with a key that stays with it when items move."
+  },
+  "FieldRules": {
+    "summary": "How one form field is validated, and when."
+  },
+  "Form": {
+    "summary": "What useForm returns: values, errors, the props for fields and the form, and calls that change them."
+  },
+  "FormMessages": {
+    "summary": "The messages a form announces, to replace."
+  },
+  "FormState": {
+    "summary": "What useFormState reads from a form: errors, submitting and the rest."
+  },
+  "HookOptions": {
+    "summary": "Options every value-holding hook takes: a label shown by the inspector."
+  },
+  "IntersectionOptions": {
+    "summary": "When useIntersectionObserver reports: the root, margin and thresholds."
+  },
+  "MultiStepForm": {
+    "summary": "What useMultiStepForm returns: the step, where it is among them, and the moves."
+  },
+  "MultiStepOptions": {
+    "summary": "The options of useMultiStepForm."
+  },
+  "ObjectUpdate": {
+    "summary": "A change to useObjectState: some of the fields, or a function that returns them."
+  },
+  "RovingTabIndex": {
+    "summary": "What useRovingTabIndex returns: the active item and the props for the list and its items."
+  },
+  "ScrollPosition": {
+    "summary": "A scroll position in pixels."
+  },
+  "Size": {
+    "summary": "A width and height in pixels."
+  },
+  "StandardSchema": {
+    "summary": "A validation schema that follows Standard Schema, such as one from Zod or Valibot."
+  },
+  "StateMachine": {
+    "summary": "What useStateMachine returns: the state, send and can."
+  },
+  "StoredState": {
+    "summary": "What the storage hooks return: the value, its setter, and a call that forgets it."
+  },
+  "UseContextSelector": {
+    "summary": "The hook createSelectableContext makes: reads one part of the context value."
+  },
+  "ValidateOn": {
+    "summary": "When a field is validated: on change, on blur, or on submit."
+  },
+  "Validation": {
+    "summary": "What useValidation returns about a value."
+  },
+  "SubmitResult": {
+    "summary": "What onSubmit may return to show errors the server found."
   }
 }

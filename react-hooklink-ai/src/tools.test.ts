@@ -13,6 +13,7 @@ describe('hooklink init and check', () => {
 
   it('asks npx for a package the project does not have', () => {
     expect(toolRun(['init', '--dry-run'], root, '/n/node', 'linux')).toEqual({ file: 'npx', args: ['-p', '@koiwu/hooklink-init', 'hooklink-init', '--dry-run'] });
+    expect(toolRun(['size', '--all'], root, '/n/node', 'linux')).toEqual({ file: 'npx', args: ['-p', '@koiwu/hooklink-check', 'hooklink-size', '--all'] });
     expect(toolRun(['check'], root, '/n/node', 'win32')).toEqual({ file: '/n/node', args: [join('/n', 'node_modules', 'npm', 'bin', 'npx-cli.js'), '-p', '@koiwu/hooklink-check', 'hooklink-check'] });
   });
 

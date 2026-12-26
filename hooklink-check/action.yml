@@ -1,5 +1,5 @@
 name: Hooklink check
-description: Runs hooklink check on a project that uses Hooklink (its lint rules, a type check and an optional accessibility test) and reports on the pull request.
+description: Runs hooklink check on a project that uses Hooklink (its lint rules, a type check and an optional accessibility test) and writes a report. It takes no token; the comment action beside it posts the report from another job.
 author: Koiwu Beyan
 branding:
   icon: check-circle
@@ -27,20 +27,17 @@ inputs:
   strict:
     description: Fail on warnings too, with every lint rule and accessibility finding counted.
     default: 'false'
-  comment:
-    description: Keep one comment on the pull request with the report. Needs pull-requests write permission.
-    default: 'true'
   fail-on-error:
     description: Fail the job when the check fails.
     default: 'true'
-  github-token:
-    description: The token used to comment.
-    default: ${{ github.token }}
 
 outputs:
   passed:
     description: true when the check passed.
     value: ${{ steps.check.outputs.passed }}
+  report:
+    description: Path of the Markdown report, to upload for the comment job.
+    value: ${{ steps.check.outputs.report }}
 
 runs:
   using: composite
@@ -56,7 +53,5 @@ runs:
         INPUT_STYLESHEETS: ${{ inputs.stylesheets }}
         INPUT_SKIP: ${{ inputs.skip }}
         INPUT_STRICT: ${{ inputs.strict }}
-        INPUT_COMMENT: ${{ inputs.comment }}
         INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
-        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
       run: node "$GITHUB_ACTION_PATH/src/action.js"

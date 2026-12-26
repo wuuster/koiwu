@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- `docs/spec.json`, for coding tools: every export with its import path, signature, summary and a complete example that is type-checked and run on a server, plus its traps, review notes, server rendering, React Native and sensitive-data marks.
+- `hooklink init`, `hooklink check` and `hooklink size` run `@koiwu/hooklink-init` and `@koiwu/hooklink-check`.
+- `check_snippet` names the lint rule behind each finding, looks for a decimal without a scale only where columns are declared, is no longer fooled by an empty spread, and also finds `setColumnType(name, 'decimal')` and columns held in a variable.
+- React Native results in the spec come from reading the source, not from a device.
+
 ## 0.1.0
 
 First version.

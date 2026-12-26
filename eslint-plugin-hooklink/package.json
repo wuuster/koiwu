@@ -1,7 +1,6 @@
 {
   "name": "@koiwu/eslint-plugin-hooklink",
   "version": "0.1.0",
-  "private": true,
   "description": "ESLint rules for the Hooklink packages: the mistakes that compile and look right, caught where they are written.",
   "license": "MIT",
   "author": {
@@ -21,7 +20,8 @@
   },
   "files": [
     "src",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.js"
@@ -35,5 +35,8 @@
     "eslint-plugin",
     "hooklink",
     "react"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

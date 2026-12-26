@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- `docs/spec.json`, for coding tools: every export with its import path, signature, summary and a complete example that is type-checked and run on a server, plus its traps, review notes, server rendering, React Native and sensitive-data marks. No code changes.
+
 ## 0.2.1
 
 - The README and `AGENTS.md` say what bundlers can drop, and point to `@koiwu/react-hooklink-ai`; keywords for tree shaking.

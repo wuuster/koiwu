@@ -38,3 +38,43 @@ export function keyName(property) {
   if (key.type === 'Literal' && typeof key.value === 'string') return key.value;
   return undefined;
 }
+
+/** The variable `name` refers to from where `node` is. */
+export function findVariable(context, node, name) {
+  for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
+    const variable = scope.set.get(name);
+    if (variable) return variable;
+  }
+  return undefined;
+}
+
+const member = (base, key) => (base && typeof key === 'string' ? { source: base.source, name: base.name === '*' ? key : `${base.name}.${key}` } : undefined);
+
+/**
+ * What an expression or a JSX name stands for, followed back to its import: `useForm`, `hl.useForm` after
+ * `import * as hl`, and a variable or a destructured name set from either. Returns { source, name }, where name is
+ * the imported one (`inspector.enable` for a member, `*` for a whole module), or undefined.
+ */
+export function imported(context, node, seen = new Set()) {
+  if (!node) return undefined;
+  if (node.type === 'ChainExpression' || node.type === 'TSNonNullExpression' || node.type === 'TSAsExpression' || node.type === 'TSSatisfiesExpression') return imported(context, node.expression, seen);
+  if (node.type === 'MemberExpression') return member(imported(context, node.object, seen), node.computed ? node.property.value : node.property.name);
+  if (node.type === 'JSXMemberExpression') return member(imported(context, node.object, seen), node.property.name);
+  if (node.type !== 'Identifier' && node.type !== 'JSXIdentifier') return undefined;
+  const variable = findVariable(context, node, node.name);
+  const def = variable?.defs[0];
+  if (!def || seen.has(variable)) return undefined;
+  seen.add(variable);
+  if (def.type === 'ImportBinding') {
+    if (def.parent.importKind === 'type' || def.node.importKind === 'type') return undefined;
+    const kind = def.node.type;
+    const name = kind === 'ImportSpecifier' ? (def.node.imported.name ?? def.node.imported.value) : kind === 'ImportNamespaceSpecifier' ? '*' : 'default';
+    return { source: def.parent.source.value, name };
+  }
+  if (def.type !== 'Variable' || !def.node.init) return undefined;
+  if (def.node.id.type === 'Identifier') return imported(context, def.node.init, seen);
+  // const { enable } = inspector;
+  const property = def.name.parent;
+  if (def.node.id.type !== 'ObjectPattern' || property?.type !== 'Property' || property.parent !== def.node.id) return undefined;
+  return member(imported(context, def.node.init, seen), keyName(property));
+}
