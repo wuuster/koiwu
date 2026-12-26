@@ -36,6 +36,7 @@ jobs:
       - run: npm run lint-examples -w hooklink-site
       - run: npm run templates -w hooklink-site
       - run: npm run a11y -w hooklink-site
+      - run: npm run ask -w hooklink-site
       - if: github.event_name != 'pull_request'
         run: npm run redirects -w hooklink-site -- /koiwu/
       - if: github.event_name != 'pull_request'
