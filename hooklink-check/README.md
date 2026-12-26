@@ -6,7 +6,7 @@ One command that checks code built with Hooklink and says pass or fail. It runs 
 | --- | --- | --- |
 | `lint` | The Hooklink lint rules from `@koiwu/eslint-plugin-hooklink`, with its `recommended` preset, on the project's source | Any error from those rules, or a file that can't be read |
 | `types` | The project's own TypeScript, with its `tsconfig.json` and the ones it references, writing nothing | Any type error |
-| `accessibility` | axe-core in a real browser on a page of the running app (WCAG 2.0, 2.1 and 2.2, A and AA rules) | Any serious or critical violation |
+| `accessibility` | axe-core in a real browser on a page of the running app (WCAG 2.0, 2.1 and 2.2, A and AA rules) | Any serious or critical violation, or an uncaught error on the page |
 
 Warnings are listed and don't fail the check. With `--strict`, they do: the lint step uses the plugin's `strict`
 preset, where every rule is an error, and every accessibility finding counts.
@@ -17,9 +17,13 @@ is skipped and doesn't fail it.
 
 The same goes for what would otherwise slip through:
 
-- A tsconfig that names no files, such as one whose `include` has a typo, is reported as not run. `noCheck` is
-  turned off for the check.
-- A page that answers with an error, shows nothing, or shows the dev server's error overlay is reported as not run.
+- A tsconfig that names no files, such as one whose `include` has a typo, is reported as not run. A solution
+  config, with no `include` or `files` entries of its own, only needs its `references`. `noCheck` is turned off for
+  the check.
+- A linted TypeScript file that no checked tsconfig takes in, such as one in another package of a workspace, is
+  named in the summary. It doesn't fail the check: point `--project` at its tsconfig to check it.
+- A page that answers with an error, shows nothing a person can see, or shows the dev server's error overlay is
+  reported as not run.
 - `node_modules`, `.next` and folders starting with a dot aren't linted, nor are the `dist`, `build`, `coverage`
   and `out` folders beside a `package.json`. A folder such as `src/build` is.
 

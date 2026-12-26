@@ -64,7 +64,7 @@ describe('broken requests', () => {
 
 describe('input built to be slow', () => {
   const fill = (piece: string) => piece.repeat(Math.ceil(LIMIT / piece.length)).slice(0, LIMIT - 500);
-  it.each(['columns:{', 'columns:{a ', 'Number(', 'Number(sum ', '{type:"decimal" ', '{', 'type', 'inspector.enable(', 'columns: { a: ', 'import{', 'import { ', 'NODE_ENV ', '!', 'NODE_ENV==="production")', '/[', "'", '`${', '<a>', '</a>', '/*'])('checks 64 KB of %j quickly', (piece) => {
+  it.each(['columns:{', 'columns:{a ', 'Number(', 'Number(sum ', '{type:"decimal" ', '{', 'type', 'inspector.enable(', 'columns: { a: ', 'import{', 'import { ', 'NODE_ENV ', '!', 'NODE_ENV==="production")', '/[', "'", '`${', '<a>', '</a>', '/*', 'a ?? ', "{ type: 'decimal' },", '- ', 'const a = b\n', 'x.', 'Math.max('])('checks 64 KB of %j quickly', (piece) => {
     const code = fill(piece);
     const start = performance.now();
     checkSnippet(code);
@@ -72,11 +72,19 @@ describe('input built to be slow', () => {
   });
 
   // With a call to the inspector at the end, so that the whole of the code is read for its guard.
-  it.each(['(', '(\n', 'if (a)\n', '&&\n', '\n', '{', 'if (import.meta.env.DEV) {', 'const a=', 'const a = import.meta.env.DEV\n', 'x ', 'if (import.meta.env.DEV) x = 1, inspector.enable(), ', 'if (a) {} else '])('looks for a guard in 64 KB of %j quickly', (piece) => {
+  it.each(['(', '(\n', 'if (a)\n', '&&\n', '\n', '{', 'if (import.meta.env.DEV) {', 'const a=', 'const a = import.meta.env.DEV\n', 'x ', 'if (import.meta.env.DEV) x = 1, inspector.enable(), ', 'if (a) {} else ', '{const a=b;', '{const a=b;if(x){'])('looks for a guard in 64 KB of %j quickly', (piece) => {
     const code = `${piece.repeat(Math.ceil(65_536 / piece.length))}\ninspector.enable()`;
     const start = performance.now();
     checkSnippet(code);
     expect(performance.now() - start).toBeLessThan(250);
+  });
+
+  it('reads deeply nested code and much-used names quickly', () => {
+    for (const code of [`${'('.repeat(30_000)}Number(stats.sum)`, `${'{a:'.repeat(20_000)}{type:'decimal'}`, `const c = { type: 'decimal' }\n${'use(c)\n'.repeat(9000)}`]) {
+      const start = performance.now();
+      checkSnippet(code);
+      expect(performance.now() - start, code.slice(0, 40)).toBeLessThan(250);
+    }
   });
 
   it('reads half-written code without failing', () => {

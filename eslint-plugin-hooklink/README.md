@@ -84,8 +84,9 @@ calls, are checked. A spread of an object written in place is read; a spread of 
 ### sum-as-number
 
 Sums and means come back from `@koiwu/react-hooklink-data` (and `@koiwu/react-hooklink-ai/data`) as exact text.
-`Number(stats.sum)`, `Number.parseFloat(stats.mean)` or `+stats.sum` rounds them. Only files that import one of those
-packages are checked.
+`Number(stats.sum)`, `Number.parseFloat(stats.mean)`, `Math.round(stats.sum)` or `+stats.sum` rounds them. The rule
+follows the value through a fallback such as `?? '0'`, a condition, a type assertion, `String()` and a `const`. Only
+files that import one of those packages are checked.
 
 ### inspector-in-production
 

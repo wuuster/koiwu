@@ -12,7 +12,23 @@
     "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst value = Number(stats?.sum);",
     "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(stats['sum']);",
     "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number.parseFloat(stats.sum);",
-    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst label = `total: ${Number(stats.sum)}`;"
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst label = `total: ${Number(stats.sum)}`;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(stats?.sum ?? '0');",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = parseFloat(stats.sum ?? '0');",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number.parseFloat(stats.sum ?? '0');",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(stats.sum || 0);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = +(stats?.sum ?? 0);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst doubled = (stats?.sum ?? 0) * 2;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(ready ? stats.sum : '0');",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(stats.sum!);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(stats.sum as string);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(String(stats.sum));",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(`${stats.sum}`);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(stats.sum.toString());",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst text = stats?.sum ?? '0';\nconst total = Number(text);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst { sum: text = '0' } = stats;\nconst total = Number(text);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Math.round(stats.sum);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nlet left = budget;\nleft -= stats.sum;"
   ],
   "clean": [
     "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = stats.sum;",
@@ -25,6 +41,12 @@
     "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = total + stats.sum;",
     "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst help = 'Number(stats.sum)';",
     "import { useDataView } from '@koiwu/react-hooklink-data/react';\n// const total = stats.sum * 2",
-    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst note = `mean * 2 = ${stats.mean}`;"
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst note = `mean * 2 = ${stats.mean}`;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst digits = Number(stats.sum.length);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst n = Number(count ?? '0');",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = stats.sum;\nconst format = (total) => Number(total);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst n = Number(stats.sum ? 1 : 0);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst text = 'Total ' + (stats.sum ?? '0');",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst n = Number(format(stats.sum));"
   ]
 }

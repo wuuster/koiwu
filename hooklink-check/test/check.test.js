@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -95,23 +95,36 @@ it('tests a page with axe-core in a real browser', { skip: !hasBrowser && 'no br
   assert.ok(step.problems.some((p) => p.rule === 'image-alt'), step.summary);
 });
 
-it('does not pass an error page, or a page that shows nothing', { skip: !hasBrowser && 'no browser installed' }, async (t) => {
+it('does not pass an error page, a page that shows nothing, or one that crashed', { skip: !hasBrowser && 'no browser installed' }, async (t) => {
   const server = createServer((request, response) => {
     response.writeHead(request.url === '/gone' ? 404 : 200, { 'content-type': 'text/html' });
     const page = {
       '/gone': '<main><h1>Not found</h1></main>',
       '/crashed': '<div id="root"></div><script>throw new Error("boom")</script>',
       '/overlay': '<h1>My app</h1><vite-error-overlay></vite-error-overlay>',
+      '/hidden': '<input type="hidden" name="token"><button style="display:none">Save</button><svg style="visibility:hidden" width="20" height="20"></svg><svg width="0" height="0"><symbol id="i"></symbol></svg>',
+      '/fallback': '<main><h1>Something went wrong</h1></main><script>throw new Error("boom")</script>',
+      '/error-text': '<main><h1>Error: no results</h1></main>',
+      '/picture': '<main><svg role="img" aria-label="Chart" width="200" height="100"><rect width="200" height="100"/></svg></main>',
     }[request.url];
     response.end(`<!doctype html><html lang="en"><title>t</title><body>${page}</body></html>`);
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   t.after(() => server.close());
   const at = (path) => accessibilityStep(fixture('good'), { url: `http://127.0.0.1:${server.address().port}${path}` });
-  for (const [path, reason] of [['/gone', /status 404/], ['/crashed', /shows nothing, after this error: boom/], ['/overlay', /dev server is showing an error/]]) {
+  for (const [path, reason] of [['/gone', /status 404/], ['/crashed', /shows nothing, after this error: boom/], ['/overlay', /dev server is showing an error/], ['/hidden', /It shows nothing\./]]) {
     const step = await at(path);
     assert.equal(step.status, NOT_RUN, step.summary);
     assert.match(step.summary, reason);
+  }
+  const crashed = await at('/fallback');
+  assert.equal(crashed.status, FAIL, crashed.summary);
+  assert.match(crashed.summary, /^1 uncaught error on the page\./);
+  assert.deepEqual([crashed.problems[0].rule, crashed.problems[0].message], ['page-error', 'boom']);
+  // A page that only says something failed is still a page to test.
+  for (const path of ['/error-text', '/picture']) {
+    const step = await at(path);
+    assert.equal(step.status, PASS, `${path}: ${step.summary}`);
   }
 });
 
@@ -181,6 +194,52 @@ describe('hooklink check does not pass what it has not checked', () => {
     assert.equal(step.status, NOT_RUN, step.summary);
     assert.match(step.summary, /^tsconfig\.app\.json names no files/);
     assert.match(step.summary, /1 file turns type checking off with \/\/ @ts-nocheck\./);
+  });
+
+  it('passes a solution config with empty "files" and "include", and writes no build info', (t) => {
+    const dir = project(t, {
+      'tsconfig.json': '{"files":[],"include":[],"references":[{"path":"./tsconfig.app.json"},{"path":"./tsconfig.node.json"}]}',
+      'tsconfig.app.json': '{"compilerOptions":{"composite":true,"types":[]},"include":["src"]}',
+      'tsconfig.node.json': '{"compilerOptions":{"incremental":true,"types":[]},"include":["vite.config.ts"]}',
+      'vite.config.ts': 'export const port = 1;\n',
+      'src/a.ts': 'export const n = 1;\n',
+    });
+    const step = typesStep(dir);
+    assert.equal(step.status, PASS, step.summary);
+    assert.equal(step.summary, 'No type errors.');
+    assert.deepEqual(readdirSync(dir).filter((name) => name.endsWith('.tsbuildinfo')), []);
+  });
+
+  it('says not run when an inherited "include" matches no files', (t) => {
+    const dir = project(t, {
+      'tsconfig.json': '{"extends":"./base.json","references":[{"path":"./tsconfig.app.json"}]}',
+      'base.json': '{"include":["nothing"]}',
+      'tsconfig.app.json': '{"compilerOptions":{"types":[]},"include":["src"]}',
+      'src/a.ts': 'export const n = 1;\n',
+    });
+    assert.equal(typesStep(dir).status, NOT_RUN);
+  });
+
+  it('names a linted file that no tsconfig takes in', async (t) => {
+    const dir = project(t, {
+      'tsconfig.json': '{"compilerOptions":{"types":[]},"include":["src"]}',
+      'src/a.ts': 'export const n = 1;\n',
+      'packages/ui/src/bad.ts': "export const n: number = 'no';\n",
+    });
+    const report = await check(dir, { dirs: ['src', 'packages/ui/src'], skip: ['accessibility'] });
+    const types = report.steps.find((s) => s.name === 'types');
+    assert.equal(types.status, PASS, types.summary);
+    assert.match(types.summary, /1 linted TypeScript file is in no tsconfig that was checked, such as packages\/ui\/src\/bad\.ts\./);
+    assert.equal(report.steps.find((s) => s.name === 'lint').typed, undefined);
+  });
+
+  it('counts // @ts-nocheck after a comment header, and not one inside the code', (t) => {
+    const dir = project(t, {
+      'tsconfig.json': '{"compilerOptions":{"types":[]},"include":["src"]}',
+      'src/a.ts': "/* Copyright\n   Example application\n */\n// @ts-nocheck\n\nexport const n: number = 'no';\n",
+      'src/b.ts': '/*\n// @ts-nocheck\n*/\nexport const b = 1;\n// @ts-nocheck\n',
+    });
+    assert.match(typesStep(dir).summary, /1 file turns type checking off with \/\/ @ts-nocheck\./);
   });
 
   it('lints src/build, and leaves out what a package builds', async (t) => {

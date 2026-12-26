@@ -21,7 +21,11 @@
     "import { inspector } from '@koiwu/react-hooklink';\n// only in development: if (import.meta.env.DEV)\ninspector.enable();",
     "import { inspector } from '@koiwu/react-hooklink';\n<p>It's ready</p>;\ninspector.enable();",
     "import { inspector } from '@koiwu/react-hooklink';\ninspector?.enable();",
-    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.DEV) console.log(1)\ninspector.enable()"
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.DEV) console.log(1)\ninspector.enable()",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst dev = import.meta.env.DEV;\nfunction start(dev) {\n  if (dev) inspector.enable();\n}",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst dev = import.meta.env.DEV;\nconst start = (dev) => dev && inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst dev = import.meta.env.DEV;\nfunction start() {\n  const dev = flag;\n  if (dev) inspector.enable();\n}",
+    "import { inspector } from '@koiwu/react-hooklink';\ninspector /* local */ .enable();"
   ],
   "clean": [
     "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.DEV) inspector.enable();",
@@ -42,6 +46,8 @@
     "import { inspector } from '@koiwu/react-hooklink';\nswitch (mode) {\n  case 'debug':\n    if (import.meta.env.DEV) inspector.enable();\n}",
     "import { inspector } from '@koiwu/react-hooklink';\nlog('inspector.enable()');",
     "import { inspector } from '@koiwu/react-hooklink';\n<p>Don't call inspector.enable() in production</p>;",
-    "import { inspector } from '@koiwu/react-hooklink';\nconst tools = setUp()\nif (import.meta.env.DEV) inspector.enable()"
+    "import { inspector } from '@koiwu/react-hooklink';\nconst tools = setUp()\nif (import.meta.env.DEV) inspector.enable()",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst dev = import.meta.env.DEV;\nfunction start(options) {\n  if (dev) inspector.enable();\n}",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.DEV) inspector /* local */ .enable();"
   ]
 }

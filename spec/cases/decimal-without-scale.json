@@ -19,7 +19,9 @@
     "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { note: 'a } b', price: 'decimal' } });",
     "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: { type: 'decimal', label: 'scale' } } });",
     "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: `decimal` } });",
-    "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: { type: 'decimal', format: { digits: 2 } } } });"
+    "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: { type: 'decimal', format: { digits: 2 } } } });",
+    "import { openFile } from '@koiwu/react-hooklink-data';\nconst price = { type: 'decimal' };\nopenFile(file, { columns: { price } });",
+    "import { openFile } from '@koiwu/react-hooklink-data';\nconst money = { type: 'decimal' };\nopenFile(file, { columns: { price: money } });"
   ],
   "clean": [
     "openFile(file, { columns: { amount: { type: 'decimal', scale: 2 } } });",
@@ -35,6 +37,8 @@
     "import { createDataSource } from '@koiwu/react-hooklink-data';\nconst message = \"columns: { x: 'decimal' }\";",
     "import { createDataSource } from '@koiwu/react-hooklink-data';\n// createDataSource([], { columns: { price: 'decimal' } });",
     "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: { type: 'decimal', scale: 2, label: 'a {' } } });",
-    "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: { type: 'decimal', format: { digits: 2 }, scale: 2 } } });"
+    "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: { type: 'decimal', format: { digits: 2 }, scale: 2 } } });",
+    "import { openFile } from '@koiwu/react-hooklink-data';\nconst other = { type: 'decimal' };\nopenFile(file, { columns: { city: 'text' } });",
+    "import { openFile } from '@koiwu/react-hooklink-data';\nconst step = { type: 'decimal' };\nrender(step);\nopenFile(file, { columns: { city: 'text' } });"
   ]
 }
