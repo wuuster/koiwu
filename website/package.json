@@ -15,7 +15,8 @@
     "check-version": "node scripts/check-version.mjs",
     "redirects": "node scripts/redirects.mjs",
     "templates": "node scripts/templates.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "lint-examples": "node scripts/lint-examples.mjs"
   },
   "dependencies": {
     "@koiwu/react-hooklink": "*",

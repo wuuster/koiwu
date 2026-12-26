@@ -8,5 +8,11 @@ export const packageVersions = {
   data: released['react-hooklink-data'],
   ai: released['react-hooklink-ai'],
 };
+/** The project tools, which are packages of their own. */
+export const toolVersions = {
+  init: released['hooklink-init'],
+  check: released['hooklink-check'],
+  eslint: released['eslint-plugin-hooklink'],
+};
 export const version = packageVersions.core;
 export const releaseLine = version.split('.').slice(0, 2).join('.');

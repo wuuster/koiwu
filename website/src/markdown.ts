@@ -4,6 +4,7 @@ import total from '../.generated/size.json';
 import aiSizes from '../.generated/ai-sizes.json';
 import { isHookName, names } from './catalog';
 import { componentDocs, componentNames, componentImport, isComponentName, type ComponentDoc } from './components';
+import { compatibility, mistakes } from './facts';
 import { guides, guideNames, isGuideName } from './guides';
 import { notes } from './hookNotes';
 import { descriptionOf, signatureOf, typesFor, version } from './library';
@@ -19,17 +20,23 @@ const table = (head:string[], rows:string[][]) => [head, head.map(()=> '---'), .
 const links = (a:string[]) => bullets(a.map(s=>'['+(isGuideName(s)?guides[s].title:s)+']('+SITE_URL+s+'/)'));
 const sizeTable = (rows:[string, number][]) => table(['Export','Gzipped (bytes)'], rows.map(([name, bytes]) => [name, bytes.toLocaleString('en-US')]));
 
+/** What the package's spec says about an export: the mistakes it invites and where it works. */
+function factsOf(name: string) {
+  const traps = mistakes(name);
+  return [...(traps.length ? ['## Common mistakes', bullets(traps)] : []), '## Compatibility', table(['Where', 'What to know'], compatibility(name))];
+}
+
 export function markdownFor(route: Route) {
   const title = isGuideName(route) ? guides[route].title : route || 'Hooklink';
   const out = ['# '+title,'[Hooklink '+version+']('+SITE_URL+(route ? route+'/' : '')+')'];
   if (isHookName(route)) {
     const n = notes[route];
     out.push(...descriptionOf(route), '## When to use it', n.when, 'Since '+n.since, '## API',code(signatureOf(route),'ts'),
-      code(typesFor(route),'ts'), '## Example', code(samples[route]!),bullets(n.notes),links(n.related));
+      code(typesFor(route),'ts'), '## Example', code(samples[route]!),bullets(n.notes),...factsOf(route),links(n.related));
   } else if (isComponentName(route)) {
     const d: ComponentDoc = componentDocs[route];
     out.push(d.lead,'## Imports',code(componentImport(route)),'## Example',code(labs['c-'+route]!), '## When to use it', d.when,
-      '## API', table(['Name','Type','Description'],d.props), ...(d.example ? ['## In your app', d.example.intro, code(d.example.code)] : []),bullets(d.notes),links(d.related));
+      '## API', table(['Name','Type','Description'],d.props), ...(d.example ? ['## In your app', d.example.intro, code(d.example.code)] : []),bullets(d.notes),...factsOf(route),links(d.related));
   } else if (isGuideName(route)) {
     const guide = guides[route];
     out.push(guide.lead);
