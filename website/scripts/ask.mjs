@@ -72,17 +72,30 @@ try {
     const panel = page.getByRole('dialog', { name: 'Ask the docs' });
     // What a screen reader is told, read from the browser's own accessibility tree: with the panel open, nothing outside it is there.
     const cdp = await context.newCDPSession(page);
-    const heard = async () => {
+    const exposed = async () => {
       const { nodes } = await cdp.send('Accessibility.getFullAXTree');
       const byId = new Map(nodes.map((node) => [node.nodeId, node]));
       const wordsOf = (node) => (node.role?.value === 'StaticText' ? node.name.value : (node.childIds ?? []).map((id) => (byId.has(id) ? wordsOf(byId.get(id)) : '')).join(''));
       const live = nodes.filter((node) => !node.ignored && node.properties?.some(({ name, value }) => name === 'live' && ['polite', 'assertive'].includes(value.value)));
       return live.map(wordsOf).map((words) => words.trim()).filter(Boolean);
     };
-    return { heard, page, errors, panel, box: panel.getByRole('textbox', { name: 'Your question' }), start: page.getByRole('button', { name: 'Ask', exact: true }).first() };
+    // Each message as it is added, in order. The announcer takes them out again after 5 seconds, so the tree alone would be a race.
+    await page.evaluate(() => {
+      window.told = [];
+      new MutationObserver((changes) => {
+        for (const { target, addedNodes } of changes) if (target.matches?.('dialog.ask [role=status], dialog.ask [role=alert]')) window.told.push(...[...addedNodes].map((node) => node.textContent));
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    /** Exactly these messages since the last time, and the last of them where a screen reader can find it. */
+    const hears = async (...messages) => {
+      await expect.poll(() => page.evaluate(() => window.told)).toEqual(messages);
+      assert.ok((await exposed()).some((words) => words.includes(messages.at(-1))), `out of reach: ${messages.at(-1)}`);
+      await page.evaluate(() => { window.told = []; });
+    };
+    return { hears, page, errors, panel, box: panel.getByRole('textbox', { name: 'Your question' }), start: page.getByRole('button', { name: 'Ask', exact: true }).first() };
   };
 
-  const { heard, page, errors, panel, box, start } = await open({ width: 1280, height: 800 });
+  const { hears, page, errors, panel, box, start } = await open({ width: 1280, height: 800 });
   await start.click();
   await expect(box).toBeFocused();
   await expect(panel).toContainText('Answers are written by AI and can be wrong');
@@ -91,7 +104,7 @@ try {
   assert.equal(asked.length, 0);
   await panel.getByRole('button', { name: 'How do I debounce a search box?' }).click();
   await expect(panel.getByRole('button', { name: 'Stop' })).toBeVisible();
-  await expect(panel.getByText('300 is the wait')).toBeVisible();
+  await expect(panel.locator('.ask-messages').getByText('300 is the wait')).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Yes' })).toBeVisible();
   const { chat, ...first } = asked[0];
   assert.deepEqual(first, { question: 'How do I debounce a search box?', page: 'useInterval', history: [] });
@@ -106,7 +119,7 @@ try {
   assert.equal(await page.evaluate(() => window.hacked), undefined);
   console.log('PASS: code, lists and links to this site are drawn; HTML and other links are not');
 
-  await expect.poll(heard).toEqual(['Use useDebounce. It waits until typing stops. There is a code example. text is the value 300 is the wait Not <img src=x onerror="window.hacked=1">, this or that.']);
+  await hears('Looking in the docs', 'Use useDebounce. It waits until typing stops. There is a code example. text is the value 300 is the wait Not <img src=x onerror="window.hacked=1">, this or that.');
   console.log('PASS: the answer is announced once, inside the open panel');
 
   // A thumb that is not taken can be given again, from the keyboard, without losing the place.
@@ -115,12 +128,14 @@ try {
   await page.keyboard.press('Enter');
   await expect(panel.locator('.ask-rate')).toContainText('That didn’t send');
   await expect(panel.getByRole('button', { name: 'Yes' })).toBeFocused();
-  await expect.poll(heard).toContain('That didn’t send. Try again?');
+  await hears('That didn’t send. Try again?');
   await page.keyboard.press('Enter');
   await expect(panel.locator('.ask-rate span')).toHaveText('Thanks for saying.');
   await expect(panel.locator('.ask-rate span')).toBeFocused();
   await expect(panel.getByRole('button', { name: 'Yes' })).toHaveCount(0);
   assert.deepEqual(rated, [{ id: 'answer-1', helpful: true }, { id: 'answer-1', helpful: true }]);
+
+  await hears('Thanks for saying.');
 
   await box.fill('slow');
   await box.press('Enter');
@@ -131,14 +146,14 @@ try {
   await expect.poll(() => left).toEqual(['slow']);
   await expect(panel.getByRole('button', { name: 'Ask', exact: true })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Yes' })).toHaveCount(0);
-  await expect.poll(heard).toEqual(['Answer stopped']);
+  await hears('Looking in the docs', 'Answer stopped');
   // The same when it is stopped before the first word.
   await box.fill('never');
   await box.press('Enter');
-  await expect.poll(heard).toEqual(['Looking in the docs']);
+  await hears('Looking in the docs');
   await panel.getByRole('button', { name: 'Stop' }).click();
   await expect(panel.getByText('Stopped before there was an answer.')).toBeVisible();
-  await expect.poll(heard).toEqual(['Answer stopped']);
+  await hears('Answer stopped');
   await expect.poll(() => left).toEqual(['slow', 'never']);
   console.log('PASS: thumbs, a follow-up with the chat so far, and Stop, which ends the request');
 
@@ -146,7 +161,7 @@ try {
     await box.fill(question);
     await box.press('Enter');
     await expect(panel.locator('[data-hl-part=error]')).toHaveText(said);
-    await expect.poll(heard).toContain(said);
+    await hears('Looking in the docs', said);
   }
   assert.ok(asked.every(({ history }) => history.length <= 4));
   console.log('PASS: a failure is explained, in the server’s words when they are meant for people');
@@ -155,7 +170,7 @@ try {
   await expect(panel).toBeHidden();
   await expect(start).toBeFocused();
   await start.click();
-  await expect(panel.getByText('300 is the wait')).toBeVisible();
+  await expect(panel.locator('.ask-messages').getByText('300 is the wait')).toBeVisible();
   await panel.getByRole('link', { name: 'useDebounce' }).click();
   await expect(panel).toBeHidden();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('useDebounce');
@@ -180,10 +195,11 @@ try {
   await page.getByRole('combobox', { name: /Search guides/ }).fill('z'.repeat(1001));
   await page.getByRole('button', { name: 'Ask the docs instead' }).click();
   const before = asked.length;
-  await expect(panel.getByText('That is 1,001 characters. The most is 1,000')).toBeVisible();
+  await expect(panel.locator('.ask-wrong').getByText('That is 1,001 characters. The most is 1,000')).toBeVisible();
   await expect(box).toHaveAttribute('aria-invalid', 'true');
   await box.press('Enter');
-  await expect.poll(heard).toContain('That is 1,001 characters. The most is 1,000, so shorten it first.');
+  await page.evaluate(() => { window.told = window.told.slice(-1); });
+  await hears('That is 1,001 characters. The most is 1,000, so shorten it first.');
   await expect(box).toBeFocused();
   assert.equal(asked.length, before);
   await box.fill('z'.repeat(1000));
