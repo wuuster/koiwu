@@ -2,7 +2,7 @@
 
 ## 0.2.2
 
-- `docs/spec.json`, for coding tools: every export with its import path, signature, summary and a complete example that is type-checked and run on a server, plus its traps, review notes, server rendering, React Native and sensitive-data marks. No code changes. Components also give their role and keyboard behaviour.
+- `docs/spec.json`, for coding tools: every export with its import path, signature, summary and a complete example that is type-checked and loaded on a server, plus its traps, review notes, server rendering, React Native and sensitive-data marks. No code changes. Components also give their role and keyboard behaviour.
 
 ## 0.2.1
 

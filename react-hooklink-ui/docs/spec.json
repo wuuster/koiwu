@@ -853,6 +853,12 @@
       "role": "A button that opens the file picker, a list of chosen files with a remove button each, and a status that says how many.",
       "keyboard": "Tab reaches the button and each remove button; Enter or Space presses them. Dropping files is optional.",
       "serverRendering": "Renders on the server, with the same markup the browser starts with.",
+      "sensitive": [
+        {
+          "kind": "passes-through",
+          "note": "Hands the files the user chooses to onFilesChange, or to the form's value. It reads only their name, size, type and date, and sends nothing."
+        }
+      ],
       "review": [
         "accept, maxSize and maxFiles are set where the files have limits, and the server checks them again."
       ],
@@ -864,8 +870,7 @@
           "level": "recommended",
           "rule": "hooklink/missing-stylesheet"
         }
-      ],
-      "sensitive": []
+      ]
     },
     {
       "name": "FileDropPart",

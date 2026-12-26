@@ -9,7 +9,19 @@
     "import { inspector } from '@koiwu/react-hooklink';\nconst tool = inspector;\ntool.enable();",
     "import * as hooklink from '@koiwu/react-hooklink';\nhooklink.inspector.enable();",
     "import { inspector } from '@koiwu/react-hooklink';\nconst { enable } = inspector;\nenable();",
-    "import { inspector } from '@koiwu/react-hooklink';\nconst { enable: on } = inspector;\non();"
+    "import { inspector } from '@koiwu/react-hooklink';\nconst { enable: on } = inspector;\non();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (! import.meta.env.DEV) {\n  inspector.enable();\n}",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.DEV || debug) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\n(import.meta.env.DEV || debug) && inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nimport.meta.env.DEV ? null : inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.DEV) {} else { inspector.enable(); }",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.PROD && debug) return;\ninspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst enabled = import.meta.env.DEV || debug;\nif (enabled) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nlet isDev = import.meta.env.DEV;\nif (isDev) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\n// only in development: if (import.meta.env.DEV)\ninspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\n<p>It's ready</p>;\ninspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\ninspector?.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.DEV) console.log(1)\ninspector.enable()"
   ],
   "clean": [
     "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.DEV) inspector.enable();",
@@ -18,6 +30,18 @@
     "import { inspector } from '@koiwu/react-hooklink';\nimport.meta.env.DEV && inspector.enable();",
     "import { inspector } from '@koiwu/react-hooklink';\nfunction start() {\n  if (import.meta.env.PROD) return;\n  inspector.enable();\n}",
     "import { inspector } from './devtools';\ninspector.enable();",
-    "import { inspector } from './devtools';\nconst tool = inspector;\ntool.enable();"
+    "import { inspector } from './devtools';\nconst tool = inspector;\ntool.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (!!import.meta.env.DEV) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (!(import.meta.env.PROD || flag)) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.DEV === true) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.PROD || debug) return;\ninspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.PROD) {} else { inspector.enable(); }",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.PROD) {\n  log();\n} else if (debug) {\n  inspector.enable();\n}",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst isDev = import.meta.env.DEV;\nif (isDev) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst isProd = import.meta.env.PROD;\nif (!isProd) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nswitch (mode) {\n  case 'debug':\n    if (import.meta.env.DEV) inspector.enable();\n}",
+    "import { inspector } from '@koiwu/react-hooklink';\nlog('inspector.enable()');",
+    "import { inspector } from '@koiwu/react-hooklink';\n<p>Don't call inspector.enable() in production</p>;",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst tools = setUp()\nif (import.meta.env.DEV) inspector.enable()"
   ]
 }

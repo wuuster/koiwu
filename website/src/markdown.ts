@@ -52,7 +52,7 @@ export function markdownFor(route: Route) {
     }
     // The page draws these itself, so they are not among the guide's blocks.
     if (route==='benchmarks') out.push('## Size of each import',
-      'Each row is a production build of that export alone, with React left out, minified and gzipped at level 9. Shared helpers make the numbers non-additive.',
+      'Each row is a production build of that export alone, with React left out, minified with esbuild and gzipped, the same way CI checks the budgets. Shared helpers make the numbers non-additive.',
       '### Core', 'All of them together come to '+total.all.toLocaleString('en-US')+' bytes.', sizeTable(sizes as [string, number][]),
       '### AI package', 'With React and the other Hooklink packages left out.', sizeTable(aiSizes as [string, number][]));
   } else {

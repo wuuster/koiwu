@@ -15,7 +15,11 @@
     "import { useDataFile } from '@koiwu/react-hooklink-data/react';\nsource.setColumnType?.('amount', 'decimal');",
     "import { openFile } from '@koiwu/react-hooklink-data';\nconst columns = { amount: 'decimal' as const };\nopenFile(file, { columns });",
     "openFile(file, { columns: { amount: { type: 'decimal' as const } } });",
-    "import { useDataFile } from '@koiwu/react-hooklink-data/react';\nsource.setColumnType('amount', 'decimal' as const);"
+    "import { useDataFile } from '@koiwu/react-hooklink-data/react';\nsource.setColumnType('amount', 'decimal' as const);",
+    "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { note: 'a } b', price: 'decimal' } });",
+    "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: { type: 'decimal', label: 'scale' } } });",
+    "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: `decimal` } });",
+    "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: { type: 'decimal', format: { digits: 2 } } } });"
   ],
   "clean": [
     "openFile(file, { columns: { amount: { type: 'decimal', scale: 2 } } });",
@@ -27,6 +31,10 @@
     "import { openFile } from '@koiwu/react-hooklink-data';\nconst field = { type: 'decimal', step: 0.01 };",
     "import { useDataFile } from '@koiwu/react-hooklink-data/react';\nsource.setColumnType('amount', { type: 'decimal', scale: 2 });",
     "import { useDataFile } from '@koiwu/react-hooklink-data/react';\nsource.setColumnType('amount', 'number');",
-    "const options = { amount: 'decimal' };\nrender(options);"
+    "const options = { amount: 'decimal' };\nrender(options);",
+    "import { createDataSource } from '@koiwu/react-hooklink-data';\nconst message = \"columns: { x: 'decimal' }\";",
+    "import { createDataSource } from '@koiwu/react-hooklink-data';\n// createDataSource([], { columns: { price: 'decimal' } });",
+    "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: { type: 'decimal', scale: 2, label: 'a {' } } });",
+    "import { createDataSource } from '@koiwu/react-hooklink-data';\ncreateDataSource([], { columns: { price: { type: 'decimal', format: { digits: 2 }, scale: 2 } } });"
   ]
 }

@@ -1,31 +1,10 @@
 // Reports what each export costs an app that imports only it, and fails if
 // unused code stops being left out. Run `npm run build` first.
 import { appendFileSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
-import { build } from 'esbuild';
+import { bundle, only } from './measure.mjs';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
 const names = Object.keys(await import('@koiwu/react-hooklink'));
 
-/** Bundles `code` the way an app would, with React left out. */
-async function bundle(code) {
-  const { outputFiles } = await build({
-    stdin: { contents: code, resolveDir: root },
-    bundle: true,
-    minify: true,
-    format: 'esm',
-    external: ['react'],
-    write: false,
-    logLevel: 'silent',
-  });
-  // Import lines for React are dropped: an app already has React, so only
-  // hooklink's own code is counted.
-  const output = outputFiles[0].text.replace(/import(\{[^}]*\}from)?"react";/g, '').trim();
-  return { minified: output.length, gzipped: output ? gzipSync(output).length : 0 };
-}
-
-const only = (list) => bundle(`export { ${list.join(', ')} } from '@koiwu/react-hooklink';`);
 const nothing = await bundle(`import '@koiwu/react-hooklink';`);
 const everything = await only(names);
 const rows = await Promise.all(names.map(async (name) => ({ name, ...(await only([name])) })));

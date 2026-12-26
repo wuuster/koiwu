@@ -45,7 +45,11 @@ export default {
         uses = usesData(program);
       },
       CallExpression(node) {
-        if (node.callee.type === 'Identifier' && ['Number', 'parseFloat', 'parseInt'].includes(node.callee.name)) check(node, node.arguments[0]);
+        // Number(x), parseFloat(x), and the same functions as Number.parseFloat(x) and Number.parseInt(x).
+        const { callee } = node;
+        const name = callee.type === 'MemberExpression' && callee.object.name === 'Number' && !callee.computed ? callee.property.name : callee.name;
+        const converts = callee.type === 'Identifier' ? ['Number', 'parseFloat', 'parseInt'] : ['parseFloat', 'parseInt'];
+        if (converts.includes(name)) check(node, node.arguments[0]);
       },
       UnaryExpression(node) {
         if (node.operator === '+' || node.operator === '-') check(node, node.argument);

@@ -2,9 +2,10 @@ import { findVariable, keyName, usesData } from '../imports.js';
 
 // A decimal column with no scale has its scale guessed from the first rows, and later values with more places
 // are invalid and left out of sums. Spec trap "decimal-without-scale" on ColumnSpec in @koiwu/react-hooklink-data.
-// `'decimal' as const` and `'decimal' satisfies ColumnType` are the same string.
+// `'decimal' as const`, `'decimal' satisfies ColumnType` and `` `decimal` `` are the same string.
 const isDecimal = (node) => {
   if (node?.type === 'TSAsExpression' || node?.type === 'TSSatisfiesExpression') return isDecimal(node.expression);
+  if (node?.type === 'TemplateLiteral') return node.expressions.length === 0 && node.quasis[0].value.cooked === 'decimal';
   return node?.type === 'Literal' && node.value === 'decimal';
 };
 const COLUMN_NAME = /columns?/i;

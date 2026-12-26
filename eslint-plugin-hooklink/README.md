@@ -84,13 +84,14 @@ calls, are checked. A spread of an object written in place is read; a spread of 
 ### sum-as-number
 
 Sums and means come back from `@koiwu/react-hooklink-data` (and `@koiwu/react-hooklink-ai/data`) as exact text.
-`Number(stats.sum)`, `parseFloat(stats.mean)` or `+stats.sum` rounds them. Only files that import one of those
+`Number(stats.sum)`, `Number.parseFloat(stats.mean)` or `+stats.sum` rounds them. Only files that import one of those
 packages are checked.
 
 ### inspector-in-production
 
 `inspector.enable()` copies the values your hooks hold, cookies and saved data included. It has to sit inside a
 check your bundler removes from production builds: `import.meta.env.DEV`, `process.env.NODE_ENV` or `__DEV__`.
+A `const` set from such a check, such as `const isDev = import.meta.env.DEV`, counts too.
 
 ```ts
 import { inspector } from '@koiwu/react-hooklink';

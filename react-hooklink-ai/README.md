@@ -365,7 +365,7 @@ For another client, run `npx -p @koiwu/react-hooklink-ai hooklink-mcp` over stdi
 | `find_hook` | The hooks and components that fit a job, with an example |
 | `get_page` | One docs page |
 | `search_docs` | Lines of the docs holding every word of a query |
-| `check_snippet` | Known traps in a piece of code: a decimal column with no scale, a missing stylesheet, the inspector outside development, a total turned into a number |
+| `check_snippet` | Known traps in a piece of code, leaving comments and strings aside: a decimal column with no scale, a missing stylesheet, the inspector outside development, a total turned into a number |
 
 ### Hosted
 

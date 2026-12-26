@@ -2,14 +2,15 @@
 // can be checked on every pull request.
 //
 //   node scripts/spec-diff.mjs origin/master      compare with master
-//   node scripts/spec-diff.mjs v1.5.0 --json      the same, as JSON
+//   node scripts/spec-diff.mjs react-hooklink-v1.5.0 --json      the same, as JSON
 //
 // It fails (exit 1) when a stable export or a public import path is gone, or a stable export became experimental,
 // unless the package's major version went up (0.x: its minor), or the spec's `removed` list gives the reason it had
 // to go early (from `$removed` in spec/notes/<package>.json). It lists, without failing, every export whose
 // signature changed, since a changed signature can be compatible (a new optional option) or not, and that takes a
 // person to judge. A package with no spec at the earlier commit, which is every package before 1.6, is compared with
-// the released API kept in spec/baseline/ (written by scripts/spec.mjs --baseline), or skipped without one.
+// the released API kept in spec/baseline/ (written by scripts/spec.mjs --baseline), or skipped without one. A ref
+// that names no commit, or a spec there that can't be read, stops it (exit 2).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -59,11 +60,25 @@ export function diff(before, after) {
   return { package: after.package, from: before.version, to: after.version, allowed, breaking, removedEarly, changed, added };
 }
 
-function specAt(ref, dir) {
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+
+/**
+ * The spec of the package in `dir` at `ref`, or undefined when that commit has none. A mistyped ref or a spec that
+ * can't be read throws, so that neither is taken for "no spec there" and compared with the baseline instead.
+ */
+export function specAt(ref, dir, cwd = ROOT) {
   try {
-    return JSON.parse(execFileSync('git', ['show', `${ref}:${dir}/docs/spec.json`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    git(cwd, 'rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`);
   } catch {
-    return undefined;
+    throw new Error(`There is no commit named ${ref} here. Check the name, or fetch it.`);
+  }
+  const file = `${dir}/docs/spec.json`;
+  if (!git(cwd, 'ls-tree', '--name-only', ref, '--', file).trim()) return undefined;
+  const text = git(cwd, 'show', `${ref}:${file}`);
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${file} at ${ref} can't be read: ${error.message}`);
   }
 }
 
@@ -81,7 +96,13 @@ function main() {
   }
   const results = [];
   for (const dir of PACKAGES) {
-    const at = specAt(ref, dir);
+    let at;
+    try {
+      at = specAt(ref, dir);
+    } catch (error) {
+      console.error(error.message);
+      process.exit(2);
+    }
     const before = at ?? baseline(dir);
     if (!before) {
       results.push({ package: dir, skipped: `no docs/spec.json at ${ref}, and no spec/baseline/${dir}.json` });

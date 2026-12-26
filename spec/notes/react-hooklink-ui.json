@@ -72,7 +72,6 @@
     "DonutChart",
     "ErrorSummary",
     "Field",
-    "FileDrop",
     "formatSize",
     "Histogram",
     "isScaled",
@@ -224,6 +223,12 @@
     "serverRendering": "Renders on the server, with the same markup the browser starts with."
   },
   "FileDrop": {
+    "sensitive": [
+      {
+        "kind": "passes-through",
+        "note": "Hands the files the user chooses to onFilesChange, or to the form's value. It reads only their name, size, type and date, and sends nothing."
+      }
+    ],
     "review": [
       "accept, maxSize and maxFiles are set where the files have limits, and the server checks them again."
     ],

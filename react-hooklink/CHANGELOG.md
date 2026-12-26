@@ -4,7 +4,7 @@ Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breakin
 
 ## 1.6.0
 
-- `docs/spec.json`: every export with its import path, signature, summary, example, traps, review notes, server rendering, React Native and sensitive-data marks and size budget, in a format tools can read. Every example is a complete module that type-checks and runs on a server.
+- `docs/spec.json`: every export with its import path, signature, summary, example, traps, review notes, server rendering, React Native and sensitive-data marks and size budget, in a format tools can read. Every example is a complete module that type-checks and loads on a server.
 - Types such as `HookOptions` and `StorageProvider` can be imported from the single-export paths that use them.
 - A stability promise for 1.x, in `STABILITY.md` in the repository.
 

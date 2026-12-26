@@ -15,7 +15,9 @@ export const SKIPPED = 'skipped';
 
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const SOURCE = /\.(?:[cm]?[jt]sx?)$/;
-const IGNORE = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.next', 'out']);
+const IGNORE = new Set(['node_modules', '.git', '.next']);
+// Where a package puts what it builds. Elsewhere these are folders of source, such as src/build.
+const OUTPUT = new Set(['dist', 'build', 'coverage', 'out']);
 
 /**
  * A module from the project's own node_modules (or a parent folder's, as in a workspace), or undefined when the
@@ -51,8 +53,9 @@ export function sourceFiles(root, dirs) {
     const real = realpathSync(dir);
     if (seen.has(real)) return;
     seen.add(real);
+    const isPackage = existsSync(join(dir, 'package.json'));
     for (const entry of readdirSync(dir)) {
-      if (IGNORE.has(entry) || entry.startsWith('.')) continue;
+      if (IGNORE.has(entry) || entry.startsWith('.') || (isPackage && OUTPUT.has(entry))) continue;
       const path = join(dir, entry);
       let stat;
       try {
@@ -98,7 +101,9 @@ export async function lintStep(root, { dirs = ['src'], stylesheets = [], strict 
     { files: ['**/*'], ...(strict ? plugin.configs.strict : plugin.configs.recommended), settings: { hooklink: { stylesheets } } },
   ];
   const problems = [];
+  const unread = [];
   let skipped = 0;
+  let silenced = 0;
   for (const file of files) {
     if (/\.[cm]?tsx?$/.test(file) && !parser) {
       skipped++;
@@ -106,7 +111,12 @@ export async function lintStep(root, { dirs = ['src'], stylesheets = [], strict 
     }
     // Forward slashes on every OS, as TypeScript prints them.
     const name = relative(root, file).split(sep).join('/');
-    for (const m of linter.verify(readFileSync(file, 'utf8'), config, name)) {
+    // ESLint only lints what is inside the folder it runs in, so a file outside is linted under a name inside it.
+    const inside = name.replace(/^(?:[A-Za-z]:)?\//, '__outside__/').replace(/\.\.\//g, '__up__/');
+    const messages = linter.verify(readFileSync(file, 'utf8'), config, inside);
+    if (messages.some((m) => !m.ruleId && !m.fatal && m.message.startsWith('No matching configuration'))) unread.push(name);
+    silenced += linter.getSuppressedMessages().filter((m) => m.ruleId?.startsWith('hooklink/')).length;
+    for (const m of messages) {
       // Only the Hooklink rules and files that can't be read; the project's own lint runs its other rules.
       if (m.ruleId ? !m.ruleId.startsWith('hooklink/') : !m.fatal) continue;
       problems.push({ file: name, line: m.line, column: m.column, rule: m.ruleId ?? 'parse', severity: m.severity === 2 ? 'error' : 'warning', message: m.message });
@@ -114,41 +124,59 @@ export async function lintStep(root, { dirs = ['src'], stylesheets = [], strict 
   }
   const errors = problems.filter((p) => p.severity === 'error').length;
   const warnings = problems.length - errors;
-  const checked = files.length - skipped;
-  const note = skipped ? ` ${count(skipped, 'TypeScript file was', 'TypeScript files were')} left out because typescript-eslint is not installed.` : '';
+  const checked = files.length - skipped - unread.length;
+  const notes = [
+    skipped && `${count(skipped, 'TypeScript file was', 'TypeScript files were')} left out because typescript-eslint is not installed.`,
+    unread.length && `${count(unread.length, 'file')} could not be linted, such as ${unread[0]}.`,
+    silenced && `${count(silenced, 'finding is', 'findings are')} turned off by eslint-disable comments.`,
+  ].filter(Boolean);
   return {
     name: 'lint',
-    status: errors ? FAIL : skipped ? NOT_RUN : PASS,
-    summary: `${count(checked, 'file')} checked: ${count(errors, 'error')}, ${count(warnings, 'warning')}.${note}`,
+    status: errors ? FAIL : skipped || unread.length ? NOT_RUN : PASS,
+    summary: [`${count(checked, 'file')} checked: ${count(errors, 'error')}, ${count(warnings, 'warning')}.`, ...notes].join(' '),
     problems,
   };
 }
 
 /**
- * The tsconfig and every config it references, keeping those that name files. Vite's root tsconfig.json names none
- * and only references others, so checking it alone checks nothing.
+ * The tsconfig and every config it references: those to run tsc on, with their resolved options and files, and
+ * those that name no files, so that nothing of theirs is checked. Vite's root tsconfig.json names none and only
+ * references others, which is as it should be.
  */
-function configsWithFiles(ts, first) {
+function configsOf(ts, first) {
   const found = [];
+  const empty = [];
   const seen = new Set();
   const visit = (file) => {
     if (seen.has(file)) return;
     seen.add(file);
-    if (!existsSync(file)) {
-      found.push(file); // tsc reports the missing file
-      return;
-    }
-    const json = ts.readConfigFile(file, ts.sys.readFile);
-    if (json.error) {
-      found.push(file); // tsc reports what is wrong with it
-      return;
-    }
+    const json = existsSync(file) ? ts.readConfigFile(file, ts.sys.readFile) : { error: true };
+    // tsc reports a file that is missing, and what is wrong with one that can't be read.
+    if (json.error) return void found.push({ file, options: {}, fileNames: [] });
     const parsed = ts.parseJsonConfigFileContent(json.config, ts.sys, dirname(file), undefined, file);
-    if (parsed.fileNames.length) found.push(file);
-    for (const reference of parsed.projectReferences ?? []) visit(resolve(ts.resolveProjectReferencePath(reference)));
+    const references = parsed.projectReferences ?? [];
+    // Errors other than "there are no inputs" are tsc's to report, even when they leave the config without files.
+    if (parsed.fileNames.length || parsed.errors.some((e) => e.code !== 18002 && e.code !== 18003)) found.push({ file, options: parsed.options, fileNames: parsed.fileNames });
+    else if (json.config.include || json.config.files?.length || !references.length) empty.push(file);
+    for (const reference of references) visit(resolve(ts.resolveProjectReferencePath(reference)));
   };
   visit(first);
-  return found;
+  return { found, empty };
+}
+
+/** Whether the file turns type checking off for itself, with `// @ts-nocheck` above its code. */
+function turnsOffChecking(file) {
+  let text;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch {
+    return false;
+  }
+  for (const line of text.split('\n')) {
+    if (/^\s*\/\/\s*@ts-nocheck\b/.test(line)) return true;
+    if (!/^\s*(?:$|\/\/|\/\*|\*)/.test(line)) return false;
+  }
+  return false;
 }
 
 /** The project's own TypeScript, run with its tsconfig (and the ones it references) and nothing written. */
@@ -164,12 +192,15 @@ export function typesStep(root, { project: named } = {}) {
   const tsc = fromProject(root, 'typescript/bin/tsc');
   if (!tsc) return { name: 'types', status: NOT_RUN, summary: 'TypeScript is not installed in this project, though it has a tsconfig. Install typescript as a dev dependency.' };
   const ts = createRequire(join(resolve(root), 'package.json'))('typescript');
-  const configs = configsWithFiles(ts, config);
+  const { found: configs, empty } = configsOf(ts, config);
   if (!configs.length) return { name: 'types', status: NOT_RUN, summary: `${project} and what it references name no files, so nothing was type checked.` };
+  const pathsOf = (files) => files.map((file) => relative(resolve(root), file).split(sep).join('/')).join(', ');
   const lines = new Set();
   let stopped;
-  for (const each of configs) {
-    const run = spawnSync(process.execPath, [tsc, '--noEmit', '--pretty', 'false', '-p', each], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  for (const { file, options } of configs) {
+    // With noCheck, tsc reports no type errors at all, so it is turned back off.
+    const args = [tsc, '--noEmit', '--pretty', 'false', ...(options.noCheck ? ['--noCheck', 'false'] : []), '-p', file];
+    const run = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     const found = `${run.stdout}${run.stderr}`.split('\n').filter((l) => /error TS\d+/.test(l));
     for (const line of found) lines.add(line);
     if (run.status !== 0 && !found.length) stopped ??= `tsc stopped with code ${run.status}: ${(run.stderr || run.stdout || String(run.error ?? '')).trim().slice(0, 300)}`;
@@ -183,7 +214,19 @@ export function typesStep(root, { project: named } = {}) {
   if (problems.length && problems.every((p) => p.rule === 'TS6305')) {
     return { name: 'types', status: NOT_RUN, summary: 'Some referenced projects must be built first (tsc -b), so the types could not be checked.' };
   }
-  return { name: 'types', status: problems.length ? FAIL : PASS, summary: problems.length ? `${count(problems.length, 'type error')}.` : 'No type errors.', problems };
+  const unchecking = configs.filter((c) => c.options.noCheck).map((c) => c.file);
+  const unchecked = new Set(configs.flatMap((c) => c.fileNames).filter(turnsOffChecking)).size;
+  const notes = [
+    empty.length && `${pathsOf(empty)} ${empty.length === 1 ? 'names' : 'name'} no files, so not everything was type checked. Fix "include" or "files" there.`,
+    unchecking.length && `noCheck in ${pathsOf(unchecking)} was turned off for this check.`,
+    unchecked && `${count(unchecked, 'file turns', 'files turn')} type checking off with // @ts-nocheck.`,
+  ].filter(Boolean);
+  return {
+    name: 'types',
+    status: problems.length ? FAIL : empty.length ? NOT_RUN : PASS,
+    summary: [problems.length ? `${count(problems.length, 'type error')}.` : empty.length ? '' : 'No type errors.', ...notes].filter(Boolean).join(' '),
+    problems,
+  };
 }
 
 /**
@@ -215,7 +258,14 @@ async function openWithPlaywright(root, url, axePath) {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    await page.goto(url, { waitUntil: 'networkidle' });
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const response = await page.goto(url, { waitUntil: 'networkidle' });
+    // axe finds nothing wrong on an error page, or on an app that crashed and shows nothing.
+    if (response && response.status() >= 400) throw new Error(`It answered with status ${response.status()}.`);
+    if (await page.evaluate(() => Boolean(document.querySelector('vite-error-overlay')))) throw new Error('The dev server is showing an error on it.');
+    const blank = await page.evaluate(() => !document.body?.innerText.trim() && !document.body?.querySelector('img, svg, canvas, video, iframe, input, button, select, textarea'));
+    if (blank) throw new Error(errors.length ? `It shows nothing, after this error: ${errors[0]}` : 'It shows nothing.');
     await page.addScriptTag({ path: axePath });
     const result = await page.evaluate(async () => globalThis.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }));
     return result.violations;
@@ -251,7 +301,9 @@ export function formatReport(report, { limit = 50 } = {}) {
 
 
 const ICON = { [PASS]: 'Pass', [FAIL]: 'Fail', [NOT_RUN]: 'Not run', [SKIPPED]: 'Skipped' };
-const cell = (text) => String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+// In a table cell, a name such as @ts-nocheck is put in code: written bare, GitHub would notify the user of that name.
+const cell = (text) =>
+  String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').replace(/(?<![\w`])@[\w-]+(?:\/[\w.-]*[\w-])?/g, '`$&`');
 
 /** The report as Markdown, for a pull request comment or a job summary. Problems sit in code blocks, as text. */
 export function formatMarkdown(report, { limit = 50, marker = '' } = {}) {

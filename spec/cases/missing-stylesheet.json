@@ -7,7 +7,8 @@
     "import { StreamingText } from '@koiwu/react-hooklink-ai';",
     "import * as forms from '@koiwu/react-hooklink-ui/forms';",
     "import {\n  Form,\n  TextField,\n} from '@koiwu/react-hooklink-ui/forms';",
-    "import { Select as Choice } from '@koiwu/react-hooklink-ui/forms';"
+    "import { Select as Choice } from '@koiwu/react-hooklink-ui/forms';",
+    "import { DataTable } from '@koiwu/react-hooklink-ui/table';\n// import '@koiwu/react-hooklink-ui/table.css';\nexport const A = () => <DataTable />;"
   ],
   "clean": [
     "import '@koiwu/react-hooklink-ui/forms.css';\nimport { TextField } from '@koiwu/react-hooklink-ui/forms';\n",
@@ -20,6 +21,7 @@
     "import { useStickToBottom, type TextStream } from '@koiwu/react-hooklink-ai';",
     "import { Option } from '@koiwu/react-hooklink-ui/forms';\nconst countries: Option[] = [];",
     "import { ColumnState, TableLabels } from '@koiwu/react-hooklink-ui/table';",
-    "import { Message, ToolCallState } from '@koiwu/react-hooklink-ai';"
+    "import { Message, ToolCallState } from '@koiwu/react-hooklink-ai';",
+    "const example = \"import { DataTable } from '@koiwu/react-hooklink-ui/table';\";"
   ]
 }

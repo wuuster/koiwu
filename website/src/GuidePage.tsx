@@ -152,7 +152,7 @@ function Sizes() {
   return (
     <section aria-labelledby="sizes">
       <h2 id="sizes">Size of each import</h2>
-      <p>Import only what you use. Each row is a production build of that export alone, with React left out, minified and gzipped at level 9. Shared helpers make the numbers non-additive. The unpacked size npm shows counts documentation that never reaches your bundle.</p>
+      <p>Import only what you use. Each row is a production build of that export alone, with React left out, minified with esbuild and gzipped, the same way CI checks the budgets. Shared helpers make the numbers non-additive. The unpacked size npm shows counts documentation that never reaches your bundle.</p>
       <h3>Core</h3>
       <p>Every export of <code>@koiwu/react-hooklink</code>. All of them together come to {total.all.toLocaleString('en-US')} bytes.</p>
       <p>Core has no dependencies. Each export also has a size budget, {budgets.usual.toLocaleString('en-US')} bytes unless the spec gives a reason for more, and CI fails when one is over it.</p>

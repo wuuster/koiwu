@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { FAIL, NOT_RUN, PASS, SKIPPED, accessibilityStep, check, formatReport, fromProject, lintStep, typesStep } from '../src/check.js';
+import { FAIL, NOT_RUN, PASS, SKIPPED, accessibilityStep, check, formatMarkdown, formatReport, fromProject, lintStep, typesStep } from '../src/check.js';
 import { parseArgs } from '../src/cli.js';
 
 const fixture = (name) => fileURLToPath(new URL(`fixtures/${name}`, import.meta.url));
@@ -94,6 +95,26 @@ it('tests a page with axe-core in a real browser', { skip: !hasBrowser && 'no br
   assert.ok(step.problems.some((p) => p.rule === 'image-alt'), step.summary);
 });
 
+it('does not pass an error page, or a page that shows nothing', { skip: !hasBrowser && 'no browser installed' }, async (t) => {
+  const server = createServer((request, response) => {
+    response.writeHead(request.url === '/gone' ? 404 : 200, { 'content-type': 'text/html' });
+    const page = {
+      '/gone': '<main><h1>Not found</h1></main>',
+      '/crashed': '<div id="root"></div><script>throw new Error("boom")</script>',
+      '/overlay': '<h1>My app</h1><vite-error-overlay></vite-error-overlay>',
+    }[request.url];
+    response.end(`<!doctype html><html lang="en"><title>t</title><body>${page}</body></html>`);
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => server.close());
+  const at = (path) => accessibilityStep(fixture('good'), { url: `http://127.0.0.1:${server.address().port}${path}` });
+  for (const [path, reason] of [['/gone', /status 404/], ['/crashed', /shows nothing, after this error: boom/], ['/overlay', /dev server is showing an error/]]) {
+    const step = await at(path);
+    assert.equal(step.status, NOT_RUN, step.summary);
+    assert.match(step.summary, reason);
+  }
+});
+
 describe('the command', () => {
   it('reads its options', () => {
     assert.deepEqual(parseArgs(['app', '--src', 'src,lib', '--url', 'http://localhost:3000', '--stylesheet', '@koiwu/react-hooklink-ui/forms.css', '--skip', 'types', '--json', '--strict']), {
@@ -134,6 +155,53 @@ describe('hooklink check does not pass what it has not checked', () => {
     const step = typesStep(dir);
     assert.equal(step.status, FAIL);
     assert.equal(step.problems[0].rule, 'TS2322');
+  });
+
+  it('type checks a referenced config that sets noCheck, and says so', (t) => {
+    const dir = project(t, {
+      'tsconfig.json': '{"files":[],"references":[{"path":"./tsconfig.app.json"}]}',
+      'tsconfig.app.json': '{"compilerOptions":{"strict":true,"noCheck":true,"types":[]},"include":["src"]}',
+      'src/bad.ts': "export const n: number = 'no';\n",
+    });
+    const step = typesStep(dir);
+    assert.equal(step.status, FAIL, step.summary);
+    assert.equal(step.problems[0].rule, 'TS2322');
+    assert.match(step.summary, /noCheck in tsconfig\.app\.json was turned off/);
+  });
+
+  it('says not run when a referenced config names no files, and notes files that are not checked', (t) => {
+    const dir = project(t, {
+      'tsconfig.json': '{"files":[],"references":[{"path":"./tsconfig.app.json"},{"path":"./tsconfig.node.json"}]}',
+      'tsconfig.app.json': '{"compilerOptions":{"types":[]},"include":["scr"]}',
+      'tsconfig.node.json': '{"compilerOptions":{"types":[]},"include":["vite.config.ts"]}',
+      'vite.config.ts': "// @ts-nocheck\nexport const port: number = 'no';\n",
+      'src/bad.ts': "export const n: number = 'no';\n",
+    });
+    const step = typesStep(dir);
+    assert.equal(step.status, NOT_RUN, step.summary);
+    assert.match(step.summary, /^tsconfig\.app\.json names no files/);
+    assert.match(step.summary, /1 file turns type checking off with \/\/ @ts-nocheck\./);
+  });
+
+  it('lints src/build, and leaves out what a package builds', async (t) => {
+    const bad = "import { openFile } from '@koiwu/react-hooklink-data';\nopenFile(file, { columns: { amount: 'decimal' } });\n";
+    const dir = project(t, { 'src/build/plan.js': bad, 'build/out.js': bad, 'dist/out.js': bad });
+    const step = await lintStep(dir, { dirs: ['.'] });
+    assert.deepEqual(step.problems.map((p) => p.file), ['src/build/plan.js']);
+  });
+
+  it('lints a folder outside the project, and says what eslint-disable turned off', async (t) => {
+    const bad = "import { openFile } from '@koiwu/react-hooklink-data';\nopenFile(file, { columns: { amount: 'decimal' } });\n";
+    const dir = project(t, { 'app/package.json': '{"name":"app","private":true,"type":"module"}', 'app/src/a.js': `/* eslint-disable */\n${bad}`, 'shared/b.js': bad });
+    const step = await lintStep(join(dir, 'app'), { dirs: ['src', '../shared'] });
+    assert.equal(step.status, FAIL, step.summary);
+    assert.deepEqual(step.problems.map((p) => [p.file, p.rule]), [['../shared/b.js', 'hooklink/decimal-without-scale']]);
+    assert.match(step.summary, /^2 files checked.*1 finding is turned off by eslint-disable comments\./);
+  });
+
+  it('writes no @-mention into a pull request comment', () => {
+    const md = formatMarkdown({ passed: false, steps: [{ name: 'types', status: NOT_RUN, summary: 'Off with // @ts-nocheck, in @acme/app.' }] });
+    assert.match(md, /\| Off with \/\/ `@ts-nocheck`, in `@acme\/app`\. \|/);
   });
 
   it('says not run when the tsconfig names no files', (t) => {

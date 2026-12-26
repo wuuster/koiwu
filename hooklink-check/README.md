@@ -5,7 +5,7 @@ One command that checks code built with Hooklink and says pass or fail. It runs 
 | Step | What it runs | Fails on |
 | --- | --- | --- |
 | `lint` | The Hooklink lint rules from `@koiwu/eslint-plugin-hooklink`, with its `recommended` preset, on the project's source | Any error from those rules, or a file that can't be read |
-| `types` | The project's own TypeScript, with its `tsconfig.json`, writing nothing | Any type error |
+| `types` | The project's own TypeScript, with its `tsconfig.json` and the ones it references, writing nothing | Any type error |
 | `accessibility` | axe-core in a real browser on a page of the running app (WCAG 2.0, 2.1 and 2.2, A and AA rules) | Any serious or critical violation |
 
 Warnings are listed and don't fail the check. With `--strict`, they do: the lint step uses the plugin's `strict`
@@ -14,6 +14,16 @@ preset, where every rule is an error, and every accessibility finding counts.
 A step that can't run, because what it needs isn't installed, is reported as not run, and that fails the check
 too: a pass means every step was checked. A step with nothing to check, such as no `tsconfig.json` or no `--url`,
 is skipped and doesn't fail it.
+
+The same goes for what would otherwise slip through:
+
+- A tsconfig that names no files, such as one whose `include` has a typo, is reported as not run. `noCheck` is
+  turned off for the check.
+- A page that answers with an error, shows nothing, or shows the dev server's error overlay is reported as not run.
+- `node_modules`, `.next` and folders starting with a dot aren't linted, nor are the `dist`, `build`, `coverage`
+  and `out` folders beside a `package.json`. A folder such as `src/build` is.
+
+What the code turns off itself, with `eslint-disable` comments or `// @ts-nocheck`, stays off. The summary counts it.
 
 It uses the ESLint, typescript-eslint, TypeScript, Playwright and axe-core that the project already has, so the
 check runs with the versions the project builds with and adds none of them. Global installs don't count.

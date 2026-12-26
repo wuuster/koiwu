@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { diff, mayBreak } from './spec-diff.mjs';
+import { fileURLToPath } from 'node:url';
+import { diff, mayBreak, specAt } from './spec-diff.mjs';
 
 const spec = (version, exports, entries = ['@koiwu/react-hooklink']) => ({ specVersion: 1, package: '@koiwu/react-hooklink', version, entries, exports });
 const e = (name, status = 'stable', signature = 'x') => ({ name, kind: 'hook', import: '@koiwu/react-hooklink', status, signature });
@@ -45,4 +50,32 @@ test('an export removed early with a reason in the spec is allowed, and listed',
   const result = diff(before, after);
   assert.deepEqual(result.breaking, []);
   assert.deepEqual(result.removedEarly, ['useA from @koiwu/react-hooklink: It could leak a token, and no safe fix kept its behaviour.']);
+});
+
+test('a commit without a spec has none, and a mistyped ref or an unreadable spec is an error', (t) => {
+  const repo = mkdtempSync(join(tmpdir(), 'hooklink-spec-diff-'));
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: repo, encoding: 'utf8' }).trim();
+  const commit = (spec) => {
+    mkdirSync(join(repo, 'pkg', 'docs'), { recursive: true });
+    writeFileSync(join(repo, 'pkg', spec === undefined ? 'readme.md' : 'docs/spec.json'), spec ?? 'no spec yet');
+    git('add', '.');
+    git('commit', '-qm', 'x');
+    return git('rev-parse', 'HEAD');
+  };
+  git('init', '-q');
+  const without = commit(undefined);
+  const good = commit('{"version":"1.0.0"}');
+  const broken = commit('{ not json');
+  assert.equal(specAt(without, 'pkg', repo), undefined);
+  assert.deepEqual(specAt(good, 'pkg', repo), { version: '1.0.0' });
+  assert.throws(() => specAt(broken, 'pkg', repo), /pkg\/docs\/spec\.json at .* can't be read/);
+  assert.throws(() => specAt('nonexistent-ref-xyz', 'pkg', repo), /no commit named nonexistent-ref-xyz/);
+});
+
+test('the command fails on a ref that does not exist, instead of comparing with the baseline', () => {
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL('./spec-diff.mjs', import.meta.url)), 'nonexistent-ref-xyz'], { encoding: 'utf8' });
+  assert.equal(run.status, 2);
+  assert.match(run.stderr, /no commit named nonexistent-ref-xyz/);
+  assert.equal(run.stdout, '');
 });
