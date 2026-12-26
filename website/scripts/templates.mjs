@@ -36,7 +36,13 @@ try {
         template: document.querySelector('.page').dataset.template,
         title: parseFloat(getComputedStyle(document.querySelector('h1')).fontSize),
         body: parseFloat(getComputedStyle(document.body).fontSize),
+        // A gradient that isn't clipped to its letters is a solid box behind the words.
+        boxed: [...document.querySelectorAll('h1 em, h2 em')].filter(em => {
+          const style = getComputedStyle(em);
+          return style.backgroundImage !== 'none' && style.backgroundClip !== 'text';
+        }).map(em => em.textContent),
       }));
+      for (const words of layout.boxed) errors.push(label + ': a box behind "' + words + '"');
       if (layout.width > width) errors.push(label + ': overflow ' + layout.width);
       if (layout.template === 'reference') {
         if (layout.title <= layout.body) errors.push(label + ': title too small');
