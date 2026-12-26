@@ -45,3 +45,13 @@ export function AnswerText({ text, onLeave }: { text: string; onLeave: () => voi
     });
   });
 }
+
+/** An answer as it is read out: links by their words, and no code, which is there to read on the page. */
+export const spoken = (text: string) =>
+  text
+    .replace(/```[^\n]*\n[\s\S]*?(?:```|$)/g, 'There is a code example.\n')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^[-*] /gm, '')
+    .replace(/[`*]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
