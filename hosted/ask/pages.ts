@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '../../react-hooklink-ai/src/mcp/docs';
+import site from '../../website/site.json';
 
 export interface SitePage extends Page {
   /** The page's address, which is also its `path`, so the docs tools name it in what they return. */
@@ -24,8 +25,10 @@ export function loadSitePages(dir: string): SitePage[] {
 
 /** The second line of each page is `[Hooklink 1.6.0](https://hooklink.github.io/useDebounce/)`. */
 function readPage(text: string, name: string): SitePage {
-  const [, version, url] = /^\[Hooklink ([\d.]+)\]\((https:\/\/[^)\s]+)\)$/m.exec(text) ?? [];
+  const [, version, url] = /^\[Hooklink ([\d.]+)\]\(([^)\s]+)\)$/m.exec(text) ?? [];
   if (!version || !url) throw new Error(`${name}.md doesn't start with its version and address.`);
+  // The bot links to this address, so it has to be this page's own, on this site.
+  if (!/^[A-Za-z0-9][\w-]*$/.test(name) || url !== new URL(`${name}/`, site.url).href) throw new Error(`${name}.md gives its address as ${url}, which isn't its own.`);
   const title = /^# (.+)$/m.exec(text)?.[1] ?? name;
   // The address is in `path`. Left in the text, that line would stand where find_hook looks for what a page is about.
   const body = text.replace(/^\[Hooklink [^\n]*\n+/m, '');
