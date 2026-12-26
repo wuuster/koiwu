@@ -214,3 +214,36 @@ article[data-expanded],.lab[data-expanded]{position:fixed;z-index:65;inset:0;wid
 :root[data-hl-theme="light"]{--gold:#855c00}
 header .brand,header .brand svg{color:var(--gold)}
 header .brand sup{color:var(--gold);border:0;background:none;padding:0}
+
+/* Ask the docs */
+.ask>div{display:flex;flex-direction:column;max-height:82svh;text-align:left}
+.ask-bar{display:flex;align-items:center;gap:8px;padding:14px 16px 10px 20px;border-bottom:1px solid var(--line)}
+.ask-bar h2{margin:0 auto 0 0;font-size:var(--text-body);color:var(--ink)}
+.ask button{min-height:40px;padding:0 13px;font-size:var(--text-small)}
+.ask-bar button[aria-label]{width:40px;padding:0;justify-content:center}
+.ask-start{display:grid;gap:8px;padding:12px 20px;overflow:auto}
+.palette .ask-start p{padding:0 0 4px;color:var(--text)}
+.ask-start button{justify-content:flex-start;text-align:left;padding:9px 13px}
+.ask-messages{flex:1;padding:6px 14px 0}
+/* The site lays out every list and list item its own way, which is not how a conversation reads. */
+.ask-messages ol[data-hl-part="messages"]{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0;padding:6px;list-style:none}
+.ask-messages li[data-hl-part="message"]{display:block;margin:0;padding:0 6px;font-size:var(--text-body);text-align:left}
+.ask-messages [data-hl="streaming-text"]{white-space:normal;color:var(--text);line-height:1.6}
+.ask-messages li[data-hl-role="user"]{padding:10px 14px;border-radius:11px;background:var(--soft)}
+.palette .ask-messages [data-hl-part="author"]{margin:0 0 4px;padding:0;font-size:var(--text-label);color:var(--secondary)}
+.palette .ask-messages [data-hl="streaming-text"] p{padding:0;margin:0 0 10px;color:inherit;font-size:inherit}
+.ask-messages li :is(ul,ol){display:block;margin:0 0 10px;padding-left:22px}
+.ask-messages ul{list-style:disc}.ask-messages li ol{list-style:decimal}
+.ask-messages [data-hl="streaming-text"] li{display:list-item;margin:4px 0;padding:0}
+.ask-messages pre{margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;overflow-x:auto;font-size:var(--text-small)}
+.ask-messages :not(pre)>code{font-family:var(--mono);font-size:.92em}
+.ask-messages a{color:var(--violet);text-decoration:underline;text-underline-offset:3px}
+.palette .ask-wait{padding:8px 20px 0}
+.ask-rate{display:flex;align-items:center;gap:8px;padding:8px 20px 0;color:var(--secondary);font-size:var(--text-small);min-height:48px}
+.ask form{display:flex;align-items:flex-end;gap:8px;padding:12px 16px 0 20px}
+.ask textarea{flex:1;min-width:0;padding:10px 12px;resize:none;font:var(--text-body)/1.45 var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:11px}
+.ask form button{min-height:44px}
+.palette .ask-note{padding:10px 20px 16px;line-height:1.5}
+.ask-note a{color:var(--violet)}
+.palette .ask-instead{padding-top:0}
+@media(max-width:460px){header .ask-button{padding:0 8px;border:0;gap:4px}}

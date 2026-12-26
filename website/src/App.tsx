@@ -1,5 +1,5 @@
 import site from '../site.json';
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   useAnnouncer,
   useBoolean,
@@ -12,6 +12,7 @@ import {
   useScrollLock,
 } from '@koiwu/react-hooklink';
 import { Appearance } from './Appearance';
+import { ASK_URL } from './ask';
 import { catalog, isHookName, names } from './catalog';
 import { ComponentPage } from './ComponentPage';
 import { isComponentName } from './components';
@@ -27,11 +28,17 @@ import { ADD_MCP, metaFor, NPM_URL, PACKAGE, REPOSITORY, showMeta, type Route } 
 import { Search } from './Search';
 import { Sidebar, packageFor } from './Sidebar';
 
+/** Loaded when someone first asks, since most visitors don't. */
+const AskPanel = lazy(() => import('./AskPanel'));
+
 /** `route` is the page to draw on a server, which has no address to read it from. */
 export function App({ route: onServer }: { route?: Route }) {
   const route = useRoute(onServer);
   const menu = useBoolean();
   const search = useBoolean();
+  // Kept once it has been opened, so that closing the panel doesn't lose the chat.
+  const [asking, setAsking] = useState<{ open: boolean; question: string }>();
+  const openAsk = (question = '') => { menu.setFalse(); search.setFalse(); setAsking({ open: true, question }); };
   const current = isHookName(route) ? route : undefined;
 
   const announce = useAnnouncer();
@@ -103,11 +110,13 @@ export function App({ route: onServer }: { route?: Route }) {
           <a className="link" href={NPM_URL}>npm</a>
           <Copy label={`npm i ${installed}`} value={`npm i ${installed}`} />
           <McpCopy command={ADD_MCP} />
+          {ASK_URL && <button className="ask-button" aria-haspopup="dialog" onClick={() => openAsk()}><Icon id="ask" />Ask</button>}
           <button className="mobile-find" aria-label="Search documentation" onClick={search.setTrue}><Icon id="search" /></button>
           <Appearance />
         </div>
       </header>
-      <Search open={search.value} onOpen={() => { menu.setFalse(); search.setTrue(); }} onClose={search.setFalse} />
+      <Search open={search.value} onOpen={() => { menu.setFalse(); search.setTrue(); }} onClose={search.setFalse} onAsk={ASK_URL ? openAsk : undefined} />
+      {asking && <Suspense><AskPanel open={asking.open} asked={asking.question} route={route} onClose={() => setAsking({ open: false, question: '' })} /></Suspense>}
       <div className="layout">
         <Sidebar find={() => { menu.setFalse(); search.setTrue(); }} route={route} open={menu.value} modal={drawer} asideRef={drawerRef} onClose={menu.setFalse} />
         <main id="main" ref={mainRef}>
