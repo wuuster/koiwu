@@ -43,8 +43,12 @@ try {
         const bar = page.locator('#demo [data-demo-toolbar]');
         await expect(bar).toHaveCount(1);
         await expect(bar.locator('button').first()).toHaveText('Live demo');
-        await bar.getByRole('button', { name: 'Code', exact: true }).click();
-        await expect(page.locator('#demo pre').last()).toBeVisible();
+        // A click that lands before the page has hydrated does nothing, so try again until the code shows.
+        // Code only ever turns the code view on, so a second click is harmless.
+        await expect(async () => {
+          await bar.getByRole('button', { name: 'Code', exact: true }).click();
+          await expect(page.locator('#demo pre').last()).toBeVisible({ timeout: 1000 });
+        }).toPass({ timeout: 15000 });
         await bar.getByRole('button', { name: 'Live demo' }).click();
       }
     }
