@@ -74,6 +74,8 @@ export const guides: Record<GuideName, Guide> = {
         '**Versioned answers.** The hosted MCP server can answer from the versions your project has, such as `https://hooklink.org/mcp?core=1.5.0`.',
       ] },
       { type: 'links', pages: ['bundle-size', 'spec-file', 'stability', 'claude-code-plugin', 'hosted-mcp'] },
+      { type: 'h', text: 'Ask the docs' },
+      { type: 'p', text: 'The Ask button at the top of this site answers questions from these pages and links the ones it used. The answers are written by AI and can be wrong. Questions are saved for 90 days to improve the docs, and the [privacy policy](https://hooklink.github.io/privacy/) says how.' },
       { type: 'h', text: 'New guides' },
       { type: 'p', text: 'There are guides for using Hooklink with Next.js and for what works in React Native today. React Native isn’t officially supported yet.' },
       { type: 'links', pages: ['nextjs', 'react-native', 'reviewing'] },
