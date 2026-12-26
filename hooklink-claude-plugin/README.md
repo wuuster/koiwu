@@ -23,6 +23,10 @@ claude --plugin-dir ./hooklink-claude-plugin
 
 In a project that already has `@koiwu/react-hooklink-ai`, the local MCP server answers from the versions you have installed and sends nothing off your machine; `hooklink init` sets that up instead of the hosted one. `check_snippet` on the hosted server sends the code you pass it to hooklink.org.
 
+## Privacy
+
+The plugin runs nothing on your machine and collects nothing itself. When Claude uses the MCP server, the search words, page names and code it passes go to hooklink.org, which answers and doesn't store them. The [privacy policy](https://hooklink.github.io/privacy/) has the details.
+
 ## Tests
 
 ```sh

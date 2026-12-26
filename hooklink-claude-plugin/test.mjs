@@ -19,8 +19,13 @@ test('the manifest names the plugin', () => {
   assert.equal(manifest.name, 'hooklink');
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   assert.ok(manifest.description && manifest.author?.name);
-  // Only the manifest goes in .claude-plugin/.
-  assert.deepEqual(readdirSync(here('./.claude-plugin/')), ['plugin.json']);
+  assert.match(manifest.privacyPolicyUrl, /^https:\/\//);
+  // Only the manifest and the listing's icon go in .claude-plugin/.
+  assert.deepEqual(readdirSync(here('./.claude-plugin/')).sort(), ['icon.png', 'plugin.json']);
+  // Anthropic's directory takes a square PNG of 512 to 2048 pixels a side. A PNG's width and height are bytes 16 to 23.
+  const icon = readFileSync(here('./.claude-plugin/icon.png'));
+  const [width, height] = [icon.readUInt32BE(16), icon.readUInt32BE(20)];
+  assert.ok(width === height && width >= 512 && width <= 2048);
 });
 
 test('the MCP config adds the hosted server', () => {
