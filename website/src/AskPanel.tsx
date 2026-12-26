@@ -1,8 +1,9 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useAnnouncer } from '@koiwu/react-hooklink';
 import { MessageList, type Message, useTextStream } from '@koiwu/react-hooklink-ai';
 import '@koiwu/react-hooklink-ai/styles.css';
-import { ASK_URL, MAX_QUESTION, MAX_TURN } from './ask';
-import { AnswerText } from './askText';
+import { ASK_URL, MAX_TURN, questionProblem } from './ask';
+import { AnswerText, spoken } from './askText';
 import { Icon } from './Controls';
 import type { Route } from './seo';
 
@@ -13,10 +14,12 @@ interface Turn {
   answer: string;
   /** Given by the server, to tie a thumb to. */
   answerId?: string;
-  helpful?: boolean;
+  /** What became of the thumb. Only `sent` ends it: a failed one can be tried again. */
+  rating?: 'sending' | 'sent' | 'failed';
 }
 
 const EXAMPLES = ['How do I debounce a search box?', 'Does Hooklink work with Next.js?', 'How do I open a large CSV file?'];
+const NOT_SENT = 'That didn’t send. Try again?';
 const newChat = () => crypto.randomUUID();
 
 /**
@@ -31,6 +34,10 @@ export default function AskPanel({ open, onClose, route, asked }: {
   asked: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // While the panel is open the rest of the page is out of reach, so what is announced has to be inside it.
+  const [container, setContainer] = useState<HTMLElement | null>(null);
+  const announce = useAnnouncer({ container });
+  const thanks = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
   const [chat, setChat] = useState(newChat);
@@ -39,7 +46,21 @@ export default function AskPanel({ open, onClose, route, asked }: {
   const stream = useTextStream();
   const busy = stream.status === 'streaming';
   const last = turns.at(-1);
+  const failed = problem || 'The answer failed. Try again.';
+  const wrong = questionProblem(text);
 
+  // One message for each change: waiting, the answer, a stop, or a failure. The list below is told to keep quiet.
+  const { status, stopped, text: answered } = stream;
+  const said = useRef(status);
+  useEffect(() => {
+    if (said.current === status) return;
+    said.current = status;
+    if (status === 'streaming') announce('Looking in the docs');
+    else if (status === 'done') announce(stopped ? 'Answer stopped' : spoken(answered) || 'The answer is empty');
+    else if (status === 'error') announce(failed, 'assertive');
+  }, [status, stopped, answered, failed, announce]);
+
+  useEffect(() => setContainer(dialog.current), []);
   useEffect(() => {
     if (!open) { dialog.current?.close(); return; }
     if (asked) setText(asked);
@@ -50,6 +71,12 @@ export default function AskPanel({ open, onClose, route, asked }: {
   function ask(question: string) {
     const words = question.trim();
     if (!words || busy) return;
+    const no = questionProblem(words);
+    if (no) {
+      announce(no, 'assertive');
+      input.current?.focus();
+      return;
+    }
     // The answer in the stream is about to be replaced, so it moves into its turn.
     const before = turns.map((turn, i) => (i === turns.length - 1 ? { ...turn, answer: stream.text } : turn));
     const id = newChat();
@@ -80,13 +107,23 @@ export default function AskPanel({ open, onClose, route, asked }: {
     });
   }
 
-  function rate(turn: Turn, helpful: boolean) {
-    setTurns((now) => now.map((one) => (one.id === turn.id ? { ...one, helpful } : one)));
-    void fetch(`${ASK_URL}/feedback`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ id: turn.answerId, helpful }),
-    }).catch(() => {});
+  async function rate(turn: Turn, helpful: boolean) {
+    if (turn.rating === 'sending') return;
+    const now = (rating: Turn['rating']) => setTurns((all) => all.map((one) => (one.id === turn.id ? { ...one, rating } : one)));
+    now('sending');
+    let sent = false;
+    try {
+      const response = await fetch(`${ASK_URL}/feedback`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: turn.answerId, helpful }),
+      });
+      sent = response.ok;
+    } catch {
+      // Not sent: the buttons stay, to try again.
+    }
+    now(sent ? 'sent' : 'failed');
+    announce(sent ? 'Thanks for saying.' : NOT_SENT, sent ? 'polite' : 'assertive');
   }
 
   function startOver() {
@@ -94,8 +131,16 @@ export default function AskPanel({ open, onClose, route, asked }: {
     setTurns([]);
     setChat(newChat());
     setProblem('');
+    setText('');
     input.current?.focus();
   }
+
+  // The buttons go once a thumb is sent, and focus goes to what takes their place rather than to the page.
+  const rated = last?.rating === 'sent';
+  useEffect(() => {
+    const at = document.activeElement;
+    if (rated && (!at || at === document.body || at === dialog.current)) thanks.current?.focus();
+  }, [rated]);
 
   const messages = turns.flatMap((turn): Message[] => {
     const answer = turn === last ? stream.text : turn.answer;
@@ -124,25 +169,26 @@ export default function AskPanel({ open, onClose, route, asked }: {
             className="ask-messages"
             messages={messages}
             status={stream.status}
-            doneMessage={stream.stopped ? 'Answer stopped' : undefined}
-            labels={{ list: 'Questions and answers', roles: { assistant: 'Docs assistant' }, error: problem || 'The answer failed. Try again.' }}
+            announce="off"
+            labels={{ list: 'Questions and answers', roles: { assistant: 'Docs assistant' }, error: failed }}
             renderText={(words, message) => (message.role === 'assistant' ? <AnswerText text={words} onLeave={onClose} /> : words)}
           />
         )}
         {busy && !stream.text && <p className="ask-wait">Looking in the docs…</p>}
+        {stopped && !answered && <p className="ask-wait">Stopped before there was an answer.</p>}
         {!busy && last?.answerId && stream.status === 'done' && !stream.stopped && (
           <div className="ask-rate" role="group" aria-label="Was this answer helpful?">
-            {last.helpful === undefined ? <>
-              <span>Was this helpful?</span>
-              <button type="button" onClick={() => rate(last, true)}>Yes</button>
-              <button type="button" onClick={() => rate(last, false)}>No</button>
-            </> : <span role="status">Thanks for saying.</span>}
+            {!rated ? <>
+              <span>{last.rating === 'failed' ? NOT_SENT : 'Was this helpful?'}</span>
+              <button type="button" aria-disabled={last.rating === 'sending'} onClick={() => void rate(last, true)}>Yes</button>
+              <button type="button" aria-disabled={last.rating === 'sending'} onClick={() => void rate(last, false)}>No</button>
+            </> : <span ref={thanks} tabIndex={-1}>Thanks for saying.</span>}
           </div>
         )}
         <form onSubmit={(event: FormEvent) => { event.preventDefault(); ask(text); }}>
           <label className="sr" htmlFor="ask-input">Your question</label>
-          <textarea id="ask-input" ref={input} rows={2} maxLength={MAX_QUESTION} value={text} placeholder="Ask about Hooklink…"
-            aria-describedby="ask-note" onChange={(event) => setText(event.target.value)}
+          <textarea id="ask-input" ref={input} rows={2} value={text} aria-invalid={wrong ? true : undefined} placeholder="Ask about Hooklink…"
+            aria-describedby={wrong ? 'ask-wrong ask-note' : 'ask-note'} onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
               event.preventDefault();
@@ -150,6 +196,7 @@ export default function AskPanel({ open, onClose, route, asked }: {
             }} />
           {busy ? <button type="button" onClick={stream.stop}>Stop</button> : <button type="submit">Ask</button>}
         </form>
+        {wrong && <p id="ask-wrong" className="ask-wrong">{wrong}</p>}
         <p id="ask-note" className="ask-note">
           Answers are written by AI and can be wrong. Questions are saved to improve the docs, and sent to Anthropic to be answered.
           Don’t include private information. <a href={import.meta.env.BASE_URL + 'privacy/'}>Privacy policy</a>
