@@ -1,0 +1,25 @@
+{
+  "$comment": "Snippets both copies of the stylesheet rule must agree on: the lint rule missing-stylesheet and the MCP server's check_snippet. Each side's tests read this file.",
+  "reported": [
+    "import { TextField } from '@koiwu/react-hooklink-ui/forms';\nexport const A = () => <TextField label=\"Name\" />;",
+    "import { DataTable } from '@koiwu/react-hooklink-ui/table';",
+    "import { LineChart, chartColors } from '@koiwu/react-hooklink-ui/charts';",
+    "import { StreamingText } from '@koiwu/react-hooklink-ai';",
+    "import * as forms from '@koiwu/react-hooklink-ui/forms';",
+    "import {\n  Form,\n  TextField,\n} from '@koiwu/react-hooklink-ui/forms';",
+    "import { Select as Choice } from '@koiwu/react-hooklink-ui/forms';"
+  ],
+  "clean": [
+    "import '@koiwu/react-hooklink-ui/forms.css';\nimport { TextField } from '@koiwu/react-hooklink-ui/forms';\n",
+    "import '@koiwu/react-hooklink-ai/styles.css';\nimport { MessageList } from '@koiwu/react-hooklink-ai';",
+    "import type { ColumnFilterProps } from '@koiwu/react-hooklink-ui/table';",
+    "import { type DataTableProps } from '@koiwu/react-hooklink-ui/table';",
+    "import { formatSize, matchesAccept } from '@koiwu/react-hooklink-ui/forms';",
+    "import { MAX_PINNED, DEFAULT_WIDTH } from '@koiwu/react-hooklink-ui/table';",
+    "import { useTextStream } from '@koiwu/react-hooklink-ai';",
+    "import { useStickToBottom, type TextStream } from '@koiwu/react-hooklink-ai';",
+    "import { Option } from '@koiwu/react-hooklink-ui/forms';\nconst countries: Option[] = [];",
+    "import { ColumnState, TableLabels } from '@koiwu/react-hooklink-ui/table';",
+    "import { Message, ToolCallState } from '@koiwu/react-hooklink-ai';"
+  ]
+}

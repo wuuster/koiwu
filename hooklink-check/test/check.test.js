@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { FAIL, NOT_RUN, PASS, SKIPPED, accessibilityStep, check, formatReport, lintStep, typesStep } from '../src/check.js';
+import { FAIL, NOT_RUN, PASS, SKIPPED, accessibilityStep, check, formatReport, fromProject, lintStep, typesStep } from '../src/check.js';
 import { parseArgs } from '../src/cli.js';
 
 const fixture = (name) => fileURLToPath(new URL(`fixtures/${name}`, import.meta.url));
@@ -168,5 +168,14 @@ describe('what was asked for and is missing', () => {
     assert.equal(step.status, NOT_RUN);
     assert.match(step.summary, /absent/);
     assert.equal((await check(fixture('good'), { project: 'absent.json' })).passed, false);
+  });
+});
+
+describe('a project reached through a link', () => {
+  it('finds the tools installed for its real folder', () => {
+    const link = join(mkdtempSync(join(tmpdir(), 'hooklink-check-')), 'app');
+    // A junction, so that Windows needs no special rights; elsewhere the type is ignored.
+    symlinkSync(fixture('good'), link, 'junction');
+    assert.ok(fromProject(link, 'eslint'), 'eslint is found');
   });
 });

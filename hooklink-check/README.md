@@ -84,10 +84,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci
@@ -97,7 +97,7 @@ jobs:
           src: src
           stylesheets: '@koiwu/react-hooklink-ui/forms.css'
       - if: always() && steps.hooklink.outputs.report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hooklink-check
           path: ${{ steps.hooklink.outputs.report }}
@@ -109,7 +109,7 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: hooklink-check
       - uses: wuuster/koiwu/hooklink-check/comment@react-hooklink-v1.6.0

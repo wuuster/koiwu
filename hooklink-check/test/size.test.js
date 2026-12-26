@@ -1,5 +1,8 @@
 // hooklink size, measured on a small project that imports from the repository's own built packages.
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -80,4 +83,18 @@ test('a name asked for and not imported is a problem, so the command fails', asy
   const result = await size(fixture, { only: ['useDebounce', 'useNothing'] });
   assert.deepEqual(result.rows.map((r) => r.name), ['useDebounce']);
   assert.match(result.problems.join(' '), /not measured: useNothing/);
+});
+
+test("the reason is kept when a bundler's error starts with a blank line", async () => {
+  // Like esbuild's when it was installed for another processor.
+  const dir = mkdtempSync(join(tmpdir(), 'hooklink-size-'));
+  const put = (path, text) => {
+    mkdirSync(join(dir, path, '..'), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  };
+  put('node_modules/esbuild/package.json', '{ "name": "esbuild", "type": "module", "exports": "./main.js" }');
+  put('node_modules/esbuild/main.js', "export const build = async () => { throw new Error('\\nwrong platform\\nmore'); };");
+  put('src/a.js', "import { useDebounce } from '@koiwu/react-hooklink';\n");
+  const result = await size(dir, { specs: [{ package: '@koiwu/react-hooklink', exports: [] }] });
+  assert.deepEqual(result.problems, ['useDebounce from @koiwu/react-hooklink could not be bundled: wrong platform']);
 });

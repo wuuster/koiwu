@@ -1,6 +1,6 @@
 # @koiwu/hooklink-init
 
-One command that sets a project up so coding agents reach for Hooklink. It writes the one change the evals
+One command that points a project's coding agents at Hooklink. It writes the one change the evals
 measured a saving for, the pointer line, into every place an agent reads first, and connects the Hooklink MCP
 server.
 

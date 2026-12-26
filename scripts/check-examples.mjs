@@ -26,11 +26,13 @@ const examples = [];
 for (const dir of PACKAGES) {
   const spec = JSON.parse(readFileSync(join(ROOT, dir, 'docs', 'spec.json'), 'utf8'));
   for (const item of spec.exports) {
-    if (item.kind === 'type') continue;
+    // A type needs no example, but one it has is checked like the rest.
+    if (item.kind === 'type' && !item.example) continue;
     const sub = item.import.slice(spec.package.length + 1);
     const id = `${item.import} ${item.name}`;
     if (!item.example) problems.push(`${id} has no example`);
-    else examples.push({ id, kind: item.kind, code: item.example, path: join(dir, sub, item.name) });
+    // In its own folder, since UseSavedView and useSavedView are one file name on macOS and Windows.
+    else examples.push({ id, kind: item.kind, code: item.example, path: join(dir, sub, item.kind === 'type' ? 'types' : '', item.name) });
   }
 }
 

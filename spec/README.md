@@ -71,7 +71,7 @@ spec of the code it is working with.
 
 Fields that don't apply to an export are left out rather than set to `null`. Every export that exists at runtime has
 a summary, example, review note, server rendering line, React Native result, and a `traps` and `sensitive` list, and
-CI fails when one is missing. A type has a summary; the rest don't apply to it. Where something hasn't been checked,
+CI fails when one is missing. A type has a summary, and some have an example, which is checked the same way; the rest don't apply to it. Where something hasn't been checked,
 such as React Native support as a whole, the notes say so; nothing is marked safe by being left out.
 
 ## Where it comes from

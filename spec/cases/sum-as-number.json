@@ -1,0 +1,25 @@
+{
+  "$comment": "Snippets both copies of the sum rule must agree on: the lint rule sum-as-number and the MCP server's check_snippet. Each side's tests read this file.",
+  "reported": [
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(stats.sum);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst mean = parseFloat(stats.mean);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = parseInt(stats.sum, 10);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = +stats.sum;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst debit = -stats.sum;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst doubled = stats.sum * 2;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst share = part / stats.sum;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst left = budget - stats.sum;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst value = Number(stats?.sum);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = Number(stats['sum']);"
+  ],
+  "clean": [
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = stats.sum;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst label = `${stats.sum} total`;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst text = 'Total: ' + stats.sum;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst n = Number(count);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst page = Number(pageSummary);",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\n// stats.sum is shown as text\nconst total = stats.sum;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst x = <p>{stats.sum}</p>;",
+    "import { useDataView } from '@koiwu/react-hooklink-data/react';\nconst total = total + stats.sum;"
+  ]
+}

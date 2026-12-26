@@ -153,7 +153,7 @@ export async function size(root = '.', { dirs = ['src'], all = false, only = [],
         out.metroAlone = await whole(spec.entry);
       }
     } catch (error) {
-      problems.push(`${row.name} from ${row.source} could not be bundled: ${String(error.message ?? error).split('\n')[0]}`);
+      problems.push(`${row.name} from ${row.source} could not be bundled: ${String(error.message ?? error).trim().split('\n')[0]}`);
       continue;
     }
     const budget = spec?.size?.budget;

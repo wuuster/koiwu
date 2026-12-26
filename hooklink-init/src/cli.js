@@ -88,7 +88,7 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  console.log('\nDone. Agents in this project now read the Hooklink docs first.');
+  console.log('\nDone. Agents in this project are now pointed at the Hooklink docs.');
 }
 
 const self = fileURLToPath(import.meta.url);

@@ -1,0 +1,23 @@
+{
+  "$comment": "Snippets both copies of the inspector rule must agree on: the lint rule inspector-in-production and the MCP server's check_snippet. Each side's tests read this file.",
+  "reported": [
+    "import { inspector } from '@koiwu/react-hooklink';\ninspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (debug) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.PROD) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (process.env.NODE_ENV === 'production') inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nfunction start() {\n  inspector.enable();\n}",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst tool = inspector;\ntool.enable();",
+    "import * as hooklink from '@koiwu/react-hooklink';\nhooklink.inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst { enable } = inspector;\nenable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nconst { enable: on } = inspector;\non();"
+  ],
+  "clean": [
+    "import { inspector } from '@koiwu/react-hooklink';\nif (import.meta.env.DEV) inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (process.env.NODE_ENV !== 'production') inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nif (__DEV__) {\n  inspector.enable();\n}",
+    "import { inspector } from '@koiwu/react-hooklink';\nimport.meta.env.DEV && inspector.enable();",
+    "import { inspector } from '@koiwu/react-hooklink';\nfunction start() {\n  if (import.meta.env.PROD) return;\n  inspector.enable();\n}",
+    "import { inspector } from './devtools';\ninspector.enable();",
+    "import { inspector } from './devtools';\nconst tool = inspector;\ntool.enable();"
+  ]
+}

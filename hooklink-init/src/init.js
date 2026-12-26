@@ -267,12 +267,13 @@ export function plan(root, options = {}) {
     }
   }
   const manager = packageManager(root);
-  const install = [];
-  if (options.install !== false) {
-    if (missing.length) install.push(installCommand(manager, missing));
-    if ((lint.kind === 'edit' || lint.kind === 'manual') && !hasPlugin) install.push(installCommand(manager, [PLUGIN], { dev: true }));
-  }
-  return { root, manager, mcp, packages: wanted, install, files, options };
+  const needed = [];
+  if (missing.length) needed.push(installCommand(manager, missing));
+  if ((lint.kind === 'edit' || lint.kind === 'manual') && !hasPlugin) needed.push(installCommand(manager, [PLUGIN], { dev: true }));
+  // With --no-install, the commands are left for the person to run.
+  const install = options.install === false ? [] : needed;
+  const toRun = options.install === false ? needed : [];
+  return { root, manager, mcp, packages: wanted, install, toRun, files, options };
 }
 
 /**
@@ -308,12 +309,14 @@ const SYMBOL = { create: '+ create', update: '~ update', unchanged: '  as is ', 
 export function formatPlan(planned) {
   const lines = ['hooklink init will:', ''];
   for (const cmd of planned.install) lines.push(`  run      ${cmd.join(' ')}`);
-  if (!planned.install.length) lines.push(`  install  nothing: ${planned.packages.join(', ')} already in package.json`);
+  for (const cmd of planned.toRun) lines.push(`  yourself ${cmd.join(' ')}  (left out by --no-install)`);
+  if (!planned.install.length && !planned.toRun.length) lines.push(`  install  nothing: ${planned.packages.join(', ')} already in package.json`);
   for (const f of planned.files) {
     lines.push(`  ${SYMBOL[f.action]} ${f.file}: ${f.note}`);
     if (f.how) lines.push('', ...f.how.split('\n').map((l) => (l ? `           ${l}` : '')), '');
   }
   const changes = planned.files.filter((f) => f.action === 'create' || f.action === 'update').length + planned.install.length;
-  lines.push('', changes ? `${changes} change${changes === 1 ? '' : 's'}.` : 'Nothing to change: the project is already set up.');
+  const none = planned.toRun.length ? 'No files to change. Install the packages above yourself.' : 'Nothing to change: the project is already set up.';
+  lines.push('', changes ? `${changes} change${changes === 1 ? '' : 's'}.` : none);
   return lines.join('\n');
 }

@@ -121,6 +121,15 @@ describe('hooklink init', () => {
     assert.match(formatPlan(p), /run {6}npm install @koiwu\/react-hooklink/);
   });
 
+  it('lists what --no-install leaves you to run, the lint plugin included', () => {
+    const dir = project({ 'eslint.config.js': 'export default [];\n' });
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', devDependencies: { eslint: '^10.0.0' } }));
+    const shown = formatPlan(plan(dir, { install: false }));
+    assert.match(shown, /yourself npm install @koiwu\/react-hooklink {2}\(left out by --no-install\)/);
+    assert.match(shown, /yourself npm install --save-dev @koiwu\/eslint-plugin-hooklink/);
+    assert.doesNotMatch(shown, /already in package\.json/);
+  });
+
   it('writes the plan, and a second run changes nothing', () => {
     const dir = project({ 'CLAUDE.md': 'Use tabs.\n', '.mcp.json': '{ "mcpServers": { "db": { "command": "db-mcp" } } }\n' });
     const installs = [];

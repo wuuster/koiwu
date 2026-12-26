@@ -22,13 +22,16 @@ const IGNORE = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.n
  * project doesn't have it. Global installs and NODE_PATH don't count, since the check is about the project.
  */
 export function fromProject(root, name) {
+  let base;
   let path;
   try {
-    path = createRequire(join(resolve(root), 'package.json')).resolve(name);
+    // Modules resolve to their real paths, so a project folder reached through a link is read as its real one.
+    base = realpathSync(resolve(root));
+    path = createRequire(join(base, 'package.json')).resolve(name);
   } catch {
     return undefined;
   }
-  for (let dir = resolve(root); ; dir = dirname(dir)) {
+  for (let dir = base; ; dir = dirname(dir)) {
     if (path.startsWith(join(dir, 'node_modules') + sep)) return path;
     if (dirname(dir) === dir) return undefined;
   }
@@ -195,7 +198,7 @@ export async function accessibilityStep(root, { url, open = openWithPlaywright, 
   try {
     violations = await open(root, url, axe);
   } catch (error) {
-    return { name: 'accessibility', status: NOT_RUN, summary: `The page could not be tested: ${String(error?.message ?? error).split('\n')[0]}` };
+    return { name: 'accessibility', status: NOT_RUN, summary: `The page could not be tested: ${String(error?.message ?? error).trim().split('\n')[0]}` };
   }
   const problems = violations.flatMap((v) =>
     v.nodes.map((n) => ({ file: url, line: 0, column: 0, rule: v.id, severity: v.impact === 'serious' || v.impact === 'critical' ? 'error' : 'warning', message: `${v.help} (${v.impact}): ${n.target.join(' ')}` })),

@@ -79,10 +79,13 @@ minor release (0.2 to 0.3) counts as a major: it may break things, and deprecate
 
 - Each package's `docs/spec.json` is rebuilt from its type declarations on every build, and CI fails when the
   committed spec is out of date.
-- On every pull request, `scripts/spec-diff.mjs` compares the specs with the base branch. It fails when a stable or
+- On every pull request, `scripts/spec-diff.mjs` compares the specs with the base branch (with the released 1.5 API,
+  in `spec/baseline/`, where the base branch has no spec). It fails when a stable or
   deprecated export, or an import path, is gone, or a stable export became experimental, unless the version is a
   major (in 0.x, a minor) or the spec lists the export as removed early, with its reason. It lists every changed signature for the reviewer to judge, since a changed signature can be
   compatible, such as a new optional option.
 - `scripts/check-core-deps.mjs` fails when core gains a dependency, and `react-hooklink/scripts/size.mjs` fails when an
   export is over its budget.
 - CI runs the packages' tests against React 18 and 19.
+
+The rest of this promise, such as behaviour, deprecation windows and support, is kept by review.

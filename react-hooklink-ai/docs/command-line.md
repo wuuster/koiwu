@@ -18,7 +18,7 @@ npx -p @koiwu/react-hooklink-ai hooklink docs useDebounce
 npx -p @koiwu/react-hooklink-ai hooklink search scroll lock
 ```
 
-The same command also starts Hooklink's two project tools, which are separate packages:
+The same command also starts Hooklink's project tools, which are separate packages:
 
 ```bash
 npx -p @koiwu/react-hooklink-ai hooklink init
@@ -28,7 +28,11 @@ npx -p @koiwu/react-hooklink-ai hooklink init
 npx -p @koiwu/react-hooklink-ai hooklink check
 ```
 
-- `init` and `check` run the project's copy of `@koiwu/hooklink-init` or `@koiwu/hooklink-check`, or fetch it with `npx`, which asks first. Their options pass through, such as `hooklink init --dry-run`.
+```bash
+npx -p @koiwu/react-hooklink-ai hooklink size
+```
+
+- `init` runs the project's copy of `@koiwu/hooklink-init`, and `check` and `size` that of `@koiwu/hooklink-check`, or fetch it with `npx`, which asks first. Their options pass through, such as `hooklink init --dry-run`.
 - `docs` lists the pages; `docs <name>` prints one; `search <words>` prints the lines that hold every word.
 - `--root <folder>` reads another project.
 - Exit code 0 means found, 1 nothing found, 2 wrong usage.

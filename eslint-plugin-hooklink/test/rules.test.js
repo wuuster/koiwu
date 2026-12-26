@@ -14,13 +14,15 @@ const tester = new RuleTester({
 });
 const { rules } = plugin;
 
-// The cases the MCP server's check_snippet is held to as well.
-const cases = JSON.parse(readFileSync(new URL('../../spec/cases/decimal-scale.json', import.meta.url), 'utf8'));
+// The snippets in spec/cases/, which the MCP server's check_snippet is held to as well.
+for (const id of ['decimal-without-scale', 'inspector-in-production', 'sum-as-number', 'missing-stylesheet']) {
+  const { reported, clean } = JSON.parse(readFileSync(new URL(`../../spec/cases/${id}.json`, import.meta.url), 'utf8'));
+  tester.run(`${id}, as check_snippet`, rules[id], { valid: clean, invalid: reported.map((code) => ({ code, errors: 1 })) });
+}
 
 const DATA = "import { openFile } from '@koiwu/react-hooklink-data';\n";
 tester.run('decimal-without-scale', rules['decimal-without-scale'], {
   valid: [
-    ...cases.clean,
     "const c = { amount: { type: 'decimal', scale: 2 } };",
     "const c = { amount: { type: 'number' } };",
     "const c = { ...base, type: 'decimal' };",
@@ -29,7 +31,6 @@ tester.run('decimal-without-scale', rules['decimal-without-scale'], {
     `${DATA}const columns = { amount: { type: 'decimal', ...money() } };`,
   ],
   invalid: [
-    ...cases.reported.map((code) => ({ code, errors: 1 })),
     { code: `${DATA}const columns = { amount: { 'type': 'decimal' } };`, errors: [{ messageId: 'missing' }] },
     { code: `${DATA}const money = { type: 'decimal' };\nopenFile(file, { columns: { amount: money } });`, errors: [{ messageId: 'missing' }] },
     { code: `${DATA}const money = { type: 'decimal' } satisfies ColumnSpec;`, errors: [{ messageId: 'missing' }] },
@@ -154,4 +155,9 @@ describe('the plugin', () => {
     }
     for (const rule of ['decimal-without-scale', 'inspector-in-production', 'sum-as-number', 'state-switch-options', 'stream-live-region']) assert.ok(ids.has(rule), rule);
   });
+});
+
+tester.run('missing-stylesheet without a spec', rules['missing-stylesheet'], {
+  valid: [{ code: "import { DataTableProps } from '@koiwu/react-hooklink-ui/table';", settings: { hooklink: { specs: [] } } }],
+  invalid: [{ code: "import { DataTable } from '@koiwu/react-hooklink-ui/table';", settings: { hooklink: { specs: [] } }, errors: 1 }],
 });

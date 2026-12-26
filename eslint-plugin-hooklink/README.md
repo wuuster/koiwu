@@ -131,7 +131,8 @@ export function Answer({ text, status }) {
 
 Components from `@koiwu/react-hooklink-ui/forms`, `/table` and `/charts`, and from `@koiwu/react-hooklink-ai`, are
 unstyled without `forms.css`, `table.css`, `charts.css` or `styles.css`. Reports a file that imports components from
-one of them and doesn't import its stylesheet. Hooks, constants and type-only imports don't count.
+one of them and doesn't import its stylesheet. Hooks, constants and types don't count: the package's installed spec
+says which names are components. Without a spec, capitalised names count, except ones ending in `Props`.
 
 Most apps import each stylesheet once, at the root. List those in the settings, and files that only use the
 components aren't reported:
@@ -240,6 +241,13 @@ useEffect(() => {
 // the same thing
 useInterval(tick, 1000);
 ```
+
+## What the rules can't see
+
+Each rule reads one file, without type information or the flow of data between files. So a value that arrives
+from elsewhere, such as options built in another module, a column spec passed in as a prop or a sum handed to a
+helper, isn't followed. No report doesn't mean the code is right: `hooklink check` adds a type check and an
+accessibility test, and each package's `AGENTS.md` lists the traps.
 
 ## Tests
 
