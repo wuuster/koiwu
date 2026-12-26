@@ -1,6 +1,7 @@
 import { aiComponentDocs } from './aiComponents';
 import type { ComponentName } from './components';
 import type { Guide } from './guides';
+import { packageVersions } from './versions';
 
 /** The AI package's guides: its overview, and the three ways it serves the docs to coding agents. Its pieces have component pages. */
 export type AiGuideName = 'ai' | 'mcp-server' | 'hosted-mcp' | 'command-line';
@@ -84,7 +85,7 @@ const which = {
   type: 'table' as const,
   head: ['', 'Local server', 'Hosted server', 'Command line'],
   rows: [
-    ['Answers from', 'the versions you installed', 'the released packages', 'the versions you installed'],
+    ['Answers from', 'the versions you installed', 'the newest release, or versions you name', 'the versions you installed'],
     ['Install', 'the AI package', 'nothing', 'the AI package'],
     ['Network', 'none', 'hooklink.org', 'none'],
     ['Best for', 'everyday coding', 'trying it, or no Node', 'scripts and CI'],
@@ -161,19 +162,34 @@ export const aiGuides: Record<AiGuideName, Guide> = {
     blocks: [
       { type: 'h', text: 'Claude Code' },
       { type: 'code', code: 'claude mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp' },
-      { type: 'p', text: 'For another client, run `npx @koiwu/react-hooklink-ai` over stdio in the project folder, or pass `--root <folder>`. The MCP registry listing starts it the same way.' },
+      { type: 'h', text: 'Cursor' },
+      { type: 'p', text: 'Put this in `.cursor/mcp.json`. `npx @koiwu/hooklink-init --mcp local` writes it for you, and Claude Code’s file too.' },
+      { type: 'code', code: `{
+  "mcpServers": {
+    "hooklink": {
+      "command": "npx",
+      "args": ["-p", "@koiwu/react-hooklink-ai", "hooklink-mcp"]
+    }
+  }
+}` },
+      { type: 'h', text: 'VS Code' },
+      { type: 'p', text: 'VS Code reads a `.mcp.json` file in the project’s folder, which is the file the setup command writes for Claude Code. One file serves both.' },
+      { type: 'h', text: 'Codex' },
+      { type: 'code', code: 'codex mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp' },
+      { type: 'h', text: 'Another client' },
+      { type: 'p', text: 'Run `npx -p @koiwu/react-hooklink-ai hooklink-mcp` over stdio in the project folder, or pass `--root <folder>`.' },
       { type: 'h', text: 'Its tools' },
       { type: 'table', head: ['Tool', 'What it does'], rows: [
         ['`find_hook`', 'The hooks and components that fit a job, with an example.'],
         ['`get_page`', 'One docs page.'],
         ['`search_docs`', 'Lines of the docs holding every word of a query.'],
-        ['`check_snippet`', 'Known traps in code: a decimal column with no scale, a missing stylesheet, the inspector outside development, a total turned into a number.'],
+        ['`check_snippet`', 'Known mistakes in a piece of code, each with the lint rule that catches it: a decimal column with no scale, a missing stylesheet, the inspector outside development, an exact total turned into a number.'],
       ] },
       { type: 'p', text: 'An agent can ask `find_hook` for “debounce a search input” and get the hooks that fit, each with an example, from the version in your project.' },
       { type: 'h', text: 'Which one?' },
       which,
       { type: 'p', text: 'It reads only Hooklink’s docs; it is not a code search. Add the line from Getting started to your `AGENTS.md` as well.' },
-      { type: 'links', pages: ['hosted-mcp', 'command-line', 'getting-started', 'agent-evals'] },
+      { type: 'links', pages: ['hosted-mcp', 'command-line', 'hooklink-init', 'agent-evals'] },
     ],
   },
   'hosted-mcp': {
@@ -183,22 +199,34 @@ export const aiGuides: Record<AiGuideName, Guide> = {
     blocks: [
       { type: 'h', text: 'Claude Code' },
       { type: 'code', code: 'claude mcp add --transport http hooklink https://hooklink.org/mcp' },
-      { type: 'p', text: 'Another client needs the address and the Streamable HTTP transport.' },
+      { type: 'h', text: 'Other clients' },
+      { type: 'list', items: [
+        '**Cursor**: [add to Cursor](https://cursor.com/en/install-mcp?name=hooklink&config=eyJ1cmwiOiJodHRwczovL2hvb2tsaW5rLm9yZy9tY3AifQ%3D%3D).',
+        '**VS Code**: [add to VS Code](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522hooklink%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fhooklink.org%252Fmcp%2522%257D).',
+        '**Codex**: run `codex mcp add hooklink --url https://hooklink.org/mcp`.',
+        '**ChatGPT**: on the web, add a custom MCP server in Plugins and give it `https://hooklink.org/mcp`. Your plan or workspace may limit who can add one.',
+        '**Anything else**: use the address with the Streamable HTTP transport.',
+      ] },
+      { type: 'h', text: 'Match your versions' },
+      { type: 'p', text: 'By default, it answers from the newest release. To get answers for the versions you use, name them in the address: `core`, `ui`, `data` or `ai`.' },
+      { type: 'code', code: `claude mcp add --transport http hooklink "https://hooklink.org/mcp?core=${packageVersions.core}&ui=${packageVersions.ui}"` },
+      { type: 'p', text: 'If the server doesn’t have a version you name, it uses the closest one and says so in its answer. `npx @koiwu/hooklink-init` writes this address for you.' },
+      { type: 'h', text: 'Good to know' },
       { type: 'list', items: [
         'It has the four tools of the local server.',
-        'It answers from the newest released packages. For the versions in your project, name them in the address, such as `https://hooklink.org/mcp?core=1.5.0`, or use the local server.',
         '`check_snippet` sends your code to the server. Use the local one if it must not leave your machine.',
       ] },
       { type: 'h', text: 'Which one?' },
       which,
-      { type: 'links', pages: ['mcp-server', 'command-line'] },
+      { type: 'links', pages: ['mcp-server', 'command-line', 'hooklink-init'] },
     ],
   },
   'command-line': {
-    title: 'Command line', category: 'Docs for agents', does: 'read and search the docs in a terminal',
-    description: 'Read and search the docs of the installed Hooklink packages from a terminal or a CI job, with the hooklink command of the AI package.',
-    lead: 'List API pages, print an example or search for a phrase without starting an MCP server. It reads the docs installed in your project.',
+    title: 'Command line', category: 'Docs for agents', does: 'docs, setup and checks in a terminal',
+    description: 'Read and search the installed Hooklink docs, set up a project, check your code and measure imports with the hooklink command of the AI package.',
+    lead: 'Read the docs installed in your project without starting an MCP server. The same command also sets up a project, checks your code and measures what you import.',
     blocks: [
+      { type: 'h', text: 'Read the docs' },
       { type: 'p', text: 'Run these from the folder containing your app. Start with the list, copy a page name exactly, then try a search when you only know the behavior.' },
       { type: 'command', code: 'npx -p @koiwu/react-hooklink-ai hooklink docs\nnpx -p @koiwu/react-hooklink-ai hooklink docs useDebounce\nnpx -p @koiwu/react-hooklink-ai hooklink search scroll lock' },
       { type: 'list', items: [
@@ -207,7 +235,10 @@ export const aiGuides: Record<AiGuideName, Guide> = {
         'Exit code 0 means found, 1 nothing found and 2 wrong usage, so a CI job can check for a page.',
         'Keep the `-p @koiwu/react-hooklink-ai`: `npx hooklink` alone could fetch an unrelated package where this one is not installed.',
       ] },
-      { type: 'links', pages: ['mcp-server', 'hosted-mcp'] },
+      { type: 'h', text: 'Set up, check and measure' },
+      { type: 'command', code: 'npx -p @koiwu/react-hooklink-ai hooklink init\nnpx -p @koiwu/react-hooklink-ai hooklink check\nnpx -p @koiwu/react-hooklink-ai hooklink size' },
+      { type: 'p', text: 'These run `@koiwu/hooklink-init` and `@koiwu/hooklink-check`. If your project doesn’t have them, `npx` fetches them and asks first. Options pass through, such as `hooklink init --dry-run`.' },
+      { type: 'links', pages: ['hooklink-init', 'hooklink-check', 'bundle-size', 'mcp-server'] },
     ],
   },
 };

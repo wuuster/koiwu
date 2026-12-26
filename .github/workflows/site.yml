@@ -5,7 +5,7 @@ name: docs site
 # publishes the pages that send the old wuuster.github.io/koiwu/ address there.
 on:
   pull_request:
-    paths: ['website/**', 'react-hooklink*/**', 'package.json', 'package-lock.json', '.github/workflows/site.yml']
+    paths: ['website/**', 'react-hooklink*/**', 'eslint-plugin-hooklink/**', 'package.json', 'package-lock.json', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:
@@ -33,6 +33,7 @@ jobs:
           npm run build -w react-hooklink-ai
       - run: npx playwright install --with-deps chromium
       - run: npm run build -w hooklink-site
+      - run: npm run lint-examples -w hooklink-site
       - run: npm run templates -w hooklink-site
       - run: npm run a11y -w hooklink-site
       - if: github.event_name != 'pull_request'

@@ -90,3 +90,16 @@ for (const file of readdirSync('../react-hooklink/src')) {
   if (name) hooks[name] = changed('../react-hooklink/src/' + file);
 }
 writeFileSync('.generated/updated.json', JSON.stringify({ site: changed('.'), ui: changed('../react-hooklink-ui/src'), data: changed('../react-hooklink-data/src'), ai: changed('../react-hooklink-ai/src'), hooks }));
+
+// What each core export does on a server and in React Native, from the spec the package ships, for the guides on each.
+const spec = JSON.parse(readFileSync('../react-hooklink/docs/spec.json', 'utf8'));
+const atRuntime = spec.exports.filter((item) => item.serverRendering);
+writeFileSync('.generated/server.json', JSON.stringify(atRuntime.map((item) => [item.name, item.serverRendering])));
+const inNative = (status) => atRuntime.filter((item) => item.platforms?.reactNative.status === status);
+writeFileSync('.generated/native.json', JSON.stringify({
+  core: {
+    works: inNative('works').map((item) => item.name),
+    changes: inNative('needs-changes').map((item) => [item.name, item.platforms.reactNative.note]),
+    web: inNative('web-only').map((item) => item.name),
+  },
+}));

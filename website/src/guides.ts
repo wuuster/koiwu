@@ -2,19 +2,16 @@ import type { ComponentName } from './components';
 import { learn } from './learn';
 import { version, releaseLine, packageVersions, toolVersions } from './versions';
 import { newGuides, type NewGuideName } from './newGuides';
+import { toolGuideNames, toolGuides, type ToolGuideName } from './toolGuides';
 import { aiGuideNames, aiGuides, type AiGuideName } from './aiGuides';
 /** The pages beside the hook pages: what 1.2 brought, and the two packages that arrived with it. */
-export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks' | 'versions' | 'whats-new' | 'components' | 'data-table' | 'charts' | 'dashboard' | 'data-engine' | 'changelog' | NewGuideName | AiGuideName;
+export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks' | 'versions' | 'whats-new' | 'components' | 'data-table' | 'charts' | 'dashboard' | 'data-engine' | 'changelog' | NewGuideName | AiGuideName | ToolGuideName;
 
-export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog', 'debounce-search-input', 'validate-form-zod', 'open-large-csv', 'inspector', 'contribute', 'vs-react-hook-form', 'vs-tanstack-table', 'agent-evals', ...aiGuideNames];
+export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog', 'debounce-search-input', 'validate-form-zod', 'open-large-csv', 'inspector', 'contribute', 'vs-react-hook-form', 'vs-tanstack-table', 'agent-evals', ...aiGuideNames, ...toolGuideNames];
 
 /** The guides that open with live demos of the two packages, which are loaded on demand. */
 export const demoGuides: GuideName[] = ['components', 'data-table', 'charts', 'dashboard', 'data-engine', 'agent-evals', 'ai'];
 export const isGuideName = (value: string): value is GuideName => (guideNames as string[]).includes(value);
-
-/** The project tools' own pages, until they have guides here. */
-const REPO = 'https://github.com/wuuster/koiwu/tree/master/';
-const STABILITY = 'https://github.com/wuuster/koiwu/blob/master/STABILITY.md';
 
 export type Block =
   | { type: 'p'; text: string }
@@ -46,6 +43,7 @@ export const guides: Record<GuideName, Guide> = {
   ...learn,
   ...newGuides,
   ...aiGuides,
+  ...toolGuides,
   'whats-new': {
     title: `What's new in ${releaseLine}`,
     category: 'Release',
@@ -56,23 +54,29 @@ export const guides: Record<GuideName, Guide> = {
     blocks: [
       { type: 'h', text: 'Set up a project' },
       { type: 'command', code: 'npx @koiwu/hooklink-init' },
-      { type: 'p', text: `This points your coding agents at the Hooklink docs and connects the MCP server for Claude Code, VS Code and Cursor, plus Codex if your project has a \`.codex/\` folder. If the project uses ESLint, it turns on the lint rules too. It shows every change first and asks before it writes. [Options for init](${REPO}hooklink-init#readme).` },
+      { type: 'p', text: 'This points your coding agents at the Hooklink docs and connects the MCP server for Claude Code, VS Code and Cursor, plus Codex if your project has a `.codex/` folder. If the project uses ESLint, it turns on the lint rules too. It shows every change first and asks before it writes.' },
+      { type: 'links', pages: ['hooklink-init', 'getting-started'] },
       { type: 'h', text: 'Check your code' },
       { type: 'command', code: 'npx @koiwu/hooklink-check' },
-      { type: 'p', text: `It runs the Hooklink lint rules and your own type check, and says pass or fail. Add \`--url\` with a page of your running app to test its accessibility too. A step that can’t run fails the check, so a pass means every step that applied was checked. [Options for check](${REPO}hooklink-check#readme).` },
+      { type: 'p', text: 'It runs the Hooklink lint rules and your own type check, and says pass or fail. Add `--url` with a page of your running app to test its accessibility too. A step that can’t run fails the check, so a pass means every step that applied was checked.' },
       { type: 'p', text: 'It uses the ESLint, TypeScript, Playwright and axe-core your project already has, and adds none of them.' },
+      { type: 'links', pages: ['hooklink-check', 'github-action'] },
       { type: 'h', text: 'Lint rules' },
-      { type: 'p', text: `\`@koiwu/eslint-plugin-hooklink\` has 13 rules for mistakes that compile and look right, such as a decimal column with no scale, or an exact sum turned into a JavaScript number. In the \`recommended\` preset, only code that gives wrong results or crashes is an error. [Every rule](${REPO}eslint-plugin-hooklink#rules).` },
+      { type: 'p', text: '`@koiwu/eslint-plugin-hooklink` has 13 rules for mistakes that compile and look right, such as a decimal column with no scale, or an exact sum turned into a JavaScript number. In the `recommended` preset, only code that gives wrong results or crashes is an error.' },
+      { type: 'links', pages: ['lint-rules'] },
       { type: 'h', text: 'Also in this release' },
       { type: 'list', items: [
         '**Bundle size.** `hooklink-size` shows what each Hooklink import adds to your app, against its budget.',
         '**Pull requests.** Two GitHub Actions run the check and keep one comment with the report.',
-        '**A spec for tools.** Each library package has a `docs/spec.json` with every export’s signature, example, known traps, and what it does on a server and in React Native. React Native isn’t officially supported yet.',
-        `**A stability promise.** What won’t break in 1.x is [written down](${STABILITY}).`,
-        `**A Claude Code plugin.** It adds the hosted MCP server and two skills. [How to install it](${REPO}hooklink-claude-plugin#readme).`,
+        '**A spec for tools.** Each library package has a `docs/spec.json` with every export’s signature, example, known traps, and what it does on a server and in React Native.',
+        '**A stability promise.** What won’t break in 1.x is written down.',
+        '**A Claude Code plugin.** It adds the hosted MCP server and two skills.',
         '**Versioned answers.** The hosted MCP server can answer from the versions your project has, such as `https://hooklink.org/mcp?core=1.5.0`.',
       ] },
-      { type: 'links', pages: ['mcp-server', 'hosted-mcp', 'command-line'] },
+      { type: 'links', pages: ['bundle-size', 'spec-file', 'stability', 'claude-code-plugin', 'hosted-mcp'] },
+      { type: 'h', text: 'New guides' },
+      { type: 'p', text: 'There are guides for using Hooklink with Next.js and for what works in React Native today. React Native isn’t officially supported yet.' },
+      { type: 'links', pages: ['nextjs', 'react-native', 'reviewing'] },
       { type: 'h', text: 'Upgrading from 1.5' },
       { type: 'p', text: 'No hook, component or engine API changes. Update the packages you use, and add the new tools if you want them.' },
       { type: 'links', pages: ['versions', 'changelog'] },

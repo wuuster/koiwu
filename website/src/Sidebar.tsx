@@ -3,6 +3,7 @@ import { catalog, groups, names, isHookName } from './catalog';
 import { aiGroups, componentDocs, componentGroups, componentNames, isComponentName, packageOfEntry } from './components';
 import { Icon } from './Controls';
 import { agentDocNames, aiGuideNames } from './aiGuides';
+import { projectToolNames } from './toolGuides';
 import { guides, isGuideName, type GuideName } from './guides';
 import { Link } from './router';
 import { NPM_URL, REPOSITORY, type Route } from './seo';
@@ -10,7 +11,7 @@ import { NPM_URL, REPOSITORY, type Route } from './seo';
 const sections = ['Core', 'AI', 'Data', 'UI'] as const;
 type Section = typeof sections[number];
 const topics: Record<Section, GuideName[]> = {
-  Core: ['getting-started', 'recipes', 'debounce-search-input', 'validate-form-zod', 'compare', 'vs-react-hook-form', 'benchmarks', 'agent-evals', 'inspector', 'contribute'],
+  Core: ['getting-started', 'recipes', 'debounce-search-input', 'validate-form-zod', 'compare', 'vs-react-hook-form', 'nextjs', 'react-native', 'benchmarks', 'agent-evals', 'inspector', 'contribute'],
   UI: ['components', 'data-table', 'charts', 'dashboard'],
   Data: ['data-engine', 'open-large-csv', 'vs-tanstack-table'],
   AI: ['ai'],
@@ -26,10 +27,14 @@ function category(route: Route) {
   if (isHookName(route)) return catalog[route].group;
   if (isComponentName(route)) return componentDocs[route].group;
   if ((agentDocNames as string[]).includes(route)) return 'Docs for agents';
+  if ((projectToolNames as string[]).includes(route)) return 'Project tools';
   return '';
 }
 const groupsByPackage: Record<Section, Array<{ group: string; items: string[] }>> = {
-  Core: groups.map(group => ({group, items: names.filter(n => catalog[n].group === group)})),
+  Core: [
+    ...groups.map(group => ({group, items: names.filter(n => catalog[n].group === group) as string[]})),
+    { group: 'Project tools', items: projectToolNames },
+  ],
   UI: componentGroups.filter(g => g !== 'Data hooks' && !aiGroups.includes(g)).map(group => ({group, items: componentNames.filter(n => componentDocs[n].group === group)})),
   Data: [{ group: 'Data hooks', items: componentNames.filter(n => componentDocs[n].entry === 'data') }],
   AI: [
@@ -122,7 +127,7 @@ export function Sidebar({ route, open, modal, asideRef, onClose, find }: Props) 
       ))}
       <nav aria-label="Releases" className="guide-list release-list">
         <h2>Releases</h2>
-        {guide('whats-new')}{guide('versions')}{guide('changelog')}
+        {guide('whats-new')}{guide('versions')}{guide('changelog')}{guide('stability')}
       </nav>
     </aside>
   );
