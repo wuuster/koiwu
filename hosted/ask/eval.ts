@@ -35,7 +35,7 @@ for (const { question, pages: wanted } of questions) {
   ];
   if (problems.length) failed += 1;
   console.log(`${problems.length ? 'FAIL' : 'pass'}  ${question}  (${got.lookups} lookups, ${((Date.now() - started) / 1000).toFixed(1)}s, $${got.costUsd.toFixed(5)})`);
-  if (problems.length) console.log(`      ${problems.join('; ')}\n      ${got.text.replace(/\s+/g, ' ').slice(0, 300)}`);
+  if (problems.length) console.log(`      ${[...problems, ...(got.rejected ? [`held back: ${got.rejected}`] : [])].join('; ')}\n      ${got.text.replace(/\s+/g, ' ').slice(0, 300)}`);
 }
 console.log(`\n${questions.length - failed} of ${questions.length} passed. It cost $${costUsd.toFixed(4)}.`);
 process.exitCode = failed ? 1 : 0;
