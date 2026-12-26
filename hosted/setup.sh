@@ -20,6 +20,9 @@ sudo -u deploy -H pm2 save
 sleep 1
 curl -fsS -o /dev/null -X POST http://127.0.0.1:4310/mcp -d '{"jsonrpc":"2.0","id":1,"method":"ping"}'
 
+# hooklink.org has its own logs, which logrotate deletes when the privacy policy says.
+install -d -o root -g adm -m 750 /var/log/hooklink
+install -m 644 "$here/logrotate.conf" /etc/logrotate.d/hooklink
 install -m 644 "$here/nginx/hooklink-limits.conf" /etc/nginx/conf.d/hooklink-limits.conf
 install -m 644 "$here/nginx/hooklink-mcp.conf" /etc/nginx/snippets/hooklink-mcp.conf
 
