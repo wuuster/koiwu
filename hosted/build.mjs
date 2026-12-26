@@ -65,6 +65,7 @@ if (!process.argv.includes('--mcp-only')) {
 }
 
 cpSync(join(here, 'nginx'), join(out, 'nginx'), { recursive: true });
+cpSync(join(here, 'logrotate.conf'), join(out, 'logrotate.conf'));
 cpSync(join(here, 'setup.sh'), join(out, 'setup.sh'));
 cpSync(join(here, 'ecosystem.config.cjs'), join(out, 'app', 'ecosystem.config.cjs'));
 console.log(`Built ${out}`);

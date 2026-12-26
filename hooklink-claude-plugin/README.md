@@ -25,7 +25,7 @@ In a project that already has `@koiwu/react-hooklink-ai`, the local MCP server a
 
 ## Privacy
 
-The plugin runs nothing on your machine and collects nothing itself. When Claude uses the MCP server, the search words, page names and code it passes go to hooklink.org, which answers and doesn't store them. The [privacy policy](https://hooklink.github.io/privacy/) has the details.
+The plugin contains no program or server of its own and collects nothing itself. Its `check-hooklink` skill asks Claude to run your project's own ESLint and type checker, on your machine and with the permissions you give it. When Claude uses the MCP server, the search words, page names and code it passes go to hooklink.org, which answers and doesn't save them. The [privacy policy](https://hooklink.github.io/privacy/) has the details.
 
 ## Tests
 
