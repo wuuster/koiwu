@@ -93,6 +93,8 @@ writeFileSync('.generated/updated.json', JSON.stringify({ site: changed('.'), ui
 
 // What each core export does on a server and in React Native, from the spec the package ships, for the guides on each.
 const spec = JSON.parse(readFileSync('../react-hooklink/docs/spec.json', 'utf8'));
+// The signature of every core export and type, for the API part of its page. The package's type file only points to others.
+writeFileSync('.generated/signatures.json', JSON.stringify(Object.fromEntries(spec.exports.map((item) => [item.name, item.signature.replaceAll('react.', '')]))));
 const atRuntime = spec.exports.filter((item) => item.serverRendering);
 writeFileSync('.generated/server.json', JSON.stringify(atRuntime.map((item) => [item.name, item.serverRendering])));
 const inNative = (status) => atRuntime.filter((item) => item.platforms?.reactNative.status === status);

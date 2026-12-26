@@ -60,6 +60,8 @@ for (const route of routes) {
         if (at <= previous || at !== body.lastIndexOf(marker)) problems.push(where + ': missing, repeated or misplaced ' + id);
         previous = at;
       }
+      // A signature or a table of props has to follow the heading.
+      if (!/^## API\n+(?:`{3}ts\n\S|\| Name)/m.test(chapter) || /id="api"[^]*?<pre[^>]*><code><\/code>/.test(body)) problems.push(where + ': empty API section');
       if (!chapter.includes('## When to use it')) problems.push(where + ': missing Markdown guidance');
     }
     for (const nav of body.matchAll(/<nav [^>]*aria-label="On this page"[^>]*>(.*?)<\/nav>/gs)) {

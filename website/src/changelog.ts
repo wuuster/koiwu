@@ -16,21 +16,22 @@ export const releases: Release[] = [
     version: '1.6.0',
     date: '',
     headline: 'Tools that set up, check and lint Hooklink code',
-    summary: 'Three new packages: one connects a project’s coding agents to Hooklink, one checks the code that uses it, and one holds the lint rules. Each library package now carries a machine-readable spec. No hook, component or engine API changes.',
+    summary: 'Three new packages: one connects a project’s coding agents to Hooklink, one checks the code that uses it, and one holds the lint rules. Each of the four library packages now carries a machine-readable spec. No hook, component or engine API changes.',
     sections: [
       {
         heading: 'New: `@koiwu/hooklink-init` 0.1.0',
         items: [
-          'Installs the packages, adds the pointer line to `AGENTS.md` and `CLAUDE.md`, connects the MCP server for Claude Code, VS Code, Cursor and Codex, and turns on the lint rules where the project uses ESLint.',
+          'Installs the packages, adds the pointer line to `AGENTS.md` and `CLAUDE.md`, connects the MCP server for Claude Code, VS Code and Cursor, and turns on the lint rules where the project uses ESLint.',
+          'Adds a Cursor rule with the same line, unless you pass `--no-cursor`. Codex is set up when the project has a `.codex/` folder or you pass `--codex`.',
           'Shows every change first and asks before it writes. A second run on a project that is set up changes nothing.',
         ],
       },
       {
         heading: 'New: `@koiwu/hooklink-check` 0.1.0',
         items: [
-          '`hooklink-check` runs the Hooklink lint rules, the project’s type check and an accessibility test of a running page, and says pass or fail.',
-          '`hooklink-size` shows what each Hooklink import adds to the app, against its budget.',
-          'Two GitHub Actions run the check on a pull request and keep one comment with the report.',
+          '`hooklink-check` runs the Hooklink lint rules and the project’s type check, and says pass or fail. With `--url`, it also tests a page of your running app for accessibility.',
+          '`hooklink-size` shows what each Hooklink import adds to the app. Core’s hooks and helpers have a size budget, and it compares them with that. For the other packages it shows the measured size.',
+          'Two GitHub Actions for pull requests. One runs the check, and so the pull request’s own code, with no permission to write. The other keeps one comment with the report, and runs none of that code.',
         ],
       },
       {
@@ -43,7 +44,8 @@ export const releases: Release[] = [
       {
         heading: 'Changed in `@koiwu/react-hooklink` 1.6.0',
         items: [
-          '`docs/spec.json` lists every export with its import path, signature, a complete example, known traps, size budget, and what it does on a server and in React Native.',
+          '`docs/spec.json` lists every export, types included, with its import path, signature and summary.',
+          'Each hook, helper and other export you call also has a complete example, what a reviewer should check, its size budget, and what it does on a server and in React Native. Known traps, and where sensitive data goes, are marked where there are any. Each example is type-checked and loaded on a server.',
           'Types such as `HookOptions` and `StorageProvider` can be imported from the single-export paths that use them.',
           'A written stability promise for 1.x.',
         ],
@@ -52,13 +54,15 @@ export const releases: Release[] = [
         heading: 'Changed in `@koiwu/react-hooklink-ai` 0.1.1',
         items: [
           'The `hooklink` command also runs `init`, `check` and `size`.',
-          '`check_snippet` names the lint rule behind each finding, and reads only code, leaving out comments and strings.',
-          '`docs/spec.json`, as in core.',
+          '`check_snippet` names the lint rule behind each finding and says whether it is required or recommended.',
+          '`check_snippet` also finds more: sums turned into numbers by arithmetic, `parseInt` or `Math`, and decimals without a scale in columns held in a variable. It reads only code, leaving out comments and strings, and understands development-only checks.',
+          'The four MCP tools have titles, and are marked read-only for clients that ask before running a tool.',
+          '`docs/spec.json`, as in core but without size budgets.',
         ],
       },
       {
         heading: 'Changed in UI 0.2.2 and Data 0.2.2',
-        items: ['`docs/spec.json`, as in core. UI also lists each component’s role and keyboard behaviour. No code changes.'],
+        items: ['`docs/spec.json`, as in core but without size budgets. UI also lists each component’s role and keyboard behaviour. No code changes.'],
       },
       {
         heading: 'Claude Code plugin and hosted MCP server',

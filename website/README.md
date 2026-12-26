@@ -35,7 +35,7 @@ Use Node 22.13+ with npm.
 
 From `website/`, `npm run build` builds and checks the site, and `npm run preview` serves the production output. Development mode does not generate Markdown downloads; use the production preview to check them.
 
-The official source is `wuuster/koiwu`, in `website/`. The `hooklink/hooklink.github.io` repository builds and publishes that source. There is no local deploy command. Run `npm run check-version --workspace website` before publishing; it must match the versions available on npm.
+The official source is `wuuster/koiwu`, in `website/`. The `hooklink/hooklink.github.io` repository builds and publishes that source. There is no local deploy command. Run `npm run check-version --workspace website` before publishing. It passes only when each version in `released.json` is on npm, has its release tag, and is in `hosted/build.mjs`, so that hooklink.org answers from it. Pull requests run it too.
 
 ## Where things come from
 

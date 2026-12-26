@@ -1,6 +1,6 @@
 // Runs every example on the Lint rules page through the plugin: the wrong one must be reported by its own rule, the
 // right one by none. Needs the packages built, since some rules read their specs.
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
 import { ESLint } from 'eslint';
@@ -66,8 +66,30 @@ try {
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
+// Both configs on the page, each saved as a file of its own and used to lint a file.
+const { outputFiles: [pages] } = await build({ entryPoints: ['src/toolGuides.ts'], bundle: true, write: false, format: 'esm' });
+const { eslintConfig, eslintStyles } = await import('data:text/javascript;base64,' + Buffer.from(pages.contents).toString('base64'));
+const own = mkdtempSync(join(resolve('.generated'), 'config-'));
+// As if it were installed there.
+mkdirSync(join(own, 'node_modules', '@koiwu'), { recursive: true });
+symlinkSync(resolve('../eslint-plugin-hooklink'), join(own, 'node_modules', '@koiwu', 'eslint-plugin-hooklink'), 'dir');
+try {
+  const lint = async (name, code) => {
+    writeFileSync(join(own, name), code);
+    const [result] = await new ESLint({ cwd: own, overrideConfigFile: join(own, name) }).lintText("import { TextField } from '@koiwu/react-hooklink-ui/forms';\nexport const Field = TextField;\n", { filePath: join(own, 'Field.js') });
+    return result.messages.map((message) => message.ruleId ?? message.message);
+  };
+  const plain = await lint('plain.config.mjs', eslintConfig);
+  if (plain.join() !== 'hooklink/missing-stylesheet') problems.push(`the config: expected the stylesheet rule, got ${plain.join() || 'nothing'}`);
+  const styled = await lint('styles.config.mjs', eslintStyles);
+  if (styled.length) problems.push(`the config with stylesheets: got ${styled.join()}`);
+} catch (error) {
+  problems.push(`a config on the page doesn't run: ${error.message}`);
+} finally {
+  rmSync(own, { recursive: true, force: true });
+}
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`Checked ${lintRules.length} lint rules: every wrong example is reported and every right one passes.`);
+console.log(`Checked ${lintRules.length} lint rules: every wrong example is reported, every right one passes, and both configs run.`);
