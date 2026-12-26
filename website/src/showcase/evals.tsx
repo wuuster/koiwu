@@ -1,4 +1,3 @@
-import { Icon } from '../Controls';
 import { useEffect, useMemo } from 'react';
 import { useClipboard, useIntersectionObserver, useMediaQuery, useReducedMotion, useURLState } from '@koiwu/react-hooklink';
 import type { ColumnSpec, ColumnType } from '@koiwu/react-hooklink-data';
@@ -6,6 +5,8 @@ import { useDataSource, useDataViewState, type UseDataSource } from '@koiwu/reac
 import { StateSwitch, Steps } from '@koiwu/react-hooklink-ui/forms';
 import { BarChart, StatCard } from '@koiwu/react-hooklink-ui/charts';
 import { DataTable } from '@koiwu/react-hooklink-ui/table';
+import type { ReactNode } from 'react';
+import { Icon } from '../Controls';
 import { agentLine } from '../newGuides';
 import { Lab } from './Lab';
 import './evals.css';
@@ -15,6 +16,7 @@ import './evals.css';
  * for each arm, and each docs arm's change in mean cost against Baseline, in percent. These are the summary's
  * figures, not raw run records, which are kept private.
  */
+// #region e-explore
 const summary = `task,area,set,runs,baseline_passes,bundled_passes,pointer_passes,baseline_cost,bundled_cost,pointer_cost,bundled_change,pointer_change
 a11y-01-modal,Accessibility,Development,15,5,5,5,0.233,0.265,0.266,14,14
 a11y-02-announce,Accessibility,Development,15,5,5,5,0.118,0.125,0.110,6,-7
@@ -42,7 +44,6 @@ ssr-02-nav,Server rendering,Held out,15,5,5,5,0.143,0.139,0.117,-3,-18
 ui-04-country,UI components,Held out,15,5,5,5,0.157,0.133,0.120,-16,-24
 `;
 
-// #region e-explore
 // Costs are dollars with three places, so they are declared as decimals with that scale: the engine sums them exactly.
 const columns: Record<string, ColumnSpec | ColumnType> = {
   runs: 'integer',
@@ -61,13 +62,14 @@ function useEvalResults(): UseDataSource {
   const files = useMemo(() => [new File([summary], 'hooklink-1.3-evals.csv', { type: 'text/csv' })], []);
   return useDataSource(files, { columns, idColumn: 'task' });
 }
-// #endregion
 
 const sets = [
   { value: 'all', label: 'All 24 tasks' },
   { value: 'Development', label: '18 development' },
   { value: 'Held out', label: '6 held out' },
 ];
+
+// #endregion
 
 /** The headline, as the summary states it. These four numbers come from the report's bootstrap, not from the table below. */
 function Verdicts() {
@@ -154,7 +156,7 @@ function CostRanges() {
 // #endregion
 
 // #region e-explore
-function Explore({ data }: { data: UseDataSource }) {
+export function Explore({ data }: { data: UseDataSource }) {
   const [set, setSet] = useURLState('tasks', 'all');
   const narrow = useMediaQuery('(max-width: 640px)');
   const state = useDataViewState({ pageSize: 8 });
@@ -245,17 +247,17 @@ function Reads() {
 }
 
 // #region e-pointer
-function PointerLine() {
+function PointerLine({ agentLine, icon }: { agentLine: string; icon?: (copied: boolean) => ReactNode }) {
   const { copy, copied, error } = useClipboard();
 
   return (
     <div className="copybox">
       <div>
         <strong>AGENTS.md or CLAUDE.md</strong>
-        <button className="copybox-copy" aria-label={copied ? 'Copied' : 'Copy the line'} title="Copy the line" onClick={() => copy(agentLine)}><Icon id={copied ? 'check' : 'copy'} /></button>
+        <button className="copybox-copy" aria-label={copied ? 'Copied' : 'Copy the line'} title="Copy the line" onClick={() => copy(agentLine)}>{icon ? icon(copied) : 'Copy'}</button>
       </div>
       <p>{agentLine}</p>
-      {error != null && <p role="alert">Copying didn’t work here. Select the line and copy it.</p>}
+      {error != null && <p role="alert">Copying didn’t work here. Highlight the line and copy it.</p>}
     </div>
   );
 }
@@ -299,7 +301,7 @@ export function EvalsPage() {
         <Reads />
       </Lab>
       <Lab id="e-pointer" title="The line that made the difference" hint="Add it to your app's AGENTS.md or CLAUDE.md, so an agent reads the docs for the version you installed before it writes code.">
-        <PointerLine />
+        <PointerLine agentLine={agentLine} icon={copied => <Icon id={copied ? 'check' : 'copy'} />} />
       </Lab>
       <Lab id="e-roadmap" title="Where Hooklink is headed" hint="What came after these results. Evals are run as needed, and plans can change.">
         <Steps label="Hooklink releases" orientation="vertical" current={1} steps={roadmap} />

@@ -21,7 +21,7 @@ export type Block =
   | { type: 'command'; code:string }
   | { type: 'code'; code: string }
   | { type: 'copy'; title: string; value: string }
-  | { type: 'table'; head: string[]; rows: string[][] };
+  | { type: 'table'; comparison?: boolean; head: string[]; rows: string[][] };
 
 export interface Guide {
   /** The label in the sidebar and the heading of the page. */
@@ -231,7 +231,7 @@ import '@koiwu/react-hooklink-ui/table.css';
 import '@koiwu/react-hooklink-ui/charts.css';
 
 export function Sales({ files }: { files: File[] }) {
-  const data = useDataSource(files, { columns: { amount: 'number', day: 'date' } });
+  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 }, day: 'date' } });
   const state = useDataViewState({ pageSize: 25 });
   return (
     <>
@@ -254,7 +254,7 @@ export function Sales({ files }: { files: File[] }) {
           ['`Histogram`', 'how many rows fall in each bin', 'a bin, or a range of values'],
           ['`ScatterChart`', 'one dot per row, up to a limit', 'a range of x'],
           ['`CandlestickChart`', 'open, high, low, close and volume per minute, hour, day, week, month or year, in a time zone you name', 'a range of time'],
-          ['`Sparkline`, `StatCard`', 'a small trend; one exact number', 'display only'],
+          ['`Sparkline`, `StatCard`', 'a small trend; one summary value', 'display only'],
         ],
       },
       { type: 'h', text: 'Linked views' },
@@ -290,8 +290,8 @@ export function Sales({ files }: { files: File[] }) {
         items: [
           'One `useDataSource` opens the file in a Web Worker. Nothing is uploaded, and the page stays responsive while it is read.',
           'One `useDataViewState` holds the sort, filters, search and page. It is passed to every chart and to the table, so a click on a bar becomes a filter that every other part reads.',
-          'The charts and the table never hold rows. They ask the worker for totals, bins and a window of rows, so the cost does not grow with the file.',
-          'The code above picks columns by name and then by type, so the same dashboard fits a file it has never seen. Open a CSV of your own at the top of the page to try it.',
+          'The worker sends totals, bins and a window of rows to React. A larger file can still take longer to scan or sort, even when the screen shows the same number of rows.',
+          'The live demo looks for suitable columns in your file. The example below expects `city`, `amount` and `date`. Change those keys and the decimal scale to match your CSV.',
         ],
       },
       { type: 'h', text: 'Using it in your own app' },
@@ -300,11 +300,12 @@ export function Sales({ files }: { files: File[] }) {
         code: `import { useDataSource, useDataViewState } from '@koiwu/react-hooklink-data/react';
 import { BarChart } from '@koiwu/react-hooklink-ui/charts';
 import { DataTable } from '@koiwu/react-hooklink-ui/table';
-import '@koiwu/react-hooklink-ui/charts.css';
+import '@koiwu/react-hooklink-ui/forms.css';
 import '@koiwu/react-hooklink-ui/table.css';
+import '@koiwu/react-hooklink-ui/charts.css';
 
 export function Report({ files }: { files: File[] }) {
-  const data = useDataSource(files, { columns: { amount: 'number', date: 'date' } });
+  const data = useDataSource(files, { columns: { amount: { type: 'decimal', scale: 2 }, date: 'date' } });
   const state = useDataViewState();
   return (
     <>
@@ -331,9 +332,9 @@ export function Report({ files }: { files: File[] }) {
         items: [
           'The default `memoryBudget` is 256 MB for indexes, columns and edits. This budget applies to working memory, so it is different from the file size. If a query raises `MemoryBudgetError`, request fewer columns or simplify the query.',
           'Big files stay on disk. The worker keeps only where each record starts, decodes the rows you ask for, and builds a typed column only when a sort, filter or sum needs one.',
-          'Nothing is rounded. A `decimal` column sorts, filters and sums exactly, up to 38 digits, so `9007199254740993.0001` stays `9007199254740993.0001`.',
+          'Use `number` for floating-point measurements. A `decimal` column sorts, filters and sums exactly, up to 38 digits, so `9007199254740993.0001` stays `9007199254740993.0001`.',
           'Your file is never changed. Edits are an overlay with undo and redo, and export writes a new file, streamed.',
-          'It refuses instead of crashing. Everything the engine builds counts against a memory budget, and a request that would pass it is refused before anything is allocated.',
+          'Check the issues in `data.snapshot` before trusting a result. A file can open successfully even when malformed records were skipped.',
           'No dependencies. React is an optional peer (18 or 19); the engine does not use it.',
         ],
       },
@@ -354,7 +355,13 @@ export function FileTable() {
     <>
       <input type="file" multiple aria-label="Choose files" onChange={(event) => setFiles(Array.from(event.target.files ?? []))} />
       {status === 'opening' && <p role="status">Reading {Math.round(progress * 100)}%</p>}
-      <p>{view.columns.join(', ')}</p>
+      <table>
+        <caption>First 50 rows</caption>
+        <thead><tr>{view.columns.map(key => <th key={key} scope="col">{key}</th>)}</tr></thead>
+        <tbody>{view.rows.map(row => <tr key={row.id}>
+          {row.cells.map((value, i) => <td key={view.columns[i]}>{value}</td>)}
+        </tr>)}</tbody>
+      </table>
     </>
   );
 }`,

@@ -1,3 +1,4 @@
+import tableBytes from '../.generated/table-bytes.json';
 import { version } from './library';
 import type { Guide } from './guides';
 
@@ -109,91 +110,227 @@ export const newGuides: Record<NewGuideName, Guide> = {
     lead: 'Keep the input immediate and delay only the work that follows it.',
     blocks: [
       { type: 'example', name: 'CitySearch', code: debounce },
-      { type: 'p', text: 'The input holds `text`, so it never lags. The list reads `query`, which changes 300 ms after the last keystroke. Pass a primitive or memoized value: a new object on every render never settles.' },
-      { type: 'p', text: 'To check what is typed against a server, use useValidation instead: it also aborts the old request and never shows an old answer.' },
+      { type: 'p', text: 'Type `de` quickly. The input shows both letters immediately. After 300 ms without another keystroke, the list narrows to Denver. Keep `text` on the input and use the delayed `query` only for filtering.' },
+      { type: 'p', text: 'For a remote search, debounce the query and cancel the previous fetch when it changes. Debouncing alone cannot prevent a slower response from replacing newer results. Use `useValidation` for a field check such as username availability.' },
       { type: 'links', pages: ['recipes', 'compare'] },
     ],
   },
   'validate-form-zod': {
     title: 'Validate a React form with Zod', category: 'How to', does: 'useForm and a schema',
     description: 'Validate a React form with a Zod schema in TypeScript: typed field names, accessible error messages and focus on the first invalid field, with useForm.',
-    lead: 'Give useForm a schema. It accepts anything that follows Standard Schema, so Zod needs no adapter.',
+    lead: 'Pass a Zod 4 schema directly to `useForm`. The same schema checks each field and determines the values your submit handler receives.',
     blocks: [
       { type: 'command', code: 'npm install @koiwu/react-hooklink zod' },
       { type: 'code', code: zodForm },
+      { type: 'p', text: 'Submit with a one-letter name and an empty email. Correct the name and submit again. Focus should move to the email field. The successful example logs the values locally. Replace that callback with your save request and validate again on the server.' },
       { type: 'p', text: 'Spread `form.formProps` on the form. `form.field` ties each input to its message with `aria-describedby`, and a submit that fails focuses the first invalid field. `onSubmit` receives the schema output type.' },
       { type: 'links', pages: ['vs-react-hook-form', 'recipes'] },
     ],
   },
   'open-large-csv': {
-    title: 'Open a large CSV in the browser', category: 'How to', does: 'without a server',
-    description: 'Open, sort, filter and sum a large CSV file in the browser with a Web Worker and exact decimal totals. The file is never uploaded to a server.',
-    lead: 'The data package reads the file in a Web Worker, so the page stays responsive and the data stays on the device.',
+    title: 'Open a large CSV in the browser', category: 'How to', does: 'preview a file locally',
+    description: 'Pick a CSV, read the first ten rows in React and learn how to sort, filter and sum decimal columns in a Web Worker.',
+    lead: 'Preview the first ten rows while a Web Worker reads the file. The browser keeps the file on this device and React only needs the rows on screen.',
     blocks: [
-      { type: 'command', code: 'npm install @koiwu/react-hooklink-data @koiwu/react-hooklink' },
-      { type: 'list', items: [
-        'Rows are read in a worker; the page asks only for the rows it shows.',
-        'Decimal columns are summed exactly, not as floating point.',
-        'Try it with your own file on the data engine page, which also has the code.',
-      ] },
-      { type: 'links', pages: ['data-engine', 'data-table', 'benchmarks'] },
+      { type: 'command', code: 'npm install @koiwu/react-hooklink-data' },
+      { type: 'h', text: 'Start with a preview' },
+      { type: 'p', text: 'Save this component as `CsvPreview.tsx` and render `<CsvPreview />`. Pick a CSV with a header row. A five-column file should show five values per line, even if the file has a million rows.' },
+      { type: 'code', code: `import { useState } from 'react';
+import { useDataSource, useDataView } from '@koiwu/react-hooklink-data/react';
+
+export function CsvPreview() {
+  const [files, setFiles] = useState<File[]>([]);
+  const data = useDataSource(files);
+  const view = useDataView(data, {}, { offset: 0, limit: 10 });
+  return <>
+    <label>CSV file <input type="file" accept=".csv"
+      onChange={e => setFiles(Array.from(e.target.files ?? []))} /></label>
+    <p role="status">{data.snapshot.status} · {view.total} rows</p>
+    {data.snapshot.error && <p role="alert">{data.snapshot.error.message}</p>}
+    <p>{view.columns.join(' · ')}</p>
+    <ol>{view.rows.map(row => <li key={row.id}>{row.cells.join(' · ')}</li>)}</ol>
+  </>;
+}` },
+      { type: 'h', text: 'Sort prices as numbers' },
+      { type: 'p', text: 'Columns start as text. That keeps `00123` intact but puts `10` before `2`. For a CSV with an `amount` column in dollars and cents, replace the two hook calls with these.' },
+      { type: 'code', code: `const data = useDataSource(files, {
+  columns: { amount: { type: 'decimal', scale: 2 } },
+});
+const view = useDataView(data, {
+  sort: [{ column: 'amount', direction: 'desc' }],
+}, { offset: 0, limit: 10 });` },
+      { type: 'p', text: 'The worker sorts the entire result before returning ten rows. Add filters to the same query to narrow the result. Give that query to `useDataSummary` to total all matching amounts, including rows outside the preview.' },
+      { type: 'p', text: 'Decimal sums are exact up to 38 digits. Choose the scale from the file format. Without it, the engine infers 2 to 20 places from early rows. Later values with too many places count as invalid and drop out of the sum. Check the invalid and missing counts before reporting a total.' },
+      { type: 'h', text: 'Working with 100 MB or more' },
+      { type: 'p', text: 'File size alone cannot predict memory use. Start with a small window and test on the slowest device you support. Benchmarks times a generated CSV. Use Data engine to try your own file, or Data table for ready-made filters and paging.' },
+      { type: 'links', pages: ['useDataView', 'useDataSummary', 'data-engine', 'data-table', 'benchmarks'] },
     ],
   },
   'vs-react-hook-form': {
-    title: 'Hooklink forms or React Hook Form?', category: 'Comparison', does: 'which to use',
-    description: 'When to use Hooklink useForm and when React Hook Form is the better choice for a React and TypeScript form: maturity, inputs, schemas and size.',
-    lead: 'React Hook Form is mature, widely used and has a large ecosystem. If it already serves your app, keep it.',
+    title: 'Hooklink forms or React Hook Form?', category: 'Comparison', does: 'choose a form library',
+    description: 'Compare field bindings, validation, error messages, field arrays and focus in Hooklink and React Hook Form, with the same email form in both.',
+    lead: 'Start with Hooklink for a new form that needs schema validation, linked errors and focus management. React Hook Form is a good fit when you already have registered inputs or components built around Controller.',
     blocks: [
-      { type: 'h', text: 'Choose React Hook Form when' },
-      { type: 'list', items: [
-        'You want a long track record, many examples and answers, and integrations from UI libraries.',
-        'You prefer uncontrolled inputs registered on the DOM as the default.',
-        'Your project already depends on it: switching forms libraries rarely pays for itself.',
+      { type: 'h', text: 'What you wire up' },
+      { type: 'table', comparison: true, head: ['Feature', 'Hooklink useForm', 'React Hook Form v7'], rows: [
+        ['Native inputs', '`form.field` supplies controlled input props.', '`register` connects an uncontrolled input by default.'],
+        ['Custom controls', 'Use field bindings or pass the form and field name to Hooklink UI.', 'Use `Controller` or `useController` for controlled components.'],
+        ['Schema validation', 'Pass a Standard Schema such as Zod directly.', 'Use a resolver such as `zodResolver`.'],
+        ['Error messages', '`errorProps` links the message to its field.', 'Render `formState.errors` and supply the matching IDs and ARIA attributes.'],
+        ['Invalid submit', 'Focus moves to the first invalid field.', 'Registered fields with refs support automatic focus.'],
+        ['Repeated fields', '`useFieldArray` keeps stable keys as rows move.', '`useFieldArray` gives each entry an ID for its React key.'],
+        ['Subscriptions', '`useField` and `useFormState` isolate field and status updates.', '`useWatch` and `useFormState` subscribe to selected changes.'],
       ] },
-      { type: 'h', text: 'Consider useForm when' },
-      { type: 'list', items: [
-        'You already use Hooklink hooks and want forms from the same package.',
-        'You want to pass a Standard Schema, such as Zod, straight to the hook.',
-        'You want error messages tied to inputs and focus on the first invalid field without wiring it yourself.',
-      ] },
-      { type: 'links', pages: ['validate-form-zod', 'compare'] },
+      { type: 'h', text: 'The same email field in both' },
+      { type: 'p', text: 'Submit each form empty and check where focus lands. Both examples use a required field so you can compare the wiring without installing a schema library.' },
+      { type: 'h', text: 'Hooklink' },
+      { type: 'code', code: `import { useForm } from '@koiwu/react-hooklink';
+
+export function Signup({ save }: { save: (email: string) => void }) {
+  const form = useForm({
+    initialValues: { email: '' },
+    fields: { email: { validate: value => String(value).trim() ? undefined : 'Enter an email' } },
+    onSubmit: values => save(values.email),
+  });
+  return <form {...form.formProps}>
+    <label>Email <input type="email" {...form.field('email')} /></label>
+    <p {...form.errorProps('email')}>{form.errors.email}</p>
+    <button>Join</button>
+  </form>;
+}` },
+      { type: 'h', text: 'React Hook Form' },
+      { type: 'code', code: `import { useForm } from 'react-hook-form';
+
+export function Signup({ save }: { save: (email: string) => void }) {
+  const { register, handleSubmit, formState: { errors } } = useForm<{ email: string }>();
+  return <form noValidate onSubmit={handleSubmit(values => save(values.email))}>
+    <label>Email <input type="email" {...register('email', {
+      validate: value => !!value.trim() || 'Enter an email',
+    })} aria-invalid={!!errors.email} aria-describedby="email-error" /></label>
+    <p id="email-error" role="alert">{errors.email?.message}</p>
+    <button>Join</button>
+  </form>;
+}` },
+      { type: 'h', text: 'Where each pays off' },
+      { type: 'p', text: 'Hooklink saves repeated work on a long form with a schema and an error under every input. The tradeoff is adopting its field bindings. Keep [React Hook Form](https://react-hook-form.com/docs/useform) when your design system already handles errors and focus through its adapters.' },
+      { type: 'p', text: 'For a migration, try one complete form first. Test a failed submit, a server error and a reset before moving shared fields. The Zod guide shows how to check the email format as well.' },
+      { type: 'links', pages: ['validate-form-zod', 'components', 'compare'] },
     ],
   },
   'vs-tanstack-table': {
-    title: 'Hooklink DataTable or TanStack Table?', category: 'Comparison', does: 'which to use',
-    description: 'When to use the Hooklink DataTable and when TanStack Table is the better choice: a ready-made accessible table, or full control of the markup.',
-    lead: 'TanStack Table is a mature headless table library: it manages the logic and you write every element.',
+    title: 'Hooklink DataTable or TanStack Table?', category: 'Comparison', does: 'choose a table for React',
+    description: 'Compare Hooklink DataTable with TanStack Table v9 for local CSV files, editing, virtualization, accessibility and server-side data.',
+    lead: 'Choose Hooklink to turn a local file into a searchable, editable React table. TanStack Table v9 gives you the logic and state to build your own table, down to the markup of each cell.',
     blocks: [
-      { type: 'h', text: 'Choose TanStack Table when' },
-      { type: 'list', items: [
-        'You need your own markup and design from the ground up.',
-        'You need features such as grouping or expanding rows that a ready-made table may not offer.',
-        'You use it across more than one framework.',
+      { type: 'h', text: 'What comes with the table' },
+      { type: 'table', comparison: true, head: ['Feature', 'Hooklink DataTable', 'TanStack Table v9'], rows: [
+        ['First render', 'A native table with editable CSS.', 'You supply elements, controls and styles.'],
+        ['Sort and filter', 'Multi-column sort, search and filters suited to the column type.', 'Sorting, global and column filters, faceting.'],
+        ['Large results', 'Page through rows or scroll a window of visible rows.', 'Pagination built in. Pair with TanStack Virtual for windowing.'],
+        ['Columns', 'Show, hide, resize and pin.', 'Visibility, ordering, sizing and pinning.'],
+        ['Selection', 'Select a page or every match, with exceptions.', 'Row selection and pinning, plus cell selection.'],
+        ['Editing and export', 'Typed edits, undo, redo and export to a new file.', 'Build editing and export around your data store.'],
+        ['Grouped rows', 'Use data hooks for summaries alongside the table.', 'Group, aggregate and expand rows inside the table.'],
+        ['Processing', 'A Web Worker reads local files. Supply a custom data source for remote results.', 'Client row models or manual sorting, filtering and pagination.'],
+        ['Platforms', 'React 18 and 19 on the web. No React Native table.', 'Framework-independent core with adapters including React, Vue and Solid.'],
       ] },
-      { type: 'h', text: 'Consider the Hooklink DataTable when' },
-      { type: 'list', items: [
-        'You want a working table with plain CSS you can edit.',
-        'The data is a large local file that should be read and sorted in a Web Worker.',
-        'Totals must be exact decimals.',
-      ] },
-      { type: 'links', pages: ['data-table', 'open-large-csv'] },
+      { type: 'h', text: 'When Hooklink saves work' },
+      { type: 'p', text: 'An analyst opens a 100 MB orders file, filters by city and corrects a price. Hooklink keeps the original intact. The worker sorts and filters the file, while React draws a window of rows. Export writes a separate file with the edits.' },
+      { type: 'p', text: 'For money, declare `amount` as `{ type: "decimal", scale: 2 }`. The engine compares decimal values and sums up to 38 digits exactly. Keep the result as text. A `number` column uses floating point.' },
+      { type: 'p', text: 'Hooklink supplies `aria-rowcount` and `aria-rowindex` for rows outside the visible window. With `editable`, the table becomes a grid with one tab stop and arrow navigation. With a headless table you design and test that keyboard behavior yourself.' },
+      { type: 'h', text: 'When to keep TanStack' },
+      { type: 'p', text: 'Keep [TanStack Table](https://tanstack.com/table/latest/docs/overview) when you need expandable groups, a custom layout or shared logic across frameworks. If your server already pages and sorts, its `manualPagination`, `manualSorting` and `manualFiltering` options let you keep that contract.' },
+      { type: 'p', text: 'Hooklink can also read remote results. Pass a `create` function to `useDataSource` that returns your own `DataSource`. You implement the query and row window against your API. For an existing server-backed grid, weigh that work before switching.' },
+      { type: 'h', text: 'The same orders in React' },
+      { type: 'p', text: 'Take two columns, `city` and `amount`. This TanStack v9 component starts with parsed rows. You decide where to put the headers, buttons and cells.' },
+      { type: 'code', code: `import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table';
+
+type Order = { city: string; amount: string };
+const features = tableFeatures({});
+const column = createColumnHelper<typeof features, Order>();
+const columns = column.columns([
+  column.accessor('city', { header: 'City' }),
+  column.accessor('amount', { header: 'Amount' }),
+]);
+
+export function Orders({ data }: { data: Order[] }) {
+  const table = useTable({ features, columns, data });
+  return <table aria-label="Orders">
+    <thead><tr><th scope="col">City</th><th scope="col">Amount</th></tr></thead>
+    <tbody>{table.getRowModel().rows.map(row =>
+      <tr key={row.id}>{row.getAllCells().map(cell =>
+        <td key={cell.id}><table.FlexRender cell={cell} /></td>
+      )}</tr>
+    )}</tbody>
+  </table>;
+}` },
+      { type: 'p', text: 'With Hooklink, pass the original CSV files instead. The header row supplies the columns. Keep file selection in the parent and let the table handle sorting, filters and edits.' },
+      { type: 'command', code: 'npm install @koiwu/react-hooklink @koiwu/react-hooklink-ui @koiwu/react-hooklink-data' },
+      { type: 'code', code: `import { useDataSource } from '@koiwu/react-hooklink-data/react';
+import { DataTable } from '@koiwu/react-hooklink-ui/table';
+import '@koiwu/react-hooklink-ui/forms.css';
+import '@koiwu/react-hooklink-ui/table.css';
+
+export function Orders({ files }: { files: File[] }) {
+  const data = useDataSource(files, {
+    columns: { amount: { type: 'decimal', scale: 2 } },
+  });
+  return <DataTable data={data} label="Orders" editable />;
+}` },
+      { type: 'h', text: 'What to measure' },
+      { type: 'p', text: `The Hooklink table example costs ${tableBytes.toLocaleString('en-US')} bytes in this site’s production test build, including the worker and both stylesheets. Each file is gzipped separately at level 9, with React excluded. A headless library alone covers a different set of features.` },
+      { type: 'p', text: 'Compare the production builds of the screens you would ship. Include the worker and styles for Hooklink, and your parser, controls and virtualization for TanStack. Time opening and sorting the same file separately from download size.' },
+      { type: 'links', pages: ['data-table', 'open-large-csv', 'benchmarks'] },
     ],
   },
   inspector: {
-    title: 'Developer tools: the inspector', category: 'Experimental', does: 'see what your hooks hold',
-    description: 'The experimental Hooklink inspector lists what your hooks hold while you develop: hook, label and a copy of the value. Off until you enable it.',
-    lead: 'Hooks that hold a value can report it. Nothing is collected until something calls `inspector.enable()`.',
+    title: 'Inspect hook values in development', category: 'Experimental', does: 'watch state in the console',
+    description: 'Enable the Hooklink inspector before React renders, follow a labeled hook in the browser console and clear the recorded values.',
+    lead: 'If two menus share a page, which one just changed? Give each hook a label and watch its value in the browser console. The inspector is an opt-in API with no separate panel.',
     blocks: [
-      { type: 'p', text: '`inspector.entries()` lists each one’s `hook`, `label` and `value`. It only reports: values are copies, so nothing done to them reaches your app.' },
-      { type: 'p', text: 'While it is on, those copies hold whatever your hooks do, cookies and saved data included, so call `enable()` only in development.' },
-      { type: 'code', code: `import { useBoolean } from '@koiwu/react-hooklink';
+      { type: 'h', text: 'Watch a menu open and close' },
+      { type: 'p', text: 'In a Vite app, try this in `main.tsx` with a root element named `root`. Enable reporting before the first render. Open the browser console and click Menu twice.' },
+      { type: 'code', code: `import { createRoot } from 'react-dom/client';
+import { inspector, useBoolean } from '@koiwu/react-hooklink';
 
-export function Menu() {
-  const open = useBoolean(false, { label: 'menu open' });
+function Menu() {
+  const open = useBoolean(false, { label: 'account menu' });
+  return <>
+    <button aria-expanded={open.value} onClick={open.toggle}>Menu</button>
+    {open.value && <p>Account settings</p>}
+  </>;
+}
 
-  return <button onClick={open.toggle}>{open.value ? 'Close' : 'Menu'}</button>;
-}` },
-      { type: 'p', text: '`inspector` and `InspectEntry` may change in any release.' },
+if (import.meta.env.DEV) {
+  inspector.enable();
+  const unsubscribe = inspector.subscribe(() => {
+    console.table(inspector.entries().filter(entry => entry.label === 'account menu'));
+  });
+  import.meta.hot?.dispose(() => {
+    unsubscribe();
+    inspector.disable();
+  });
+}
+
+createRoot(document.getElementById('root')!).render(<Menu />);` },
+      { type: 'h', text: 'Read the result' },
+      { type: 'p', text: 'Look for `useBoolean` with the label `account menu`. Its value goes from `false` to `true` and back. The ID stays the same until the hook remounts. Entries appear after React runs effects, so a read immediately after `render` can be empty.' },
+      { type: 'table', comparison: true, head: ['InspectEntry', 'Type', 'Meaning'], rows: [
+        ['id', 'number', 'Identifies this instance of a hook.'],
+        ['hook', 'string', 'The hook or factory name.'],
+        ['label', 'string | undefined', 'Your label, a key or a name when available.'],
+        ['value', 'unknown', 'A snapshot copy. Editing it cannot update the hook.'],
+      ] },
+      { type: 'h', text: 'Which hooks report' },
+      { type: 'list', items: [
+        '**State** — `useBoolean`, `useArray`, `useObjectState`, `useResettableState`, `useDerivedState`, `useStateRef`, `useStateMachine` and `useGlobalState`.',
+        '**Requests and forms** — `useAsync`, `useAsyncReducer` and `useForm`.',
+        '**Stored values** — `useLocalStorage`, `useSessionStorage`, `usePersistedState`, `useCookie` and `useURLState`.',
+        '**Factories** — `createReducerHook`, `createStrictContext` and `createSelectableContext`.',
+      ] },
+      { type: 'h', text: 'Stop collecting values' },
+      { type: 'p', text: 'Call the function returned by `subscribe` to stop listening. Call `inspector.disable()` to stop reporting and clear all entries. The example does both on hot replacement. Reload after removing the debugging code.' },
+      { type: 'p', text: 'Filtering console output still leaves other values in the inspector, including cookies and saved form data. Use test data and keep snapshots out of shared logs. Since 1.5, `enable()` does nothing when `NODE_ENV` is `production`. This experimental API can change in any release.' },
     ],
   },
   contribute: {

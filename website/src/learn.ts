@@ -76,7 +76,7 @@ export const learn = {
       {type:'example',name:'Details',code:starter},
       ...(agentLine ? [{type:'h' as const,text:'With a coding agent'},{type:'p' as const,text:'Add this line to your app’s `AGENTS.md` or `CLAUDE.md`, so the agent reads the docs that match your installed version.'},{type:'copy' as const,title:'AGENTS.md or CLAUDE.md',value:agentLine}] : []),
       {type:'h',text:'Give your coding agent the docs'},
-      {type:'p',text:'To let an agent look things up as it works, add the MCP server. It reads the versions you installed. The hosted one needs nothing installed.'},
+      {type:'p',text:'To let an agent look things up as it works, choose one command below. The first reads the versions installed in your project. The second connects to the hosted docs. Both register the same server name.'},
       {type:'code',code:'claude mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp\nclaude mcp add --transport http hooklink https://hooklink.org/mcp'},
       {type:'links',pages:['mcp-server','hosted-mcp']},
       {type:'h',text:'Using an AI model in your app'},
@@ -130,7 +130,15 @@ export const learn = {
     title:'Benchmarks',category:'Performance',does:'bundle sizes and browser tests',
     description:'See the measured gzip size of every Hooklink core and AI export, compare React render counts and time a local CSV import and sort in your browser.',
     lead:'Measure rendering and file processing on this device. Compare those results with build-time bundle sizes.',
-    blocks:[],
+    blocks:[
+      {type:'h',text:'How to read the results'},
+      {type:'list',items:[
+        '**Renders** — Change one field and watch which components update. A lower count matters most when the skipped work is expensive.',
+        '**CSV** — Run the same row count a few times on the same device. Compare the middle result. Opening includes worker startup, while sorting also fetches the first 50 rows.',
+        '**Download size** — Measure your own production bundle after adding a feature. Two imports can share helpers, so adding their individual sizes overstates the cost.',
+      ]},
+      {type:'links',pages:['open-large-csv','data-engine','compare']},
+    ],
   },
   versions: {
     title:'Versions & migration',category:'Releases',does:`upgrade Hooklink to ${releaseLine}`,

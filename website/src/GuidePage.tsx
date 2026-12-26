@@ -67,12 +67,24 @@ function Blocks({ blocks }: { blocks: Block[] }) {
         </div>;
       case 'table':
         return (
-          <div key={i} className="table-wrap" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
+          <div key={i} className={block.comparison ? 'table-wrap comparison' : 'table-wrap'} tabIndex={0} role="region"
+            aria-label={block.comparison ? block.head.join(', ') : 'Table, scrolls sideways'}>
             <table>
               <thead><tr>{block.head.map((cell) => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
               <tbody>
                 {block.rows.map((row) => (
-                  <tr key={row[0]}>{row.map((cell, j) => (j === 0 ? <th key={j} scope="row">{isHookName(cell) ? <Link to={cell}>{cell}</Link> : <Inline text={cell} />}</th> : <td key={j}>{isHookName(cell) ? <Link to={cell}>{cell}</Link> : <Inline text={cell} />}</td>))}</tr>
+                  <tr key={row[0]}>
+                    {row.map((cell, j) => {
+                      const content = isHookName(cell) ? <Link to={cell}>{cell}</Link> : <Inline text={cell} />;
+                      if (j === 0) return <th key={j} scope="row">{content}</th>;
+                      return (
+                        <td key={j}>
+                          {block.comparison && <span className="column-label" aria-hidden="true">{block.head[j]}</span>}
+                          {content}
+                        </td>
+                      );
+                    })}
+                  </tr>
                 ))}
               </tbody>
             </table>
@@ -158,7 +170,7 @@ function Sizes() {
       <p>Core has no dependencies. Each export also has a size budget, {budgets.usual.toLocaleString('en-US')} bytes unless the spec gives a reason for more, and CI fails when one is over it.</p>
       {table('Size of each core export', sizes as [string, number][], budgets.budgets)}
       <h3>AI package</h3>
-      <p>Each piece of <code>@koiwu/react-hooklink-ai</code>, with React and the other Hooklink packages left out, as an app that has them already would see. The package has no runtime dependencies.</p>
+      <p>Each piece of <code>@koiwu/react-hooklink-ai</code>, with React and the other Hooklink packages left out, as an app that has them already would see. React and Hooklink core are peers. File questions also use the data package.</p>
       {table('Size of each AI piece', aiSizes as [string, number][])}
     </section>
   );

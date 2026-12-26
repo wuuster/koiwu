@@ -18,7 +18,7 @@ const packages: Array<{ from: string; values: string[]; types: string[] }> = [
     values: Object.keys(dataReact),
     types: ['UseDataSource', 'UseDataViewState', 'DataRow', 'Filter', 'Patch', 'Query', 'SortSpec', 'ChartSpec'],
   },
-  { from: '@koiwu/react-hooklink-data', values: Object.keys(dataEngine), types: ['Column', 'DataSource'] },
+  { from: '@koiwu/react-hooklink-data', values: Object.keys(dataEngine), types: ['Column', 'ColumnSpec', 'ColumnType', 'DataSource'] },
   { from: '@koiwu/react-hooklink-ai', values: Object.keys(ai), types: ['AISDKMessage', 'Message', 'MessageToolCall', 'StreamStatus', 'SuggestionRequest', 'ToolCallData'] },
   { from: '@koiwu/react-hooklink-ai/data', values: Object.keys(aiData), types: ['DataAnswerRequest'] },
 ];
@@ -38,7 +38,9 @@ export function buildLabSamples(files: string[]) {
   const samples: Record<string, string> = {};
   for (const [name, parts] of Object.entries(blocks)) {
     const code = parts.join('\n\n').replace(/^function (\w+)\(/m, 'export function $1(');
-    const used = (names: string[]) => names.filter((n) => new RegExp(`\\b${n}\\b`).test(code));
+    // A label like "Message" or a scripted reply mentioning useDebounce is not an import.
+    const identifiers = code.replace(/>[A-Za-z ]+</g, '><').replace(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g, '');
+    const used = (names: string[]) => names.filter((n) => new RegExp(`\\b${n}\\b`).test(identifiers));
     const taken = new Set<string>();
     const lines: string[] = [];
 

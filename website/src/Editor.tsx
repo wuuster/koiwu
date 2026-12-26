@@ -13,7 +13,14 @@ import aiStyles from '../../node_modules/@koiwu/react-hooklink-ai/dist/styles.cs
 function editable(code: string) {
   const demo = /export function (\w+)\(/.exec(code)?.[1];
   if (!demo || code.includes('export default')) return code;
-  if (code.includes('makeStocks()')) code = "import { makeStocks, stockColumns } from './sample';\n" + code;
+  if (code.includes('{ file }: { file: File }')) return code + `
+import { useMemo as useSample } from 'react';
+import { makeStocks } from './sample';
+
+export default function Example() {
+  const file = useSample(() => makeStocks(), []);
+  return <${demo} file={file} />;
+}`;
   if (!code.includes('{ data }:')) return code + '\nexport default ' + demo + ';\n';
   return code + `
 import { useState as useLocal, useEffect as useLoad } from 'react';

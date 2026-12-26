@@ -1,3 +1,4 @@
+import { aiComponentDocs } from './aiComponents';
 import type { ComponentName } from './components';
 import type { Guide } from './guides';
 
@@ -14,9 +15,13 @@ import Anthropic from '@anthropic-ai/sdk';
 const client = new Anthropic();
 
 export async function POST(request: Request) {
-  const { question } = await request.json();
+  const body = await request.json().catch(() => null);
+  const question = body?.question;
+  if (typeof question !== 'string' || !question.trim() || question.length > 2000)
+    return new Response('Send a short question.', { status: 400 });
   const stream = client.messages.stream(
-    { model: 'claude-opus-5-6', max_tokens: 64000, messages: [{ role: 'user', content: question }] },
+    { model: 'claude-opus-5-6', max_tokens: 1024,
+      output_config: { effort: 'low' }, messages: [{ role: 'user', content: question }] },
     { signal: request.signal }, // Stop in the browser aborts the model call too
   );
   const encoder = new TextEncoder();
@@ -25,7 +30,11 @@ export async function POST(request: Request) {
       async start(controller) {
         stream.on('text', (delta) => controller.enqueue(encoder.encode(delta)));
         try {
-          await stream.finalMessage();
+          const result = await stream.finalMessage();
+          if (result.stop_reason === 'refusal')
+            controller.enqueue(encoder.encode('\\nThe model declined this question.'));
+          if (result.stop_reason === 'max_tokens')
+            controller.enqueue(encoder.encode('\\nAnswer cut short. Try a narrower question.'));
           controller.close();
         } catch (error) {
           controller.error(error);
@@ -42,21 +51,33 @@ import Anthropic from '@anthropic-ai/sdk';
 const client = new Anthropic();
 
 export async function POST(request: Request) {
-  const { tool, prompt } = await request.json(); // tool: { name, description, inputSchema } from Hooklink
-  const response = await client.messages.create(
-    {
+  const body = await request.json().catch(() => null);
+  const tool = body?.tool;
+  const prompt = body?.prompt;
+  if (!['query_data', 'suggest_fields'].includes(tool?.name) ||
+      tool.inputSchema?.type !== 'object' || typeof tool.description !== 'string' ||
+      typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000)
+    return new Response('Invalid tool request.', { status: 400 });
+
+  try {
+    const response = await client.messages.create({
       model: 'claude-opus-5-6',
-      max_tokens: 16000,
+      max_tokens: 2048,
+      output_config: { effort: 'low' },
       tools: [{ name: tool.name, description: tool.description, input_schema: tool.inputSchema }],
-      messages: [{ role: 'user', content: prompt + '\\n\\nAnswer by calling the ' + tool.name + ' tool.' }],
-    },
-    { signal: request.signal },
-  );
-  const call = response.stop_reason === 'tool_use'
-    ? response.content.find((block) => block.type === 'tool_use' && block.name === tool.name)
-    : undefined;
-  // Hooklink checks this input against the columns or the fields before it uses it.
-  return Response.json(call && call.type === 'tool_use' ? call.input : null);
+      messages: [{ role: 'user', content: prompt + '\\nAnswer using the supplied tool.' }],
+    }, { signal: request.signal });
+    if (response.stop_reason === 'refusal')
+      return new Response('The model declined this request.', { status: 422 });
+    if (response.stop_reason !== 'tool_use') return Response.json(null);
+    const call = response.content.find(block => block.type === 'tool_use' && block.name === tool.name);
+    return Response.json(call?.type === 'tool_use' ? call.input : null);
+  } catch (error) {
+    const limited = error instanceof Anthropic.APIError && error.status === 429;
+    return new Response(limited ? 'Try again later.' : 'Model unavailable.', {
+      status: limited ? 429 : 502,
+    });
+  }
 }`;
 
 const which = {
@@ -84,7 +105,7 @@ export const aiGuides: Record<AiGuideName, Guide> = {
         '**Computed.** Questions about data are answered by the data engine. The model writes a query from column names and types; it never sees a row, and it never adds up a number. That is `useDataAnswer`.',
         '**Approved.** A tool call is shown with its real inputs and waits. Nothing runs until a person presses Approve, and the buttons name the action. That is `ToolCall`.',
         '**Heard.** Streamed answers are told to screen readers one sentence at a time, then that the answer finished: never token by token, and never silence. That is `useStreamAnnouncer`, inside `StreamingText` and `MessageList`.',
-        '**Light.** No runtime dependencies, and core keeps none. Each piece is a few kilobytes gzipped, and you import only what you use. Benchmarks lists the size of each.',
+        '**Light.** React and Hooklink core are peers. Add the data package for file questions. Each piece is a few kilobytes gzipped, and you import only what you use. Benchmarks lists the size of each.',
       ] },
       { type: 'h', text: 'Chat and streaming' },
       { type: 'list', items: [
@@ -99,7 +120,7 @@ export const aiGuides: Record<AiGuideName, Guide> = {
       { type: 'h', text: 'Tools, data and forms' },
       { type: 'list', items: [
         '`ToolCall`: approve or deny what a model wants to run.',
-        '`useDataAnswer`: questions about a file, answered exactly by the data engine.',
+        '`useDataAnswer`: questions about a file, computed locally. Counts and integer or decimal sums are exact.',
         '`useFormSuggestions`: values a model suggests, written into the form only when accepted.',
       ] },
       { type: 'links', pages: tools },
@@ -112,13 +133,24 @@ export const aiGuides: Record<AiGuideName, Guide> = {
       { type: 'command', code: 'npm install @koiwu/react-hooklink-ai @koiwu/react-hooklink' },
       { type: 'p', text: 'Add `@koiwu/react-hooklink-data` for `useDataAnswer`, and import `@koiwu/react-hooklink-ai/styles.css` once for the components.' },
       { type: 'h', text: 'Connect your model' },
-      { type: 'p', text: 'Two server routes cover every piece: one streams plain text, and one asks the model to call a Hooklink tool and returns its input. They use the Anthropic TypeScript SDK; any provider works the same way. Put your own sign-in and rate limit on them, because they spend your model budget.' },
+      { type: 'p', text: 'Use the first pair for streamed text and the second for structured answers. In a Next.js app, put the React examples in client components and install the SDK on the server. Set `ANTHROPIC_API_KEY` only on the server.' },
+      { type: 'command', code: 'npm install @anthropic-ai/sdk' },
+      { type: 'p', text: 'These examples assume a protected route. Require sign-in, cap the request body and rate-limit calls before they reach the model. Choose a model allowed by your data policy. The output limits here budget 1,024 tokens for a short answer and 2,048 for structured fields. Adjust them to your task.' },
+      { type: 'h', text: 'Stream an answer to React' },
+      { type: 'p', text: 'Ask sends a question to `/api/answer`. The route converts provider events to plain text. Stop cancels the fetch and leaves the text already on screen.' },
+      { type: 'code', code: aiComponentDocs.useTextStream.example.code },
       { type: 'code', code: answerRoute },
+      { type: 'h', text: 'Ask a question about a file' },
+      { type: 'p', text: 'Pass a CSV with `city` and `amount` columns to `AskPayments`. The hook builds `query_data` from the column names and types. Your model callback sends the tool and question to `/api/tool`. The returned query runs locally, so the rows stay in the browser.' },
+      { type: 'code', code: aiComponentDocs.useDataAnswer.example.code },
+      { type: 'p', text: '`useFormSuggestions` supplies `suggest_fields` instead. Send its context as `prompt`. That context leaves the browser, so remove private text first. The route accepts only these two names and returns proposed input. Hooklink validates the result before using it.' },
       { type: 'code', code: toolRoute },
+      { type: 'p', text: 'Treat browser-supplied schemas as untrusted. For a fixed form, define the allowed fields on the server. Never execute an action based on the model response alone.' },
+      { type: 'links', pages: ['useTextStream','useDataAnswer','useFormSuggestions','benchmarks'] },
       { type: 'h', text: 'What it does not do' },
       { type: 'list', items: [
         'It does not call a model, hold your API key, store a conversation or render Markdown on its own. Bring a renderer you trust for model text.',
-        'The pieces have automated tests, and their scrolling is tested in three browser engines.',
+        'The pieces have automated tests, and their scrolling is tested in Chromium, Firefox and WebKit.',
       ] },
     ],
   },
@@ -165,9 +197,10 @@ export const aiGuides: Record<AiGuideName, Guide> = {
   'command-line': {
     title: 'Command line', category: 'Docs for agents', does: 'read and search the docs in a terminal',
     description: 'Read and search the docs of the installed Hooklink packages from a terminal or a CI job, with the hooklink command of the AI package.',
-    lead: 'The MCP server’s lookups as a command, for scripts, CI jobs and agents that can run one. It reads the docs installed in your project.',
+    lead: 'List API pages, print an example or search for a phrase without starting an MCP server. It reads the docs installed in your project.',
     blocks: [
-      { type: 'code', code: '# List the pages, print one, or search them\nnpx -p @koiwu/react-hooklink-ai hooklink docs\nnpx -p @koiwu/react-hooklink-ai hooklink docs useDebounce\nnpx -p @koiwu/react-hooklink-ai hooklink search scroll lock' },
+      { type: 'p', text: 'Run these from the folder containing your app. Start with the list, copy a page name exactly, then try a search when you only know the behavior.' },
+      { type: 'command', code: 'npx -p @koiwu/react-hooklink-ai hooklink docs\nnpx -p @koiwu/react-hooklink-ai hooklink docs useDebounce\nnpx -p @koiwu/react-hooklink-ai hooklink search scroll lock' },
       { type: 'list', items: [
         '`docs` lists the pages, `docs <name>` prints one, and `search <words>` prints the lines that hold every word.',
         '`--root <folder>` reads another project.',

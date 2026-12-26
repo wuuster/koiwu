@@ -35,7 +35,7 @@ export const aiComponentDocs = {
 import '@koiwu/react-hooklink-ai/styles.css';
 
 export function Ask() {
-  const { text, status, error, start, stop } = useTextStream();
+  const { text, status, error, start, stop, stopped } = useTextStream();
   const ask = (question: string) =>
     start((signal) =>
       fetch('/api/answer', {
@@ -51,7 +51,7 @@ export function Ask() {
       <button type="button" onClick={status === 'streaming' ? stop : () => ask('What is a debounce?')}>
         {status === 'streaming' ? 'Stop' : 'Ask'}
       </button>
-      <StreamingText text={text} status={status} />
+      <StreamingText text={text} status={status} doneMessage={stopped ? "Answer stopped" : "Answer complete"} />
       {error && <p role="alert">{error.message}</p>}
     </section>
   );
@@ -138,30 +138,17 @@ export function Reply({ text, status }: { text: string; status: StreamStatus }) 
     related: ['fromAISDK', 'ToolCall', 'StreamingText', 'useStickToBottom'],
     example: {
       intro: 'MessageList holds no state, so it works with any backend: keep the messages in your state, and run a tool only from `onApprove`. With the Vercel AI SDK, use `fromAISDK` instead.',
-      code: `import { useState } from 'react';
-import { MessageList, type Message, type MessageToolCall } from '@koiwu/react-hooklink-ai';
+      code: `import { MessageList, type Message, type MessageToolCall } from '@koiwu/react-hooklink-ai';
 import '@koiwu/react-hooklink-ai/styles.css';
 
-export function Chat({ send }: { send: (messages: Message[]) => Promise<Message[]> }) {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [busy, setBusy] = useState(false);
+type Props = {
+  messages: Message[];
+  busy: boolean;
+  approve: (call: MessageToolCall) => void;
+  deny: (call: MessageToolCall) => void;
+};
 
-  const run = async (next: Message[]) => {
-    setMessages(next);
-    setBusy(true);
-    try {
-      setMessages(await send(next));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const approve = (call: MessageToolCall) => {
-    /* run the tool on your server, check the approval there too, then add its result */
-  };
-  const deny = (call: MessageToolCall) => {
-    /* tell the model the call was refused */
-  };
-
+export function Chat({ messages, busy, approve, deny }: Props) {
   return (
     <div style={{ height: 480, display: 'grid' }}>
       <MessageList messages={messages} status={busy ? 'streaming' : 'done'} onApprove={approve} onDeny={deny} />
@@ -315,7 +302,7 @@ const askModel = async ({ tool, question, signal }: DataAnswerRequest) => {
     body: JSON.stringify({ tool, prompt: question }),
     signal,
   });
-  if (!response.ok) throw new Error('The model call failed');
+  if (!response.ok) throw new Error(response.status === 422 ? 'The model declined this request.' : 'The model call failed');
   return response.json(); // the query the model wrote, or null
 };
 
@@ -330,6 +317,8 @@ export function AskPayments({ file }: { file: File }) {
       </button>
       {query && <p>Computed: <code>{JSON.stringify(query)}</code></p>}
       <ul>{answer?.rows.map((row) => <li key={row.key}>{row.key}: {row.sum}</li>)}</ul>
+      {answer && answer.invalid > 0 && <p>{answer.invalid} invalid values were excluded.</p>}
+      {answer?.truncated && <p>Only the first groups are shown.</p>}
       {answer && answer.missing > 0 && <p>{answer.missing} empty cells were left out.</p>}
       {error && <p role="alert">{error.message}</p>}
     </section>
@@ -372,7 +361,7 @@ const askModel = async ({ tool, context, signal }: SuggestionRequest) => {
     body: JSON.stringify({ tool, prompt: context }),
     signal,
   });
-  if (!response.ok) throw new Error('The model call failed');
+  if (!response.ok) throw new Error(response.status === 422 ? 'The model declined this request.' : 'The model call failed');
   return response.json();
 };
 

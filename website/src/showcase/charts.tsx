@@ -14,7 +14,7 @@ import {
 } from '@koiwu/react-hooklink-ui/charts';
 import { DataTable } from '@koiwu/react-hooklink-ui/table';
 import { DataLab, Lab } from './Lab';
-import { makeStocks, stockColumns } from './sample';
+import { makeStocks } from './sample';
 
 // #region chart-bar
 function Bars({ data }: { data: UseDataSource }) {
@@ -92,11 +92,16 @@ function Scatter({ data }: { data: UseDataSource }) {
 }
 // #endregion
 
-// #region chart-candles
 function Candles() {
-  // A second file with its own data source: half-hour prices as CSV. makeStocks() builds that File for this page; use yours.
   const file = useMemo(() => makeStocks(), []);
-  const prices = useDataSource([file], { columns: stockColumns });
+  return <PriceHistory file={file} />;
+}
+
+// #region chart-candles
+function PriceHistory({ file }: { file: File }) {
+  const prices = useDataSource([file], { columns: {
+    time: 'date', open: 'number', high: 'number', low: 'number', close: 'number', volume: 'integer',
+  } });
   const [bucket, setBucket] = useState<'day' | 'week' | 'month'>('week');
 
   return (
@@ -137,7 +142,7 @@ function CategoryCard({ data, category }: { data: UseDataSource; category: strin
   );
 }
 
-function Categories({ data }: { data: UseDataSource }) {
+export function Categories({ data }: { data: UseDataSource }) {
   return (
     <div className="minis">
       {['Books', 'Games', 'Garden', 'Home', 'Music', 'Outdoors', 'Toys', 'Wellness'].map((category) => <CategoryCard key={category} data={data} category={category} />)}

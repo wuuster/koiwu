@@ -76,7 +76,7 @@ export const notes: Record<HookName, HookNote> = {
   useSessionStorage: {
     since: '1.0.0',
     when: 'The same as `useLocalStorage`, for a value that should be forgotten when the tab closes.',
-    notes: ['Each tab has its own copy, so tabs do not stay in step.'],
+    notes: ['Reload the tab to resume the same step. A second tab can start with a copy, then changes independently. Use `useLocalStorage` if the tabs should stay in sync.'],
     related: ['useLocalStorage', 'usePersistedState'],
   },
   usePersistedState: {
@@ -106,13 +106,13 @@ export const notes: Record<HookName, HookNote> = {
   useThrottle: {
     since: '1.0.0',
     when: 'A value that changes very fast, such as a scroll position or a slider, where you want updates now and then, not only at the end.',
-    notes: ['The latest value always arrives, even if it falls between two intervals.'],
+    notes: ['The latest value arrives even if it falls between two intervals. Throttle a live scroll indicator so it updates during a drag. Debounce a search to wait until typing stops.'],
     related: ['useDebounce', 'useScroll'],
   },
   useTimeout: {
     since: '0.1.0',
     when: 'Doing something once after a delay, such as hiding a message.',
-    notes: ['Pass `null` as the delay to cancel.', 'A new function does not restart the timer; only a new delay does.'],
+    notes: ['Pass `null` as the delay to cancel.', 'Changing the callback leaves the timer running. To show a second notification for a full delay, reset the timer or mount a new notification with its own key.'],
     related: ['useInterval', 'useDebounce'],
   },
   useInterval: {
@@ -160,7 +160,7 @@ export const notes: Record<HookName, HookNote> = {
   useMediaQuery: {
     since: '0.1.0',
     when: 'Reading any CSS media query in JavaScript, such as a dark preference or a narrow screen.',
-    notes: ['The second argument is the answer used during server rendering.', 'For layout, plain CSS media queries are better; use this when the answer changes what you render.'],
+    notes: ['The second argument is the server fallback. Pick a layout that works before the browser evaluates the query, such as a collapsed navigation menu.', 'For layout, plain CSS media queries are better; use this when the answer changes what you render.'],
     related: ['useReducedMotion', 'useWindowSize'],
   },
   useElementSize: {
@@ -172,7 +172,7 @@ export const notes: Record<HookName, HookNote> = {
   useWindowSize: {
     since: '1.0.0',
     when: 'Choosing between layouts in code, or sizing something to the whole window.',
-    notes: ['Prefer CSS media queries for layout; use this when the size itself changes what you render.'],
+    notes: ['Use CSS for layout. Read the viewport width here to choose how many items to fetch. For a chart inside a resizable panel, measure the panel with `useElementSize`.'],
     related: ['useElementSize', 'useMediaQuery'],
   },
   useIntersectionObserver: {
@@ -189,20 +189,20 @@ export const notes: Record<HookName, HookNote> = {
   },
   useIdle: {
     since: '1.0.0',
-    when: 'Signing someone out after inactivity, or pausing a slideshow.',
-    notes: ['The default is one minute; pass another time to change it.'],
+    when: 'Pause a slideshow or warn someone before a session expires. Enforce session expiry on the server.',
+    notes: ['Pass milliseconds. With `useIdle(3000)`, wait three seconds, then move the pointer to see activity resume.'],
     related: ['usePageVisibility', 'useTimeout'],
   },
   useOnlineStatus: {
     since: '1.0.0',
     when: 'Showing an "offline" notice, or holding back requests until the browser is back online.',
-    notes: ['`true` can still mean the network leads nowhere; treat it as a hint, not proof.'],
+    notes: ['The browser can report `true` on Wi-Fi even when your API is unreachable. Keep unsent changes until the server confirms the save.'],
     related: ['usePageVisibility', 'useAsync'],
   },
   usePageVisibility: {
     since: '1.0.0',
     when: 'Pausing animation, polling or video while the tab is hidden.',
-    notes: ['It is `false` while the tab is hidden, for example to pause work.'],
+    notes: ['Pass `visible ? 5000 : null` as the delay to `useInterval` to pause polling in a hidden tab. Refresh once on return if the data may be stale.'],
     related: ['useInterval', 'useIdle'],
   },
   useReducedMotion: {
