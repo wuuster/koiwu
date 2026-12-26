@@ -24,3 +24,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck --workspace hosted
       - run: npm test --workspace hosted
+      # The nginx files in a real nginx, and the setup script in an empty folder.
+      - run: sudo apt-get update && sudo apt-get install -y nginx logrotate
+      - run: node --test hosted/nginx.check.mjs hosted/setup.check.mjs

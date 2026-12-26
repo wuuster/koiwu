@@ -22,7 +22,8 @@ else {
   const got = [];
   const upstream = createServer(async (req, res) => {
     got.push(Buffer.concat(await req.toArray()).length);
-    res.end('fine');
+    if (req.headers['x-test'] === 'break') return req.socket.destroy();
+    res.writeHead(200, { 'x-method': req.method }).end('fine');
   });
 
   before(async () => {
@@ -38,7 +39,7 @@ else {
       .replaceAll('/etc/nginx/snippets', dir)
       .replace(/listen 80;/, `listen 127.0.0.1:${port};`)
       .replace(/listen \[::\]:80;\n/, '')
-      .replaceAll('http://127.0.0.1:4310', `http://127.0.0.1:${behind}`);
+      .replaceAll(/http:\/\/127\.0\.0\.1:431[01]/g, () => `http://127.0.0.1:${behind}`);
     writeFileSync(join(dir, 'hooklink-mcp.conf'), ours('hooklink-mcp.conf'));
     writeFileSync(join(dir, 'nginx.conf'), `${process.getuid?.() === 0 ? 'user root;' : ''}
       daemon off; worker_processes 1; pid ${dir}/pid; error_log ${logs}/other.log warn;
@@ -78,6 +79,41 @@ else {
     assert.ok(many.some(({ status }) => status === 503));
     await new Promise((done) => setTimeout(done, 200));
     assert.doesNotMatch(logged(), /mcp|core=/);
+  });
+
+  /** What the website's page can read of a refusal. */
+  const readable = async (response, status, words) => {
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get('access-control-allow-origin'), 'https://hooklink.github.io');
+    assert.match(response.headers.get('content-type'), /^text\/plain/);
+    assert.match(await response.text(), words);
+  };
+  test('a question is refused in words the page can read, and leaves no trace', async () => {
+    for (const [path, long] of [['/ask', 33_000], ['/ask/feedback', 1_100]]) {
+      await readable(await send(path, '{}', { 'x-test': 'break' }), 503, /can't answer right now/);
+      await readable(await send(path, 'x'.repeat(long)), 413, /too long/);
+      const many = await Promise.all(Array.from({ length: 30 }, () => send(path, '{}')));
+      await readable(many.find(({ status }) => status === 429), 429, /Wait a minute/);
+    }
+    await new Promise((done) => setTimeout(done, 200));
+    assert.doesNotMatch(logged(), /ask/);
+  });
+
+  test('asking whether a question may be sent does not use up the questions', async () => {
+    // Another address of this machine, so that the last test's questions don't count.
+    const { request } = await import('node:http');
+    const from = (method) => new Promise((done, fail) => {
+      const { port } = new URL(base);
+      request({ port, host: '127.0.0.1', localAddress: '127.0.0.2', method, path: '/ask' }, (res) => { res.resume(); done(res.statusCode); }).on('error', fail).end();
+    });
+    const statuses = { OPTIONS: [], POST: [] };
+    for (let i = 0; i < 7; i++) for (const method of ['OPTIONS', 'POST']) statuses[method].push(await from(method));
+    assert.deepEqual(statuses.OPTIONS, Array(7).fill(200));
+    // One, and four more at once. Then a person has to wait.
+    assert.deepEqual(statuses.POST, [200, 200, 200, 200, 200, 429, 429]);
+    // The free ones have a limit of their own.
+    const many = await Promise.all(Array.from({ length: 60 }, () => from('OPTIONS')));
+    assert.ok(many.includes(429));
   });
 
   test('any other visit is logged, in the files logrotate looks after', async () => {

@@ -1,0 +1,243 @@
+// Runs setup.sh in an empty folder, with stand-ins for the commands that would change a server, and makes each step fail in
+// turn. The MCP server and the chatbot are the real ones. npm run test:scripts, or node --test hosted/setup.check.mjs
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { after, before, beforeEach, test } from 'node:test';
+
+const here = import.meta.dirname;
+const work = mkdtempSync(join(tmpdir(), 'hooklink-setup-'));
+const root = join(work, 'root');
+const bin = join(work, 'bin');
+const build = join(work, 'build');
+const calls = join(work, 'calls');
+
+/** The build, with one page of docs and a mark to tell versions apart. */
+function makeBuild(mark, { ask = true } = {}) {
+  rmSync(build, { recursive: true, force: true });
+  mkdirSync(join(build, 'app', 'docs'), { recursive: true });
+  cpSync(join(here, 'nginx'), join(build, 'nginx'), { recursive: true });
+  for (const name of ['setup.sh', 'logrotate.conf']) cpSync(join(here, name), join(build, name));
+  cpSync(join(here, 'ecosystem.config.cjs'), join(build, 'app', 'ecosystem.config.cjs'));
+  cpSync(join(work, 'server.mjs'), join(build, 'app', 'server.mjs'));
+  const docs = join(build, 'app', 'docs', 'react-hooklink', '1.5.0');
+  mkdirSync(join(docs, 'docs', 'hooks'), { recursive: true });
+  writeFileSync(join(docs, 'package.json'), '{"name":"@koiwu/react-hooklink","version":"1.5.0"}');
+  writeFileSync(join(docs, 'docs', 'hooks', 'useDebounce.md'), `# useDebounce\n\nWaits. ${mark}\n`);
+  if (!ask) return;
+  for (const name of ['ask.mjs', 'questions.mjs']) cpSync(join(work, name), join(build, 'app', name));
+  mkdirSync(join(build, 'app', 'pages'));
+  writeFileSync(join(build, 'app', 'pages', 'useDebounce.md'), `# useDebounce\n\n[Hooklink 1.6.0](https://hooklink.github.io/useDebounce/)\n\nWaits. ${mark}\n`);
+  cpSync(join(here, 'ask', 'ask.env.example'), join(build, 'ask.env.example'));
+}
+
+/** Every file and link in a folder, with its contents. */
+const contents = (dir) =>
+  Object.fromEntries(readdirSync(dir, { recursive: true }).map((name) => join(dir, name)).filter((path) => !lstatSync(path).isDirectory()).sort()
+    .map((path) => [relative(dir, path), lstatSync(path).isSymbolicLink() ? `-> ${readlinkSync(path)}` : readFileSync(path, 'utf8')]));
+const pidsOf = (name) => { try { return readFileSync(join(work, `pid-${name}`), 'utf8').split('\n').filter(Boolean).map(Number); } catch { return []; } };
+const stop = () => { for (const name of ['hooklink-mcp', 'hooklink-ask']) for (const pid of pidsOf(name)) try { process.kill(pid); } catch { /* it has ended */ } };
+
+function setup(fail = '', env = {}) {
+  writeFileSync(calls, '');
+  const done = spawnSync('bash', [join(build, 'setup.sh')], { encoding: 'utf8', timeout: 120_000, env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, HOOKLINK_ROOT: root, HOOKLINK_WAIT: '0.1', FAIL: fail, WORK: work, ...env } });
+  return { status: done.status, out: done.stdout + done.stderr, calls: readFileSync(calls, 'utf8') };
+}
+const lookup = async () => (await fetch('http://127.0.0.1:4310/mcp', { method: 'POST', headers: { connection: 'close' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_page","arguments":{"name":"useDebounce"}}}' })).text();
+const asks = async () => (await fetch('http://127.0.0.1:4311/ask', { method: 'POST', headers: { origin: 'https://hooklink.github.io', connection: 'close' }, body: '{}' })).status;
+/** Waits for a process that has only just been started again. */
+const until = async (work) => {
+  for (let i = 0; i < 50; i++) try { return await work(); } catch { await new Promise((done) => setTimeout(done, 100)); }
+};
+
+before(async () => {
+  for (const port of [4310, 4311]) {
+    // The scripts use these ports by name, so another program there would be tested in their place.
+    const free = createServer();
+    await new Promise((done, fail) => free.once('error', fail).listen(port, '127.0.0.1', done));
+    await new Promise((done) => free.close(done));
+  }
+  const esbuild = createRequire(join(here, 'package.json'))('esbuild');
+  const banner = { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" };
+  const node = { bundle: true, platform: 'node', format: 'esm', target: 'node22', banner, logLevel: 'error', define: { VERSION: '"test"' } };
+  await esbuild.build({ ...node, entryPoints: [join(here, 'server.ts')], outfile: join(work, 'server.mjs') });
+  await esbuild.build({ ...node, entryPoints: [join(here, 'ask', 'main.ts')], outfile: join(work, 'ask.mjs') });
+  await esbuild.build({ ...node, entryPoints: [join(here, 'ask', 'questions.ts')], outfile: join(work, 'questions.mjs') });
+
+  mkdirSync(bin);
+  const stand = (name, script) => { writeFileSync(join(bin, name), `#!/usr/bin/env bash\necho "${name} $*" >> "$WORK/calls"\n${script}\n`); chmodSync(join(bin, name), 0o755); };
+  stand('id', '[ "$1" = -u ] && echo 0 || echo deploy');
+  stand('sudo', 'shift 3; if [ "$FAIL" = sqlite ] && [ "$1" = node ] && [ "$2" = -e ]; then exit 1; fi; exec "$@"');
+  stand('chown', '');
+  // There is no user called deploy here, so owners are left out.
+  stand('install', 'args=(); while [ $# -gt 0 ]; do case $1 in -o|-g) shift 2;; *) args+=("$1"); shift;; esac; done; exec /usr/bin/install "${args[@]}"');
+  // A config is refused when a test says so, once the script has put its own site in place.
+  stand('nginx', '[ "$FAIL" = nginx-before ] && exit 1; if [ "$FAIL" = nginx ] && grep -q startOrReload "$WORK/calls" && [ ! -e "$WORK/nginx-failed" ]; then touch "$WORK/nginx-failed"; echo "nginx: test failed"; exit 1; fi; exit 0');
+  stand('systemctl', 'if [ "$FAIL" = reload ] && [ ! -e "$WORK/reloaded" ]; then touch "$WORK/reloaded"; exit 1; fi; exit 0');
+  stand('dig', '[ "$FAIL" = no-dns ] || { [ "$2" = A ] && echo 66.179.208.194; }; exit 0');
+  stand('certbot', '[ "$FAIL" = certbot ] && exit 1; mkdir -p "$HOOKLINK_ROOT/etc/letsencrypt/live/hooklink.org"; echo cert > "$HOOKLINK_ROOT/etc/letsencrypt/live/hooklink.org/fullchain.pem"');
+  // Runs the two apps from wherever the script put them, as pm2 would.
+  stand('pm2', `exec "${process.execPath}" "$WORK/pm2.mjs" "$@"`);
+  writeFileSync(join(work, 'pm2.mjs'), `
+    import { spawn } from 'node:child_process';
+    import { existsSync, readFileSync, rmSync, writeFileSync, openSync } from 'node:fs';
+    const { WORK, HOOKLINK_ROOT, FAIL } = process.env;
+    const [what, ...rest] = process.argv.slice(2);
+    const end = async (name) => {
+      const file = WORK + '/pid-' + name;
+      if (!existsSync(file)) return;
+      const pid = Number(readFileSync(file, 'utf8'));
+      rmSync(file);
+      try { process.kill(pid); for (let i = 0; i < 15; i++) { process.kill(pid, 0); await new Promise((done) => setTimeout(done, 20)); } } catch {}
+    };
+    if (what === 'delete') for (const name of rest) await end(name);
+    if (what === 'startOrReload') {
+      if (FAIL === 'pm2' && !existsSync(WORK + '/pm2-failed')) { writeFileSync(WORK + '/pm2-failed', ''); process.exit(1); }
+      const app = HOOKLINK_ROOT + '/var/www/hooklink/';
+      for (const [name, script, port] of [['hooklink-mcp', 'server.mjs', 4310], ['hooklink-ask', 'ask.mjs', 4311]]) {
+        if (!existsSync(app + script)) continue;
+        await end(name);
+        const out = openSync(WORK + '/out-' + name, 'a');
+        const child = spawn(process.execPath, [app + script], { detached: true, stdio: ['ignore', out, out], env: { ...process.env, PORT: port, ASK_DB: HOOKLINK_ROOT + '/var/lib/hooklink/questions.db', ASK_ENV_FILE: HOOKLINK_ROOT + '/etc/hooklink/ask.env' } });
+        writeFileSync(WORK + '/pid-' + name, String(child.pid));
+        child.unref();
+      }
+    }
+  `);
+});
+beforeEach(() => {
+  stop();
+  rmSync(root, { recursive: true, force: true });
+  for (const name of ['reloaded', 'pm2-failed', 'nginx-failed']) rmSync(join(work, name), { force: true });
+  for (const dir of ['etc/nginx/sites-available', 'etc/nginx/sites-enabled', 'etc/nginx/conf.d', 'etc/nginx/snippets', 'etc/logrotate.d', 'etc/cron.d', 'usr/local/bin', 'var/www/other']) mkdirSync(join(root, dir), { recursive: true });
+  writeFileSync(join(root, 'etc/nginx/sites-available/other'), 'another site');
+  writeFileSync(join(root, 'var/www/other/index.html'), 'another site');
+});
+after(() => {
+  stop();
+  rmSync(work, { recursive: true, force: true });
+});
+/** What a deploy may change. The question log is a database in use, so it is looked at on its own. */
+const state = () => Object.fromEntries(Object.entries(contents(root)).filter(([name]) => !name.startsWith('var/lib/')));
+
+test('a first install works, and a second one replaces it and keeps the settings', async () => {
+  makeBuild('one');
+  const first = setup();
+  assert.equal(first.status, 0, first.out);
+  assert.match(await lookup(), /Waits\. one/);
+  assert.equal(await asks(), 400);
+  assert.ok(existsSync(join(root, 'etc/nginx/sites-enabled/hooklink.org')));
+  assert.match(readFileSync(join(root, 'etc/cron.d/hooklink-ask'), 'utf8'), /^\d+ \* \* \* \* deploy .*--clean$/m);
+  assert.match(first.calls, /pm2 save/);
+
+  writeFileSync(join(root, 'etc/hooklink/ask.env'), 'ASK_LOG_DAYS=30\n');
+  makeBuild('two');
+  const second = setup();
+  assert.equal(second.status, 0, second.out);
+  assert.match(await lookup(), /Waits\. two/);
+  assert.equal(readFileSync(join(root, 'etc/hooklink/ask.env'), 'utf8'), 'ASK_LOG_DAYS=30\n');
+  assert.deepEqual(readdirSync(join(root, 'var/www')).sort(), ['hooklink', 'other']);
+  // The scheduled command runs from where it was put.
+  const clean = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', join(root, 'var/www/hooklink/questions.mjs'), '--clean'], { encoding: 'utf8', env: { ...process.env, ASK_DB: join(root, 'var/lib/hooklink/questions.db'), ASK_BACKUPS: join(root, 'var/lib/hooklink/backups'), ASK_ENV_FILE: join(root, 'etc/hooklink/ask.env') } });
+  assert.deepEqual([clean.status, clean.stderr], [0, '']);
+});
+
+for (const [fail, why] of [['sqlite', /needs Node 22\.13/], ['nginx-before', /has a fault already/]]) {
+  test(`a check that fails (${fail}) changes nothing at all`, async () => {
+    makeBuild('one');
+    assert.equal(setup().status, 0);
+    const was = contents(root);
+    makeBuild('two');
+    const failed = setup(fail);
+    assert.equal(failed.status, 1);
+    assert.match(failed.out, why);
+    assert.match(failed.out, /Nothing was changed/);
+    assert.deepEqual(contents(root), was);
+    assert.doesNotMatch(failed.calls, /startOrReload|systemctl/);
+    assert.match(await lookup(), /Waits\. one/);
+  });
+}
+
+test('a build with a file missing changes nothing', () => {
+  makeBuild('one');
+  rmSync(join(build, 'app', 'docs'), { recursive: true });
+  const was = contents(root);
+  assert.match(setup().out, /has no app\/docs.*Nothing was changed/);
+  assert.deepEqual(contents(root), was);
+});
+
+const broken = {
+  pm2: () => {},
+  nginx: () => {},
+  reload: () => {},
+  'a server without docs': () => writeFileSync(join(build, 'app/docs/react-hooklink/1.5.0/docs/hooks/useDebounce.md'), '') || rmSync(join(build, 'app/docs/react-hooklink'), { recursive: true }),
+  'a server that ends at once': () => writeFileSync(join(build, 'app/server.mjs'), 'process.exit(1)'),
+  'a chatbot that ends at once': () => writeFileSync(join(build, 'app/ask.mjs'), 'process.exit(1)'),
+  'a chatbot that answers 500': () => writeFileSync(join(build, 'app/ask.mjs'), "import { createServer } from 'node:http'; createServer((req, res) => res.writeHead(500).end('Send a question')).listen(process.env.PORT, '127.0.0.1');"),
+};
+for (const [fail, damage] of Object.entries(broken)) {
+  test(`after a failure (${fail}), the version before is back and running`, async () => {
+    makeBuild('one');
+    assert.equal(setup().status, 0);
+    const was = state();
+    makeBuild('two');
+    damage();
+    const failed = setup(fail);
+    assert.notEqual(failed.status, 0, failed.out);
+    assert.match(failed.out, /Setup failed/);
+    assert.deepEqual(state(), was);
+    await until(asks);
+    await until(lookup);
+    assert.match(await lookup(), /Waits\. one/);
+    assert.equal(await asks(), 400);
+  });
+
+  test(`a first install that fails (${fail}) leaves nothing running or enabled`, async () => {
+    makeBuild('one');
+    damage();
+    const was = state();
+    assert.notEqual(setup(fail).status, 0);
+    // The empty settings file stays: it holds no key, and the next run needs it.
+    const { 'etc/hooklink/ask.env': _, ...now } = state();
+    assert.deepEqual(now, was);
+    await assert.rejects(lookup());
+  });
+}
+
+test('a chatbot that is new in a build that fails is not left running', async () => {
+  makeBuild('one', { ask: false });
+  assert.equal(setup().status, 0);
+  makeBuild('two');
+  assert.notEqual(setup('nginx').status, 0);
+  await until(lookup);
+  await assert.rejects(asks());
+  assert.match(await lookup(), /Waits\. one/);
+});
+
+test('a build without the chatbot leaves the one on the server as it is', async () => {
+  makeBuild('one');
+  assert.equal(setup().status, 0);
+  makeBuild('two', { ask: false });
+  assert.equal(setup().status, 0);
+  assert.match(await lookup(), /Waits\. two/);
+  assert.equal(await asks(), 400);
+  assert.match(readFileSync(join(root, 'var/www/hooklink/pages/useDebounce.md'), 'utf8'), /Waits\. one/);
+});
+
+test('without a certificate, the site stays up over http when the name does not lead here or certbot fails', async () => {
+  makeBuild('one');
+  const waiting = setup('no-dns');
+  assert.equal(waiting.status, 0, waiting.out);
+  assert.match(waiting.out, /no certificate yet/);
+  const http = state();
+  assert.match(http['etc/nginx/sites-available/hooklink.org'], /listen 80;/);
+  const refused = setup('certbot');
+  assert.notEqual(refused.status, 0);
+  assert.deepEqual(state(), http);
+  await until(lookup);
+  assert.match(await lookup(), /Waits\. one/);
+});
