@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import site from '../../website/site.json';
 import { createAnswerer } from './answer';
+import { databaseFailure } from './failure';
 import { openLog } from './log';
 import { loadSitePages } from './pages';
 import { createAskServer } from './server';
@@ -23,16 +24,18 @@ const cleanUp = () => {
   try {
     log.cleanUp(settings.logDays);
   } catch (error) {
-    console.error('Old questions could not be deleted:', (error as Error).message);
+    console.error('Old questions could not be deleted:', databaseFailure(error));
   }
 };
+// A scheduled job does this too, for when this process is stopped.
 cleanUp();
-setInterval(cleanUp, 6 * 60 * 60 * 1000).unref();
+setInterval(cleanUp, 60 * 60 * 1000).unref();
 
 const port = Number(process.env['PORT'] ?? 4311);
 createAskServer({
   // A key is needed to make a client. With none, the server says the assistant is off, and never gets as far as using it.
-  answer: createAnswerer(new Anthropic({ apiKey: settings.apiKey || 'none', maxRetries: 1, timeout: 45_000 }), pages),
+  // It must not try again by itself: only one attempt's money is set aside.
+  answer: createAnswerer(new Anthropic({ apiKey: settings.apiKey || 'none', maxRetries: 0, timeout: 45_000 }), pages),
   log,
   settings,
   origins,
