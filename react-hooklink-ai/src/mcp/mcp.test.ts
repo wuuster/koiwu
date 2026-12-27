@@ -33,6 +33,13 @@ describe('the tools', () => {
     for (const t of TOOLS) expect(t.description.length).toBeLessThan(100);
   });
 
+  it('tells clients what each tool is called and that it only reads', () => {
+    for (const t of TOOLS) {
+      expect(t.title).toMatch(/^[A-Z]/);
+      expect(t.annotations).toEqual({ title: t.title, readOnlyHint: true, openWorldHint: false });
+    }
+  });
+
   it('find_hook answers from the installed version, also from a workspace folder', () => {
     const found = text('find_hook', { job: 'a debounced search box' }, join(project, 'apps/web'));
     expect(found).toContain('## useDebounce (@koiwu/react-hooklink@9.9.9');
