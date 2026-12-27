@@ -5,10 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { APIConnectionError, APIConnectionTimeoutError, APIError } from '@anthropic-ai/sdk';
 import { build } from 'esbuild';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeAll, afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAnswerer } from './answer';
 import { failure } from './failure';
-import { openLog, redact, type QuestionLog } from './log';
+import { openLog, redact, StillReadable, type QuestionLog } from './log';
 import { groupByQuestion, since } from './report';
 import { backUp, cleanAll, cleanBackups } from './retention';
 import { createAskServer, MAX_BODY, MAX_QUESTION } from './server';
@@ -335,6 +336,80 @@ describe('the money set aside', () => {
   });
 });
 
+describe('settling money twice', () => {
+  it('changes nothing, also when more was set aside in between, by this process or another', () => {
+    const second = openLog(join(dir, 'questions.db'), () => clock);
+    for (const newer of [log, second]) {
+      const before = log.spentToday();
+      const first = log.reserve(0.06, before + 0.1)!;
+      first.settle(0.01);
+      const next = newer.reserve(0.08, before + 0.1)!;
+      expect(next).not.toBeNull();
+      first.settle(0.01);
+      expect(log.spentToday()).toBeCloseTo(before + 0.09, 10);
+      expect(second.reserve(0.08, before + 0.1)).toBeNull();
+      next.settle(0.02);
+      expect(second.spentToday()).toBeCloseTo(before + 0.03, 10);
+    }
+    second.close();
+  });
+
+  it('can be tried again when the database was busy', () => {
+    const hold = log.reserve(0.05, 0.1)!;
+    const other = new DatabaseSync(join(dir, 'questions.db'));
+    other.exec('BEGIN IMMEDIATE');
+    expect(() => hold.settle(0.01)).toThrow();
+    other.exec('ROLLBACK');
+    other.close();
+    hold.settle(0.01);
+    expect(log.spentToday()).toBeCloseTo(0.01, 10);
+  }, 10_000);
+});
+
+describe('a database from an earlier version', () => {
+  const question = { id: 'new', chat: 'c', question: 'q', answer: 'a', answered: false, askedFrom: '', pages: [], botGuess: false, tokensIn: 1, tokensOut: 1, costUsd: 0, ms: 1, rejected: 'no link' };
+  const tables = (more = '') => `
+    CREATE TABLE questions (
+      id TEXT PRIMARY KEY, time TEXT NOT NULL, chat TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL,
+      answered INTEGER NOT NULL, asked_from TEXT NOT NULL, pages TEXT NOT NULL, helpful INTEGER, bot_guess INTEGER NOT NULL,
+      tokens_in INTEGER NOT NULL, tokens_out INTEGER NOT NULL, cost_usd REAL NOT NULL, ms INTEGER NOT NULL, error TEXT${more}
+    ) STRICT;
+    CREATE INDEX questions_time ON questions (time);
+    CREATE TABLE spend (day TEXT PRIMARY KEY, usd REAL NOT NULL) STRICT;
+    INSERT INTO spend VALUES ('2026-12-28', 0.5);`;
+  // As commit 728a792 made it, and as cf73000 did, with money still set aside.
+  const versions = {
+    '728a792': [`${tables()} INSERT INTO questions VALUES ('old', '2026-12-28T10:00:00.000Z', 'c', 'q', 'a', 1, '', '[]', NULL, 0, 1, 1, 0, 1, NULL);`, 0.5],
+    cf73000: [`${tables(', rejected TEXT')} INSERT INTO questions VALUES ('old', '2026-12-28T10:00:00.000Z', 'c', 'q', 'a', 1, '', '[]', NULL, 0, 1, 1, 0, 1, NULL, NULL);
+      CREATE TABLE holds (id INTEGER PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) STRICT; INSERT INTO holds VALUES (1, '2026-12-28', 0.25);`, 0.75],
+  } as const;
+  for (const [version, [sql, spent]] of Object.entries(versions)) {
+    it(`(${version}) is brought up to date once, and keeps what it had`, () => {
+      const file = join(dir, `${version}.db`);
+      const old = new DatabaseSync(file);
+      old.exec(`PRAGMA journal_mode = WAL; ${sql}`);
+      old.close();
+      for (let i = 0; i < 3; i++) {
+        const now = openLog(file, () => clock);
+        now.add({ ...question, id: `new-${i}` });
+        expect(now.spentToday()).toBeCloseTo(spent, 10);
+        expect(now.list().map((row) => row.id)).toHaveLength(i + 2);
+        expect(now.list().find((row) => row.id === `new-${i}`)).toMatchObject({ rejected: 'no link', error: null, ms: 1 });
+        expect(now.list().find((row) => row.id === 'old')).toMatchObject({ answered: true, rejected: null });
+        now.close();
+      }
+    });
+  }
+
+  it('is brought up to date by one process at a time', () => {
+    const file = join(dir, 'two.db');
+    const both = [openLog(file, () => clock), openLog(file, () => clock)];
+    both.forEach((one, i) => one.add({ ...question, id: `by-${i}` }));
+    expect(both[0]!.list()).toHaveLength(2);
+    both.forEach((one) => one.close());
+  });
+});
+
 describe('a failure', () => {
   it('is named from a fixed list', () => {
     const api = (status: number, type: string) => APIError.generate(status, { type: 'error', error: { type, message: 'test@example.com' } }, undefined, new Headers());
@@ -406,6 +481,59 @@ describe('how long questions are kept', () => {
     expect(run(['--backup', join(dir, 'copies')]).status).toBe(0);
     expect(readdirSync(join(dir, 'copies'))).toEqual([copyOf(new Date())]);
   });
+
+  /** Whether the words are anywhere in the database's files. Read by another process: opening them here would drop SQLite's locks. */
+  const readable = (words: string) => spawnSync('grep', ['-qaF', words, ...readdirSync(dir).filter((name) => name.startsWith('questions.db')).map((name) => join(dir, name))]).status === 0;
+
+  it('a cleanup says so when a reader keeps deleted words in the file beside the database, and the next one removes them', () => {
+    clock = ago(100);
+    log.add({ ...entry, id: 'old', question: 'a very old question' });
+    clock = new Date();
+    const reader = new DatabaseSync(join(dir, 'questions.db'));
+    reader.exec('BEGIN; SELECT count(*) FROM questions');
+    reader.prepare('SELECT * FROM questions').all();
+    expect(() => log.cleanUp(90)).toThrow(StillReadable);
+    expect(log.list()).toHaveLength(0);
+    expect(readable('a very old question')).toBe(true);
+    // The command waits, then reports it, in words that repeat nothing.
+    const blocked = run(['--clean']);
+    expect(blocked.status).toBe(1);
+    expect(blocked.stderr).toContain('still in the write-ahead log');
+    expect(blocked.stderr).not.toContain('very old');
+    expect(run(['--backup', join(dir, 'copies')])).toMatchObject({ status: 1, stdout: '' });
+    reader.exec('COMMIT');
+    reader.close();
+    // There is no row left to delete, and it empties the file all the same.
+    expect(log.cleanUp(90)).toBe(0);
+    expect(readable('a very old question')).toBe(false);
+  }, 60_000);
+
+  it('a cleanup leaves no deleted words behind while the chatbot goes on running', () => {
+    clock = ago(100);
+    log.add({ ...entry, id: 'old', question: 'a very old question' });
+    clock = new Date();
+    expect(readable('a very old question')).toBe(true);
+    // The log stays open here, so SQLite does not tidy up by itself as it does when the last one closes.
+    expect(log.cleanUp(90)).toBe(1);
+    expect(readable('a very old question')).toBe(false);
+  });
+
+  it('copies go by their age when the log is missing, broken or out of reach', () => {
+    const folder = join(dir, 'copies');
+    writeFileSync(join(dir, 'broken.db'), 'not a database, and test@example.com '.repeat(100));
+    mkdirSync(join(dir, 'folder.db'));
+    for (const [name, status] of [['none.db', 0], ['broken.db', 1], ['folder.db', 1]] as const) {
+      for (const args of [['--clean'], ['--backup', folder]]) {
+        rmSync(folder, { recursive: true, force: true });
+        mkdirSync(folder);
+        for (const copy of ['questions-2026-01-01.db', copyOf(ago(1))]) writeFileSync(join(folder, copy), '');
+        const done = run(args, { ASK_DB: join(dir, name) });
+        expect([name, done.status, readdirSync(folder)]).toEqual([name, status, [copyOf(ago(1))]]);
+        expect(done.stderr).not.toContain('test@example.com');
+        expect(done.stderr).toMatch(status ? /could not be opened: database error \d+/ : /^$/);
+      }
+    }
+  }, 60_000);
 
   it('follows the settings file, and never keeps more than 90 days when that has a mistake', () => {
     clock = ago(40);

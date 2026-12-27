@@ -8,9 +8,10 @@ const page = (name: string, text: string): SitePage => ({
   path: `https://hooklink.github.io/${name}/`, url: `https://hooklink.github.io/${name}/`, text: `# ${name}\n\n${text}`,
 });
 export const PAGES = [
-  page('useDebounce', 'Returns a value once it has stopped changing. Use it to debounce a search box.'),
+  page('useDebounce', 'Returns a value once it has stopped changing. Use it to debounce a search box.\n\n```tsx\nimport { useDebounce } from \'@koiwu/react-hooklink\';\nconst settled = useDebounce(value, 300);\n```'),
   page('useInterval', 'Runs a function on a timer.'),
   page('nextjs', 'Hooklink works with the Next.js App Router.'),
+  page('useForm', 'Keeps the values of a form, and checks them.\n\n```ts\nfunction useForm<Values>(options: FormOptions<Values>): Form<Values>\n```\n\nPass `initialValues` and `onSubmit` from `@koiwu/react-hooklink`. `form.reset()` clears everything.'),
 ];
 
 /** An answer that passes the checks once useDebounce has been read. */
