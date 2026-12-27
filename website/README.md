@@ -78,6 +78,16 @@ Every hook has its own address (`/useDebounce/`), and `npm run build` draws each
 
 Google Analytics 4 is loaded by `src/analytics.ts`, only on the published address, so local runs and previews are not counted. It is skipped for browsers that send Do Not Track or Global Privacy Control, and Google signals and ad personalisation are off. Clear `MEASUREMENT_ID` to switch it off. Moving between hooks is counted through "Page changes based on browser history events" under Enhanced measurement, which is on by default.
 
+## Ask the docs
+
+The Ask button in the header opens a panel that sends a question to `hooklink.org/ask` and streams back an answer written from this site's pages. The server is in [`hosted/ask`](../hosted/README.md#docs-chatbot).
+
+- **On or off:** `ask` in `site.json` is the endpoint's address. Empty hides the button, and the search's "Ask the docs instead".
+- **Try it:** `VITE_ASK_URL=http://127.0.0.1:4311/ask npm run dev` uses another address. The server accepts only the published site, so start it with `ASK_EXTRA_ORIGIN` set to the address of your local site.
+- **Test it:** `npm run ask --workspace website` builds the app with the panel on and tries it in a browser against a stand-in for the server.
+
+An answer is a model's words, so `askText.tsx` draws only paragraphs, lists, bold, code and links to pages of this site. It reads the answer with `askMarkdown.ts`, which the server also uses to check the answer, so what is checked is what is shown.
+
 ## Template checks
 
 The build validates the four page layouts and section links. Run `npm run templates` from this directory after building. It exercises ten pages across five viewport, theme and text-size combinations. The browser loads local files only.

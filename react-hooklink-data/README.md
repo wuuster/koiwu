@@ -29,7 +29,7 @@ For AI features (questions about data, streamed text for screen readers, tool ap
 
 The page starts the worker with `new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })`, so it needs a
 bundler that understands that form. It is tested with Vite, built and previewed, in Chromium, Firefox and WebKit.
-Other bundlers that support the form (webpack 5, Next.js) have not been tried here yet. [docs/worker-setup.md](docs/worker-setup.md) has the setup for Vite, tests and server rendering.
+It also works in a production build of Next.js 16.5 with Turbopack and with webpack, tried by hand in Chromium. [docs/worker-setup.md](docs/worker-setup.md) has the setup for Vite, Next.js, tests and server rendering.
 
 ### With a coding agent
 

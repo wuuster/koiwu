@@ -412,7 +412,6 @@ aside nav.guides h2{margin-top:10px}
 aside nav a{padding-block:6px}
 aside nav a[aria-current]{box-shadow:inset 3px 0 var(--violet);color:var(--violet)}
 aside nav.guides a[aria-current]{color:var(--violet)}
-:root[data-hl-theme="light"] .hero .hero-title em{background-image:linear-gradient(100deg,#452394,#7943d4 48%,#007765)}
 :root[data-hl-theme="light"] .hero:before{opacity:.38}
 :root[data-hl-theme="light"] i{background:#058768;box-shadow:none}
 :root[data-hl-theme="light"] .stage,:root[data-hl-theme="light"] .lab-live{background-image:radial-gradient(#654ba11a 1px,transparent 1.2px);background-size:21px 21px}

@@ -6,7 +6,9 @@
     "name": "Koiwu Beyan",
     "url": "https://koiwu.com"
   },
+  "icon": "./.claude-plugin/icon.png",
   "homepage": "https://hooklink.github.io/",
+  "privacyPolicyUrl": "https://hooklink.github.io/privacy/",
   "repository": "https://github.com/wuuster/koiwu",
   "license": "MIT",
   "keywords": ["hooklink", "react", "hooks", "forms", "accessibility", "mcp"]

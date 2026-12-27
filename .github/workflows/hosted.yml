@@ -1,0 +1,29 @@
+name: hosted server
+
+# The code behind hooklink.org: the docs chatbot's tests use a stand-in for the model, so they need no key and cost nothing.
+on:
+  push:
+    branches: [master]
+    paths: ['hosted/**', 'react-hooklink-ai/src/mcp/**', 'website/src/askMarkdown.ts', 'package-lock.json', '.github/workflows/hosted.yml']
+  pull_request:
+    paths: ['hosted/**', 'react-hooklink-ai/src/mcp/**', 'website/src/askMarkdown.ts', 'package-lock.json', '.github/workflows/hosted.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Docs chatbot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run typecheck --workspace hosted
+      - run: npm test --workspace hosted
+      # The nginx files in a real nginx, and the setup script in an empty folder.
+      - run: sudo apt-get update && sudo apt-get install -y nginx logrotate
+      - run: node --test hosted/nginx.check.mjs hosted/setup.check.mjs

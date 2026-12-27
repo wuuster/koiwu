@@ -13,3 +13,5 @@ website/dist-server/
 website/.vite/
 website/dist-redirect/
 hosted/out/
+hosted/.run-*/
+hosted/ask/.run-*/

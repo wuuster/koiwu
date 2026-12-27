@@ -1,0 +1,21 @@
+{
+  "name": "hooklink-hosted",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "ask:eval": "node ask/run.mjs ask/eval.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "devDependencies": {
+    "@babel/parser": "^7.29.19",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0",
+    "vitest": "^5.1.2"
+  }
+}
