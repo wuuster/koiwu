@@ -100,6 +100,8 @@ before(async () => {
   const stand = (name, script) => {
     writeFileSync(join(bin, name), `#!/usr/bin/env bash
 echo "${name} $*" >> "$WORK/calls"
+# Inside deploy's data folder only deploy makes or changes anything: root would follow a link that deploy put there.
+if [ "${name}" != sudo ] && [ -z "\${AS_DEPLOY:-}" ] && [[ " $*" == */var/lib/hooklink/* ]]; then echo "Root did this inside deploy’s folder: ${name} $*" >&2; exit 96; fi
 # Steps are counted from the start, or from the first failure, to try each step of going back.
 if [ -n "$AT" ] && { [ -z "$AFTER" ] || [ -e "$WORK/$AFTER" ]; }; then
   echo >> "$WORK/count"
@@ -116,7 +118,7 @@ ${script}
   for (const name of ['mv', 'cp', 'ln', 'rm', 'mkdir', 'sync', 'curl', 'chmod']) stand(name, `exec ${spawnSync('which', [name], { encoding: 'utf8' }).stdout.trim()} "$@"`);
   stand('id', '[ "$1" = -u ] && echo 0 || echo deploy');
   // Every command that runs as deploy goes through here.
-  stand('sudo', 'shift 3; for path in "$ASK_ENV_FILE" "$ASK_DB" "$ASK_BACKUPS"; do case $path in "${HOOKLINK_ROOT:-unset}"/*) ;; *) echo "A test ran this without files of its own: $*" >&2; exit 97;; esac; done; if [[ " $FAIL " == *" sqlite "* ]] && [ "$1" = node ] && [ "$2" = -e ]; then exit 1; fi; exec "$@"');
+  stand('sudo', 'shift 3; for path in "$ASK_ENV_FILE" "$ASK_DB" "$ASK_BACKUPS"; do case $path in "${HOOKLINK_ROOT:-unset}"/*) ;; *) echo "A test ran this without files of its own: $*" >&2; exit 97;; esac; done; if [[ " $FAIL " == *" sqlite "* ]] && [ "$1" = node ] && [ "$2" = -e ]; then exit 1; fi; export AS_DEPLOY=1; exec "$@"');
   stand('chown', '');
   // There is no user called deploy here, so owners are left out.
   stand('install', 'args=(); while [ $# -gt 0 ]; do case $1 in -o|-g) shift 2;; *) args+=("$1"); shift;; esac; done; exec /usr/bin/install "${args[@]}"');

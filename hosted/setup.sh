@@ -296,7 +296,9 @@ new=$releases/$id
 
 if [ "$ask" = yes ]; then
   # Its key, settings and questions are not part of a version, so no deploy touches them.
-  install -d -o deploy -g deploy -m 700 "$root/var/lib/hooklink" "$root/var/lib/hooklink/backups"
+  install -d -o deploy -g deploy -m 700 "$root/var/lib/hooklink"
+  # That folder is deploy's, so what goes in it is made as deploy: root would follow a link put there.
+  as_deploy install -d -m 700 "$root/var/lib/hooklink/backups"
   install -d -o root -g deploy -m 750 "$root/etc/hooklink"
   [ -f "$root/etc/hooklink/ask.env" ] || install -o root -g deploy -m 640 "$here/ask.env.example" "$root/etc/hooklink/ask.env"
 fi
