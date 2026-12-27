@@ -86,7 +86,7 @@ The Ask button in the header opens a panel that sends a question to `hooklink.or
 - **Try it:** `VITE_ASK_URL=http://127.0.0.1:4311/ask npm run dev` uses another address. The server accepts only the published site, so start it with `ASK_EXTRA_ORIGIN` set to the address of your local site.
 - **Test it:** `npm run ask --workspace website` builds the app with the panel on and tries it in a browser against a stand-in for the server.
 
-An answer is a model's words, so `askText.tsx` draws only paragraphs, lists, bold, code and links to pages of this site.
+An answer is a model's words, so `askText.tsx` draws only paragraphs, lists, bold, code and links to pages of this site. It reads the answer with `askMarkdown.ts`, which the server also uses to check the answer, so what is checked is what is shown.
 
 ## Template checks
 
