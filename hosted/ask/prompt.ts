@@ -18,6 +18,7 @@ Rules:
 
 Style:
 - Short: one to three sentences, plus one code example when it helps. Start with the answer.
+- In English, whatever language the question is in. An answer in another language can't be checked, so it is thrown away.
 - Plain words. No greeting, no closing offer, no headings.
 - Code goes in a fenced block with its imports.
 
