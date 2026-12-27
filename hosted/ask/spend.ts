@@ -1,11 +1,20 @@
 // What a reply can cost, worked out before it is asked for, and what it did cost, also when it breaks off half way.
 import type Anthropic from '@anthropic-ai/sdk';
 
-/** Dollars per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing (December 2026). */
+/**
+ * Dollars per million tokens for Claude Haiku 5.5, from https://platform.claude.com/docs/en/about-claude/pricing
+ * (December 2026). A prompt of more than 100,000 tokens, cached ones included, pays the higher prices for all of its
+ * tokens and for the reply.
+ */
+export const LONG_PROMPT = 100_000;
 const PRICE = { input: 0.1, cacheWrite: 0.125, cacheRead: 0.01, output: 0.5 };
+const LONG_PRICE: typeof PRICE = { input: 0.5, cacheWrite: 0.625, cacheRead: 0.05, output: 2.5 };
 export type Tokens = Record<keyof typeof PRICE, number>;
 
-export const cost = (tokens: Tokens) => (Object.keys(PRICE) as Array<keyof Tokens>).reduce((sum, key) => sum + (tokens[key] * PRICE[key]) / 1e6, 0);
+export function cost(tokens: Tokens): number {
+  const price = tokens.input + tokens.cacheWrite + tokens.cacheRead > LONG_PROMPT ? LONG_PRICE : PRICE;
+  return (Object.keys(price) as Array<keyof Tokens>).reduce((sum, key) => sum + (tokens[key] * price[key]) / 1e6, 0);
+}
 
 /** Money set aside for one reply. `settle` is called once, with what the reply cost. */
 export interface Hold {
@@ -20,15 +29,21 @@ export class OverLimit extends Error {
   override name = 'OverLimit';
 }
 
-/** What the API adds to a request that is not in its text, such as the instructions for using tools. */
-const HIDDEN_TOKENS = 2000;
+/**
+ * Tokens the API adds to a request that are not in its text. The pricing page gives 286 for the instructions for using
+ * tools with this model. The rest is room for the marks around each message.
+ */
+export const HIDDEN_TOKENS = 2000;
 
-/** The most a request can cost: a token is never less than a byte, all of it is written to the cache, and the reply is as long as it may be. */
-export function mostItCanCost(params: Anthropic.MessageStreamParams): number {
-  const { system, tools, messages, max_tokens } = params;
-  const input = Buffer.byteLength(JSON.stringify({ system, tools, messages })) + HIDDEN_TOKENS;
-  return cost({ input: 0, cacheWrite: input, cacheRead: 0, output: max_tokens });
-}
+type Prompt = Pick<Anthropic.MessageStreamParams, 'system' | 'tools' | 'messages'>;
+/** A token is never less than a byte, so this is more than the prompt's tokens can be. */
+export const promptBytes = ({ system, tools, messages }: Prompt) => Buffer.byteLength(JSON.stringify({ system, tools, messages }));
+
+/** Lookups stop adding text here, so a prompt stays below the size where the prices go up, however it is counted. */
+export const MAX_PROMPT_BYTES = LONG_PROMPT - HIDDEN_TOKENS - 1000;
+
+/** The most a request can cost: all of it is written to the cache, which costs most, and the reply is as long as it may be. */
+export const mostItCanCost = (params: Anthropic.MessageStreamParams) => cost({ input: 0, cacheWrite: promptBytes(params) + HIDDEN_TOKENS, cacheRead: 0, output: params.max_tokens });
 
 export const tokensOf = (usage: Pick<Anthropic.Usage, 'input_tokens' | 'output_tokens' | 'cache_creation_input_tokens' | 'cache_read_input_tokens'>): Tokens => ({
   input: usage.input_tokens,
