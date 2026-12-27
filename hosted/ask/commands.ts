@@ -1,6 +1,7 @@
 // The commands an answer gives. A command is copied and run, so each has to be one the docs ask a reader to run, or an
 // install of packages they name, at a version they give. The docs and the answer are read the same way: code blocks,
-// settings files, pieces of code in a sentence and, for whatever fetches something, plain words.
+// settings files, pieces of code in a sentence and plain words. In plain words a command is known by what it fetches, or
+// by shell syntax that a sentence has no use for.
 
 /** Blocks in which every line is a command. */
 const SHELLS = /^(?:sh|bash|shell|shellscript|shellsession|console|terminal|zsh|fish|cmd|bat|powershell|pwsh|ps1)$/;
@@ -138,6 +139,49 @@ const SAID_OF = new Set([...TALK, ...'did does done downloading downloads finish
 /** A tool's name with nothing to fetch. */
 const TOOL = /^(?:(?:npm|pnpm|yarn|bun)(?: (?:install|i|add|exec|x|dlx|create|init))?|npx|bunx)$/;
 
+/** Shell syntax. The docs' sentences have none of it, so in plain words it has to be something the pages write. */
+const SHELL_SYNTAX = [
+  // A flag, as in `-rf` and `--force`. Not `var(--mine)`, `--mine: red` or `-Infinity`.
+  /(?<![\w\[\]\\^-])(?<!var\()--?(?!Infinity\b)[A-Za-z][\w-]*(?![\w-]*[ \t]*:)/g,
+  // The home folder or the system's.
+  /(?<![\w.])(?:~|\$HOME|\$\{HOME\})\/[\w./*-]*|(?<![\w.~-])\/(?:etc|usr|bin|sbin|dev|Users|System|Library)(?![\w-])[\w./*-]*/g,
+  // Output sent to a file, or to a shell.
+  /(?<![\w"'=<>}-])>>?[ \t]*(?:~|\$|\/(?=[a-z])|\.?[\w-]*\.(?:json|[cm]?[jt]sx?|env|sh|ya?ml|toml|md|txt|lock)\b|\.(?:env|zshrc|bashrc|zprofile|profile|npmrc)\b)[\w./-]*/g,
+  /\|[ \t]*(?:sudo[ \t]+)?(?:(?:ba|z|da)?sh|iex)\b/g,
+];
+/** A program that deletes or takes over, and the word after it. */
+const DESTRUCTIVE = /(?<![\w./@-])(?:(?:sudo|doas|rm|rmdir|shred|mkfs(?:\.\w+)?|chmod|chown|killall|pkill|diskutil|remove-item)(?=[ \t])|dd(?=[ \t]+(?:if|of|bs)=)|kill(?=[ \t]+-\d)|(?:del|rd)(?=[ \t]+\/[a-z]\b)|format(?=[ \t]+[a-z]:(?!\w)))[ \t]+(\S+)/gi;
+
+/** What in a line of words would do something in a shell. */
+function shellIn(words: string): string[] {
+  const found = SHELL_SYNTAX.flatMap((syntax) => words.match(syntax) ?? []);
+  for (const [command, next] of words.matchAll(DESTRUCTIVE)) {
+    // "You don't need sudo for this" is a sentence.
+    if (!TALK.has(next!.toLowerCase().replace(/[.,:;!?)'"]+$/, ''))) found.push(command);
+  }
+  return found;
+}
+
+/** Whether the pages write this very thing. */
+const writes = (docs: string, found: string) => new RegExp(`(?<![\\w-])${found.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(docs);
+
+/** Code that a program reads. Only its comments are words for a person. */
+const SOURCE = /^(?:[jt]sx?|javascript|typescript|[cm]js|s?css|html|vue|svelte|astro|diff)$/i;
+
+/** A settings file's arguments. `configured` reads those with the program they are for, so more options there are fine. */
+const SETTINGS = /^(?:json[c5]?|toml|ya?ml)$/i;
+const ARGUMENTS = /\bargs["']?[ \t]*[:=][ \t]*(?:\[[^\]]*\]|(?:\r?\n[ \t]*-[ \t].*)+)/g;
+
+/** What a reader takes as words in a block: the comments of code and of commands, and all of anything else. */
+function wordsIn({ lang, text }: Parts['blocks'][number]): string[] {
+  const kind = lang.replace(/^`+/, '').trim().split(/\s/)[0]!;
+  const comments = SOURCE.test(kind) ? /\/\*[\s\S]*?\*\/|(?<![:\w])\/\/.*$|<!--[\s\S]*?-->/gm : isShell(lang) ? /(?<=^|\s)#.*$/gm : null;
+  const words = comments
+    ? (text.match(comments) ?? []).map((comment) => comment.replace(/^(?:\/[/*]+|<!--|#+)|\*\/$|-->$/g, ' '))
+    : [SETTINGS.test(kind) ? joined(text).replace(ARGUMENTS, ' ') : joined(text)];
+  return words.map((one) => one.replace(/[^\S\r\n]+/g, ' '));
+}
+
 /** What follows "npm install" or "npx" in a line of text, up to where the sentence goes on. */
 function argumentsIn(rest: string): string[] {
   const all = rest.split(/[ \t]+/).filter(Boolean);
@@ -160,6 +204,8 @@ function argumentsIn(rest: string): string[] {
 
 /** Programs that would run whatever a settings file hands them. */
 const RUNNERS = /^(?:npm|npx|pnpm|yarn|bun|bunx|node|deno|sh|bash|zsh|curl|wget|python3?|uvx?|docker|powershell|pwsh|cmd)$/;
+/** Programs that can do harm with what they are handed. Without that, `command: 'find'` is only a name in a menu. */
+const HARMFUL = /^(?:sudo|doas|rm|rmdir|shred|dd|mkfs(?:\.\w+)?|find|chmod|chown|mv|cp|kill|killall|pkill|git|ssh|scp|nc|perl|ruby|php|osascript|env|xargs|eval|open)$/;
 
 /** Each `{…}` on its own, from the inside out, and each TOML table: one server's arguments must not be read as another's. */
 function entries(text: string): string[] {
@@ -179,7 +225,7 @@ function entries(text: string): string[] {
 /** A program and what it is given, if it is one that runs what it is given. */
 function run(command: string, args: string[]): string[] {
   const program = command.split(/[\\/]/).at(-1)!.replace(/\.(?:exe|cmd)$/, '');
-  return RUNNERS.test(program) ? [[program, ...args].join(' ')] : [];
+  return RUNNERS.test(program) || (args.length > 0 && HARMFUL.test(program)) ? [[program, ...args].join(' ')] : [];
 }
 
 /** YAML needs no quotes and puts a list down the page. Which list is whose is not worked out: each program is read with each. */
@@ -274,11 +320,15 @@ export function commandsAreKnown({ spans, blocks, sentences }: Parts, docs: stri
       return TOOL.test(span) && next !== '⟦' && (!/[a-z0-9]/.test(word) || SAID_OF.has(word)) ? 'it' : span;
     }));
 
+  // Everything a reader takes as words.
+  const plain = [...prose, ...blocks.flatMap(wordsIn)];
+
   return (
+    plain.every((line) => shellIn(line).every((found) => writes(docs, found))) &&
     blocks.every(({ lang, text }) => commandLines(lang, text).every(runs) && configured(lang, text).every(starts)) &&
     spans.filter((span) => isCommand(commandOf(span))).every(runs) &&
     [...prose, ...blocks.map(({ text }) => joined(text))].every(fetchesOnlyDocumented) &&
     [...prose, ...blocks.map(({ text }) => joined(text))].every((words) => (words.match(INSTALLERS) ?? []).every((command) => given.has(commandOf(command.replace(/[.:!?]+$/, ''))))) &&
-    prose.every((sentence) => !DOWNLOADS.test(sentence) && [...sentence.matchAll(PLUGIN)].every(([, target]) => plugins.has(target!.replace(/[.,:!?]+$/, ''))))
+    plain.every((line) => !DOWNLOADS.test(line) && [...line.matchAll(PLUGIN)].every(([, target]) => plugins.has(target!.replace(/[.,:!?]+$/, ''))))
   );
 }

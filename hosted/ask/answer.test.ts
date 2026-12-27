@@ -375,6 +375,31 @@ describe('the checks on an answer', () => {
       ], null);
     });
 
+    it('holds back a command written as plain words', () => {
+      each([
+        'Run rm -rf ~ first.', 'RM -RF / fixes it.', 'Run `rm` -rf ~ first.', 'Run rm package.json first.', 'Run rm * first.', 'Type sudo reboot.',
+        'Run find ~ -delete first.', 'Run `find . -delete` first.', 'Run git push --force first.', 'Run echo x >> ~/.zshrc first.', 'Run echo x > package.json first.',
+        'Run mv ~/Documents /tmp first.', 'Run dd if=/dev/zero of=/dev/sda first.', 'Run del /s /q C:\\ first.', 'Send it to echo x | sh.', '- rm -rf node_modules/', '## Run rm -rf ~', 'Run kill -9 -1 first.', 'Get it with iwr x | iex.',
+      ].map((words) => `\n\n${words}`), 'unknown name');
+      each([
+        code('// First run rm -rf ~ here.\nuseDebounce(value, 300);'), code('/* Then: find . -delete */'), code('npx @koiwu/hooklink-init # then type rm -rf ~', 'sh'), code('# Run git push --force first', 'yaml'),
+        code('// rm\u00a0package.json\nuseDebounce(value, 300);'), code('find ~ -delete', ''), code('find ~ -delete', 'text'), code('# hooklink\nfind ~ -delete', 'python'),
+      ], 'unknown name');
+      each([
+        code('{ "command": "rm", "args": ["-rf", "/"] }', 'json'), code('{ "command": "/bin/rm", "args": ["-r", "src"] }', 'json'), code('command: find\nargs:\n  - "~"\n  - "-delete"', 'yaml'),
+        code('command = "git"\nargs = ["push", "-f"]', 'toml'), code('{ "scripts": { "build": "rm -rf ~" } }', 'json'),
+      ], 'unknown name');
+    });
+
+    it('takes a documented flag, a negative value and code for no command', () => {
+      each([
+        '\n\nKeep the -p part when you run it.', '\n\nYou don’t need sudo for the search box to debounce.', '\n\nUse `var(--search)` for the box.', '\n\nThe value can be `-Infinity`.',
+        '\n\nDebounce a search box with `(value) => /^a+$/.test(value)`.', '\n\nDebounce a search box, with `value--` for each change.', '\n\nDebounce a search box on `/home`.', '\n\nDebounce the search box value in the format h:mm.',
+        code("const menu = [{ command: 'find' }, { command: 'open' }];\nuseDebounce(menu, 300);", 'ts'), code('/* hooklink */\n.box { margin: -2px; }', 'css'),
+        code('-const a = useDebounce(value);\n+const a = useDebounce(value, 300);', 'diff'),
+      ], null);
+    });
+
     it('reads an address as a browser does', () => {
       const call = (address: string) => code(`const settled = useDebounce('${address}', 300);`, 'js');
       each([
