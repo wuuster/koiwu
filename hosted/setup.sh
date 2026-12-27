@@ -62,7 +62,23 @@ point_app() {
 run_app() {
   as_deploy pm2 startOrReload "$app/ecosystem.config.cjs" || return 1
   # A version without the chatbot must not leave the last one's running.
-  [ -f "$app/ask.mjs" ] || as_deploy pm2 delete hooklink-ask >/dev/null 2>&1 || true
+  [ -f "$app/ask.mjs" ] || end_app hooklink-ask 4311
+}
+
+# Ends one of the two apps, and looks whether it has ended: pm2 may fail, or say that it worked when it didn't.
+end_app() {
+  local name=$1 port=$2 reply _
+  as_deploy pm2 delete "$name" >/dev/null 2>&1 || true
+  if as_deploy pm2 describe "$name" >/dev/null 2>&1; then echo "pm2 could not delete $name."; return 1; fi
+  for _ in $(seq 1 15); do
+    reply=0
+    curl -sS -m 5 -o /dev/null "http://127.0.0.1:$port/" 2>/dev/null || reply=$?
+    # 7: nothing takes connections there.
+    [ "$reply" != 7 ] || return 0
+    sleep "$wait"
+  done
+  echo "$name was deleted, but something still answers on port $port."
+  return 1
 }
 
 reload_nginx() {
@@ -70,16 +86,20 @@ reload_nginx() {
   systemctl reload nginx
 }
 
-# Asks until the reply has the words it should, for about 15 seconds.
+# Asks until the reply has the words it should and comes from the version the live path leads to, for about 15 seconds. An
+# app that was never restarted goes on answering from the version before. One from before there were releases names none.
 expect() {
-  local name=$1 status=$2 words=$3 reply="" _
+  local name=$1 status=$2 words=$3 reply="" from release _
+  release="$(cat "$app/release" 2>/dev/null || true)"
   shift 3
   for _ in $(seq 1 15); do
-    reply="$(curl -sS -m 5 -w '\n%{http_code}' "$@" 2>&1)" || true
-    if [ "${reply##*$'\n'}" = "$status" ] && [[ "$reply" == *"$words"* ]]; then return 0; fi
+    reply="$(curl -sS -i -m 5 -w '\n%{http_code}' "$@" 2>&1)" || true
+    from="$(sed -n 's/^x-hooklink-release: *\([^[:space:]]*\).*/\1/Ip;/^[[:space:]]*$/q' <<<"$reply")"
+    if [ "${reply##*$'\n'}" = "$status" ] && [[ "$reply" == *"$words"* ]] && [ "$from" = "$release" ]; then return 0; fi
     sleep "$wait"
   done
-  echo "$name did not answer as it should. It said: ${reply:0:300}"
+  if [ "$from" != "$release" ]; then echo "$name still runs another version: ${from:-one from before there were releases}."
+  else echo "$name did not answer as it should. It said: ${reply:0:500}"; fi
   echo "Its own output: sudo -u deploy -H pm2 logs"
   return 1
 }
@@ -120,8 +140,8 @@ restore() {
   return "$failed"
 }
 
-# Goes back to what was there before, and checks that it works. 0: it does. 2: the files are back, but the server doesn't
-# answer. 1: something could not be put back, and the journal stays for the next run.
+# Goes back to what was there before, and checks that it runs, or that nothing does where nothing did. 0: so it is. 2: the
+# files are back, but not what runs. 1: a file could not be put back. The journal goes only after 0, so the next run tries again.
 go_back() {
   local from
   from="$(cat "$journal")"
@@ -130,14 +150,17 @@ go_back() {
   local healthy=yes
   reload_nginx >/dev/null 2>&1 || { echo "nginx does not take the earlier config: see nginx -t."; healthy=no; }
   if [ -f "$from/app" ]; then
-    { run_app && answers && as_deploy pm2 save; } >"$releases/.back.log" 2>&1 || { cat "$releases/.back.log"; healthy=no; }
+    # pm2 gets a second chance. Both apps are looked at, whatever it says.
+    { { run_app || run_app; } && answers && as_deploy pm2 save; } >"$releases/.new-log" 2>&1 || { cat "$releases/.new-log"; healthy=no; }
   else
-    as_deploy pm2 delete hooklink-mcp >/dev/null 2>&1 || true
-    as_deploy pm2 delete hooklink-ask >/dev/null 2>&1 || true
-    as_deploy pm2 save --force >/dev/null 2>&1 || true
+    end_app hooklink-mcp 4310 || healthy=no
+    end_app hooklink-ask 4311 || healthy=no
+    # Or pm2 would start them again with the server.
+    as_deploy pm2 save --force >/dev/null 2>&1 || { echo "pm2 could not save its list."; healthy=no; }
   fi
-  rm -f "$releases/.back.log" "$journal"
+  rm -f "$releases/.new-log"
   [ "$healthy" = yes ] || return 2
+  sync && rm -f "$journal"
 }
 # From here on, a failure goes back to what is in the given folder.
 begin() { echo "$1" > "$journal.new" && sync && mv -fT "$journal.new" "$journal" && sync; }
@@ -156,7 +179,7 @@ finish() {
     result=$?
     case $result in
       0) echo "That is done and checked. $kept" ;;
-      2) echo "The files are back, but the server does not answer as it should. Look at pm2 logs and nginx -t." ;;
+      2) echo "The files are back, but what runs is NOT what was there before. Look at pm2 list, pm2 logs and nginx -t, and run this script again: it tries that first." ;;
       *) echo "NOT everything could be put back. Run this script again: it tries that first." ;;
     esac
   fi
@@ -167,9 +190,6 @@ finish() {
 # ---- 1. Checks. Nothing is changed until they have all passed. ----
 
 [ "$(id -u)" = 0 ] || { echo "Run with sudo."; exit 1; }
-for file in app/server.mjs app/ecosystem.config.cjs app/docs logrotate.conf nginx/hooklink-limits.conf nginx/hooklink-mcp.conf nginx/hooklink.org.conf nginx/hooklink.org.http.conf; do
-  [ -e "$here/$file" ] || { echo "This build has no $file. Run node hosted/build.mjs again. Nothing was changed."; exit 1; }
-done
 for tool in nginx systemctl curl flock; do
   command -v "$tool" >/dev/null || { echo "This server has no $tool. Nothing was changed."; exit 1; }
 done
@@ -188,8 +208,17 @@ if [ -f "$journal" ]; then
   # Status 2 is not a reason to stop: this build may be what gets the server going again.
   result=0
   go_back || result=$?
-  [ "$result" != 1 ] || { echo "That did not work, so nothing else was tried."; exit 1; }
+  case $result in
+    0) echo "That is done and checked." ;;
+    2) echo "The files are back, but what runs is not what was there before. Going on, because this build may repair that." ;;
+    *) echo "That did not work, so nothing else was tried."; exit 1 ;;
+  esac
 fi
+
+# Only now the build itself: going back doesn't need it, so a fault in it must not stop that.
+for file in app/server.mjs app/ecosystem.config.cjs app/docs logrotate.conf nginx/hooklink-limits.conf nginx/hooklink-mcp.conf nginx/hooklink.org.conf nginx/hooklink.org.http.conf; do
+  [ -e "$here/$file" ] || { echo "This build has no $file. Run node hosted/build.mjs again. Nothing was changed."; exit 1; }
+done
 
 nginx -t 2>/dev/null || { echo "nginx's own config has a fault already, so see nginx -t. Nothing was changed."; exit 1; }
 ask=no
@@ -218,6 +247,7 @@ if [ "$ask" = no ] && [ -f "$app/ask.mjs" ]; then
   # A build made with --mcp-only leaves the chatbot on the server as it is.
   cp -R "$app/ask.mjs" "$app/questions.mjs" "$app/pages" "$new/app/"
 fi
+echo "$id" > "$new/app/release"
 cp "$here/nginx/hooklink-limits.conf" "$new/etc/limits.conf"
 cp "$here/nginx/hooklink-mcp.conf" "$new/etc/mcp.conf"
 cp "$here/nginx/hooklink.org.conf" "$new/etc/site.https"

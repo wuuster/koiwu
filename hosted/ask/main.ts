@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import site from '../../website/site.json';
+import { sayRelease } from '../release';
 import { createAnswerer } from './answer';
 import { databaseFailure } from './failure';
 import { openLog } from './log';
@@ -32,7 +33,7 @@ cleanUp();
 setInterval(cleanUp, 60 * 60 * 1000).unref();
 
 const port = Number(process.env['PORT'] ?? 4311);
-createAskServer({
+sayRelease(createAskServer({
   // A key is needed to make a client. With none, the server says the assistant is off, and never gets as far as using it.
   // It must not try again by itself: only one attempt's money is set aside.
   answer: createAnswerer(new Anthropic({ apiKey: settings.apiKey || 'none', maxRetries: 0, timeout: 45_000 }), pages),
@@ -40,7 +41,7 @@ createAskServer({
   settings,
   origins,
   routes: new Set(pages.map((page) => page.name)),
-}).listen(port, '127.0.0.1', () => {
+}), import.meta.url).listen(port, '127.0.0.1', () => {
   const cap = settings.dailyCapUsd === null ? 'no daily cap' : `$${settings.dailyCapUsd} a day`;
   console.log(`hooklink ask on 127.0.0.1:${port}: ${settings.enabled ? 'on' : settings.apiKey ? 'off' : 'off, no API key'}, ${cap}, log ${settings.log ? `kept ${settings.logDays} days` : 'off'}, ${pages.length} pages`);
 });
