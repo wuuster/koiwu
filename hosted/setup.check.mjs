@@ -1,5 +1,5 @@
 // Runs setup.sh in an empty folder, with stand-ins for the commands that would change a server, and makes each step fail in
-// turn. The MCP server and the chatbot are the real ones. npm run test:scripts, or node --test hosted/setup.check.mjs
+// turn. The MCP server and the chatbot are the real ones. After npm ci: node --test hosted/setup.check.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
