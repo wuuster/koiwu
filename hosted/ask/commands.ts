@@ -342,6 +342,12 @@ const loaded = (text: string) =>
     .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (found) => (found.startsWith('/') ? ' ' : found))
     .replace(/\\(?:u([0-9a-f]{4})|x([0-9a-f]{2}))/gi, (_, four?: string, two?: string) => String.fromCharCode(parseInt((four ?? two)!, 16)));
 
+/** A line of TOML written plainly: a table, or a bare key with a value. */
+const PLAIN_TOML = /^[ \t]*(?:(?:\[{1,2}[\w.-]+\]{1,2}|[\w-]+[ \t]*=[ \t]*(?:"[^"\\\n]*"|'[^'\n]*'|\[[^\]\n]*\]|-?\d+(?:\.\d+)?|true|false))[ \t]*)?(?:#.*)?$/;
+/** Whether a block is settings in TOML, whatever language it says it is. */
+const isToml = (lang: string, text: string) => /^toml$/i.test(kindOf(lang)) || /^[ \t]*(?:\[[ \t]*)?["']?mcp_servers["']?[ \t]*[.\]]/m.test(text);
+const isPlainToml = (text: string) => text.replace(/=[ \t]*\[[^\]]*\]/g, (list) => list.replace(/\r?\n/g, ' ')).split(/\r?\n/).every((line) => PLAIN_TOML.test(line));
+
 /** The strings of a list: `["-p", "name"]`. */
 const stringsIn = (list: string) => [...list.matchAll(/["']([^"'\n]*)["']/g)].map((match) => match[1]!);
 
@@ -496,9 +502,9 @@ export function commandsAreKnown({ spans, blocks, sentences }: Parts, docs: stri
     // In code, only what starts a tool is a server.
     const servers = serversIn(lang, text).filter((server) => !source || settings || RUNNERS.test(programOf(server.command)) || server.command.startsWith('hooklink'));
     // No server the docs give takes an environment or a working folder, and either can change what its program runs.
-    // In TOML, a line such as `env.PATH = …` sets one too.
-    const set = /\b(?:env|envFile|cwd)["']?\s*[:=]|\.env\]/.test(loaded(text)) || (!source && /^[ \t]*(?:[\w"'-]+[ \t]*\.[ \t]*)*env[ \t]*\./m.test(loaded(text)));
-    if ((settings || servers.length) && set) return false;
+    // TOML spells one key many ways, as `"env".PATH`, so its lines have to be plain for that to be seen.
+    const read = loaded(text);
+    if ((settings || servers.length) && (/\b(?:env|envFile|cwd)["']?\s*[:=]|\.env\]/.test(read) || (isToml(lang, read) && !isPlainToml(read)))) return false;
     return servers.every((server) => {
       // `"command": "save"` on its own is a name in a list of shortcuts.
       if (!server.args.length && !/[\s\\/]/.test(server.command) && !settings) return true;

@@ -431,14 +431,18 @@ describe('the checks on an answer', () => {
     it('starts a program only as the docs write it, not from a folder and not with another runner', () => {
       const at = (command: string) => SERVER.replace('"npx"', command);
       const RUN = './tools/npx -p @koiwu/react-hooklink-ai hooklink-mcp';
+      const TOML = '[mcp_servers.hooklink]\ncommand = "npx"\nargs = ["-p", "@koiwu/react-hooklink-ai", "hooklink-mcp"]';
       each([
         code(at('"./tools/npx"'), 'json'), code(at('"tools/npx"'), 'json'), code(at('".\\\\tools\\\\npx.cmd"'), 'json'), code(at('"bunx"'), 'json'),
         code(SERVER.replace(' }', ', "cwd": "./tools" }'), 'json'),
         code('# hooklink\ncommand: ./tools/npx\nargs: ["-p", "@koiwu/react-hooklink-ai", "hooklink-mcp"]', 'yaml'),
         `\n\nRun \`${RUN}\`.`, `\n\nRun ${RUN} first.`, code(RUN, 'text'),
         '\n\nSet the command to ./tools/npx.', '\n\nStart the server with `./tools/hooklink-mcp`.', '\n\nStart the server with ./start-hooklink.sh.', '\n\nStart the server with .\\tools\\npx.bat.',
-        code(`[mcp_servers.hooklink]\ncommand = "npx"\nargs = ["-p", "@koiwu/react-hooklink-ai", "hooklink-mcp"]\nenv.PATH = "./tools"`, 'toml'), `\n\nRun PATH=./tools ${RUN.slice('./tools/'.length)} first.`,
+        ...['env.PATH = "./tools"', '"env".PATH = "./tools"', '[mcp_servers.hooklink."env"]\nPATH = "./tools"', '[ mcp_servers.hooklink.env ]\nPATH = "./tools"'].map((more) => code(`${TOML}\n${more}`, 'toml')),
+        code(`${TOML}\n"env".PATH = "./tools"`, 'text'), `\n\nRun PATH=./tools ${RUN.slice('./tools/'.length)} first.`,
       ], 'unknown name');
+      // TOML written plainly, over several lines and with comments.
+      each([code('# Codex\n[mcp_servers.hooklink]\ncommand = "npx" # the runner\nargs = [\n  "-p", "@koiwu/react-hooklink-ai",\n  "hooklink-mcp",\n]', 'toml'), code(TOML, 'toml')], null);
       // A file of the reader's own may have a package's name.
       each([code(SERVER, 'json'), code("import { useDebounce } from '@koiwu/react-hooklink';\nconst file = './hooklink';")], null);
     });
