@@ -41,8 +41,8 @@ export interface Answer {
 export type ModelClient = { messages: Pick<Anthropic['messages'], 'stream'> };
 
 export interface Answerer {
-  /** `onText` gets the whole answer at once, after it has passed the checks. */
-  (question: Question, onText: (piece: string) => void, options?: { signal?: AbortSignal; reserve?: Reserve; onCost?: (usd: number) => void }): Promise<Answer>;
+  /** `onText` gets the whole answer at once, after it has passed the checks. `onHeldBack` gets one that has not, for eval.ts: it is never logged or shown. */
+  (question: Question, onText: (piece: string) => void, options?: { signal?: AbortSignal; reserve?: Reserve; onCost?: (usd: number) => void; onHeldBack?: (said: string) => void }): Promise<Answer>;
 }
 
 const NAMES = new Set(['find_hook', 'get_page']);
@@ -59,6 +59,16 @@ const NO_ROOM = 'There is no room to read this page. Answer from what you have r
 const DID_NOT_FIT = '\n(The rest did not fit.)';
 
 const linkTo = (page: SitePage) => `[${page.title.replace(/[[\]]/g, '')}](${page.url})`;
+
+/**
+ * The answer without its links to pages that were not read, where a page that was read has that link: a page such as "What's
+ * new" links to many, and a model copies them. The words stay, and are checked like the rest. Any other link that is not to
+ * a page that was read is left in, so the whole answer is held back.
+ */
+function withoutUnread(text: string, seen: string, pages: readonly SitePage[], read: readonly SitePage[]): string {
+  const others = new Set(pages.filter((page) => !read.includes(page) && seen.includes(`](${page.url}`)).map((page) => page.url));
+  return text.replace(/\[([^[\]]*)\]\(([^)\s]+)\)/g, (all, words: string, url: string) => (others.has(url.replace(/#.*$/, '')) ? words : all));
+}
 
 /** What a visitor reads when the docs don't have the answer, in our words and not the model's. */
 function unknown(near: readonly SitePage[]): string {
@@ -131,7 +141,7 @@ export function createAnswerer(client: ModelClient, pages: SitePage[]): Answerer
   const docs = vocabularyOf(pages.map((page) => page.text).join('\n'));
   const known = new Map(pages.map((page) => [page.name.toLowerCase(), page.name]));
 
-  return async ({ question, history = [], page }, onText, { signal, reserve = noLimit, onCost } = {}) => {
+  return async ({ question, history = [], page }, onText, { signal, reserve = noLimit, onCost, onHeldBack } = {}) => {
     const here = page ? known.get(page.toLowerCase()) : undefined;
     let earlier = history;
     const first = (): Anthropic.MessageParam => ({
@@ -229,9 +239,14 @@ export function createAnswerer(client: ModelClient, pages: SitePage[]): Answerer
         return no(unknown(found.filter((one) => links.includes(one.url)).slice(0, 2)));
       }
       if (!said || (stop !== 'end_turn' && stop !== 'max_tokens')) return no('I couldn’t put an answer together. Try asking it another way.', 'empty');
-      const rejected = whatIsWrong(said, found, delivered.map(({ text }) => text).join('\n'), (name) => known.get(name.toLowerCase()) === name, docs);
-      if (rejected) return no(unknown(found.slice(0, 2)), rejected);
-      return stop === 'max_tokens' ? no(`${said}\n\n(Cut short. Try a narrower question.)`) : { text: said, answered: true, rejected: null };
+      const seen = delivered.map(({ text }) => text).join('\n');
+      const text = withoutUnread(said, seen, pages, found);
+      const rejected = whatIsWrong(text, found, seen, (name) => known.get(name.toLowerCase()) === name, docs);
+      if (rejected) {
+        onHeldBack?.(said);
+        return no(unknown(found.slice(0, 2)), rejected);
+      }
+      return stop === 'max_tokens' ? no(`${text}\n\n(Cut short. Try a narrower question.)`) : { text, answered: true, rejected: null };
     }
 
     function result(call: Anthropic.ToolUseBlock): Anthropic.ToolResultBlockParam {
