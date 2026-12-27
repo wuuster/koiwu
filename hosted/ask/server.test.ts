@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { APIConnectionError, APIConnectionTimeoutError, APIError } from '@anthropic-ai/sdk';
 import { build } from 'esbuild';
 import { DatabaseSync } from 'node:sqlite';
@@ -14,13 +14,15 @@ import { openLog, redact, StillReadable, type QuestionLog } from './log';
 import { groupByQuestion, since } from './report';
 import { backUp, cleanAll, cleanBackups } from './retention';
 import { createAskServer, MAX_BODY, MAX_QUESTION } from './server';
-import { readSettings, type Settings } from './settings';
+import { readPlaces, readSettings, type Settings } from './settings';
 import { GOOD, PAGES, scripted, type Step } from './testing';
 
 const SITE = 'https://hooklink.github.io';
 const BROWSER = { origin: SITE, 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 Chrome/150', 'accept-language': 'en-US' };
 const LOOK: Step = { calls: [['get_page', { name: 'useDebounce' }]] };
-const good = { question: 'How do I debounce?', page: 'useDebounce', chat: 'chat-0001', history: [] };
+const CHAT = '3f2b8c1a-9d4e-4f6a-8b21-5c7e0a9d1f34';
+const chatNumber = (i: number) => `${CHAT.slice(0, -1)}${i}`;
+const good = { question: 'How do I debounce?', page: 'useDebounce', chat: CHAT, history: [] };
 
 let dir: string;
 let log: QuestionLog;
@@ -63,7 +65,7 @@ describe('POST /ask', () => {
     expect(response.headers.get('x-accel-buffering')).toBe('no');
     expect(await response.text()).toBe(GOOD);
     const [row] = log.list();
-    expect(row).toMatchObject({ id: response.headers.get('x-answer-id'), chat: 'chat-0001', question: good.question, answer: GOOD, answered: true, askedFrom: 'useDebounce', pages: ['useDebounce'], botGuess: false, helpful: null, error: null, rejected: null, tokensIn: 10_000 });
+    expect(row).toMatchObject({ id: response.headers.get('x-answer-id'), chat: CHAT, question: good.question, answer: GOOD, answered: true, askedFrom: 'useDebounce', pages: ['useDebounce'], botGuess: false, helpful: null, error: null, rejected: null, tokensIn: 10_000 });
     expect(log.spentToday()).toBeCloseTo(row!.costUsd, 10);
   });
 
@@ -71,7 +73,7 @@ describe('POST /ask', () => {
     const { post, requests } = await start([]);
     const bad: unknown[] = [
       'not json', 'null', '[]', {}, { ...good, question: '  ' }, { ...good, question: 'x'.repeat(MAX_QUESTION + 1) }, { ...good, question: 7 },
-      { ...good, chat: '' }, { ...good, chat: '../../etc' }, { ...good, page: 5 }, { ...good, history: 'x' }, { ...good, history: [null, null] },
+      { ...good, chat: '' }, { ...good, chat: '../../etc' }, { ...good, chat: '1234567890123456' }, { ...good, chat: 'my-password-is-hunter2' }, { ...good, page: 5 }, { ...good, history: 'x' }, { ...good, history: [null, null] },
       { ...good, history: [{ role: 'system', content: 'x' }, { role: 'assistant', content: 'y' }] },
       { ...good, history: [{ role: 'user', content: 'x' }] },
       { ...good, history: Array.from({ length: 6 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'x' })) },
@@ -129,7 +131,7 @@ describe('POST /ask', () => {
     let go = () => {};
     const wait = new Promise<void>((done) => (go = done));
     const { post, requests } = await start(Array.from({ length: 10 }, () => ({ wait, text: ['x'] })), { dailyCapUsd: cap });
-    const all = Array.from({ length: 10 }, (_, i) => post({ ...good, chat: `chat-000${i}` }));
+    const all = Array.from({ length: 10 }, (_, i) => post({ ...good, chat: chatNumber(i) }));
     await vi.waitFor(() => expect(requests.length).toBeGreaterThan(0));
     await new Promise((done) => setTimeout(done, 100));
     // Money is set aside before a call, so while they are all waiting the cap already holds.
@@ -201,7 +203,7 @@ describe('POST /ask', () => {
     let go = () => {};
     const wait = new Promise<void>((done) => (go = done));
     const { post, requests } = await start(Array.from({ length: 10 }, () => ({ wait, text: ['x'] })));
-    const running = Array.from({ length: 10 }, (_, i) => post({ ...good, chat: `chat-000${i}` }));
+    const running = Array.from({ length: 10 }, (_, i) => post({ ...good, chat: chatNumber(i) }));
     await vi.waitFor(() => expect(requests).toHaveLength(10));
     expect((await post(good)).status).toBe(503);
     go();
@@ -238,12 +240,18 @@ describe('POST /ask/feedback', () => {
 
 describe('the settings', () => {
   it('have safe defaults, and are off without a key', () => {
-    expect(readSettings({ ANTHROPIC_API_KEY: 'k' })).toEqual({ enabled: true, apiKey: 'k', dailyCapUsd: null, log: true, logDays: 90 });
+    expect(readSettings({ ANTHROPIC_API_KEY: 'k' })).toEqual({ enabled: true, apiKey: 'k', dailyCapUsd: 2, log: true, logDays: 90 });
     expect(readSettings({}).enabled).toBe(false);
+    // Every process has to find the same files, whatever folder it starts in.
+    expect(readPlaces({})).toEqual({ db: '/var/lib/hooklink/questions.db', copies: '/var/lib/hooklink/backups' });
+    expect(readPlaces({ ASK_DB: ' ', ASK_BACKUPS: '' })).toEqual(readPlaces({}));
+    expect(readPlaces({ ASK_DB: '/srv/q.db', ASK_BACKUPS: 'nightly' })).toEqual({ db: '/srv/q.db', copies: '/var/lib/hooklink/nightly' });
     expect(readSettings({ ANTHROPIC_API_KEY: 'k', ASK_ENABLED: 'OFF', ASK_LOG: 'off', ASK_DAILY_CAP_USD: '0.50', ASK_LOG_DAYS: '30' })).toMatchObject({ enabled: false, log: false, dailyCapUsd: 0.5, logDays: 30 });
   });
   it('refuse what they do not know, rather than guess', () => {
-    for (const env of [{ ASK_LOG_DAYS: '91' }, { ASK_LOG_DAYS: '9999' }, { ASK_DAILY_CAP_USD: '0.01' }, { ASK_ENABLED: 'yes' }, { ASK_DAILY_CAP_USD: '$2' }, { ASK_DAILY_CAP_USD: '0' }, { ASK_DAILY_CAP_USD: '-1' }, { ASK_LOG: '1' }, { ASK_LOG_DAYS: '0' }, { ASK_LOG_DAYS: 'forever' }]) {
+    expect(readSettings({ ASK_DAILY_CAP_USD: '' }).dailyCapUsd).toBe(2);
+    expect(readSettings({ ASK_DAILY_CAP_USD: 'off' }).dailyCapUsd).toBeNull();
+    for (const env of [{ ASK_DAILY_CAP_USD: '9'.repeat(310) }, { ASK_LOG_DAYS: '91' }, { ASK_LOG_DAYS: '9999' }, { ASK_DAILY_CAP_USD: '0.01' }, { ASK_ENABLED: 'yes' }, { ASK_DAILY_CAP_USD: '$2' }, { ASK_DAILY_CAP_USD: '0' }, { ASK_DAILY_CAP_USD: '-1' }, { ASK_LOG: '1' }, { ASK_LOG_DAYS: '0' }, { ASK_LOG_DAYS: 'forever' }]) {
       expect(() => readSettings(env), JSON.stringify(env)).toThrow(/ASK_/);
     }
   });
@@ -487,9 +495,83 @@ describe('how long questions are kept', () => {
   it('copies go by their age, not by how many there are', () => {
     const folder = join(dir, 'copies');
     mkdirSync(folder);
-    for (const name of ['questions-2026-01-10.db', 'questions-2026-12-14.db', 'questions-2026-12-15.db', 'questions-2026-12-28.db.new', 'questions-2026-13-99.db', 'notes.txt']) writeFileSync(join(folder, name), '');
-    cleanBackups(folder, new Date('2026-12-28T23:59:00Z'));
+    for (const name of ['questions-2026-01-10.db', 'questions-2026-12-14.db', 'questions-2026-12-15.db', 'questions-2026-13-99.db', 'notes.txt']) writeFileSync(join(folder, name), '');
+    cleanBackups(folder, new Date('2026-12-28T22:59:00Z'));
     expect(readdirSync(folder).sort()).toEqual(['notes.txt', 'questions-2026-12-15.db']);
+    // The job runs every hour. The copy goes at the last run before its day is 14 days past.
+    cleanBackups(folder, new Date('2026-12-28T23:00:00Z'));
+    expect(readdirSync(folder)).toEqual(['notes.txt']);
+  });
+
+  it('keeps a copy its writer is still making, however long it takes, and removes one whose writer is gone', () => {
+    const folder = join(dir, 'copies');
+    mkdirSync(folder);
+    const gone = spawnSync(process.execPath, ['-e', '']).pid;
+    const now = new Date('2026-12-28T12:00:00Z');
+    const written = (name: string, minutesAgo: number) => {
+      writeFileSync(join(folder, name), '');
+      const time = new Date(now.getTime() - minutesAgo * 60 * 1000);
+      utimesSync(join(folder, name), time, time);
+    };
+    written(`questions-2026-12-28.db.${process.pid}-0b1c.new`, 180);
+    written(`questions-2026-12-28.db.${process.pid}-0b1c.new-journal`, 180);
+    written(`questions-2026-12-28.db.${gone}-9f2e.new`, 1);
+    // Still being written, but of a day that is too long ago to keep.
+    written(`questions-2026-12-01.db.${process.pid}-77aa.new`, 0);
+    cleanBackups(folder, now);
+    expect(readdirSync(folder).sort()).toEqual([`questions-2026-12-28.db.${process.pid}-0b1c.new`, `questions-2026-12-28.db.${process.pid}-0b1c.new-journal`]);
+  });
+
+  it('removes a copy that was cut off, but not one being made, and none past its days', () => {
+    const folder = join(dir, 'copies');
+    mkdirSync(folder);
+    const now = new Date('2026-12-28T12:00:00Z');
+    const written = (name: string, minutesAgo: number) => {
+      writeFileSync(join(folder, name), '');
+      const time = new Date(now.getTime() - minutesAgo * 60 * 1000);
+      utimesSync(join(folder, name), time, time);
+    };
+    written('questions-2026-12-28.db.0b1c.new', 61);
+    written('questions-2026-12-27.db.new', 24 * 60);
+    written('questions-2026-12-28.db.9f2e.new-journal', 61);
+    written('questions-2026-12-28.db.77aa.new', 59);
+    // Made this minute, but of a day that is too long ago to keep.
+    written('questions-2026-12-01.db.77aa.new', 0);
+    cleanBackups(folder, now);
+    expect(readdirSync(folder)).toEqual(['questions-2026-12-28.db.77aa.new']);
+  });
+
+  it('a cleanup, or another copy, can run while one is being made', () => {
+    const folder = join(dir, 'copies');
+    log.add({ ...entry, id: 'kept' });
+    clock = new Date();
+    const copy = log.backUp;
+    // What another process would do between the copy being written and getting its name.
+    vi.spyOn(log, 'backUp').mockImplementationOnce((to) => {
+      copy(to);
+      // However long the writer has stood still.
+      const longAgo = new Date(Date.now() - 3 * 60 * 60 * 1000);
+      utimesSync(to, longAgo, longAgo);
+      cleanAll(log, 90, folder);
+      backUp(log, 90, folder);
+      cleanBackups(folder);
+      expect(existsSync(to)).toBe(true);
+    });
+    const made = backUp(log, 90, folder);
+    expect(readdirSync(folder)).toEqual([basename(made)]);
+    const opened = openLog(made);
+    expect(opened.list().map((row) => row.id)).toEqual(['kept']);
+    opened.close();
+  });
+
+  it('leaves no half-made copy behind when copying fails', () => {
+    const folder = join(dir, 'copies');
+    vi.spyOn(log, 'backUp').mockImplementationOnce((to) => {
+      writeFileSync(to, 'half');
+      throw new Error('disk full');
+    });
+    expect(() => backUp(log, 90, folder)).toThrow('disk full');
+    expect(readdirSync(folder)).toEqual([]);
   });
 
   it('nothing too old is copied, and no copy is made when cleaning fails', () => {
@@ -527,8 +609,28 @@ describe('how long questions are kept', () => {
     expect(readdirSync(join(dir, 'copies'))).toEqual([]);
     // The words are gone from the files too, not only from what a query shows.
     for (const name of readdirSync(dir).filter((one) => one.startsWith('questions.db'))) expect(readFileSync(join(dir, name)).includes('a very old question')).toBe(false);
-    expect(run(['--backup', join(dir, 'copies')]).status).toBe(0);
+    expect(run(['--backup']).status).toBe(0);
     expect(readdirSync(join(dir, 'copies'))).toEqual([copyOf(new Date())]);
+  });
+
+  it('copies to, and cleans, the one folder the settings file names', () => {
+    const theirs = join(dir, 'theirs', 'copies');
+    writeFileSync(join(dir, 'ask.env'), `ASK_BACKUPS=${theirs}\n`);
+    log.add(entry);
+    log.close();
+    // As cron runs it, with the chatbot stopped.
+    const cron = (args: string[]) => run(args, { ASK_BACKUPS: undefined as unknown as string });
+    expect(cron(['--backup'])).toMatchObject({ status: 0, stderr: '' });
+    expect(readdirSync(theirs)).toEqual([copyOf(new Date())]);
+    writeFileSync(join(theirs, copyOf(ago(15))), '');
+    expect(cron(['--clean'])).toMatchObject({ status: 0, stderr: '' });
+    expect(readdirSync(theirs)).toEqual([copyOf(new Date())]);
+    // A copy anywhere else would never be cleaned up.
+    const elsewhere = cron(['--backup', join(dir, 'elsewhere')]);
+    expect(elsewhere.status).toBe(1);
+    expect(elsewhere.stderr).toContain(theirs);
+    expect(existsSync(join(dir, 'elsewhere'))).toBe(false);
+    log = openLog(join(dir, 'questions.db'), () => clock);
   });
 
   /** Whether the words are anywhere in the database's files. Read by another process: opening them here would drop SQLite's locks. */
@@ -549,7 +651,7 @@ describe('how long questions are kept', () => {
     expect(blocked.status).toBe(1);
     expect(blocked.stderr).toContain('still in the write-ahead log');
     expect(blocked.stderr).not.toContain('very old');
-    expect(run(['--backup', join(dir, 'copies')])).toMatchObject({ status: 1, stdout: '' });
+    expect(run(['--backup'])).toMatchObject({ status: 1, stdout: '' });
     reader.exec('COMMIT');
     reader.close();
     // There is no row left to delete, and it empties the file all the same.
@@ -572,7 +674,7 @@ describe('how long questions are kept', () => {
     writeFileSync(join(dir, 'broken.db'), 'not a database, and test@example.com '.repeat(100));
     mkdirSync(join(dir, 'folder.db'));
     for (const [name, status] of [['none.db', 0], ['broken.db', 1], ['folder.db', 1]] as const) {
-      for (const args of [['--clean'], ['--backup', folder]]) {
+      for (const args of [['--clean'], ['--backup']]) {
         rmSync(folder, { recursive: true, force: true });
         mkdirSync(folder);
         for (const copy of ['questions-2026-01-01.db', copyOf(ago(1))]) writeFileSync(join(folder, copy), '');
@@ -596,6 +698,34 @@ describe('how long questions are kept', () => {
     writeFileSync(join(dir, 'ask.env'), 'ASK_LOG_DAYS=30\n');
     expect(run(['--clean']).status).toBe(0);
     expect(log.list()).toHaveLength(0);
+  });
+
+  it('finds a log that only the settings file names', () => {
+    log.close();
+    const elsewhere = join(dir, 'elsewhere.db');
+    const theirs = openLog(elsewhere, () => ago(100));
+    theirs.add({ ...entry, id: 'old' });
+    theirs.close();
+    writeFileSync(join(dir, 'ask.env'), `ASK_DB=${elsewhere}\n`);
+    // As cron runs it, which knows no more than the settings file says.
+    expect(run(['--clean'], { ASK_DB: undefined as unknown as string })).toMatchObject({ status: 0, stderr: '' });
+    const after = openLog(elsewhere);
+    expect(after.list()).toHaveLength(0);
+    after.close();
+    log = openLog(join(dir, 'questions.db'), () => clock);
+  });
+
+  it('writes what a visitor typed so that a terminal only shows it', () => {
+    log.add({ ...entry, id: 'x', question: 'first\nsecond \u001b[2J\u009b31m\u202e end', answer: 'a\u001b]0;title\u0007', askedFrom: '' });
+    log.close();
+    for (const args of [[], ['--each'], ['--json'], ['--json', '--each']]) {
+      const { status, stdout } = run(args);
+      expect(status).toBe(0);
+      expect(stdout, args.join(' ')).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e]/);
+      if (args.includes('--json')) expect(() => JSON.parse(stdout)).not.toThrow();
+    }
+    expect(run(['--each']).stdout).toContain('first second \\u001b[2J');
+    log = openLog(join(dir, 'questions.db'), () => clock);
   });
 
   it('is quiet before there is a log, and fails loudly when it cannot clean', () => {

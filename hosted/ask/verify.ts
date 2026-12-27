@@ -5,6 +5,7 @@
 // 20 questions in eval.ts are for that.
 import { parseAnswer, type Inline } from '../../website/src/askMarkdown';
 import { namesInCode } from './code';
+import { commandsAreKnown } from './commands';
 import type { SitePage } from './pages';
 
 /** Why an answer was held back. The log keeps it, to show what the model gets wrong. */
@@ -21,7 +22,12 @@ const COMMON = new Set([
 
 const literal = (name: string) => name.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 const has = (text: string, name: string) => new RegExp(`(?<![\\w$-])${literal(name)}(?![\\w$])`).test(text);
-const BARE = /\b(?:https?|javascript|data):[^\s)<>\]"'`]+/gi;
+/** An address in a sentence, with or without its protocol. After //, a host: a name with a dot, a number or `[::1]`. */
+const BARE = /\b(?:https?|javascript|data):[^\s)<>\]"'`]+|(?<!\S)\/\/(?=[\p{L}\p{N}_%-]+\.[\p{L}\p{N}]|\[|\d{4,}|0x[\da-f])(?:\[[^\]\s]*\])?[^\s)<>\]"'`]*/giu;
+/** An address in code. One that starts with // takes the protocol of the page it is on. */
+const ADDRESS = /(?<![\w.-])(?:(?:https?|wss?|ftp):\/\/|(?<=["'`])javascript:)[^\s<>"'`)\]]+|(?<=["'`(=])\/\/(?=[\p{L}\p{N}_%[])(?:\[[^\]\s"'`]*\])?[^\s<>"'`)\]]*/giu;
+/** Hosts that are there to stand for the visitor's own. */
+const STANDS_IN = /^(?:[\w-]+\.)?(?:example\.(?:com|org)|localhost)$/;
 
 /** An answer in parts: where it links, its words, and its code in and out of sentences. */
 function partsOf(text: string) {
@@ -42,6 +48,35 @@ function partsOf(text: string) {
     else sentences.push(...(block.type === 'list' ? block.items : [block.content]).map(flat));
   }
   return { links, spans, blocks, sentences };
+}
+
+/** A string as far as an address in it goes: `\/` and `\u002f` are slashes, and a browser reads backslashes as slashes. */
+const asRead = (string: string) =>
+  string
+    .replace(/\\(?:\/|x2f|u002f|u\{0*2f\})/gi, '/')
+    .replace(/^(.)\s+(?=[\\/]{2})/, '$1')
+    // A browser drops a tab or a new line from an address.
+    .replace(/(?<=[\\/])(?:\\[tnr])+(?=[\\/])/g, '')
+    .replace(/^(.)[\\/]{2,}(?=[^\\/\s"'`]*\.|\[|\d{4,}|0x[\da-f])/i, '$1//')
+    .replace(/\b((?:https?|wss?|ftp):)[\\/]*\\[\\/]*/gi, '$1//');
+/** The addresses in code, or in a sentence, as they are written. */
+const addressesIn = (text: string) => [...text.replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, asRead).matchAll(ADDRESS)].map(([address]) => address);
+
+/** Where an address really leads, as a browser reads it. Null if it can't be read, or it names someone to sign in as. */
+function leadsTo(address: string): URL | null {
+  try {
+    const url = new URL(address.replace(/[.,;:!?]+$/, ''), 'https://relative.invalid');
+    url.hash = '';
+    return url.username || url.password ? null : url;
+  } catch {
+    return null;
+  }
+}
+
+/** An example's own address. A port may be a placeholder: `http://localhost:${port}`. */
+function standsIn(address: string): boolean {
+  const url = leadsTo(address.replace(/^([a-z]*:?\/\/[^/?#@]*?):(?:\$\{[^}]*\}|[A-Z_]+)(?=[/?#]|$)/i, '$1'));
+  return !!url && /^(?:https?|wss?):$/.test(url.protocol) && STANDS_IN.test(url.hostname);
 }
 
 /** The pages an answer links to, as the website would draw them. */
@@ -214,12 +249,21 @@ export function whatIsWrong(text: string, read: readonly SitePage[], seen: strin
   const isRead = (url: string) => read.some((page) => page.url === url.replace(/#.*$/, ''));
   if (!parts.links.every(isRead)) return 'bad link';
   // An address that is not a link is still an address someone may follow. One the page itself gives is fine.
-  const bare = [...parts.sentences, ...parts.spans].flatMap((words) => words.match(BARE) ?? []).map((url) => url.replace(/[.,;:!?]+$/, ''));
-  if (!bare.every((url) => isRead(url) || (/^https:/i.test(url) && !url.startsWith(new URL(read[0]!.url).origin) && seen.includes(url)))) return 'bad link';
+  const documented = new Set(addressesIn(seen).flatMap((address) => leadsTo(address)?.href ?? []));
+  const site = new URL(read[0]!.url).origin;
+  const allowed = (address: string) => {
+    const url = leadsTo(address);
+    return !!url && (isRead(url.href) || (url.protocol === 'https:' && url.origin !== site && documented.has(url.href)));
+  };
+  const bare = [...parts.sentences, ...parts.spans].flatMap((words) => [...(words.match(BARE) ?? []), ...addressesIn(words)]);
+  if (!bare.every(allowed)) return 'bad link';
+  // In code as well. An example may use an address that is there to stand for the visitor's own.
+  const inCode = parts.blocks.flatMap(({ text }) => addressesIn(text));
+  if (!inCode.every((address) => allowed(address) || standsIn(address))) return 'bad link';
   if (!parts.links.length) return 'no link';
   const ofPages = vocabularyOf(seen);
   const vocabulary = { read: ofPages, docs: new Set([...docs, ...ofPages, ...GENERAL]) };
-  if (!namesAreKnown(parts, seen, exists)) return 'unknown name';
+  if (!namesAreKnown(parts, seen, exists) || !commandsAreKnown(parts, seen)) return 'unknown name';
   if (!isOnTopic(parts, seen, vocabulary)) return 'off topic';
   return claimsAreKnown(parts, vocabulary) ? null : 'unknown name';
 }
