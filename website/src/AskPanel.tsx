@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useAnnouncer } from '@koiwu/react-hooklink';
 import { MessageList, type Message, useTextStream } from '@koiwu/react-hooklink-ai';
 import '@koiwu/react-hooklink-ai/styles.css';
-import { ASK_URL, MAX_TURN, questionProblem } from './ask';
+import { ASK_URL, MAX_BODY, MAX_TURN, questionProblem } from './ask';
 import { AnswerText, spoken } from './askText';
 import { Icon } from './Controls';
 import type { Route } from './seo';
@@ -84,6 +84,9 @@ export default function AskPanel({ open, onClose, route, asked }: {
       { role: 'user', content: turn.question },
       { role: 'assistant', content: turn.answer.slice(0, MAX_TURN) },
     ]);
+    // Letters outside English take several bytes each, so the older of the two may not fit, and goes.
+    const request = () => JSON.stringify({ question: words, page: route, chat, history });
+    while (history.length && new TextEncoder().encode(request()).length > MAX_BODY) history.splice(0, 2);
     setTurns([...before, { id, question: words, answer: '' }]);
     setText('');
     setProblem('');
@@ -92,7 +95,7 @@ export default function AskPanel({ open, onClose, route, asked }: {
       const response = await fetch(ASK_URL, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ question: words, page: route, chat, history }),
+        body: request(),
         signal,
       });
       if (!response.ok) {

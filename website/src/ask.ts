@@ -5,6 +5,8 @@ export const ASK_URL: string = import.meta.env.VITE_ASK_URL || site.ask;
 export const MAX_QUESTION = 1000;
 /** What the server takes: the last two questions and answers, each cut to this. */
 export const MAX_TURN = 6000;
+/** The most bytes the server takes in one request. */
+export const MAX_BODY = 32 * 1024;
 
 /** Why a question can't be sent, or an empty string. Every way into the panel goes through this. */
 export const questionProblem = (text: string) => {

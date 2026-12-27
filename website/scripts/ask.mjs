@@ -19,6 +19,8 @@ const ANSWER = [
 ];
 // Three backticks in the middle of a line are not a code block, so the link after them is drawn, and the server checks it.
 const INLINE = 'Not a block: ```\nsee [useThrottle](https://hooklink.github.io/useThrottle/) ``` here.';
+// An answer near the longest, in letters of three bytes each, so two of them are more than the server takes in one request.
+const LONG = `Use [useDebounce](https://hooklink.github.io/useDebounce/). ${'字'.repeat(5900)}`;
 const asked = [];
 const rated = [];
 /** Replies to the next thumbs: a status each, then 204. */
@@ -46,7 +48,7 @@ const server = createServer(async (req, res) => {
       await wait(100);
       return res.destroy();
     }
-    for (const piece of question.question === 'slow' ? Array.from({ length: 100 }, (_, i) => `word${i} `) : question.question === 'inline' ? [INLINE] : ANSWER) {
+    for (const piece of question.question === 'slow' ? Array.from({ length: 100 }, (_, i) => `word${i} `) : question.question === 'inline' ? [INLINE] : question.question === 'long' ? [LONG] : ANSWER) {
       if (res.destroyed) return;
       res.write(piece);
       await wait(40);
@@ -139,6 +141,24 @@ try {
     await other.page.context().close();
     asked.pop();
     console.log('PASS: a link between backticks in a line is drawn as the server reads it');
+  }
+
+  {
+    const other = await open({ width: 1280, height: 800 });
+    await other.start.click();
+    const before = asked.length;
+    for (const [i, question] of ['long', 'long', 'and then?'].entries()) {
+      await other.box.fill(question);
+      await other.box.press('Enter');
+      await expect.poll(() => asked.length).toBe(before + i + 1);
+      await expect(other.panel.getByRole('button', { name: 'Ask', exact: true })).toBeVisible();
+    }
+    // The older question and its answer were left out, so that the request fits.
+    assert.equal(asked.at(-1).history.length, 2);
+    assert.ok(Buffer.byteLength(JSON.stringify(asked.at(-1))) <= 32 * 1024);
+    await other.page.context().close();
+    asked.splice(before);
+    console.log('PASS: a long chat still fits in a request');
   }
 
   // A thumb that is not taken can be given again, from the keyboard, without losing the place.
