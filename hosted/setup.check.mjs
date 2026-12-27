@@ -1,8 +1,8 @@
 // Runs setup.sh in an empty folder, with stand-ins for the commands that would change a server, and makes each step fail in
-// turn. The MCP server and the chatbot are the real ones. After npm ci: node --test hosted/setup.check.mjs
+// turn, or stops the script there, as Ctrl-C, a lost connection or a power cut would. EVERY=1 tries every way at every step. The MCP server and the chatbot are the real ones. After npm ci: node --test hosted/setup.check.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -47,7 +47,8 @@ const stop = () => { for (const name of ['hooklink-mcp', 'hooklink-ask']) for (c
 
 function setup(fail = '', env = {}) {
   writeFileSync(calls, '');
-  const done = spawnSync('bash', [join(build, 'setup.sh')], { encoding: 'utf8', timeout: 120_000, env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, HOOKLINK_ROOT: root, HOOKLINK_WAIT: '0.1', FAIL: fail, WORK: work, ...env } });
+  for (const name of ['count', 'reloaded', 'pm2-failed', 'nginx-failed']) rmSync(join(work, name), { force: true });
+  const done = spawnSync('bash', ['-c', 'echo $$ > "$WORK/pid"; exec bash "$0"', join(build, 'setup.sh')], { encoding: 'utf8', timeout: 120_000, env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, HOOKLINK_ROOT: root, HOOKLINK_WAIT: '0.1', FAIL: fail, WORK: work, ...env } });
   return { status: done.status, out: done.stdout + done.stderr, calls: readFileSync(calls, 'utf8') };
 }
 const lookup = async () => (await fetch('http://127.0.0.1:4310/mcp', { method: 'POST', headers: { connection: 'close' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_page","arguments":{"name":"useDebounce"}}}' })).text();
@@ -73,7 +74,22 @@ before(async () => {
   await esbuild.build({ ...node, entryPoints: [join(here, 'ask', 'questions.ts')], outfile: join(work, 'questions.mjs') });
 
   mkdirSync(bin);
-  const stand = (name, script) => { writeFileSync(join(bin, name), `#!/usr/bin/env bash\necho "${name} $*" >> "$WORK/calls"\n${script}\n`); chmodSync(join(bin, name), 0o755); };
+  // Each command the script runs is a step. At the step a test names, it fails, or the script gets a signal.
+  const stand = (name, script) => {
+    writeFileSync(join(bin, name), `#!/usr/bin/env bash
+echo "${name} $*" >> "$WORK/calls"
+if [ -n "$AT" ]; then
+  echo >> "$WORK/count"
+  if [ "$(wc -l < "$WORK/count")" = "$AT" ]; then
+    if [ "$HOW" = fail ]; then exit 1; fi
+    kill -s "$HOW" "$(cat "$WORK/pid")"
+  fi
+fi
+${script}
+`);
+    chmodSync(join(bin, name), 0o755);
+  };
+  for (const name of ['mv', 'cp', 'ln', 'rm', 'mkdir', 'sync', 'curl', 'chmod']) stand(name, `exec ${spawnSync('which', [name], { encoding: 'utf8' }).stdout.trim()} "$@"`);
   stand('id', '[ "$1" = -u ] && echo 0 || echo deploy');
   stand('sudo', 'shift 3; if [ "$FAIL" = sqlite ] && [ "$1" = node ] && [ "$2" = -e ]; then exit 1; fi; exec "$@"');
   stand('chown', '');
@@ -96,7 +112,7 @@ before(async () => {
       if (!existsSync(file)) return;
       const pid = Number(readFileSync(file, 'utf8'));
       rmSync(file);
-      try { process.kill(pid); for (let i = 0; i < 15; i++) { process.kill(pid, 0); await new Promise((done) => setTimeout(done, 20)); } } catch {}
+      try { process.kill(pid); for (let i = 0; i < 100 && !readFileSync(\`/proc/\${pid}/stat\`, 'utf8').includes(') Z'); i++) await new Promise((done) => setTimeout(done, 10)); } catch {}
     };
     if (what === 'delete') for (const name of rest) await end(name);
     if (what === 'startOrReload') {
@@ -126,8 +142,18 @@ after(() => {
   stop();
   rmSync(work, { recursive: true, force: true });
 });
-/** What a deploy may change. The question log is a database in use, so it is looked at on its own. */
-const state = () => Object.fromEntries(Object.entries(contents(root)).filter(([name]) => !name.startsWith('var/lib/')));
+/** What is in use. The question log is a database, so it is looked at on its own, and a version's folder is in use only through the link. */
+const state = () => {
+  const all = Object.fromEntries(Object.entries(contents(root)).filter(([name]) => !/^(?:var\/lib|run|var\/www\/hooklink-releases)\//.test(name)));
+  const app = join(root, 'var/www/hooklink');
+  return existsSync(app) ? { ...all, app: contents(realpathSync(app)) } : all;
+};
+const journal = join(root, 'var/www/hooklink-releases/installing');
+/** Nothing half done is left anywhere. */
+const isTidy = () => {
+  assert.equal(existsSync(journal), false);
+  assert.deepEqual(Object.keys(contents(root)).filter((name) => /\.(?:next|dpkg-new)$|\.new-|\.replaced|\.back\.log/.test(name)), []);
+};
 
 test('a first install works, and a second one replaces it and keeps the settings', async () => {
   makeBuild('one');
@@ -145,7 +171,13 @@ test('a first install works, and a second one replaces it and keeps the settings
   assert.equal(second.status, 0, second.out);
   assert.match(await lookup(), /Waits\. two/);
   assert.equal(readFileSync(join(root, 'etc/hooklink/ask.env'), 'utf8'), 'ASK_LOG_DAYS=30\n');
-  assert.deepEqual(readdirSync(join(root, 'var/www')).sort(), ['hooklink', 'other']);
+  assert.deepEqual(readdirSync(join(root, 'var/www')).sort(), ['hooklink', 'hooklink-releases', 'other']);
+  isTidy();
+  // Three versions later, this one and the one before it are kept.
+  makeBuild('three');
+  assert.equal(setup().status, 0);
+  assert.equal(readdirSync(join(root, 'var/www/hooklink-releases')).length, 2);
+  assert.match(await lookup(), /Waits\. three/);
   // The scheduled command runs from where it was put.
   const clean = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', join(root, 'var/www/hooklink/questions.mjs'), '--clean'], { encoding: 'utf8', env: { ...process.env, ASK_DB: join(root, 'var/lib/hooklink/questions.db'), ASK_BACKUPS: join(root, 'var/lib/hooklink/backups'), ASK_ENV_FILE: join(root, 'etc/hooklink/ask.env') } });
   assert.deepEqual([clean.status, clean.stderr], [0, '']);
@@ -193,8 +225,9 @@ for (const [fail, damage] of Object.entries(broken)) {
     damage();
     const failed = setup(fail);
     assert.notEqual(failed.status, 0, failed.out);
-    assert.match(failed.out, /Setup failed/);
+    assert.match(failed.out, /Going back[^]*That is done and checked/);
     assert.deepEqual(state(), was);
+    isTidy();
     await until(asks);
     await until(lookup);
     assert.match(await lookup(), /Waits\. one/);
@@ -209,6 +242,7 @@ for (const [fail, damage] of Object.entries(broken)) {
     // The empty settings file stays: it holds no key, and the next run needs it.
     const { 'etc/hooklink/ask.env': _, ...now } = state();
     assert.deepEqual(now, was);
+    isTidy();
     await assert.rejects(lookup());
   });
 }
@@ -238,11 +272,172 @@ test('without a certificate, the site stays up over http when the name does not 
   const waiting = setup('no-dns');
   assert.equal(waiting.status, 0, waiting.out);
   assert.match(waiting.out, /no certificate yet/);
-  const http = state();
+  // The version is installed again each time, in a folder of its own.
+  const inUse = () => { const { 'var/www/hooklink': _, ...rest } = state(); return rest; };
+  const http = inUse();
   assert.match(http['etc/nginx/sites-available/hooklink.org'], /listen 80;/);
   const refused = setup('certbot');
   assert.notEqual(refused.status, 0);
-  assert.deepEqual(state(), http);
+  assert.match(refused.out, /That is done and checked\. This build is in use over http/);
+  assert.deepEqual(inUse(), http);
+  isTidy();
   await until(lookup);
   assert.match(await lookup(), /Waits\. one/);
+});
+
+// ---- Failing, and being stopped, at any step ----
+
+const snapshot = join(work, 'snapshot');
+/** A server where version one is installed and running, put there again each time without running the script. */
+function serverWithOne() {
+  stop();
+  rmSync(root, { recursive: true, force: true });
+  spawnSync('/usr/bin/cp', ['-a', snapshot, root]);
+  spawnSync(join(bin, 'pm2'), ['startOrReload'], { env: { PATH: `${bin}:${process.env.PATH}`, HOOKLINK_ROOT: root, WORK: work } });
+}
+const emptyServer = () => {
+  stop();
+  rmSync(root, { recursive: true, force: true });
+  spawnSync('/usr/bin/cp', ['-a', `${snapshot}-empty`, root]);
+};
+/** Which version answers, on both, or null when neither does. Anything in between is a fault. */
+async function running() {
+  const mcp = await lookup().catch(() => null);
+  const ask = await asks().catch(() => null);
+  if (mcp === null && ask === null) return null;
+  assert.equal(ask, 400);
+  const version = /Waits\. (\w+)/.exec(mcp)?.[1];
+  assert.ok(version, mcp);
+  assert.match(readFileSync(join(root, 'var/www/hooklink/pages/useDebounce.md'), 'utf8'), new RegExp(`Waits\\. ${version}`));
+  return version;
+}
+const withoutSettings = ({ 'etc/hooklink/ask.env': _, ...rest }) => rest;
+
+for (const [where, start] of [['a first install', emptyServer], ['a later install', serverWithOne]]) {
+  test(`${where} that fails or is stopped at any step ends with one whole version, or the next run sees to it`, async (t) => {
+    // One of each to start from, and how many steps there are.
+    cpSync(root, `${snapshot}-empty`, { recursive: true });
+    makeBuild('one');
+    assert.equal(setup().status, 0);
+    rmSync(snapshot, { recursive: true, force: true });
+    spawnSync('/usr/bin/cp', ['-a', root, snapshot]);
+    makeBuild('two');
+    start();
+    const was = withoutSettings(state());
+    const before = await until(async () => (start === serverWithOne ? (await lookup(), await asks(), running()) : null));
+    assert.equal(setup('', { AT: '-1' }).status, 0);
+    const steps = readFileSync(join(work, 'count'), 'utf8').length;
+    const after = withoutSettings(state());
+    delete after['var/www/hooklink'];
+    assert.ok(steps > 50);
+
+    const ways = ['fail', 'TERM', 'KILL', 'HUP', 'KILL', 'INT'];
+    let kept = 0;
+    let went = 0;
+    for (let at = 1; at <= steps; at++) {
+      for (const how of process.env.EVERY ? new Set(ways) : [ways[at % ways.length]]) {
+        const label = `${where}, ${how} at step ${at}`;
+        start();
+        if (before) await until(async () => { await lookup(); await asks(); });
+        makeBuild('two');
+        const run = setup('', { AT: String(at), HOW: how });
+        const step = run.calls.split('\n').filter((line) => !/^(?:deploy)/.test(line))[at - 1];
+        const say = `${label} (${step})\n${run.out}`;
+        try {
+          if (how === 'KILL') {
+            // Nothing could be tidied up. The next run is of a build that doesn't work, so it can only go back, or stay with a version that had been checked.
+            const pending = existsSync(journal) ? readFileSync(journal, 'utf8') : '';
+            const committed = /before-https/.test(pending) || (!pending && existsSync(join(root, 'var/www/hooklink')) && (await until(running)) === 'two');
+            makeBuild('three');
+            rmSync(join(build, 'app/docs/react-hooklink'), { recursive: true });
+            assert.notEqual(setup().status, 0);
+            isTidy();
+            assert.equal(await until(async () => (before || committed ? (await lookup(), await asks(), running()) : running())), committed ? 'two' : before);
+            if (!committed) assert.deepEqual(withoutSettings(state()), was);
+          } else if (run.status === 0) {
+            assert.equal(await until(running), 'two');
+            isTidy();
+            const now = withoutSettings(state());
+            delete now['var/www/hooklink'];
+            assert.deepEqual(now, after);
+            went++;
+          } else {
+            // Over with, and said so. What was there before is there again, unless the new version had been checked and was in use.
+            assert.doesNotMatch(run.out, /NOT everything|does not answer as it should/);
+            isTidy();
+            const version = await until(async () => (before ? (await lookup(), await asks(), running()) : running()));
+            if (version === 'two') assert.doesNotMatch(run.out, /Nothing of this build is in use/);
+            else {
+              assert.equal(version, before);
+              assert.deepEqual(withoutSettings(state()), was);
+            }
+            kept++;
+          }
+          // Whatever happened, a good build installs.
+          if (how === 'KILL' || at % 7 === 0) {
+            makeBuild('four');
+            const next = setup();
+            assert.equal(next.status, 0, next.out);
+            assert.equal(await until(running), 'four');
+            isTidy();
+          }
+        } catch (error) {
+          throw new Error(`${say}\n${error.message}`, { cause: error });
+        }
+      }
+    }
+    assert.ok(kept > 10);
+    t.diagnostic(`${steps} steps: ${kept} went back, ${went} went on`);
+  });
+}
+
+test('a server from before there were releases is taken over, and goes back to that when the new version fails', async () => {
+  // As the first setup.sh left it: a folder and not a link, and files that differ from this version's.
+  makeBuild('zero');
+  spawnSync('/usr/bin/cp', ['-a', join(build, 'app'), join(root, 'var/www/hooklink')]);
+  mkdirSync(join(root, 'etc/hooklink'), { recursive: true });
+  mkdirSync(join(root, 'var/lib/hooklink/backups'), { recursive: true });
+  writeFileSync(join(root, 'etc/nginx/sites-available/hooklink.org'), 'the site as it was');
+  symlinkSync(join(root, 'etc/nginx/sites-available/hooklink.org'), join(root, 'etc/nginx/sites-enabled/hooklink.org'));
+  writeFileSync(join(root, 'etc/nginx/conf.d/hooklink-limits.conf'), 'the limits as they were');
+  spawnSync(join(bin, 'pm2'), ['startOrReload'], { env: { PATH: `${bin}:${process.env.PATH}`, HOOKLINK_ROOT: root, WORK: work } });
+  await until(async () => { await lookup(); await asks(); });
+  assert.equal(await running(), 'zero');
+  const was = state();
+  delete was['etc/hooklink/ask.env'];
+  const app = contents(join(root, 'var/www/hooklink'));
+  makeBuild('one');
+  for (const fail of ['nginx', 'reload', 'pm2']) {
+    const failed = setup(fail);
+    assert.match(failed.out, /That is done and checked/, failed.out);
+    assert.equal(await until(running), 'zero');
+    assert.deepEqual(contents(realpathSync(join(root, 'var/www/hooklink'))), app);
+    const now = withoutSettings(state());
+    for (const name of ['etc/nginx/sites-available/hooklink.org', 'etc/nginx/conf.d/hooklink-limits.conf', 'etc/nginx/sites-enabled/hooklink.org']) assert.equal(now[name], was[name]);
+    assert.equal(now['etc/cron.d/hooklink-ask'], undefined);
+    isTidy();
+  }
+  assert.equal(setup().status, 0);
+  assert.equal(await until(running), 'one');
+});
+
+test('a server that was already broken does not stop a build that repairs it', async () => {
+  makeBuild('one');
+  assert.equal(setup().status, 0);
+  rmSync(join(realpathSync(join(root, 'var/www/hooklink')), 'docs'), { recursive: true });
+  makeBuild('two');
+  const failed = setup('nginx');
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.out, /files are back, but the server does not answer/);
+  assert.equal(setup().status, 0);
+  assert.equal(await until(running), 'two');
+});
+
+test('two setups never run at once', () => {
+  makeBuild('one');
+  mkdirSync(join(root, 'run'), { recursive: true });
+  const done = spawnSync('flock', [join(root, 'run/hooklink-setup.lock'), 'bash', join(build, 'setup.sh')], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, HOOKLINK_ROOT: root, WORK: work } });
+  assert.equal(done.status, 1);
+  assert.match(done.stdout, /Another setup is running/);
+  assert.equal(existsSync(join(root, 'var/www/hooklink')), false);
 });

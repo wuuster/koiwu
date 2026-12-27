@@ -24,7 +24,7 @@ rsync -a --delete hosted/out/ deploy@66.179.208.194:hooklink-setup/
 ssh -t deploy@66.179.208.194 sudo bash hooklink-setup/setup.sh
 ```
 
-The script first checks everything it can and copies the new version beside the old one. If a later step fails, it puts back the files, nginx config and processes that were there before.
+The script first checks everything it can and puts the new version in a folder of its own in `/var/www/hooklink-releases`. `/var/www/hooklink` is a link to the one in use. If a later step fails, or you stop the script or lose the connection, it puts back the files, nginx config and processes that were there before, and says whether they work again. After something it can't act on, such as a power cut, **run it again**: it goes back first, then installs. The version before the current one is kept, and older ones are deleted.
 
 nginx listens publicly; the MCP server only on 127.0.0.1:4310 and the chatbot only on 127.0.0.1:4311, both run by pm2 as `deploy`.
 
@@ -42,7 +42,15 @@ claude mcp add --transport http hooklink https://hooklink.org/mcp
 
 ## Docs chatbot
 
-`POST /ask` takes a question from the website and sends back an answer written by Claude Haiku. The model finds and reads the site's pages with the MCP server's own `find_hook` and `get_page`, at most 4 lookups a question. An answer is sent only once it has passed three checks: it was looked up, its links lead to pages that were read, and each Hooklink name in it is in the docs. Otherwise the visitor is told that the docs don't cover it. The checks can't tell whether a sentence is true, which is what [the 20 questions](#test-it) are for. The code is in [`ask/`](ask).
+`POST /ask` takes a question from the website and sends back an answer written by Claude Haiku. The model finds and reads the site's pages with the MCP server's own `find_hook` and `get_page`, at most 4 lookups a question. An answer is sent only once it has passed these checks, and otherwise the visitor is told that the docs don't cover it:
+
+- It was looked up, and its links and addresses lead to pages that were read.
+- Each Hooklink name and option in it, in code or in a sentence, is in the docs.
+- Each sentence is about something the pages it read are about.
+
+**The checks can't tell whether a sentence is true.** A wrong sentence in the docs' own words, or one about a closely related page, passes. [The 20 questions](#test-it) are for that.
+
+The code is in [`ask/`](ask).
 
 Unlike `/mcp`, **it saves each question and answer**, without the visitor's address, and sends the question to Anthropic. Email addresses, long numbers and what looks like a key are taken out before it is saved.
 
@@ -70,7 +78,7 @@ All in `/etc/hooklink/ask.env`, which a deploy never writes over. Restart `hookl
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `ASK_ENABLED` | `on` | `off` turns the bot off. The website then says it is unavailable. |
-| `ASK_DAILY_CAP_USD` | `off` | The most dollars a day (UTC), such as `2`, and at least `0.10`. The highest price of each reply is set aside before it is asked for, so many questions at once can't pass the cap. What is set aside stays counted if the app crashes. |
+| `ASK_DAILY_CAP_USD` | `off` | The most dollars a day (UTC), such as `2`, and at least `0.10`. The highest price of each reply is set aside before it is asked for, at the higher rate when the prompt could be a long one, so many questions at once can't pass the cap. What is set aside stays counted if the app crashes, or if a reply ends without saying what it cost. |
 | `ASK_LOG` | `on` | Whether to save questions. Spending is counted either way. |
 | `ASK_LOG_DAYS` | `90` | Days before a question is deleted, at most 90. |
 
