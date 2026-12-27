@@ -134,8 +134,7 @@ test('logs are deleted within the 12 months the privacy policy promises', { skip
       writeFileSync(file, 'x');
       spawnSync('touch', ['-d', `${ago} days ago`, file]);
     }
-    const { username } = { username: process.env.USER ?? 'root' };
-    const conf = readFileSync(join(here, 'logrotate.conf'), 'utf8').replaceAll('/var/log/hooklink', dir).replace(/create .*/, `create 0640 ${username}`).replace(/postrotate[\s\S]*?endscript/, '');
+    const conf = readFileSync(join(here, 'logrotate.conf'), 'utf8').replaceAll('/var/log/hooklink', dir).replace(/create .*/, 'nocreate').replace(/postrotate[\s\S]*?endscript/, '');
     writeFileSync(join(dir, 'conf'), conf, { mode: 0o644 });
     const { status, stderr } = spawnSync('logrotate', ['--force', '--state', join(dir, 'state'), join(dir, 'conf')], { encoding: 'utf8' });
     assert.equal(status, 0, stderr);
