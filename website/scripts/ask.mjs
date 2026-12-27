@@ -7,6 +7,7 @@ import { extname, resolve, sep } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium, expect } from '@playwright/test';
 import { build } from 'vite';
+import { parseAnswer } from '../src/askMarkdown.ts';
 
 const dist = resolve('.vite/dist-ask');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
@@ -16,6 +17,8 @@ const ANSWER = [
   '- `text` is the **value**\n- 300 is the wait\n\n',
   'Not <img src=x onerror="window.hacked=1">, [this](javascript:window.hacked=1) or [that](https://evil.example/).',
 ];
+// Three backticks in the middle of a line are not a code block, so the link after them is drawn, and the server checks it.
+const INLINE = 'Not a block: ```\nsee [useThrottle](https://hooklink.github.io/useThrottle/) ``` here.';
 const asked = [];
 const rated = [];
 /** Replies to the next thumbs: a status each, then 204. */
@@ -43,7 +46,7 @@ const server = createServer(async (req, res) => {
       await wait(100);
       return res.destroy();
     }
-    for (const piece of question.question === 'slow' ? Array.from({ length: 100 }, (_, i) => `word${i} `) : ANSWER) {
+    for (const piece of question.question === 'slow' ? Array.from({ length: 100 }, (_, i) => `word${i} `) : question.question === 'inline' ? [INLINE] : ANSWER) {
       if (res.destroyed) return;
       res.write(piece);
       await wait(40);
@@ -121,6 +124,22 @@ try {
 
   await hears('Looking in the docs', 'Use useDebounce. It waits until typing stops. There is a code example. text is the value 300 is the wait Not <img src=x onerror="window.hacked=1">, this or that.');
   console.log('PASS: the answer is announced once, inside the open panel');
+
+  {
+    const other = await open({ width: 1280, height: 800 });
+    await other.start.click();
+    await other.box.fill('inline');
+    await other.box.press('Enter');
+    const drawn = other.panel.locator('[data-hl-role=assistant]');
+    await expect(other.panel.getByRole('button', { name: 'Yes' })).toBeVisible();
+    assert.equal(await drawn.locator('pre').count(), 0);
+    assert.deepEqual(parseAnswer(INLINE).flatMap((block) => block.content).filter((part) => part.type === 'link').map((part) => new URL(part.url).pathname), ['/useThrottle/']);
+    assert.deepEqual(await drawn.locator('a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), ['/useThrottle/']);
+    await other.hears('Looking in the docs', 'Not a block: ``` see useThrottle ``` here.');
+    await other.page.context().close();
+    asked.pop();
+    console.log('PASS: a link between backticks in a line is drawn as the server reads it');
+  }
 
   // A thumb that is not taken can be given again, from the keyboard, without losing the place.
   thumbs.push(503);

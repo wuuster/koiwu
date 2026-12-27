@@ -1,4 +1,5 @@
 // The questions people ask, so the docs can answer more of them, and what each day costs. One SQLite file.
+import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import type { Hold } from './spend';
 
@@ -35,6 +36,43 @@ export interface Filter {
   bots?: boolean;
 }
 
+/** Questions were deleted, but their words could not yet be removed from the file SQLite keeps beside the database. */
+export class StillReadable extends Error {
+  override name = 'StillReadable';
+}
+
+/**
+ * Makes the tables, or brings those of an earlier version up to date. Each step is done once: `user_version` counts them.
+ * To change a table, add a step. Never edit one that has been on the server.
+ */
+const STEPS: Array<(db: DatabaseSync) => void> = [
+  (db) => db.exec(`
+    CREATE TABLE IF NOT EXISTS questions (
+      id TEXT PRIMARY KEY, time TEXT NOT NULL, chat TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL,
+      answered INTEGER NOT NULL, asked_from TEXT NOT NULL, pages TEXT NOT NULL, helpful INTEGER, bot_guess INTEGER NOT NULL,
+      tokens_in INTEGER NOT NULL, tokens_out INTEGER NOT NULL, cost_usd REAL NOT NULL, ms INTEGER NOT NULL, error TEXT
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS questions_time ON questions (time);
+    CREATE TABLE IF NOT EXISTS spend (day TEXT PRIMARY KEY, usd REAL NOT NULL) STRICT;
+  `),
+  (db) => {
+    // Two earlier versions had no step count, and one of them already had this column and a table of holds.
+    const columns = db.prepare('PRAGMA table_info(questions)').all() as Array<{ name: string }>;
+    if (!columns.some(({ name }) => name === 'rejected')) db.exec('ALTER TABLE questions ADD COLUMN rejected TEXT');
+    db.exec(`
+      CREATE TABLE reservations (id TEXT PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) STRICT;
+      CREATE TABLE IF NOT EXISTS holds (id INTEGER PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) STRICT;
+      INSERT INTO reservations (id, day, usd) SELECT 'hold-' || id, day, usd FROM holds;
+      DROP TABLE holds;
+    `);
+  },
+];
+function upgrade(db: DatabaseSync) {
+  const { user_version: done } = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  for (const step of STEPS.slice(done)) step(db);
+  if (done < STEPS.length) db.exec(`PRAGMA user_version = ${STEPS.length}`);
+}
+
 export type QuestionLog = ReturnType<typeof openLog>;
 
 const HOUR = 60 * 60 * 1000;
@@ -56,20 +94,11 @@ export const redact = (text: string) =>
 export function openLog(file: string, now: () => Date = () => new Date()) {
   const db = new DatabaseSync(file);
   db.exec(`
-    PRAGMA journal_mode = WAL;
     PRAGMA busy_timeout = 3000;
+    PRAGMA journal_mode = WAL;
     PRAGMA secure_delete = ON;
-    CREATE TABLE IF NOT EXISTS questions (
-      id TEXT PRIMARY KEY, time TEXT NOT NULL, chat TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL,
-      answered INTEGER NOT NULL, asked_from TEXT NOT NULL, pages TEXT NOT NULL, helpful INTEGER, bot_guess INTEGER NOT NULL,
-      tokens_in INTEGER NOT NULL, tokens_out INTEGER NOT NULL, cost_usd REAL NOT NULL, ms INTEGER NOT NULL, error TEXT, rejected TEXT
-    ) STRICT;
-    CREATE INDEX IF NOT EXISTS questions_time ON questions (time);
-    CREATE TABLE IF NOT EXISTS spend (day TEXT PRIMARY KEY, usd REAL NOT NULL) STRICT;
-    CREATE TABLE IF NOT EXISTS holds (id INTEGER PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) STRICT;
   `);
   const today = () => now().toISOString().slice(0, 10);
-  const add = db.prepare('INSERT INTO spend VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET usd = usd + excluded.usd');
   /** Takes the write lock at the start, so that two processes can't both read a total before either adds to it. */
   const alone = <T>(work: () => T): T => {
     db.exec('BEGIN IMMEDIATE');
@@ -82,11 +111,16 @@ export function openLog(file: string, now: () => Date = () => new Date()) {
       throw error;
     }
   };
-  const sum = (table: 'spend' | 'holds', day: string) => (db.prepare(`SELECT coalesce(sum(usd), 0) AS usd FROM ${table} WHERE day = ?`).get(day) as { usd: number }).usd;
+  alone(() => upgrade(db));
+  const addSpend = db.prepare('INSERT INTO spend (day, usd) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET usd = usd + excluded.usd');
+  const sum = (table: 'spend' | 'reservations', day: string) => (db.prepare(`SELECT coalesce(sum(usd), 0) AS usd FROM ${table} WHERE day = ?`).get(day) as { usd: number }).usd;
 
   return {
     add(entry: Entry) {
-      db.prepare(`INSERT INTO questions VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`).run(
+      db.prepare(`
+        INSERT INTO questions (id, time, chat, question, answer, answered, asked_from, pages, bot_guess, tokens_in, tokens_out, cost_usd, ms, error, rejected)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
         entry.id, now().toISOString(), entry.chat, redact(entry.question), redact(entry.answer), Number(entry.answered), entry.askedFrom,
         JSON.stringify(entry.pages), Number(entry.botGuess), entry.tokensIn, entry.tokensOut, entry.costUsd, Math.round(entry.ms), entry.error ?? null, entry.rejected ?? null,
       );
@@ -100,29 +134,42 @@ export function openLog(file: string, now: () => Date = () => new Date()) {
      */
     reserve(usd: number, cap: number | null): Hold | null {
       const day = today();
-      const id = alone(() => {
-        if (cap !== null && sum('spend', day) + sum('holds', day) + usd > cap) return null;
-        return db.prepare('INSERT INTO holds (day, usd) VALUES (?, ?)').run(day, usd).lastInsertRowid;
+      // Never used twice, so settling an old one again can't touch a newer one.
+      const id = randomUUID();
+      const held = alone(() => {
+        if (cap !== null && sum('spend', day) + sum('reservations', day) + usd > cap) return false;
+        db.prepare('INSERT INTO reservations (id, day, usd) VALUES (?, ?, ?)').run(id, day, usd);
+        return true;
       });
-      if (id === null) return null;
+      if (!held) return null;
+      let settled = false;
       return {
         settle(spent) {
+          if (settled) return;
           alone(() => {
-            if (db.prepare('DELETE FROM holds WHERE id = ?').run(id).changes) add.run(day, spent);
+            if (db.prepare('DELETE FROM reservations WHERE id = ?').run(id).changes) addSpend.run(day, spent);
           });
+          // Only now: when the database was busy, it can be tried again.
+          settled = true;
         },
       };
     },
     /** What today's replies cost, with those still being written, or lost in a crash, at the most they can cost. */
-    spentToday: () => sum('spend', today()) + sum('holds', today()),
+    spentToday: () => sum('spend', today()) + sum('reservations', today()),
     /**
      * Deletes questions before they are `days` old, and says how many. It takes them an hour early, because it runs once
-     * an hour. What is deleted is written over, in the file and in the log SQLite keeps beside it.
+     * an hour. What is deleted is written over in the file, and the log SQLite keeps beside it is emptied. That last part
+     * can't happen while another process is reading an older state, so it is tried again, and `StillReadable` is thrown when
+     * the words may still be in that file. The next run empties it, whether or not it has anything to delete.
      */
-    cleanUp(days: number) {
+    cleanUp(days: number, tries = 1) {
       const { changes } = db.prepare('DELETE FROM questions WHERE time <= ?').run(new Date(now().getTime() - days * DAY + HOUR).toISOString());
-      db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-      return Number(changes);
+      for (let i = 1; ; i++) {
+        const { busy, log } = db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get() as { busy: number; log: number };
+        if (!busy && log <= 0) return Number(changes);
+        if (i >= tries) throw new StillReadable('Deleted questions are still in the write-ahead log.');
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+      }
     },
     list({ since = '', unanswered = false, bots = false }: Filter = {}): Row[] {
       const rows = db
