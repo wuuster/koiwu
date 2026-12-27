@@ -127,6 +127,7 @@ export function App({ route: onServer }: { route?: Route }) {
             <a href={import.meta.env.BASE_URL + 'llms.txt'}>llms.txt</a>
             <Link to="versions">Versions</Link>
             <Link to="contribute">Contribute</Link>
+            <Link to="privacy">Privacy</Link>
             <a href="https://github.com/wuuster/koiwu">Star on GitHub</a>
             <a href={'https://github.com/wuuster/koiwu/' + (site.discussions ? 'discussions' : 'issues')}>
               {site.discussions ? 'GitHub Discussions' : 'GitHub feedback'}
