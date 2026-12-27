@@ -37,6 +37,7 @@ else {
   });
 
   // The limits are tried with the slowest rate nginx has, one a minute, so that how long a test takes can't let one more in.
+  // The free ones get one in two seconds: nginx counts their first one twice until the machine has run for that long.
   // The real rates are read from the files.
   before(async () => {
     chmodSync(dir, 0o755);
@@ -59,7 +60,7 @@ else {
       http {
         access_log ${logs}/other.log;
         client_body_temp_path ${temporary}; proxy_temp_path ${dir}/t1; fastcgi_temp_path ${dir}/t2; uwsgi_temp_path ${dir}/t3; scgi_temp_path ${dir}/t4;
-        ${ours('hooklink-limits.conf').replace(/rate=\w+\/[sm]/g, 'rate=1r/m')}
+        ${ours('hooklink-limits.conf').replace(/zone=(\w+):(\w+) rate=\w+\/[sm]/g, (_, zone, size) => `zone=${zone}:${size} rate=${zone === PREFLIGHT.zone ? '30r/m' : '1r/m'}`)}
         ${ours('hooklink.org.http.conf').replace(/server_name[^;]*;/, (all) => `${all}\n    location = /default { client_max_body_size 64k; proxy_pass http://127.0.0.1:${behind}; }`)}
       }`);
     running = spawn(nginx, ['-c', join(dir, 'nginx.conf'), '-e', join(logs, 'start.log')], { stdio: 'inherit' });
@@ -128,7 +129,7 @@ else {
     assert.deepEqual(rates, Object.fromEntries([...Object.values(LIMITS), PREFLIGHT].map(({ zone, rate }) => [zone, rate])));
     const bursts = Object.fromEntries([...file('hooklink-mcp.conf').matchAll(/^location = (\S+) \{([^]*?)^\}/gm)].map(([, path, inside]) => [path, [...inside.matchAll(/^\s*limit_req zone=(\w+) burst=(\d+) nodelay;/gm)].map(([, zone, burst]) => [zone, Number(burst)])]));
     const { zone, burst } = PREFLIGHT;
-    assert.deepEqual(bursts, Object.fromEntries(Object.entries(LIMITS).map(([path, one]) => [path, [[one.zone, one.burst], ...(path === '/mcp' ? [] : [[zone, burst]])]])));
+    assert.deepEqual(bursts, Object.fromEntries(Object.entries(LIMITS).map(([path, one]) => [path, [...(path === '/mcp' ? [] : [[zone, burst]]), [one.zone, one.burst]]])));
   });
   for (const [path, { burst }] of Object.entries(LIMITS)) {
     test(`exactly ${burst + 1} requests at once get through to ${path}${path === '/mcp' ? '' : ', and asking whether one may be sent does not count'}`, async () => {
