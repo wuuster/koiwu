@@ -136,6 +136,9 @@ describe('what a visitor never sees', () => {
     const { answer } = await ask([LOOK, { text: [`${NOT_COVERED}. The closest is [x](${url('useDebounce')}).`] }]);
     expect(answer.text).toBe(`${NOT_COVERED}, as far as I can tell. The closest page is [useDebounce](${url('useDebounce')}).`);
     for (const words of ["The docs don't cover that.", 'the docs do not cover this', '**The docs don’t cover that**']) expect(isNotCovered(words)).toBe(true);
+    // As the real model once put it. It is a right answer, but not one from the docs, and is counted so.
+    const range = await ask([LOOK, { text: [`The docs don't have a date range picker. The closest is [useDebounce](${url('useDebounce')}), which has no end.`] }]);
+    expect(range.answer).toMatchObject({ answered: false, rejected: null, text: `${NOT_COVERED}, as far as I can tell. The closest page is [useDebounce](${url('useDebounce')}).` });
     expect(isNotCovered('Use useDebounce. The docs don’t cover Angular.')).toBe(false);
   });
 });
@@ -286,7 +289,7 @@ describe('which pages were read', () => {
     const model = scripted([{ calls: [['find_hook', find]] }, { text: [`Use [useInterval](${url('useInterval')}).`] }]);
     const answer = await createAnswerer(model.client, pages)({ question: 'q' }, () => {});
     expect(JSON.stringify(model.requests[1]!.messages)).toContain('did not fit');
-    expect(answer).toMatchObject({ answered: false, rejected: 'bad link', pages: ['useDebounce'] });
+    expect(answer).toMatchObject({ answered: false, rejected: 'no link', pages: ['useDebounce'] });
   });
 
   it('counts a page by its words and not by the line with its address, wherever the cut falls', () => {
@@ -302,6 +305,22 @@ describe('which pages were read', () => {
       expect(text.includes(`## useInterval (`)).toBe(found.some((page) => page.name === 'useInterval'));
     }
     expect([...seen].sort()).toEqual([0, 1, 2]);
+  });
+
+  it('takes out a link that was copied from a page, when it leads to one that was not read', async () => {
+    const pages = PAGES.map((page) => (page.name === 'nextjs' ? { ...page, text: `# nextjs\n\nHooklink works with the Next.js App Router, timers and forms.\n\n- [Timers](${url('useInterval')})` } : page));
+    const say = async (text: string) => {
+      const held: string[] = [];
+      const model = scripted([{ calls: [['get_page', { name: 'nextjs' }]] }, { text: [text] }]);
+      return { ...(await createAnswerer(model.client, pages)({ question: 'q' }, () => {}, { onHeldBack: (said) => held.push(said) })), held };
+    };
+    const own = `[nextjs](${url('nextjs')})`;
+    expect(await say(`It works with the App Router and [timers](${url('useInterval')}#top). See ${own}.`)).toMatchObject({ answered: true, text: `It works with the App Router and timers. See ${own}.`, pages: ['nextjs'], held: [] });
+    // It is no source, so an answer needs another. A page that no page read links to is not taken out, but holds all of it back.
+    expect(await say(`It works with [timers](${url('useInterval')}).`)).toMatchObject({ answered: false, rejected: 'no link' });
+    const unread = `It works with [forms](${url('useForm')}). See ${own}.`;
+    expect(await say(unread)).toMatchObject({ answered: false, rejected: 'bad link', held: [unread] });
+    expect(await say(`It works with timers, ${url('useInterval')}. See ${own}.`)).toMatchObject({ answered: false, rejected: 'bad link' });
   });
 
   it('never shows the mark it uses', () => {
