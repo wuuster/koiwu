@@ -81,6 +81,8 @@ All in `/etc/hooklink/ask.env`, which a deploy never writes over. Restart `hookl
 | `ASK_DAILY_CAP_USD` | `off` | The most dollars a day (UTC), such as `2`, and at least `0.10`. The highest price of each reply is set aside before it is asked for, at the higher rate when the prompt could be a long one, so many questions at once can't pass the cap. What is set aside stays counted if the app crashes, or if a reply ends without saying what it cost. |
 | `ASK_LOG` | `on` | Whether to save questions. Spending is counted either way. |
 | `ASK_LOG_DAYS` | `90` | Days before a question is deleted, at most 90. |
+| `ASK_DB` | `/var/lib/hooklink/questions.db` | The log. A name that isn't a full path is inside `/var/lib/hooklink`. |
+| `ASK_BACKUPS` | `/var/lib/hooklink/backups` | Where the nightly copies go, and where old ones are deleted from. `deploy` must be able to write there. If you move it, delete the copies in the old folder, which nothing looks at any more. |
 
 A value it doesn't know stops the bot from starting, and `pm2 logs hooklink-ask` says why.
 
@@ -90,7 +92,7 @@ A value it doesn't know stops the bot from starting, and `pm2 logs hooklink-ask`
 ssh deploy@66.179.208.194 hooklink-questions --unanswered --last 7d
 ```
 
-`--each` shows the answers, `--cost` the spending and `--help` the rest. The log is `/var/lib/hooklink/questions.db`. A copy is made every night in `/var/lib/hooklink/backups` and deleted after 14 days, so a deleted question can stay in a copy for 14 days more. A job in `/etc/cron.d/hooklink-ask` deletes what is too old every hour, also while the chatbot is stopped. The copies are on the same server: they don't help if the server is lost.
+`--each` shows the answers, `--cost` the spending and `--help` the rest. The log is `/var/lib/hooklink/questions.db`. A copy is made every night in `/var/lib/hooklink/backups` (or `ASK_BACKUPS`) and deleted after 14 days, so a deleted question can stay in a copy for 14 days more. A job in `/etc/cron.d/hooklink-ask` deletes what is too old every hour, also while the chatbot is stopped. The copies are on the same server: they don't help if the server is lost.
 
 ### Test it
 

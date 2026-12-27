@@ -264,12 +264,13 @@ cp "$here/nginx/hooklink-mcp.conf" "$new/etc/mcp.conf"
 cp "$here/nginx/hooklink.org.conf" "$new/etc/site.https"
 cp "$here/nginx/hooklink.org.http.conf" "$new/etc/site.http"
 cp "$here/logrotate.conf" "$new/etc/logrotate"
-if [ -f "$new/app/ask.mjs" ]; then
+# With --mcp-only, the scheduled job and the command already there go with the chatbot there, so they stay as they are.
+if [ "$ask" = yes ]; then
   # The first line runs every hour, also while the chatbot is stopped, because the privacy policy says when questions are gone.
   cat > "$new/etc/cron" <<'CRON'
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 47 * * * * deploy node --disable-warning=ExperimentalWarning /var/www/hooklink/questions.mjs --clean
-17 3 * * * deploy node --disable-warning=ExperimentalWarning /var/www/hooklink/questions.mjs --backup /var/lib/hooklink/backups >/dev/null
+17 3 * * * deploy node --disable-warning=ExperimentalWarning /var/www/hooklink/questions.mjs --backup >/dev/null
 CRON
   cat > "$new/etc/command" <<'RUN'
 #!/bin/sh

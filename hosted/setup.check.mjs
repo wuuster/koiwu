@@ -6,7 +6,7 @@ import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readd
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { after, before, beforeEach, test as run } from 'node:test';
 
 // The server is Linux, and so are the commands the script uses.
@@ -18,6 +18,11 @@ const root = join(work, 'root');
 const bin = join(work, 'bin');
 const build = join(work, 'build');
 const calls = join(work, 'calls');
+/**
+ * Every process a test starts gets these, so that none of them can read this machine's settings, or delete from a real log
+ * or its copies. The stand-in for sudo refuses to run anything without them.
+ */
+const own = { ASK_ENV_FILE: join(root, 'etc/hooklink/ask.env'), ASK_DB: join(root, 'var/lib/hooklink/questions.db'), ASK_BACKUPS: join(root, 'var/lib/hooklink/backups') };
 
 /** The build, with one page of docs and a mark to tell versions apart. */
 function makeBuild(mark, { ask = true } = {}) {
@@ -42,13 +47,28 @@ function makeBuild(mark, { ask = true } = {}) {
 const contents = (dir) =>
   Object.fromEntries(readdirSync(dir, { recursive: true }).map((name) => join(dir, name)).filter((path) => !lstatSync(path).isDirectory()).sort()
     .map((path) => [relative(dir, path), lstatSync(path).isSymbolicLink() ? `-> ${readlinkSync(path)}` : readFileSync(path, 'utf8')]));
+/** Puts a question asked that many days ago in the test's own log. */
+async function saveQuestion(daysAgo, id) {
+  const { openLog } = await import(join(work, 'log.mjs'));
+  mkdirSync(dirname(own.ASK_DB), { recursive: true });
+  const log = openLog(own.ASK_DB, () => new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000));
+  log.add({ id, chat: id, question: 'q', answer: 'a', answered: true, askedFrom: '', pages: [], botGuess: false, tokensIn: 1, tokensOut: 1, costUsd: 0, ms: 1 });
+  log.close();
+}
+async function questionsLeft() {
+  const { openLog } = await import(join(work, 'log.mjs'));
+  const log = openLog(own.ASK_DB);
+  const ids = log.list().map((row) => row.id).sort();
+  log.close();
+  return ids;
+}
 const pidsOf = (name) => { try { return readFileSync(join(work, `pid-${name}`), 'utf8').split('\n').filter(Boolean).map(Number); } catch { return []; } };
 const stop = () => { for (const name of ['hooklink-mcp', 'hooklink-ask']) for (const pid of pidsOf(name)) try { process.kill(pid); } catch { /* it has ended */ } };
 
 function setup(fail = '', env = {}) {
   writeFileSync(calls, '');
   for (const name of ['count', 'reloaded', 'pm2-failed', 'pm2-starts', 'nginx-failed']) rmSync(join(work, name), { force: true });
-  const done = spawnSync('bash', ['-c', 'echo $$ > "$WORK/pid"; exec bash "$0"', join(build, 'setup.sh')], { encoding: 'utf8', timeout: 120_000, env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, HOOKLINK_ROOT: root, HOOKLINK_WAIT: '0.1', FAIL: fail, WORK: work, ...env } });
+  const done = spawnSync('bash', ['-c', 'echo $$ > "$WORK/pid"; exec bash "$0"', join(build, 'setup.sh')], { encoding: 'utf8', timeout: 120_000, env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, HOOKLINK_ROOT: root, HOOKLINK_WAIT: '0.1', FAIL: fail, WORK: work, ...own, ...env } });
   return { status: done.status, out: done.stdout + done.stderr, calls: readFileSync(calls, 'utf8') };
 }
 const lookup = async () => (await fetch('http://127.0.0.1:4310/mcp', { method: 'POST', headers: { connection: 'close' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_page","arguments":{"name":"useDebounce"}}}' })).text();
@@ -72,9 +92,11 @@ before(async () => {
   await esbuild.build({ ...node, entryPoints: [join(here, 'server.ts')], outfile: join(work, 'server.mjs') });
   await esbuild.build({ ...node, entryPoints: [join(here, 'ask', 'main.ts')], outfile: join(work, 'ask.mjs') });
   await esbuild.build({ ...node, entryPoints: [join(here, 'ask', 'questions.ts')], outfile: join(work, 'questions.mjs') });
+  await esbuild.build({ ...node, entryPoints: [join(here, 'ask', 'log.ts')], outfile: join(work, 'log.mjs') });
 
   mkdirSync(bin);
-  // Each command the script runs is a step. At the step a test names, it fails, or the script gets a signal.
+  // Each command the script runs is a step. At the step a test names, by its number or by what it does, it fails, or the
+  // script gets a signal.
   const stand = (name, script) => {
     writeFileSync(join(bin, name), `#!/usr/bin/env bash
 echo "${name} $*" >> "$WORK/calls"
@@ -86,13 +108,15 @@ if [ -n "$AT" ] && { [ -z "$AFTER" ] || [ -e "$WORK/$AFTER" ]; }; then
     kill -s "$HOW" "$(cat "$WORK/pid")"
   fi
 fi
+if [ -n "$ON_CALL" ] && [[ "${name} $*" == $ON_CALL ]]; then kill -s "$HOW" "$(cat "$WORK/pid")"; fi
 ${script}
 `);
     chmodSync(join(bin, name), 0o755);
   };
   for (const name of ['mv', 'cp', 'ln', 'rm', 'mkdir', 'sync', 'curl', 'chmod']) stand(name, `exec ${spawnSync('which', [name], { encoding: 'utf8' }).stdout.trim()} "$@"`);
   stand('id', '[ "$1" = -u ] && echo 0 || echo deploy');
-  stand('sudo', 'shift 3; if [[ " $FAIL " == *" sqlite "* ]] && [ "$1" = node ] && [ "$2" = -e ]; then exit 1; fi; exec "$@"');
+  // Every command that runs as deploy goes through here.
+  stand('sudo', 'shift 3; for path in "$ASK_ENV_FILE" "$ASK_DB" "$ASK_BACKUPS"; do case $path in "${HOOKLINK_ROOT:-unset}"/*) ;; *) echo "A test ran this without files of its own: $*" >&2; exit 97;; esac; done; if [[ " $FAIL " == *" sqlite "* ]] && [ "$1" = node ] && [ "$2" = -e ]; then exit 1; fi; exec "$@"');
   stand('chown', '');
   // There is no user called deploy here, so owners are left out.
   stand('install', 'args=(); while [ $# -gt 0 ]; do case $1 in -o|-g) shift 2;; *) args+=("$1"); shift;; esac; done; exec /usr/bin/install "${args[@]}"');
@@ -134,7 +158,7 @@ ${script}
         if (!existsSync(app + script) || (only && name !== only)) continue;
         await end(name);
         const out = openSync(WORK + '/out-' + name, 'a');
-        const child = spawn(process.execPath, [app + script], { detached: true, stdio: ['ignore', out, out], env: { ...process.env, PORT: port, ASK_DB: HOOKLINK_ROOT + '/var/lib/hooklink/questions.db', ASK_ENV_FILE: HOOKLINK_ROOT + '/etc/hooklink/ask.env' } });
+        const child = spawn(process.execPath, [app + script], { detached: true, stdio: ['ignore', out, out], env: { ...process.env, PORT: port, ASK_DB: HOOKLINK_ROOT + '/var/lib/hooklink/questions.db', ASK_BACKUPS: HOOKLINK_ROOT + '/var/lib/hooklink/backups', ASK_ENV_FILE: HOOKLINK_ROOT + '/etc/hooklink/ask.env' } });
         writeFileSync(WORK + '/pid-' + name, String(child.pid));
         child.unref();
       }
@@ -175,6 +199,8 @@ test('a first install works, and a second one replaces it and keeps the settings
   assert.equal(await asks(), 400);
   assert.ok(existsSync(join(root, 'etc/nginx/sites-enabled/hooklink.org')));
   assert.match(readFileSync(join(root, 'etc/cron.d/hooklink-ask'), 'utf8'), /^\d+ \* \* \* \* deploy .*--clean$/m);
+  // The nightly copy names no folder of its own, so it goes where the hourly cleanup looks.
+  assert.match(readFileSync(join(root, 'etc/cron.d/hooklink-ask'), 'utf8'), /^\d+ \d+ \* \* \* deploy .*questions\.mjs --backup >\/dev\/null$/m);
   assert.match(first.calls, /pm2 save/);
 
   writeFileSync(join(root, 'etc/hooklink/ask.env'), 'ASK_LOG_DAYS=30\n');
@@ -190,9 +216,32 @@ test('a first install works, and a second one replaces it and keeps the settings
   assert.equal(setup().status, 0);
   assert.equal(readdirSync(join(root, 'var/www/hooklink-releases')).length, 2);
   assert.match(await lookup(), /Waits\. three/);
-  // The scheduled command runs from where it was put.
-  const clean = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', join(root, 'var/www/hooklink/questions.mjs'), '--clean'], { encoding: 'utf8', env: { ...process.env, ASK_DB: join(root, 'var/lib/hooklink/questions.db'), ASK_BACKUPS: join(root, 'var/lib/hooklink/backups'), ASK_ENV_FILE: join(root, 'etc/hooklink/ask.env') } });
+  // The scheduled commands run from where they were put, and delete what is too old.
+  const scheduled = (option) => spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', join(root, 'var/www/hooklink/questions.mjs'), option], { encoding: 'utf8', env: { ...process.env, ...own } });
+  await saveQuestion(100, 'old');
+  writeFileSync(join(own.ASK_BACKUPS, 'questions-2000-01-01.db'), '');
+  const clean = scheduled('--clean');
   assert.deepEqual([clean.status, clean.stderr], [0, '']);
+  assert.deepEqual(await questionsLeft(), []);
+  assert.deepEqual(readdirSync(own.ASK_BACKUPS), []);
+  assert.equal(scheduled('--backup').status, 0);
+  assert.equal(readdirSync(own.ASK_BACKUPS).length, 1);
+});
+
+test('setup deletes what is too old by this server’s settings, also from the copies', async () => {
+  makeBuild('one');
+  // A chatbot that never opens the log, so that only setup's own cleanup can have deleted anything.
+  writeFileSync(join(build, 'app/ask.mjs'), "import { readFileSync } from 'node:fs'; import { createServer } from 'node:http'; const release = readFileSync(new URL('./release', import.meta.url), 'utf8').trim(); createServer((req, res) => res.writeHead(400, { 'x-hooklink-release': release }).end('Send a question')).listen(process.env.PORT, '127.0.0.1');");
+  mkdirSync(dirname(own.ASK_ENV_FILE), { recursive: true });
+  writeFileSync(own.ASK_ENV_FILE, 'ASK_LOG_DAYS=30\n');
+  await saveQuestion(40, 'old');
+  await saveQuestion(1, 'new');
+  mkdirSync(own.ASK_BACKUPS, { recursive: true });
+  writeFileSync(join(own.ASK_BACKUPS, 'questions-2000-01-01.db'), '');
+  const done = setup();
+  assert.equal(done.status, 0, done.out);
+  assert.deepEqual(await questionsLeft(), ['new']);
+  assert.deepEqual(readdirSync(own.ASK_BACKUPS), []);
 });
 
 for (const [fail, why] of [['sqlite', /needs Node 22\.13/], ['nginx-before', /has a fault already/], ['no-cron', /cron is not running/]]) {
@@ -274,11 +323,14 @@ test('a chatbot that is new in a build that fails is not left running', async ()
 test('a build without the chatbot leaves the one on the server as it is', async () => {
   makeBuild('one');
   assert.equal(setup().status, 0);
+  // Its scheduled job stays as it is too: the command it runs is the old one.
+  writeFileSync(join(root, 'etc/cron.d/hooklink-ask'), '# the job of the chatbot that is there\n');
   makeBuild('two', { ask: false });
   assert.equal(setup().status, 0);
   assert.match(await lookup(), /Waits\. two/);
   assert.equal(await asks(), 400);
   assert.match(readFileSync(join(root, 'var/www/hooklink/pages/useDebounce.md'), 'utf8'), /Waits\. one/);
+  assert.equal(readFileSync(join(root, 'etc/cron.d/hooklink-ask'), 'utf8'), '# the job of the chatbot that is there\n');
 });
 
 test('a build without the chatbot does not restart it, and does not depend on its health', async () => {
@@ -299,6 +351,34 @@ test('a build without the chatbot does not restart it, and does not depend on it
   assert.match(await lookup(), /Waits\. two/);
   assert.deepEqual(pidsOf('hooklink-ask'), running);
 });
+
+for (const [when, call] of [['as it switches', 'mv -fT */var/www/.hooklink.next */var/www/hooklink'], ['as it restarts the MCP server', 'pm2 startOrReload * --only hooklink-mcp']]) {
+  test(`a build without the chatbot that is cut off ${when} is undone without touching the chatbot`, async () => {
+    makeBuild('one');
+    assert.equal(setup().status, 0);
+    await until(asks);
+    const asking = pidsOf('hooklink-ask');
+    makeBuild('two', { ask: false });
+    // No step is counted: it stops at the command that does this, whichever number that is.
+    const cut = setup('', { ON_CALL: call, HOW: 'KILL' });
+    assert.notEqual(cut.status, 0, cut.out);
+    assert.ok(existsSync(journal));
+    const live = join(root, 'var/www/hooklink/docs/react-hooklink/1.5.0/docs/hooks/useDebounce.md');
+    assert.match(readFileSync(live, 'utf8'), /Waits\. two/);
+    if (call.startsWith('pm2')) assert.match(await until(lookup), /Waits\. two/);
+    assert.deepEqual(pidsOf('hooklink-ask'), asking);
+    // The next run has a build that can't be installed, so all it can do is go back.
+    makeBuild('three', { ask: false });
+    rmSync(join(build, 'app/docs'), { recursive: true });
+    const next = setup();
+    assert.match(next.out, /Going back[^]*That is done and checked[^]*This build has no app\/docs/);
+    assert.match(readFileSync(live, 'utf8'), /Waits\. one/);
+    assert.match(await until(lookup), /Waits\. one/);
+    assert.deepEqual(pidsOf('hooklink-ask'), asking);
+    assert.equal(await asks(), 400);
+    isTidy();
+  });
+}
 
 test('without a certificate, the site stays up over http when the name does not lead here or certbot fails', async () => {
   makeBuild('one');
@@ -326,7 +406,7 @@ function serverWithOne() {
   stop();
   rmSync(root, { recursive: true, force: true });
   spawnSync('/usr/bin/cp', ['-a', snapshot, root]);
-  spawnSync(join(bin, 'pm2'), ['startOrReload'], { env: { PATH: `${bin}:${process.env.PATH}`, HOOKLINK_ROOT: root, WORK: work } });
+  spawnSync(join(bin, 'pm2'), ['startOrReload'], { env: { PATH: `${bin}:${process.env.PATH}`, HOOKLINK_ROOT: root, WORK: work, ...own } });
 }
 const emptyServer = () => {
   stop();
@@ -438,7 +518,7 @@ test('a server from before there were releases is taken over, and goes back to t
   writeFileSync(join(root, 'etc/nginx/sites-available/hooklink.org'), 'the site as it was');
   symlinkSync(join(root, 'etc/nginx/sites-available/hooklink.org'), join(root, 'etc/nginx/sites-enabled/hooklink.org'));
   writeFileSync(join(root, 'etc/nginx/conf.d/hooklink-limits.conf'), 'the limits as they were');
-  spawnSync(join(bin, 'pm2'), ['startOrReload'], { env: { PATH: `${bin}:${process.env.PATH}`, HOOKLINK_ROOT: root, WORK: work } });
+  spawnSync(join(bin, 'pm2'), ['startOrReload'], { env: { PATH: `${bin}:${process.env.PATH}`, HOOKLINK_ROOT: root, WORK: work, ...own } });
   await until(async () => { await lookup(); await asks(); });
   assert.equal(await running(), 'zero');
   const was = state();
@@ -612,7 +692,7 @@ test('a server that was already broken does not stop a build that repairs it', a
 test('two setups never run at once', () => {
   makeBuild('one');
   mkdirSync(join(root, 'run'), { recursive: true });
-  const done = spawnSync('flock', [join(root, 'run/hooklink-setup.lock'), 'bash', join(build, 'setup.sh')], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, HOOKLINK_ROOT: root, WORK: work } });
+  const done = spawnSync('flock', [join(root, 'run/hooklink-setup.lock'), 'bash', join(build, 'setup.sh')], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, HOOKLINK_ROOT: root, WORK: work, ...own } });
   assert.equal(done.status, 1);
   assert.match(done.stdout, /Another setup is running/);
   assert.equal(existsSync(join(root, 'var/www/hooklink')), false);
