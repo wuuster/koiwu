@@ -51,10 +51,12 @@ export const linksIn = (text: string) => partsOf(text).links;
 
 const NOUN = '(?:option|prop|propert(?:y|ie)|param(?:eter)?|argument|method|flag|setting|attribute|hook)s?';
 /** The words around a name that say it is part of Hooklink. */
-const CLAIM_AFTER = new RegExp(`^\\s*(?:[a-z]+\\s+)?${NOUN}\\b`, 'i');
+const CLAIM_AFTER = new RegExp(`^\\s*(?:(?:[a-z]+\\s+)?${NOUN}\\b|,?\\s*(?:as|is|being)\\s+(?:an?|the|its|your|one of the)\\s+(?:[a-z]+\\s+)?(?:option|prop|method|flag|setting|attribute|hook)s?\\b)`, 'i');
 const CLAIM_BEFORE = new RegExp(`\\b${NOUN}\\s*[:,(]?\\s*(?:(?:is|are|called|named|like|such as|for example)\\s+)?(?:the\\s+)?$`, 'i');
 /** The words before a name that say it is the visitor's own. */
 const OWN_BEFORE = /\b(?:your(?:\s+own)?(?:\s+[a-z]+){0,2}|as|into|called|named|variable|state|value)\s+$/i;
+/** The words after a name that say the same: "`query` as your input", "`query` is what was typed". */
+const OWN_AFTER = /^\s*,?\s*(?:(?:as|is|being|holds|for)\s+)?(?:your|the visitor[’']s)\s+(?:own\s+)?[a-z]+|^\s+(?:as|is|holds)\s+(?:(?:an?|the)\s+)?(?:[a-z]+\s+)?(?:inputs?|values?|variables?|state|text|query|term|data|argument|what)\b/i;
 const NAME = /\buse[A-Z]\w*|\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+\b|\b[a-z]+[a-z0-9]*(?:[A-Z][a-z0-9]*)+\b/g;
 const SHELL = /^(?:sh|bash|shell|console|zsh|text|txt|plain|json|jsonc|css|html|yaml|yml|toml|md|markdown|diff|csv)$/;
 
@@ -103,37 +105,93 @@ function namesAreKnown({ spans, blocks, sentences }: ReturnType<typeof partsOf>,
     if (/^use[A-Z]/.test(name) || /^[A-Z]/.test(name)) return real(name) || (/^[A-Z]/.test(name) && !/[a-z]/.test(name));
     if (real(name)) return true;
     if (CLAIM_AFTER.test(after) || CLAIM_BEFORE.test(before)) return false;
-    if (OWN_BEFORE.test(before)) own.add(name);
     return own.has(name);
   };
-  for (const text of sentences) {
-    if (!plain(text)) return false;
-    // In the order they come, so that a name counts from where it is introduced.
-    for (const match of text.matchAll(new RegExp(`⟦(\\d+)⟧|${NAME.source}`, 'g'))) {
-      const name = match[1] === undefined ? match[0] : simple[Number(match[1])];
-      if (name && !mentioned(name, text.slice(0, match.index), text.slice(match.index + match[0].length))) return false;
-    }
-  }
-  return true;
+  const mentions = sentences.flatMap((text) =>
+    [...text.matchAll(new RegExp(`⟦(\\d+)⟧|${NAME.source}`, 'g'))].map((match) => ({
+      name: match[1] === undefined ? match[0] : simple[Number(match[1])],
+      before: text.slice(0, match.index),
+      after: text.slice(match.index + match[0].length),
+    })));
+  // First what is introduced as the visitor's own, because a name may be used before the words that introduce it.
+  for (const { name, before, after } of mentions) if (name && (OWN_BEFORE.test(before) || OWN_AFTER.test(after))) own.add(name);
+  return sentences.every(plain) && mentions.every(({ name, before, after }) => !name || mentioned(name, before, after));
 }
 
-// ---- Topic ----
+// ---- Words ----
 
 /** Words that explain things and say nothing about the subject. */
-const FILLER = words('about above accept action actually after again also always amount another answer apart around automatically available avoid away back because been before behind being below best better between both bring call called can cannot case cause change changes check choose code come comes common component correct could currently default depend depends described different directly does doing done down each easy either else enough ensure even every everything exactly example existing expect explain extra find first follow following from full further general give given gives goes good handle handles happen happens have help helps here hook hooks hooklink however include includes including inside instead into itself just keep keeps kind know large last later least less like likely line list little long longer look looks made main make makes many match mean means might more most much must name need needed needs never next normal nothing often once only optional other otherwise over package page pages part pass passes place plain please point possible provide provides quick rather react ready really reason recommended related relevant require required result results returns right running same save second section see seen separate several should show shows similar simple simply since single small some something sometimes soon specific start starts still stop such sure take takes than that their them then there therefore these they thing things this those three through time together turn under unless until used useful uses using usually value values very want wants well were what whatever when where whether which while whole will with within without work works would wrap write your yourself');
+const FILLER = words('about above accept action actually after again also always amount another answer apart around automatically available avoid away back because been before behind being below best better between both bring call called can cannot case cause change changes check choose code come comes common component correct could currently default depend depends described different directly does doing done down each easy either else enough ensure even every everything exactly example existing expect explain extra find first follow following from full further general give given gives goes good handle handles happen happens have help helps here hook hooks hooklink however include includes including inside instead into itself just keep keeps kind know large last later least less like likely line list little long longer look looks made main make makes many match mean means might more most much must name need needed needs never next normal nothing often once only optional other otherwise over package page pages part pass passes place plain please point possible provide provides quick rather react ready really reason recommended related relevant require required result results returns right running same save second section see seen separate several should show shows similar simple simply since single small some something sometimes soon specific start starts still stop such sure take takes than that their them then there therefore these they thing things this those three through time together turn under unless until used useful uses using usually value values very want wants well were what whatever when where whether which while whole will with within without work works would wrap write your yourself the and for are but not you all any can has had its may now off our out own per set see too two one use via was way who why yet let get got did due how put run her his she him ago few new old top both also onto upon fast faster slow slower long longer short shorter small smaller big bigger large larger early earlier late newest latest oldest fewer wait waits begin begins begun restart anywhere everywhere someone somebody anyone everyone nobody people person user users visitor attach attached flip flips moment while seconds second minute minutes millisecond milliseconds build building built');
 /** Enough of a word to match "debounced" with "debounce" and "typing" with "types". */
 const stem = (word: string) => word.replace(/(?:ations?|ings?|ities|ity|ments?|ies|ied|ers?|ed|es|ly|s|e|y)$/, '').slice(0, 7);
-const subject = (text: string) => [...new Set((text.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((word) => word.length > 3 ? !FILLER.has(word) : /^(?:egg|oil|pan|cup)$/.test(word)).map(stem).filter((word) => word.length > 1))];
+/** The words of a text, cut to their stems. */
+export const vocabularyOf = (text: string) => new Set((text.toLowerCase().match(/\p{L}{2,}/gu) ?? []).map(stem));
+/** The words of a sentence that carry its meaning, in any language. Names are left out: they are checked as names. */
+const subject = (text: string) =>
+  [...new Set((text.replace(new RegExp(NAME.source, 'g'), ' ').toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []).filter((word) => (/^[a-z]+$/.test(word) ? word.length > 2 && !FILLER.has(word) : true)))];
 
-/** Whether each sentence is about something the pages are about. A recipe with a link to a hook under it is not. */
-function isOnTopic({ blocks, sentences }: ReturnType<typeof partsOf>, seen: string): boolean {
-  const vocabulary = new Set((seen.toLowerCase().match(/[a-z]{2,}/g) ?? []).map(stem));
-  const own = new Set(blocks.flatMap(({ text }) => (text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').match(/[A-Za-z]{3,}/g) ?? []).map((word) => stem(word.toLowerCase()))));
-  const prose = sentences.flatMap((text) => text.replace(/⟦\d+⟧/g, ' ').split(/(?<=[.!?:;])\s+|\n/));
+/** What a page calls a part of Hooklink when it isn't written as code: "the turbo option". */
+const PART = '(?:options?|props?|propert(?:y|ies)|param(?:eter)?s?|arguments?|methods?|flags?|settings?|attributes?|modes?|features?|hooks?|components?|plugins?|helpers?)';
+/** Words that say which kind of part, and don't name one. */
+const KIND = words('config configuration callback boolean string number numeric array object function async custom react browser css html first second third last fourth next previous new own single only two three four extra additional built advanced basic main key following same');
+const GIVES = '(?:enabl(?:e|es|ing)|disabl(?:e|es|ing)|activat(?:e|es|ing)|toggl(?:e|es|ing)|turn(?:s|ing)? (?:on|off)|switch(?:es|ing)? (?:on|off)|set(?:s|ting)?|pass(?:es|ing)?|add(?:s|ing)?|us(?:e|es|ing)|support(?:s|ing)?|accept(?:s|ing)?|expos(?:e|es|ing)|offer(?:s|ing)?|tak(?:e|es|ing)|with|(?:has|have)(?!\\s+(?:[a-z]+ed|been|to)\\b))';
+/** Where a word names a part. It has to be on a page that was read. */
+const NAMED = [
+  new RegExp(`\\b([a-z][a-z-]+)\\s+${PART}\\b`, 'gi'),
+  new RegExp(`\\b${PART}\\s*(?:(?:called|named|is|are)\\s+|[:(]\\s*)["“']?([a-z][a-z-]+)`, 'gi'),
+];
+/** Where a word may name a part: "enable turbo", "turbo: on". It has to be a word of the docs. */
+const GIVEN = [
+  new RegExp(`\\b${GIVES}\\s+(?:(?:an?|the|its|to|both|some)\\s+)?["“']?([a-z][a-z-]+)`, 'gi'),
+  /^\s*["“']?([a-z][a-z-]+)["”']?\s*(?::|=|–|—| - )/gi,
+  /\b([a-z][a-z-]+)\s*[:=]\s*(?:true|false|\d)/gi,
+];
+/** What any page about React may say. These words are not strange, but they don't show that a sentence is about a page. */
+const GENERAL = vocabularyOf('app box browser button click component data delay event field file focus form function input keyboard key list menu message number object page parent render request response screen search server setting state string style text timer type typing url variable window');
+/** Blocks that hold words and not code. */
+const PROSE = /^(?:te?xt|plain|md|markdown)$/;
+/** What the words of an answer are held against: the pages that were read, and all of the docs. */
+interface Vocabulary {
+  read: ReadonlySet<string>;
+  docs: ReadonlySet<string>;
+}
+
+/**
+ * Whether each option, prop or feature that a sentence says Hooklink has, in plain words and not as code, is a word of the
+ * pages. It goes by where a word stands, so it needs no list of made-up names.
+ */
+function claimsAreKnown({ sentences }: ReturnType<typeof partsOf>, { read, docs }: Vocabulary): boolean {
+  const all = (claims: readonly RegExp[], vocabulary: ReadonlySet<string>) =>
+    sentences.every((text) => claims.every((claim) => [...text.matchAll(claim)].every(([, word]) =>
+      word!.toLowerCase().split('-').every((part) => part.length < 3 || FILLER.has(part) || KIND.has(part) || vocabulary.has(stem(part))))));
+  return all(NAMED, read) && all(GIVEN, docs);
+}
+
+/**
+ * Whether each sentence is about something the pages are about. A recipe with a link to a hook under it is not, however
+ * short its sentences, and whatever language they are in. Two things are asked of a sentence: that enough of it is words of
+ * the pages that were read, and that no more than a third of it is words the docs never use. A word in another script is
+ * one of those, so an answer in another language is held back: it can't be checked against English pages.
+ */
+function isOnTopic({ spans, blocks, sentences }: ReturnType<typeof partsOf>, seen: string, { read, docs }: Vocabulary): boolean {
+  const comment = /\/\*[\s\S]*?\*\/|(?<![:\w])\/\/.*$/gm;
+  const own = new Set([...blocks.filter(({ lang }) => !PROSE.test(lang)).map(({ text }) => text.replace(comment, '')), ...spans.filter((span) => !/\s/.test(span.trim()))].flatMap((text) => `${text} ${text.replace(/([a-z])([A-Z])/g, '$1 $2')}`.match(/[A-Za-z]{3,}/g) ?? []).map((word) => stem(word.toLowerCase())));
+  const isIn = (vocabulary: ReadonlySet<string>) => (word: string) => vocabulary.has(stem(word)) || own.has(stem(word));
+  // Words are words in a comment, in a block of plain text and between backticks too.
+  const prose = [
+    // A piece of code that is on the page is one of its names.
+    ...sentences.map((text) => text.replace(/⟦(\d+)⟧/g, (_, i: string) => (seen.includes(spans[Number(i)]!) && /[A-Z]/.test(spans[Number(i)]!) ? ` ${spans[Number(i)]!} ` : ' '))),
+    ...blocks.flatMap(({ lang, text }) => (PROSE.test(lang) ? [text] : (text.match(comment) ?? []))),
+    ...spans.filter((span) => /\s/.test(span.trim()) && !seen.includes(span) && !/[(){}[\]=<>;]|^(?:npm|npx|pnpm|yarn|claude|git|node) /.test(span)),
+  ].flatMap((text) => text.replace(BARE, ' ').split(/(?<=[.!?:;])\s+|[。！？；\n]/));
   const every = prose.every((sentence) => {
     const about = subject(sentence);
-    const found = about.filter((word) => vocabulary.has(word) || own.has(word)).length;
-    return about.length < 2 || (found > 0 && (about.length < 4 || found / about.length >= 0.4));
+    // A name has been checked to be on the pages, so it counts for the sentence it is in.
+    const named = NAME.test(sentence) ? 1 : 0;
+    NAME.lastIndex = 0;
+    const found = about.filter(isIn(read)).length + named;
+    const strange = about.filter((word) => !isIn(docs)(word)).length;
+    return (strange === 0 || strange * 3 <= about.length) && (about.length < 2 || (found > 0 && (about.length < 4 || found / (about.length + named) >= 0.4)));
   });
   /** Code whose names are nearly all on the page, such as a lint rule's right and wrong lines. */
   const fromPage = (text: string) => {
@@ -147,8 +205,9 @@ function isOnTopic({ blocks, sentences }: ReturnType<typeof partsOf>, seen: stri
 /**
  * What is wrong with an answer, or null. `read` holds each page the lookups returned, and `seen` the words they returned.
  * `exists` says whether the docs have a page by a name, so an answer may point to a hook it did not read about.
+ * `docs` holds the words of all the pages, for an answer to put things in.
  */
-export function whatIsWrong(text: string, read: readonly SitePage[], seen: string, exists: (name: string) => boolean): Rejection | null {
+export function whatIsWrong(text: string, read: readonly SitePage[], seen: string, exists: (name: string) => boolean, docs: ReadonlySet<string> = new Set()): Rejection | null {
   if (!text.trim()) return 'empty';
   if (!read.length) return 'no lookup';
   const parts = partsOf(text);
@@ -158,6 +217,9 @@ export function whatIsWrong(text: string, read: readonly SitePage[], seen: strin
   const bare = [...parts.sentences, ...parts.spans].flatMap((words) => words.match(BARE) ?? []).map((url) => url.replace(/[.,;:!?]+$/, ''));
   if (!bare.every((url) => isRead(url) || (/^https:/i.test(url) && !url.startsWith(new URL(read[0]!.url).origin) && seen.includes(url)))) return 'bad link';
   if (!parts.links.length) return 'no link';
+  const ofPages = vocabularyOf(seen);
+  const vocabulary = { read: ofPages, docs: new Set([...docs, ...ofPages, ...GENERAL]) };
   if (!namesAreKnown(parts, seen, exists)) return 'unknown name';
-  return isOnTopic(parts, seen) ? null : 'off topic';
+  if (!isOnTopic(parts, seen, vocabulary)) return 'off topic';
+  return claimsAreKnown(parts, vocabulary) ? null : 'unknown name';
 }
