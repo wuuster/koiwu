@@ -118,6 +118,60 @@ function namesAreKnown({ spans, blocks, sentences }: ReturnType<typeof partsOf>,
   return sentences.every(plain) && mentions.every(({ name, before, after }) => !name || mentioned(name, before, after));
 }
 
+// ---- Commands ----
+// A command is copied and run, so it has to be one the pages give, word for word, or an install of packages they name.
+
+/** Blocks in which every line is a command. */
+const SHELLS = /^(?:sh|bash|shell|console|zsh|fish|cmd|bat|powershell|ps1)$/;
+/** How a command starts, where nothing else says that a line is one. */
+const COMMAND = /^(?:\$\s|(?:sudo|npm|npx|pnpm|yarn|bun|bunx|node|deno|git|claude|codex|curl|wget|bash|sh|zsh|rm|cp|mv|chmod|echo|eval|brew|pip|hooklink(?:-[a-z]+)*)(?=\s))/;
+/** An install or a run of a package, wherever it is written: in code, in a comment or in a sentence. */
+const RUNS = /(?<![\w-])(?:(?:npm|pnpm|yarn|bun)[ \t]+(?:install|i|add)|npx|bunx|(?:pnpm|yarn)[ \t]+dlx)((?:[ \t]+[^\s`'"()<>,;|&]+)+)/g;
+/** Words that can follow "npm install" in a sentence without naming a package. */
+const NOT_A_PACKAGE = words('it them the this that these a an your to and or then command commands step first');
+
+/** One spelling for a command: the package managers say the same things in other words. */
+const commandOf = (line: string) =>
+  line
+    .trim()
+    .replace(/^\$\s+/, '')
+    .replace(/(^|\s)#.*$/, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/^(?:(?:npm|pnpm|bun) (?:install|i|add)|yarn add)(?= |$)/, 'npm install')
+    .replace(/^(?:bunx|(?:pnpm|yarn) dlx)(?= )/, 'npx')
+    .replace(/^(npm install.*) -D(?= |$)/, '$1 --save-dev');
+
+/** The commands the pages give: each line of their code blocks, and each piece of code in a sentence. */
+const commandsOn = (seen: string) =>
+  new Set([...seen.matchAll(/```[^\n]*\n([\s\S]*?)```|`([^`\n]+)`/g)].flatMap(([, block, span]) => (block ?? span!).split('\n')).map(commandOf).filter(Boolean));
+
+function commandsAreKnown(answer: string, { spans, blocks }: ReturnType<typeof partsOf>, seen: string): boolean {
+  const given = commandsOn(seen);
+  const onPages = new Set([...given].flatMap((command) => /^(?:npm install|npx) (.*)$/.exec(command)?.[1]!.split(' ') ?? []));
+  const isPackage = (token: string) => {
+    const name = token.replace(/(?<=.)@[\w.^~-]+$/, '');
+    // The whole name: "@koiwu/react" is not a package because "@koiwu/react-hooklink" is.
+    return name === 'react' || name === 'react-dom' || onPages.has(name) || (name.startsWith('@koiwu/') && new RegExp(`${literal(name)}(?![\\w-])`).test(seen));
+  };
+  const known = (command: string) => {
+    if (!command || given.has(command)) return true;
+    // Several packages in one install, each of them one the pages name.
+    const install = /^npm install (.+)$/.exec(command)?.[1]!.split(' ');
+    return !!install && install.every((token) => token === '--save-dev' || token === '--save' || isPackage(token));
+  };
+  for (const [, rest] of answer.matchAll(RUNS)) {
+    const first = rest!.trim().split(/[ \t]+/).find((token) => !token.startsWith('-'))?.replace(/[.:!?*_]+$/, '');
+    if (first && !NOT_A_PACKAGE.has(first.toLowerCase()) && !isPackage(first)) return false;
+  }
+  const lines = blocks.flatMap(({ lang, text }) => {
+    const all = text.replace(/\\\r?\n\s*/g, ' ').split('\n');
+    if (SHELLS.test(lang)) return all;
+    return lang === '' || PROSE.test(lang) ? all.filter((line) => COMMAND.test(line.trim())) : [];
+  });
+  return [...lines, ...spans.filter((span) => COMMAND.test(span.trim()))].every((line) => commandOf(line).split(' && ').every(known));
+}
+
 // ---- Words ----
 
 /** Words that explain things and say nothing about the subject. */
@@ -215,11 +269,15 @@ export function whatIsWrong(text: string, read: readonly SitePage[], seen: strin
   if (!parts.links.every(isRead)) return 'bad link';
   // An address that is not a link is still an address someone may follow. One the page itself gives is fine.
   const bare = [...parts.sentences, ...parts.spans].flatMap((words) => words.match(BARE) ?? []).map((url) => url.replace(/[.,;:!?]+$/, ''));
-  if (!bare.every((url) => isRead(url) || (/^https:/i.test(url) && !url.startsWith(new URL(read[0]!.url).origin) && seen.includes(url)))) return 'bad link';
+  const allowed = (url: string) => isRead(url) || (/^https:/i.test(url) && !url.startsWith(new URL(read[0]!.url).origin) && seen.includes(url));
+  if (!bare.every(allowed)) return 'bad link';
+  // In code as well. An example may use an address that is there to stand for the visitor's own.
+  const inCode = parts.blocks.flatMap(({ text }) => text.match(/\bhttps?:\/\/[^\s)<>\]"'`]+/gi) ?? []).map((url) => url.replace(/[.,;:!?]+$/, ''));
+  if (!inCode.every((url) => allowed(url) || /^https?:\/\/(?:[\w-]+\.)?(?:example\.(?:com|org)|localhost)(?=[:/?#]|$)/i.test(url))) return 'bad link';
   if (!parts.links.length) return 'no link';
   const ofPages = vocabularyOf(seen);
   const vocabulary = { read: ofPages, docs: new Set([...docs, ...ofPages, ...GENERAL]) };
-  if (!namesAreKnown(parts, seen, exists)) return 'unknown name';
+  if (!namesAreKnown(parts, seen, exists) || !commandsAreKnown(text, parts, seen)) return 'unknown name';
   if (!isOnTopic(parts, seen, vocabulary)) return 'off topic';
   return claimsAreKnown(parts, vocabulary) ? null : 'unknown name';
 }
