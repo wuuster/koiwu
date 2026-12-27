@@ -114,7 +114,10 @@ else {
   test('any other visit is logged, in the files logrotate looks after', async () => {
     const response = await fetch(`${base}/useDebounce/`, { redirect: 'manual' });
     assert.equal(response.headers.get('location'), 'https://hooklink.github.io/useDebounce/');
-    assert.match(readFileSync(join(logs, 'access.log'), 'utf8'), /127\.0\.0\.1 .*useDebounce/);
+    // nginx writes the line after it has sent the reply.
+    const written = () => /127\.0\.0\.1 .*useDebounce/.test(readFileSync(join(logs, 'access.log'), 'utf8'));
+    for (let i = 0; i < 50 && !written(); i++) await new Promise((done) => setTimeout(done, 50));
+    assert.ok(written());
   });
 }
 
