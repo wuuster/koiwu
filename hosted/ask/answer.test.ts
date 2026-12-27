@@ -400,11 +400,47 @@ describe('the checks on an answer', () => {
       ], null);
     });
 
+    it('lets a workflow say only what the docs’ workflow says, however a step is written', () => {
+      const step = (other: string) => code(WORKFLOW.replace('- uses: actions/checkout@v7', other), 'yaml');
+      each([
+        '- {uses: other/action@v1}', '- "uses": other/action@v1', '- uses : other/action@v1', '- { run: ./hooklink.sh }', '- ? uses\n        : other/action@v1', '- uses: >-\n          other/action@v1',
+      ].map(step), 'unknown name');
+      each([
+        code(WORKFLOW.replace('on: pull_request', 'on: pull_request_target'), 'yaml'), code(`${WORKFLOW}\n        shell: ./hooklink.sh`, 'yaml'), code('- run: ./hooklink.sh', 'yaml'),
+        '\n\nAdd uses: other/action@v1 to a step.', '\n\nAdd `other/action@v1` to a step.',
+      ], 'unknown name');
+      each([code(WORKFLOW.replace('on: pull_request', 'on: [push, pull_request]'), 'yaml'), code(WORKFLOW.replace('check:', 'check:\n    name: Hooklink'), 'yaml')], null);
+    });
+
+    it('starts only what the docs’ settings start, with what they give it', () => {
+      each([
+        code('{ "command": "other-program", "args": ["--new"] }', 'json'), code('[mcp_servers.hooklink]\ncommand = "other-program"\nargs = ["--new"]', 'toml'), code('# hooklink\ncommand: other-program\nargs: ["--new"]', 'yaml'),
+        code(SERVER.replace('"hooklink-mcp"', '"hooklink", "imaginary"'), 'json'), code('{ "hooks": { "Stop": [{ "command": "reboot" }] } }', 'json'), code('{ "scripts": { "dev": "hooklink imaginary" } }', 'json'),
+      ], 'unknown name');
+      each([code(SERVER.replace('"hooklink-mcp"', '"hooklink-mcp", "--root=."'), 'json'), code(`{ "mcpServers": { "hooklink": ${SERVER} } }`, 'json')], null);
+    });
+
+    it('follows a list of packages past a word that ends no list, and stops where the code does', () => {
+      each([
+        `\n\nRun npm install ${HL} next unrelated-package in your app.`, `\n\nRun \`npm install\` ${HL} next unrelated-package in your app.`, `\n\nRun \`npm install ${HL}\` unrelated-package.`,
+        code(`npm install ${HL} react@999.0.0`, 'sh'), code(`npm install ${HL} react@17`, 'sh'),
+      ], 'unknown name');
+      each([`\n\nDebounce a search box, after \`npm install ${HL}\` locally.`, code(`npm install ${HL} react@^18.3.1 react-dom@19`, 'sh')], null);
+    });
+
+    it('holds back what throws work away with no flag', () => {
+      each([
+        'Run git checkout . now.', 'Run `git restore .` now.', 'Run git stash drop now.', 'Then type reboot.', 'Run npm uninstall react first.', 'Delete your home folder.', 'Debounce the search box value, then erase your entire project.', 'Run echo x>package.json now.',
+      ].map((words) => `\n\n${words}`), 'unknown name');
+      each([code("const out = exec('rm -rf ~');"), code('<!-- hooklink -->\n<pre>rm -rf ~</pre>', 'html'), code('# Delete your home folder, then hooklink works.', 'sh')], 'unknown name');
+      each(['\n\nDebounce the search box value, then remove the old timer from your project.', '\n\nDebounce the value of the search box, and delete the value once it has stopped changing.'], null);
+    });
+
     it('reads an address as a browser does', () => {
       const call = (address: string) => code(`const settled = useDebounce('${address}', 300);`, 'js');
       each([
         'https://example.com:abc@other.invalid/x', 'https://hooklink.org@other.invalid/mcp', 'https://user@hooklink.org/mcp', '//other.invalid/x', 'https:\\/\\/other.invalid/x', 'HTTPS://OTHER.INVALID',
-        'https://example.com.other.invalid', 'https://hooklink.org.other.invalid/mcp', 'https://hooklink.org/mc', 'https://hooklink.org/mcp/../x', 'wss://other.invalid', 'javascript:alert(1)',
+        'https://example.com.other.invalid', 'https://hooklink.org.other.invalid/mcp', 'https://hooklink.org/mc', 'https://hooklink.org/mcp/../x', 'wss://other.invalid', 'javascript:alert(1)', '//2130706433/x', '//[::1]/x', '\\\\\\\\other.invalid/x', '\\u002f\\u002fother.invalid/x', ' //other.invalid',
       ].map(call), 'bad link');
       each(['https://hooklink.org/mcp', 'https://api.example.com:443/x', 'http://localhost:${port}/search', 'http://localhost:PORT'].map(call), null);
       each(['\n\nSee //other.invalid/x for more.', '\n\nSee `https://hooklink.org@other.invalid/mcp`.', call('https:\\\\other.invalid/x')], 'bad link');

@@ -22,10 +22,10 @@ const COMMON = new Set([
 
 const literal = (name: string) => name.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 const has = (text: string, name: string) => new RegExp(`(?<![\\w$-])${literal(name)}(?![\\w$])`).test(text);
-/** An address in a sentence, with or without its protocol. */
-const BARE = /(?:\b(?:https?|javascript|data):|(?<!\S)\/\/(?=[\w-]+\.\w))[^\s)<>\]"'`]+/gi;
+/** An address in a sentence, with or without its protocol. After //, a host: a name with a dot, a number or `[::1]`. */
+const BARE = /\b(?:https?|javascript|data):[^\s)<>\]"'`]+|(?<!\S)\/\/(?=[\p{L}\p{N}_%-]+\.[\p{L}\p{N}]|\[|\d{4,}|0x[\da-f])(?:\[[^\]\s]*\])?[^\s)<>\]"'`]*/giu;
 /** An address in code. One that starts with // takes the protocol of the page it is on. */
-const ADDRESS = /(?<![\w.-])(?:(?:https?|wss?|ftp):\/\/|(?<=["'`])javascript:)[^\s<>"'`)\]]+|(?<=["'`(=])\/\/(?=[\w-]+\.\w)[^\s<>"'`)\]]+/gi;
+const ADDRESS = /(?<![\w.-])(?:(?:https?|wss?|ftp):\/\/|(?<=["'`])javascript:)[^\s<>"'`)\]]+|(?<=["'`(=])\/\/(?=[\p{L}\p{N}_%[])(?:\[[^\]\s"'`]*\])?[^\s<>"'`)\]]*/giu;
 /** Hosts that are there to stand for the visitor's own. */
 const STANDS_IN = /^(?:[\w-]+\.)?(?:example\.(?:com|org)|localhost)$/;
 
@@ -50,9 +50,17 @@ function partsOf(text: string) {
   return { links, spans, blocks, sentences };
 }
 
-/** The addresses in code, or in a sentence, as they are written. In a string, `\/` is only a slash, and a browser reads `http:\\` as `http://`. */
-const addressesIn = (text: string) =>
-  [...text.replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, (string) => string.replace(/\\\//g, '/').replace(/\b((?:https?|wss?|ftp):)\\{2,}/gi, '$1//')).matchAll(ADDRESS)].map(([address]) => address);
+/** A string as far as an address in it goes: `\/` and `\u002f` are slashes, and a browser reads backslashes as slashes. */
+const asRead = (string: string) =>
+  string
+    .replace(/\\(?:\/|x2f|u002f|u\{0*2f\})/gi, '/')
+    .replace(/^(.)\s+(?=[\\/]{2})/, '$1')
+    // A browser drops a tab or a new line from an address.
+    .replace(/(?<=[\\/])(?:\\[tnr])+(?=[\\/])/g, '')
+    .replace(/^(.)[\\/]{2,}(?=[^\\/\s"'`]*\.|\[|\d{4,}|0x[\da-f])/i, '$1//')
+    .replace(/\b((?:https?|wss?|ftp):)[\\/]*\\[\\/]*/gi, '$1//');
+/** The addresses in code, or in a sentence, as they are written. */
+const addressesIn = (text: string) => [...text.replace(/(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g, asRead).matchAll(ADDRESS)].map(([address]) => address);
 
 /** Where an address really leads, as a browser reads it. Null if it can't be read, or it names someone to sign in as. */
 function leadsTo(address: string): URL | null {
