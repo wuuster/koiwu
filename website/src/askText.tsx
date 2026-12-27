@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
+import { type Inline, parseAnswer } from './askMarkdown';
 import { isHookName } from './catalog';
 import { Code } from './Code';
 import { isComponentName } from './components';
@@ -13,45 +14,35 @@ function siteLink(url: string) {
   return isHookName(name) || isGuideName(name) || isComponentName(name) ? name : undefined;
 }
 
-function inline(text: string, onLeave: () => void): ReactNode[] {
-  return text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\([^)\s]+\))/g).map((part, i) => {
-    if (i % 2 === 0) return part;
-    if (part.startsWith('`')) return <code key={i}>{part.slice(1, -1)}</code>;
-    if (part.startsWith('**')) return <strong key={i}>{inline(part.slice(2, -2), onLeave)}</strong>;
-    const [, label = '', url = ''] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part) ?? [];
-    const to = siteLink(url);
-    const words = <Fragment key={i}>{inline(label, onLeave)}</Fragment>;
-    return to ? <Link key={i} to={to} onClick={onLeave}>{words}</Link> : words;
+/** Draws the parts of a line. `onLeave` runs when someone follows a link. */
+const drawn = (parts: Inline[], onLeave: () => void): ReactNode[] =>
+  parts.map((part, i) => {
+    if (part.type === 'text') return part.text;
+    if (part.type === 'code') return <code key={i}>{part.text}</code>;
+    if (part.type === 'strong') return <strong key={i}>{drawn(part.content, onLeave)}</strong>;
+    const to = siteLink(part.url);
+    const words = drawn(part.content, onLeave);
+    return to ? <Link key={i} to={to} onClick={onLeave}>{words}</Link> : <Fragment key={i}>{words}</Fragment>;
   });
-}
 
 /**
- * The little Markdown an answer uses: paragraphs, lists, bold, code and links to this site. Anything else, HTML
- * included, is shown as the text it is. `onLeave` runs when someone follows a link.
+ * An answer, from the same `parseAnswer` that the server checks it with. HTML is shown as the text it is. `onLeave` runs
+ * when someone follows a link.
  */
-export function AnswerText({ text, onLeave }: { text: string; onLeave: () => void }) {
-  // Every other piece is what stood between two fences. An answer still arriving may have one that is not closed yet.
-  return text.split(/^```/m).map((piece, i) => {
-    if (i % 2) return <Code key={i} code={piece.replace(/^[^\n]*\n?/, '').trimEnd()} />;
-    return piece.split(/\n{2,}/).filter((block) => block.trim()).map((block, j) => {
-      const lines = block.trim().split('\n');
-      const key = `${i}-${j}`;
-      const bullets = lines.every((line) => /^\s*[-*] /.test(line));
-      if (bullets || lines.every((line) => /^\s*\d+[.)] /.test(line))) {
-        const List = bullets ? 'ul' : 'ol';
-        return <List key={key}>{lines.map((line, k) => <li key={k}>{inline(line.replace(/^\s*(?:[-*]|\d+[.)]) /, ''), onLeave)}</li>)}</List>;
-      }
-      return <p key={key}>{inline(block.trim().replace(/^#{1,6} /, ''), onLeave)}</p>;
-    });
+export const AnswerText = ({ text, onLeave }: { text: string; onLeave: () => void }) =>
+  parseAnswer(text).map((block, i) => {
+    if (block.type === 'code') return <Code key={i} code={block.text} />;
+    if (block.type === 'paragraph') return <p key={i}>{drawn(block.content, onLeave)}</p>;
+    const List = block.ordered ? 'ol' : 'ul';
+    return <List key={i}>{block.items.map((item, j) => <li key={j}>{drawn(item, onLeave)}</li>)}</List>;
   });
-}
+
+const words = (parts: Inline[]): string => parts.map((part) => ('content' in part ? words(part.content) : part.text)).join('');
 
 /** An answer as it is read out: links by their words, and no code, which is there to read on the page. */
 export const spoken = (text: string) =>
-  text
-    .replace(/```[^\n]*\n[\s\S]*?(?:```|$)/g, 'There is a code example.\n')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/^[-*] /gm, '')
-    .replace(/[`*]/g, '')
+  parseAnswer(text)
+    .map((block) => (block.type === 'code' ? 'There is a code example.' : block.type === 'list' ? block.items.map(words).join('\n') : words(block.content)))
+    .join('\n')
     .replace(/\s+/g, ' ')
     .trim();
