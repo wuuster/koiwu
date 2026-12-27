@@ -93,6 +93,8 @@ writeFileSync('.generated/updated.json', JSON.stringify({ site: changed('.'), ui
 
 // What each core export does on a server and in React Native, from the spec the package ships, for the guides on each.
 const spec = JSON.parse(readFileSync('../react-hooklink/docs/spec.json', 'utf8'));
+// The signature of every core export and type, for the API part of its page. The package's type file only points to others.
+writeFileSync('.generated/signatures.json', JSON.stringify(Object.fromEntries(spec.exports.map((item) => [item.name, item.signature.replaceAll('react.', '')]))));
 const atRuntime = spec.exports.filter((item) => item.serverRendering);
 writeFileSync('.generated/server.json', JSON.stringify(atRuntime.map((item) => [item.name, item.serverRendering])));
 const inNative = (status) => atRuntime.filter((item) => item.platforms?.reactNative.status === status);
@@ -103,3 +105,27 @@ writeFileSync('.generated/native.json', JSON.stringify({
     web: inNative('web-only').map((item) => item.name),
   },
 }));
+
+// What each package's spec says about the exports that have a page: where they work, and the mistakes they invite.
+// Read from the spec rather than written on the page, so a page can't say something the package doesn't.
+const facts = {};
+for (const dir of ['react-hooklink', 'react-hooklink-ui', 'react-hooklink-data', 'react-hooklink-ai']) {
+  const { exports } = JSON.parse(readFileSync(`../${dir}/docs/spec.json`, 'utf8'));
+  for (const item of exports) {
+    if (!item.serverRendering || facts[item.name]) continue;
+    const { status, note } = item.platforms.reactNative;
+    facts[item.name] = {
+      package: dir,
+      status: item.status,
+      client: !!item.client,
+      server: item.serverRendering,
+      native: status,
+      ...(note ? { nativeNote: note } : {}),
+      ...(item.role ? { role: item.role } : {}),
+      ...(item.keyboard ? { keyboard: item.keyboard } : {}),
+      ...(item.sensitive.length ? { sensitive: item.sensitive.map((entry) => entry.note) } : {}),
+      ...(item.traps.length ? { traps: item.traps.map((trap) => [trap.text, ...(trap.rule ? [trap.rule.replace('hooklink/', '')] : [])]) } : {}),
+    };
+  }
+}
+writeFileSync('.generated/facts.json', JSON.stringify(facts));

@@ -127,7 +127,7 @@ export const aiGuides: Record<AiGuideName, Guide> = {
       { type: 'links', pages: tools },
       { type: 'h', text: 'Docs for agents' },
       { type: 'p', text: 'The same package serves Hooklink’s docs to coding agents: a local MCP server for the versions you installed, a hosted one at hooklink.org/mcp with nothing to install, and a command line for scripts.' },
-      { type: 'links', pages: ['mcp-server', 'hosted-mcp', 'command-line'] },
+      { type: 'links', pages: ['hooklink-init', 'mcp-server', 'hosted-mcp', 'command-line', 'claude-code-plugin'] },
       { type: 'h', text: 'Works with any model' },
       { type: 'p', text: 'Every piece takes text you already have, or a function you write that calls your model: the Anthropic SDK, the OpenAI SDK, a local model or your own server. With the Vercel AI SDK, `fromAISDK` turns `useChat` messages into what `MessageList` shows, without Hooklink depending on the SDK.' },
       { type: 'h', text: 'Install' },
