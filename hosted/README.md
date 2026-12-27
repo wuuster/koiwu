@@ -14,7 +14,7 @@ npm run build --workspace website
 node hosted/build.mjs
 ```
 
-The chatbot answers from the site's own pages, so build the released site first. `node hosted/build.mjs --mcp-only` leaves the chatbot out.
+The chatbot answers from the site's own pages, so build the released site first. `node hosted/build.mjs --mcp-only` leaves the chatbot out: one already on the server is not restarted, and its health doesn't decide whether the update stays. A full deploy needs `cron` running, which is what deletes old questions.
 
 ```bash
 rsync -a --delete hosted/out/ deploy@66.179.208.194:hooklink-setup/
@@ -45,6 +45,7 @@ claude mcp add --transport http hooklink https://hooklink.org/mcp
 `POST /ask` takes a question from the website and sends back an answer written by Claude Haiku. The model finds and reads the site's pages with the MCP server's own `find_hook` and `get_page`, at most 4 lookups a question. An answer is sent only once it has passed these checks, and otherwise the visitor is told that the docs don't cover it:
 
 - It was looked up, and its links and addresses lead to pages that were read.
+- Each command in it is one a page gives, word for word, or an install of packages the pages name. A CI workflow is made of the docs' own lines (its name, trigger, Node version and source folder may differ), and a server in a settings file starts only what the docs' settings start. An address in its code is one the pages give, or a stand-in such as `example.com`.
 - Each Hooklink name and option in it, in code or in a sentence, is in the docs. "The turbo option" is one too, without being written as code.
 - Each sentence is about something the pages it read are about, and at most a third of its words are ones the docs never use. An answer that isn't in English can't be checked, so it is held back.
 
@@ -78,7 +79,7 @@ All in `/etc/hooklink/ask.env`, which a deploy never writes over. Restart `hookl
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `ASK_ENABLED` | `on` | `off` turns the bot off. The website then says it is unavailable. |
-| `ASK_DAILY_CAP_USD` | `off` | The most dollars a day (UTC), such as `2`, and at least `0.10`. The highest price of each reply is set aside before it is asked for, at the higher rate when the prompt could be a long one, so many questions at once can't pass the cap. What is set aside stays counted if the app crashes, or if a reply ends without saying what it cost. |
+| `ASK_DAILY_CAP_USD` | `2` | The most dollars a day (UTC), at least `0.10`. Only the word `off` removes the cap. The highest price of each reply is set aside before it is asked for, at the higher rate when the prompt could be a long one, so many questions at once can't pass the cap. What is set aside stays counted if the app crashes, or if a reply ends without saying what it cost. |
 | `ASK_LOG` | `on` | Whether to save questions. Spending is counted either way. |
 | `ASK_LOG_DAYS` | `90` | Days before a question is deleted, at most 90. |
 | `ASK_DB` | `/var/lib/hooklink/questions.db` | The log. A name that isn't a full path is inside `/var/lib/hooklink`. |
@@ -92,7 +93,7 @@ A value it doesn't know stops the bot from starting, and `pm2 logs hooklink-ask`
 ssh deploy@66.179.208.194 hooklink-questions --unanswered --last 7d
 ```
 
-`--each` shows the answers, `--cost` the spending and `--help` the rest. The log is `/var/lib/hooklink/questions.db`. A copy is made every night in `/var/lib/hooklink/backups` (or `ASK_BACKUPS`) and deleted after 14 days, so a deleted question can stay in a copy for 14 days more. A job in `/etc/cron.d/hooklink-ask` deletes what is too old every hour, also while the chatbot is stopped. The copies are on the same server: they don't help if the server is lost.
+`--each` shows the answers, `--cost` the spending and `--help` the rest. The log is `/var/lib/hooklink/questions.db`. A copy is made every night in `/var/lib/hooklink/backups` (or `ASK_BACKUPS`) and deleted within 14 days, so a deleted question can stay in a copy for 14 days more. A job in `/etc/cron.d/hooklink-ask` deletes what is too old every hour, also while the chatbot is stopped. The copies are on the same server: they don't help if the server is lost.
 
 ### Test it
 
