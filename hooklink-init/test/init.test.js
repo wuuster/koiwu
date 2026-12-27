@@ -162,6 +162,14 @@ describe('hooklink init', () => {
     assert.throws(() => plan(project(), { mcp: 'local' }), /comes with @koiwu\/react-hooklink-ai/);
   });
 
+  it('prints nothing but JSON with --dry-run --json, also when there are changes to make', () => {
+    const dir = project();
+    const { status, stdout, stderr } = spawnSync(process.execPath, [cli, dir, '--dry-run', '--json'], { encoding: 'utf8' });
+    assert.deepEqual([status, stderr], [0, '']);
+    assert.ok(JSON.parse(stdout).files.some((f) => f.action === 'create'));
+    assert.deepEqual(readdirSync(dir), ['package.json']);
+  });
+
   it('leaves alone what it should not touch', () => {
     const dir = project({ '.cursor/rules/hooklink.mdc': 'my own rule\n', '.mcp.json': '{ broken' });
     const p = plan(dir, { install: false });
