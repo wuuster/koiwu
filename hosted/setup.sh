@@ -17,6 +17,8 @@ root="${HOOKLINK_ROOT:-}"
 wait=${HOOKLINK_WAIT:-1}
 # What is in use after going back.
 kept="Nothing of this build is in use."
+# Yes while a build made with --mcp-only goes on top of a chatbot, which is then neither restarted nor asked how it is.
+left_alone=no
 
 app=$root/var/www/hooklink
 releases=$root/var/www/hooklink-releases
@@ -60,7 +62,9 @@ point_app() {
 }
 
 run_app() {
-  as_deploy pm2 startOrReload "$app/ecosystem.config.cjs" || return 1
+  local only=()
+  [ "$left_alone" = no ] || only=(--only hooklink-mcp)
+  as_deploy pm2 startOrReload "$app/ecosystem.config.cjs" ${only[@]+"${only[@]}"} || return 1
   # A version without the chatbot must not leave the last one's running.
   [ -f "$app/ask.mjs" ] || end_app hooklink-ask 4311
 }
@@ -108,7 +112,7 @@ answers() {
   expect "The MCP server" 200 'useDebounce' -X POST http://127.0.0.1:4310/mcp \
     -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_page","arguments":{"name":"useDebounce"}}}' || return 1
   # An empty question from the website is refused before the model, so this costs nothing.
-  [ ! -f "$app/ask.mjs" ] || expect "The docs chatbot" 400 'Send a question' -X POST http://127.0.0.1:4311/ask -H 'Origin: https://hooklink.github.io' -d '{}'
+  [ "$left_alone" = yes ] || [ ! -f "$app/ask.mjs" ] || expect "The docs chatbot" 400 'Send a question' -X POST http://127.0.0.1:4311/ask -H 'Origin: https://hooklink.github.io' -d '{}'
 }
 
 # Writes down what is in place: the files, whether the site is on, and which version runs.
@@ -120,6 +124,8 @@ remember() {
   done
   if [ -L "$enabled" ] || [ -e "$enabled" ]; then cp -a "$enabled" "$to/enabled" || return 1; fi
   if [ -L "$app" ]; then readlink "$app" > "$to/app" || return 1; fi
+  # So that going back, also in a later run, leaves the chatbot alone as this one does.
+  [ "$left_alone" = no ] || : > "$to/mcp-only"
 }
 
 # Puts back what "remember" wrote down. Fails only when a file could not be put back.
@@ -145,6 +151,8 @@ restore() {
 go_back() {
   local from
   from="$(cat "$journal")"
+  local left_alone=no
+  [ ! -f "$from/mcp-only" ] || left_alone=yes
   if [ ! -d "$from" ]; then echo "The copy of the earlier version is not at $from."; return 1; fi
   restore "$from" || return 1
   local healthy=yes
@@ -227,6 +235,8 @@ if [ -f "$here/app/ask.mjs" ]; then
   for file in app/questions.mjs app/pages ask.env.example; do
     [ -e "$here/$file" ] || { echo "This build has no $file. Run node hosted/build.mjs again. Nothing was changed."; exit 1; }
   done
+  # The policy says when questions are gone, and a scheduled job is what sees to it while the chatbot is stopped.
+  systemctl is-active --quiet cron || { echo "cron is not running on this server, so old questions would not be deleted. Nothing was changed."; exit 1; }
   # The question log uses the SQLite that comes with Node.
   as_deploy node -e 'require("node:sqlite")' 2>/dev/null || {
     echo "The docs chatbot needs Node 22.13 or later, and this server has $(as_deploy node -v)."
@@ -234,6 +244,7 @@ if [ -f "$here/app/ask.mjs" ]; then
     exit 1
   }
 fi
+[ "$ask" = yes ] || [ ! -f "$app/ask.mjs" ] || left_alone=yes
 
 # ---- 2. The new version in a folder of its own, and a copy of what is in place. Nothing in use changes yet. ----
 
@@ -297,6 +308,8 @@ begin "$new/before"
 point_app "$new/app"
 run_app
 answers
+# What deletes old questions is run once now, so that a server where it can't work is found out here.
+if [ "$ask" = yes ]; then as_deploy node --disable-warning=ExperimentalWarning "$app/questions.mjs" --clean; fi
 for name in limits.conf mcp.conf logrotate cron command; do
   if [ -f "$new/etc/$name" ]; then put "$new/etc/$name" "${place[$name]}"; fi
 done

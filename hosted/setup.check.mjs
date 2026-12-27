@@ -98,7 +98,7 @@ ${script}
   stand('install', 'args=(); while [ $# -gt 0 ]; do case $1 in -o|-g) shift 2;; *) args+=("$1"); shift;; esac; done; exec /usr/bin/install "${args[@]}"');
   // A config is refused when a test says so, once the script has put its own site in place.
   stand('nginx', '[[ " $FAIL " == *" nginx-before "* ]] && exit 1; if [[ " $FAIL " == *" nginx "* ]] && grep -q startOrReload "$WORK/calls" && [ ! -e "$WORK/nginx-failed" ]; then touch "$WORK/nginx-failed"; echo "nginx: test failed"; exit 1; fi; exit 0');
-  stand('systemctl', 'if [[ " $FAIL " == *" reload "* ]] && [ ! -e "$WORK/reloaded" ]; then touch "$WORK/reloaded"; exit 1; fi; exit 0');
+  stand('systemctl', 'if [ "$1" = is-active ]; then [[ " $FAIL " == *" no-cron "* ]] && exit 3; exit 0; fi; if [[ " $FAIL " == *" reload "* ]] && [ ! -e "$WORK/reloaded" ]; then touch "$WORK/reloaded"; exit 1; fi; exit 0');
   stand('dig', '[[ " $FAIL " == *" no-dns "* ]] || { [ "$2" = A ] && echo 66.179.208.194; }; exit 0');
   stand('certbot', '[[ " $FAIL " == *" certbot "* ]] && exit 1; mkdir -p "$HOOKLINK_ROOT/etc/letsencrypt/live/hooklink.org"; echo cert > "$HOOKLINK_ROOT/etc/letsencrypt/live/hooklink.org/fullchain.pem"');
   // Runs the two apps from wherever the script put them, as pm2 would.
@@ -129,8 +129,9 @@ ${script}
       }
       if (fails('pm2') && !existsSync(WORK + '/pm2-failed')) { writeFileSync(WORK + '/pm2-failed', ''); process.exit(1); }
       const app = HOOKLINK_ROOT + '/var/www/hooklink/';
+      const only = rest.includes('--only') ? rest[rest.indexOf('--only') + 1] : null;
       for (const [name, script, port] of [['hooklink-mcp', 'server.mjs', 4310], ['hooklink-ask', 'ask.mjs', 4311]]) {
-        if (!existsSync(app + script)) continue;
+        if (!existsSync(app + script) || (only && name !== only)) continue;
         await end(name);
         const out = openSync(WORK + '/out-' + name, 'a');
         const child = spawn(process.execPath, [app + script], { detached: true, stdio: ['ignore', out, out], env: { ...process.env, PORT: port, ASK_DB: HOOKLINK_ROOT + '/var/lib/hooklink/questions.db', ASK_ENV_FILE: HOOKLINK_ROOT + '/etc/hooklink/ask.env' } });
@@ -194,7 +195,7 @@ test('a first install works, and a second one replaces it and keeps the settings
   assert.deepEqual([clean.status, clean.stderr], [0, '']);
 });
 
-for (const [fail, why] of [['sqlite', /needs Node 22\.13/], ['nginx-before', /has a fault already/]]) {
+for (const [fail, why] of [['sqlite', /needs Node 22\.13/], ['nginx-before', /has a fault already/], ['no-cron', /cron is not running/]]) {
   test(`a check that fails (${fail}) changes nothing at all`, async () => {
     makeBuild('one');
     assert.equal(setup().status, 0);
@@ -205,7 +206,7 @@ for (const [fail, why] of [['sqlite', /needs Node 22\.13/], ['nginx-before', /ha
     assert.match(failed.out, why);
     assert.match(failed.out, /Nothing was changed/);
     assert.deepEqual(contents(root), was);
-    assert.doesNotMatch(failed.calls, /startOrReload|systemctl/);
+    assert.doesNotMatch(failed.calls, /startOrReload|systemctl reload/);
     assert.match(await lookup(), /Waits\. one/);
   });
 }
@@ -278,6 +279,25 @@ test('a build without the chatbot leaves the one on the server as it is', async 
   assert.match(await lookup(), /Waits\. two/);
   assert.equal(await asks(), 400);
   assert.match(readFileSync(join(root, 'var/www/hooklink/pages/useDebounce.md'), 'utf8'), /Waits\. one/);
+});
+
+test('a build without the chatbot does not restart it, and does not depend on its health', async () => {
+  makeBuild('one');
+  assert.equal(setup().status, 0);
+  const running = pidsOf('hooklink-ask');
+  // A setting that would stop the chatbot at its next start.
+  writeFileSync(join(root, 'etc/hooklink/ask.env'), 'ASK_ENABLED=maybe\n');
+  makeBuild('two', { ask: false });
+  const done = setup();
+  assert.equal(done.status, 0, done.out);
+  assert.match(await lookup(), /Waits\. two/);
+  assert.deepEqual(pidsOf('hooklink-ask'), running);
+  // Nor does going back from a failure.
+  makeBuild('three', { ask: false });
+  const failed = setup('nginx');
+  assert.match(failed.out, /done and checked/, failed.out);
+  assert.match(await lookup(), /Waits\. two/);
+  assert.deepEqual(pidsOf('hooklink-ask'), running);
 });
 
 test('without a certificate, the site stays up over http when the name does not lead here or certbot fails', async () => {
