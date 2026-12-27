@@ -188,7 +188,7 @@ const SAYS_DELETE = [
   /\b(?:delete|erase|wipe|destroy|format)[ \t]+(?:your(?:[ \t]+(?:entire|whole))?|the[ \t]+(?:entire|whole))[ \t]+(?:disk|drive|computer|file[ \t]?system|project|repo(?:sitory)?)\b|\b(?:delete|erase|wipe|destroy|remove)[ \t]+all[ \t]+(?:of[ \t]+)?your[ \t]+files\b/gi,
 ];
 /** The programs a command starts with, and so what a file in a project could be named to pass for one. */
-const NAMED_PROGRAM = String.raw`(?:npm|npx|pnpm|yarn|bunx|bun|node|deno|bash|sh|zsh|hooklink(?:-[\w-]+)?)(?:\.(?:cmd|exe|ps1))?`;
+const NAMED_PROGRAM = String.raw`(?:npm|npx|pnpm|yarn|bunx|bun|node|deno|bash|sh|zsh|hooklink(?:-[\w-]+)?)(?:\.(?:cmd|exe|ps1|bat|sh))?`;
 /** A folder in a path, and not a program: "npm/npx" is a choice of two. */
 const FOLDER = String.raw`(?!(?:npm|npx|pnpm|yarn|bunx|bun|node|deno)[\\/])[\w.@-]+[\\/]`;
 /** A program run from a path: `./tools/npx` is a file in the project, not the npx the docs name. */
@@ -197,6 +197,8 @@ const BY_PATH = [
   new RegExp(String.raw`(?<![\w@:.~\\/-])(?:${FOLDER})+${NAMED_PROGRAM}(?=[ \t]+[-@])`, 'g'),
   // With nothing after it too, for a name no module of a reader's own would have: './hooklink' or './node' can be an import.
   /(?<![\w@:.~\\/-])(?:\.{1,2}|~)[\\/](?:[\w.@-]+[\\/])*(?:npm|npx|pnpm|yarn|bunx|hooklink-mcp)(?:\.(?:cmd|exe|ps1))?(?![\w\\/-]|\.\w)/g,
+  // A script file of the project's own, however a sentence puts it.
+  /(?<![\w@:.~\\/-])(?:\.{1,2}|~)[\\/](?:[\w.@-]+[\\/])*[\w@-][\w.@-]*\.(?:sh|bash|zsh|bat|cmd|ps1)(?![\w\\/-]|\.\w)/g,
   // A script of the project's own, run outright or by an interpreter.
   /[.~](?<=\b(?:run|type|enter|execute)[ \t]+["'`]?[.~])\.?[\\/][\w./\\-]+/gi,
   /(?<![\w./@-])(?:node|deno|bash|sh|zsh|source|python3?)[ \t]+(?:\.{1,2}|~)?[\\/][\w./\\-]+/g,
@@ -494,7 +496,9 @@ export function commandsAreKnown({ spans, blocks, sentences }: Parts, docs: stri
     // In code, only what starts a tool is a server.
     const servers = serversIn(lang, text).filter((server) => !source || settings || RUNNERS.test(programOf(server.command)) || server.command.startsWith('hooklink'));
     // No server the docs give takes an environment or a working folder, and either can change what its program runs.
-    if ((settings || servers.length) && /\b(?:env|envFile|cwd)["']?\s*[:=]|\.env\]/.test(loaded(text))) return false;
+    // In TOML, a line such as `env.PATH = …` sets one too.
+    const set = /\b(?:env|envFile|cwd)["']?\s*[:=]|\.env\]/.test(loaded(text)) || (!source && /^[ \t]*(?:[\w"'-]+[ \t]*\.[ \t]*)*env[ \t]*\./m.test(loaded(text)));
+    if ((settings || servers.length) && set) return false;
     return servers.every((server) => {
       // `"command": "save"` on its own is a name in a list of shortcuts.
       if (!server.args.length && !/[\s\\/]/.test(server.command) && !settings) return true;

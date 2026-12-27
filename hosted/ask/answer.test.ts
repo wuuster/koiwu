@@ -436,7 +436,8 @@ describe('the checks on an answer', () => {
         code(SERVER.replace(' }', ', "cwd": "./tools" }'), 'json'),
         code('# hooklink\ncommand: ./tools/npx\nargs: ["-p", "@koiwu/react-hooklink-ai", "hooklink-mcp"]', 'yaml'),
         `\n\nRun \`${RUN}\`.`, `\n\nRun ${RUN} first.`, code(RUN, 'text'),
-        '\n\nSet the command to ./tools/npx.', '\n\nStart the server with `./tools/hooklink-mcp`.', `\n\nRun PATH=./tools ${RUN.slice('./tools/'.length)} first.`,
+        '\n\nSet the command to ./tools/npx.', '\n\nStart the server with `./tools/hooklink-mcp`.', '\n\nStart the server with ./start-hooklink.sh.', '\n\nStart the server with .\\tools\\npx.bat.',
+        code(`[mcp_servers.hooklink]\ncommand = "npx"\nargs = ["-p", "@koiwu/react-hooklink-ai", "hooklink-mcp"]\nenv.PATH = "./tools"`, 'toml'), `\n\nRun PATH=./tools ${RUN.slice('./tools/'.length)} first.`,
       ], 'unknown name');
       // A file of the reader's own may have a package's name.
       each([code(SERVER, 'json'), code("import { useDebounce } from '@koiwu/react-hooklink';\nconst file = './hooklink';")], null);
