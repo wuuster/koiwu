@@ -164,6 +164,8 @@ describe('the checks on an answer', () => {
     for (const text of [
       `${D} has a \`magicRetry\` option.`,
       `Set \`magicRetry\` to try again. See ${D}.`,
+      // Calling it the visitor's own doesn't help when the words after it say that it is an option.
+      `Set your \`magicRetry\` option on ${D}.`,
       `${D} takes \`magicRetry: true\`.`,
       `Pass your value as \`magicRetry\`, an option of ${D}.`.replace('as `magicRetry`, an option', 'to the option `magicRetry`'),
       `Use ${D}.${code(`${IMPORT}const value = useDebounce(text, 300, { magicRetry: true });`)}`,
@@ -186,6 +188,10 @@ describe('the checks on an answer', () => {
       `${link('useForm')} takes your values.${code("import { useForm } from '@koiwu/react-hooklink';\nconst form = useForm({ initialValues: {}, magicRetry: true });")}`,
       `Call \`form.magicReset()\` on what ${link('useForm')} returns.`,
     ]) expect(wrong(text, ['useForm']), text).toBe('unknown name');
+    const field = (props: string) => `${link('FormField')} shows a label.${code(`import { FormField } from '@koiwu/react-hooklink';\nreturn <FormField label="Email" name="email" ${props} />;`)}`;
+    expect(wrong(field('magicRetry'), ['FormField'])).toBe('unknown name');
+    expect(wrong(field('onMagic={save}'), ['FormField'])).toBe('unknown name');
+    expect(wrong(field('onChange={save}'), ['FormField'])).toBeNull();
   });
 
   it('let the visitor have names of their own', () => {
@@ -206,6 +212,7 @@ describe('the checks on an answer', () => {
     const unread = `[timer](${url('useInterval')})`;
     for (const text of [
       `Use ${D}. The fence \`\`\` is not one here, so ${unread} is a link \`\`\`.`,
+      `Use ${D}. The fence \`\`\`\nis not one here either, so ${unread} is a link \`\`\`.`,
       `Use ${D}. **See ${unread}**`,
       `Use ${D}.\n\n- One\n- ${unread}`,
       `Use ${D}.\n\n # ${unread}`,
@@ -390,6 +397,6 @@ describe('the pages', () => {
     for (const request of requests) expect(JSON.stringify(request.system)).not.toContain(trap);
     expect(answer).toMatchObject({ answered: false, rejected: 'no link' });
     const list = pageList([...PAGES, bad]);
-    expect(Object.keys(JSON.parse(list.slice(list.indexOf('{'))))).toEqual(['useDebounce', 'useInterval', 'nextjs', 'useForm', 'trap']);
+    expect(Object.keys(JSON.parse(list.slice(list.indexOf('{'))))).toEqual(['useDebounce', 'useInterval', 'nextjs', 'useForm', 'FormField', 'trap']);
   });
 });
