@@ -182,6 +182,9 @@ try {
   await box.press('Enter');
   await expect.poll(() => asked.at(-1)).toMatchObject({ page: 'useDebounce', history: [] });
   assert.notEqual(asked.at(-1).chat, chat);
+  // A question can't be sent while an answer is arriving, so the next part waits for this one.
+  await expect(panel.getByRole('button', { name: 'Yes' })).toBeVisible();
+  await page.evaluate(() => { window.told = []; });
   await page.keyboard.press('Escape');
   console.log('PASS: Escape, focus, a chat that is still there when reopened, links and Start over');
 
@@ -198,7 +201,6 @@ try {
   await expect(panel.locator('.ask-wrong').getByText('That is 1,001 characters. The most is 1,000')).toBeVisible();
   await expect(box).toHaveAttribute('aria-invalid', 'true');
   await box.press('Enter');
-  await page.evaluate(() => { window.told = window.told.slice(-1); });
   await hears('That is 1,001 characters. The most is 1,000, so shorten it first.');
   await expect(box).toBeFocused();
   assert.equal(asked.length, before);
