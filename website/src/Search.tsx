@@ -17,7 +17,7 @@ function buildIndex(examples: Record<string,string>): Entry[] {
     ...componentNames.map(id => ({ id, title: id, section: componentDocs[id].group, text: JSON.stringify(componentDocs[id]) + (examples['c-' + id] ?? '') })),
   ];
 }
-export function Search({ open, onOpen, onClose }: {open: boolean; onOpen: () => void; onClose: () => void}) {
+export function Search({ open, onOpen, onClose, onAsk }: {open: boolean; onOpen: () => void; onClose: () => void; onAsk?: (question: string) => void}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [term, setTerm] = useState('');
   const [index, setIndex] = useState(0);
@@ -76,6 +76,7 @@ export function Search({ open, onOpen, onClose }: {open: boolean; onOpen: () => 
           <button aria-label="Close search" onClick={onClose}><Icon id="close"/></button>
         </div>
         <p role="status">{!term ? 'Quick links' : results.length ? results.length + ' results' : 'No results. Try “form” or “chart”.'}</p>
+        {onAsk && term.trim() && !results.length && <p className="ask-instead"><button type="button" onClick={() => onAsk(term.trim())}><Icon id="ask"/>Ask the docs instead</button></p>}
         <div role="listbox" id="results" aria-label="Search results">
           {results.map((r,i) => <div key={r.id} id={'result-'+i} role="option" aria-selected={i===index}
             onClick={() => choose(r)}><span>{r.title}</span><small>{packageFor(r.id)} · {r.section}</small></div>)}
