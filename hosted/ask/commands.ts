@@ -10,7 +10,7 @@ const isShell = (lang: string) => SHELLS.test(lang.replace(/^`+/, '').trim().spl
 /** How a command starts, where nothing else says that a line is one. */
 const STARTS = /^(?:sudo|npm|npx|pnpm|yarn|bun|bunx|node|deno|git|claude|codex|curl|wget|bash|sh|zsh|rm|cp|mv|chmod|echo|eval|brew|apt|apt-get|cargo|gem|go(?= +(?:get|install) )|choco|winget|pip3?|python3?|uvx?|docker|source|hooklink(?:-[a-z]+)*)(?=\s)/;
 /** A line of code that starts with one of those words and goes on as code does: `node = ref.current`. */
-const CODE = /^[\w-]+\s*(?:[=?<>+*,;:)\]]|\|\||&&)/;
+const CODE = /^\w[\w-]*\s*(?:[=?<>+*,;:)\]]|\|\||&&)/;
 /** `NAME=value` in front of a command is part of running it. */
 const SETTING = /^(?:[A-Za-z_]\w*=\S* )+/;
 /** `uses:` in a workflow runs an Action, so it counts as well. */
@@ -235,9 +235,9 @@ const ARGUMENTS = /\bargs["']?[ \t]*[:=][ \t]*(?:\[[^\]]*\]|(?:\r?\n[ \t]*-[ \t]
 /** What a reader takes as words in a block: the comments of code and of commands, and all of anything else. */
 function wordsIn({ lang, text }: Parts['blocks'][number]): string[] {
   const kind = kindOf(lang);
-  const comments = SOURCE.test(kind) ? /\/\*[\s\S]*?\*\/|(?<![:\w])\/\/.*$|<!--[\s\S]*?-->/gm : isShell(lang) ? /(?<=^|\s)#.*$/gm : null;
+  const comments = SOURCE.test(kind) ? /\/\*[\s\S]*?\*\/|(?<![:\w])\/\/.*$|<!--[\s\S]*?--!?>/gm : isShell(lang) ? /(?<=^|\s)#.*$/gm : null;
   const words = comments
-    ? (text.match(comments) ?? []).map((comment) => comment.replace(/^(?:\/[/*]+|<!--|#+)|\*\/$|-->$/g, ' '))
+    ? (text.match(comments) ?? []).map((comment) => comment.replace(/^(?:\/[/*]+|<!--|#+)|\*\/$|--!?>$/g, ' '))
     : [SETTINGS.test(kind) ? joined(text).replace(ARGUMENTS, ' ') : joined(text)];
   return words.map((one) => one.replace(/[^\S\r\n]+/g, ' '));
 }
