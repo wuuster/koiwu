@@ -147,7 +147,7 @@ const GIVEN = [
   /\b([a-z][a-z-]+)\s*[:=]\s*(?:true|false|\d)/gi,
 ];
 /** What any page about React may say. These words are not strange, but they don't show that a sentence is about a page. */
-const GENERAL = vocabularyOf('app box browser button click component data delay event field file focus form function input keyboard key list menu message number object page parent render request response screen search server setting state string style text timer type typing url variable window');
+const GENERAL = vocabularyOf('app argument box browser button click component data delay event field file focus form function input keyboard key list menu message number object option page parent prop render request response screen search server setting state string style text timer type typing url variable window');
 /** Blocks that hold words and not code. */
 const PROSE = /^(?:te?xt|plain|md|markdown)$/;
 /** What the words of an answer are held against: the pages that were read, and all of the docs. */
