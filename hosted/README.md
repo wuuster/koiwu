@@ -72,6 +72,20 @@ Unlike `/mcp`, **it saves each question and answer**, without the visitor's addr
 
 The website shows its Ask button only once `ask` in `website/site.json` has the address.
 
+### Node on a server with other apps
+
+The chatbot needs Node 22.13 or later. Where the server's own Node is older and other apps need it, unpack a newer one into `/opt/hooklink/node`, which only the chatbot uses. On the server (x86-64), before deploying:
+
+```bash
+cd "$(mktemp -d)" && u=https://nodejs.org/dist/latest-v22.x &&
+  curl -fsSLO "$u/SHASUMS256.txt" && f=$(grep -o 'node-v22[0-9.]*-linux-x64.tar.xz' SHASUMS256.txt) &&
+  curl -fsSLO "$u/$f" && grep " $f\$" SHASUMS256.txt | sha256sum -c - &&
+  sudo mkdir -p /opt/hooklink/node && sudo tar -xJf "$f" -C /opt/hooklink/node --strip-components=1 --no-same-owner &&
+  sudo -u deploy /opt/hooklink/node/bin/node -v
+```
+
+Run it again to move to a newer 22, then `pm2 restart hooklink-ask`.
+
 ### Settings
 
 All in `/etc/hooklink/ask.env`, which a deploy never writes over. Restart `hooklink-ask` after a change.

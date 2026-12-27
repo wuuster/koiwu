@@ -26,6 +26,11 @@ journal=$releases/installing
 site=$root/etc/nginx/sites-available/hooklink.org
 enabled=$root/etc/nginx/sites-enabled/hooklink.org
 cert=$root/etc/letsencrypt/live/hooklink.org/fullchain.pem
+# The chatbot needs a newer Node than the MCP server. Where the server's own is older, as when other apps there need that
+# one, a Node unpacked into this folder is used for the chatbot and nothing else (see the README).
+own_node=$root/opt/hooklink/node/bin/node
+node=node
+[ ! -x "$own_node" ] || node=$own_node
 # The files outside the app. In a release's etc folder, and in a copy of what was there before, each has its short name.
 declare -A place=(
   [site]=$site
@@ -238,9 +243,9 @@ if [ -f "$here/app/ask.mjs" ]; then
   # The policy says when questions are gone, and a scheduled job is what sees to it while the chatbot is stopped.
   systemctl is-active --quiet cron || { echo "cron is not running on this server, so old questions would not be deleted. Nothing was changed."; exit 1; }
   # The question log uses the SQLite that comes with Node.
-  as_deploy node -e 'require("node:sqlite")' 2>/dev/null || {
-    echo "The docs chatbot needs Node 22.13 or later, and this server has $(as_deploy node -v)."
-    echo "Update Node, or build with --mcp-only. Nothing was changed."
+  as_deploy "$node" -e 'require("node:sqlite")' 2>/dev/null || {
+    echo "The docs chatbot needs Node 22.13 or later, and this server has $(as_deploy "$node" -v)."
+    echo "Update Node, put one for the chatbot alone in /opt/hooklink/node, or build with --mcp-only. Nothing was changed."
     exit 1
   }
 fi
@@ -267,17 +272,17 @@ cp "$here/logrotate.conf" "$new/etc/logrotate"
 # With --mcp-only, the scheduled job and the command already there go with the chatbot there, so they stay as they are.
 if [ "$ask" = yes ]; then
   # The first line runs every hour, also while the chatbot is stopped, because the privacy policy says when questions are gone.
-  cat > "$new/etc/cron" <<'CRON'
+  cat > "$new/etc/cron" <<CRON
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-47 * * * * deploy node --disable-warning=ExperimentalWarning /var/www/hooklink/questions.mjs --clean
-17 3 * * * deploy node --disable-warning=ExperimentalWarning /var/www/hooklink/questions.mjs --backup >/dev/null
+47 * * * * deploy $node --disable-warning=ExperimentalWarning /var/www/hooklink/questions.mjs --clean
+17 3 * * * deploy $node --disable-warning=ExperimentalWarning /var/www/hooklink/questions.mjs --backup >/dev/null
 CRON
   cat > "$new/etc/command" <<'RUN'
 #!/bin/sh
 # The question log belongs to deploy, so it is read as deploy.
 [ "$(id -un)" = deploy ] || exec sudo -u deploy -H "$0" "$@"
-exec node --disable-warning=ExperimentalWarning /var/www/hooklink/questions.mjs "$@"
 RUN
+  echo "exec $node --disable-warning=ExperimentalWarning /var/www/hooklink/questions.mjs \"\$@\"" >> "$new/etc/command"
 fi
 # Root's, and only to be read, so that nothing changes a version once it is here.
 chown -R root:root "$new"
@@ -312,7 +317,7 @@ point_app "$new/app"
 run_app
 answers
 # What deletes old questions is run once now, so that a server where it can't work is found out here.
-if [ "$ask" = yes ]; then as_deploy node --disable-warning=ExperimentalWarning "$app/questions.mjs" --clean; fi
+if [ "$ask" = yes ]; then as_deploy "$node" --disable-warning=ExperimentalWarning "$app/questions.mjs" --clean; fi
 for name in limits.conf mcp.conf logrotate cron command; do
   if [ -f "$new/etc/$name" ]; then put "$new/etc/$name" "${place[$name]}"; fi
 done

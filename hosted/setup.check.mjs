@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { after, before, beforeEach, test as run } from 'node:test';
+import { runInNewContext } from 'node:vm';
 
 // The server is Linux, and so are the commands the script uses.
 const linux = process.platform === 'linux';
@@ -261,6 +262,32 @@ for (const [fail, why] of [['sqlite', /needs Node 22\.13/], ['nginx-before', /ha
     assert.match(await lookup(), /Waits\. one/);
   });
 }
+
+test('a Node of its own is used for the chatbot, whatever the server’s is', () => {
+  makeBuild('one');
+  const node = join(root, 'opt/hooklink/node/bin/node');
+  mkdirSync(dirname(node), { recursive: true });
+  writeFileSync(node, `#!/bin/sh\necho "own node $*" >> "$WORK/calls"\nexec "${process.execPath}" "$@"\n`);
+  chmodSync(node, 0o755);
+  // "sqlite": the server's own Node is too old for the chatbot.
+  const done = setup('sqlite');
+  assert.equal(done.status, 0, done.out);
+  assert.match(done.calls, /^own node .*questions\.mjs --clean$/m);
+  assert.equal(readFileSync(join(root, 'etc/cron.d/hooklink-ask'), 'utf8').split(`deploy ${node} --disable-warning`).length, 3);
+  assert.ok(readFileSync(join(root, 'usr/local/bin/hooklink-questions'), 'utf8').includes(`\nexec ${node} --disable-warning`));
+});
+
+// pm2 is a stand-in in these tests, so what the real one is told is read here, on a server with the files named.
+test('pm2 starts the chatbot with that Node, and the MCP server as before', () => {
+  const interpreters = (...files) => {
+    const module = { exports: {} };
+    runInNewContext(readFileSync(join(here, 'ecosystem.config.cjs'), 'utf8'), { module, require: () => ({ existsSync: (file) => files.includes(file) }) });
+    return Object.fromEntries(module.exports.apps.map((one) => [one.name, one.interpreter]));
+  };
+  const own = '/opt/hooklink/node/bin/node';
+  assert.deepEqual(interpreters('/var/www/hooklink/ask.mjs'), { 'hooklink-mcp': undefined, 'hooklink-ask': undefined });
+  assert.deepEqual(interpreters('/var/www/hooklink/ask.mjs', own), { 'hooklink-mcp': undefined, 'hooklink-ask': own });
+});
 
 test('a build with a file missing changes nothing', () => {
   makeBuild('one');
