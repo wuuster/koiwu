@@ -8,7 +8,7 @@ import { loadSitePages } from './pages';
 import { isNotCovered, NOT_COVERED, pageList, systemPrompt } from './prompt';
 import { cost, costOfBroken, HIDDEN_TOKENS, LONG_PROMPT, MAX_PROMPT_BYTES, mostItCanCost, OverLimit, promptBytes, type Reserve } from './spend';
 import { GOOD, PAGES, scripted, type Step } from './testing';
-import { whatIsWrong } from './verify';
+import { vocabularyOf, whatIsWrong } from './verify';
 
 async function ask(steps: Step[], question: Parameters<ReturnType<typeof createAnswerer>>[0] = { question: 'How do I debounce?' }) {
   const model = scripted(steps);
@@ -174,8 +174,12 @@ describe('the checks on an answer', () => {
     for (const text of [
       `Use the turbo option on ${D}.`, `Use the turbo option on useDebounce. ${D}`, `The leading option returns the first value. ${D}`, `Enable turbo on ${D}.`, `${D} supports turbo.`, `${D} has turbo mode.`,
       `Turn on turbo to stop the value from changing. ${D}`, `The option is turbo. ${D}`, `- turbo: stops the value\n- ${D}`, `Pass turbo to ${D}.`, `Use ${D} with turbo.`, `Set turbo=true. ${D}`,
-      `Set the option called sparkle on ${D}.`, `${D} accepts a warp argument.`, `Use \`magicRetry\` as an option of ${D}.`, `\`magicRetry\` is an option of ${D}.`,
+      `Set the option called sparkle on ${D}.`, `${D} accepts a warp argument.`, `Use \`magicRetry\` as an option of ${D}.`, `\`magicRetry\` is an option of ${D}.`, `Set your \`magicRetry\` as an option of ${D}.`,
+      `Turn on turbo to return the value of a search box once it has stopped changing. ${D}`,
     ]) expect(wrong(text), text).toMatch(/unknown name|off topic/);
+    // A word from another page doesn't make it a part of this one.
+    const one = lookUp('get_page', { name: 'useDebounce' }, PAGES);
+    expect(whatIsWrong(`Set the leading option of ${D} to return the value once.`, one.found, one.text, () => false, vocabularyOf('The leading option.'))).toBe('unknown name');
     // The same words are fine where the page has them.
     const page = { ...PAGES[0]!, text: `${PAGES[0]!.text}\n\nThe turbo option makes it settle at once.` };
     const { text, found } = lookUp('get_page', { name: 'useDebounce' }, [page]);
@@ -436,6 +440,7 @@ describe('what it costs', () => {
         // Each call still has its result, which the API asks for.
         for (const [i, { role, content }] of model.requests.at(-1)!.messages.entries()) {
           if (role !== 'assistant') continue;
+          for (const call of content as Anthropic.ToolUseBlockParam[]) expect(JSON.stringify(call).length).toBeLessThan(1000);
           const ids = (content as Anthropic.ToolUseBlockParam[]).map(({ id }) => id);
           expect((model.requests.at(-1)!.messages[i + 1]!.content as Anthropic.ToolResultBlockParam[]).map((result) => result.tool_use_id)).toEqual(ids);
         }
