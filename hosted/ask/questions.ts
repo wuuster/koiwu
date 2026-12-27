@@ -1,7 +1,7 @@
 // hooklink-questions: read what people asked the docs assistant, on the server.
 import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { openLog } from './log';
+import { openLog, StillReadable, type QuestionLog } from './log';
 import { databaseFailure } from './failure';
 import { groupByQuestion, since } from './report';
 import { backUp, cleanAll, cleanBackups } from './retention';
@@ -47,21 +47,26 @@ function tried(what: string, work: () => void) {
     work();
   } catch (error) {
     const reasons = error instanceof AggregateError ? error.errors : [error];
-    console.error(`${what}: ${reasons.map((one) => (one as { code?: string }).code === 'ERR_SQLITE_ERROR' ? databaseFailure(one) : ((one as { code?: string }).code ?? 'unknown error')).join(', ')}`);
+    console.error(`${what}: ${reasons.map((one) => one instanceof StillReadable || (one as { code?: string }).code === 'ERR_SQLITE_ERROR' ? databaseFailure(one) : ((one as { code?: string }).code ?? 'unknown error')).join(', ')}`);
     process.exitCode = 1;
   }
 }
 
 if (values.help) console.log(HELP);
-else if (!existsSync(file)) {
-  // The scheduled job runs from the first deploy, before there is a question.
+else {
+  // First, and on its own: copies go by their age also when the log is missing, broken or can't be opened.
   tried('Old copies could not all be deleted', () => cleanBackups(copies));
-  if (!values.clean && !values.backup) {
+  let log: QuestionLog | undefined;
+  // The scheduled job runs from the first deploy, before there is a question.
+  if (existsSync(file)) tried('The question log could not be opened', () => { log = openLog(file); });
+  else if (!values.clean && !values.backup) {
     console.error(`There is no question log at ${file} yet.`);
     process.exitCode = 1;
   }
-} else {
-  const log = openLog(file);
+  if (log) show(log);
+}
+
+function show(log: QuestionLog) {
   if (values.backup) tried('No copy was made', () => console.log(`Copied to ${backUp(log, logDays(), copies)}.`));
   else tried('Old questions could not all be deleted', () => cleanAll(log, logDays(), copies));
   if (!values.backup && !values.clean) {

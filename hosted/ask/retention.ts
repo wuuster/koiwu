@@ -6,6 +6,8 @@ import type { QuestionLog } from './log';
 import { BACKUP_DAYS } from './settings';
 
 const DAY = 24 * 60 * 60 * 1000;
+/** A reader of the log is done in moments, so waiting for one is worth it. */
+const TRIES = 5;
 const COPY = /^questions-(\d{4}-\d\d-\d\d)\.db(?:[.-].*)?$/;
 
 /** Deletes every copy that is too old, however few there are, and any left half made. A copy's day is in its name, not taken from the file's date. */
@@ -23,7 +25,7 @@ export function cleanBackups(folder: string, now = new Date()): string[] {
 /** Deletes what is too old, in the log and in its copies. One failing does not stop the other, but it is reported. */
 export function cleanAll(log: QuestionLog, days: number, folder: string | undefined, now = new Date()): void {
   const failed: unknown[] = [];
-  for (const work of [() => log.cleanUp(days), () => folder && cleanBackups(folder, now)]) {
+  for (const work of [() => folder && cleanBackups(folder, now), () => log.cleanUp(days, TRIES)]) {
     try {
       work();
     } catch (error) {
