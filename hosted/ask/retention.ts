@@ -1,11 +1,13 @@
 // Keeps the privacy policy's promise: questions go after 90 days, and copies after 14 more. A scheduled job runs this every
 // hour, so it works also while the chatbot is stopped.
-import { existsSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { QuestionLog } from './log';
 import { BACKUP_DAYS } from './settings';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 /** A reader of the log is done in moments, so waiting for one is worth it. */
 const TRIES = 5;
 const COPY = /^questions-(\d{4}-\d\d-\d\d)\.db(?:[.-].*)?$/;
@@ -15,8 +17,13 @@ export function cleanBackups(folder: string, now = new Date()): string[] {
   if (!existsSync(folder)) return [];
   const gone = readdirSync(folder).filter((name) => {
     const day = COPY.exec(name)?.[1];
+    if (day === undefined) return false;
     // From the start of its day, so a copy is never kept for more than the promised days.
-    return day !== undefined && (!name.endsWith('.db') || !(now.getTime() - Date.parse(`${day}T00:00:00Z`) < BACKUP_DAYS * DAY));
+    if (!(now.getTime() - Date.parse(`${day}T00:00:00Z`) < BACKUP_DAYS * DAY)) return true;
+    if (name.endsWith('.db')) return false;
+    // One that isn't finished may be being made at this moment, by another process. Left alone for an hour, it was cut off.
+    const written = statSync(join(folder, name), { throwIfNoEntry: false })?.mtimeMs;
+    return written !== undefined && now.getTime() - written >= HOUR;
   });
   for (const name of gone) rmSync(join(folder, name), { force: true });
   return gone;
@@ -38,9 +45,15 @@ export function cleanAll(log: QuestionLog, days: number, folder: string | undefi
 /** Cleans up, then makes today's copy. Nothing that should be gone is copied: if cleaning fails, no copy is made. */
 export function backUp(log: QuestionLog, days: number, folder: string, now = new Date()): string {
   cleanAll(log, days, folder, now);
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
   const file = join(folder, `questions-${now.toISOString().slice(0, 10)}.db`);
-  rmSync(`${file}.new`, { force: true });
-  log.backUp(`${file}.new`);
-  renameSync(`${file}.new`, file);
+  // A name of its own, so that two copies made at once can't write over each other.
+  const made = `${file}.${randomUUID()}.new`;
+  try {
+    log.backUp(made);
+    renameSync(made, file);
+  } finally {
+    rmSync(made, { force: true });
+  }
   return file;
 }

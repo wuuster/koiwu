@@ -1,4 +1,6 @@
 // What can be changed without a deploy, from /etc/hooklink/ask.env. A change needs a restart of the hooklink-ask app.
+import { resolve } from 'node:path';
+
 export interface Settings {
   /** False when it is switched off, or when there is no API key. */
   enabled: boolean;
@@ -19,6 +21,15 @@ export const MIN_CAP_USD = 0.1;
 export const DEFAULT_CAP_USD = 2;
 
 type Env = Record<string, string | undefined>;
+
+/**
+ * Where the log and its copies are. The chatbot and both scheduled jobs go by this, so that what one makes, the others
+ * find and delete. Blank is the usual place, and a name that isn't a full path is inside the usual folder.
+ */
+export function readPlaces(env: Env) {
+  const at = (name: string, usual: string) => resolve('/var/lib/hooklink', (env[name] ?? '').trim() || usual);
+  return { db: at('ASK_DB', 'questions.db'), copies: at('ASK_BACKUPS', 'backups') };
+}
 
 /** Fails on a value it doesn't know: a cap with a typing mistake must not quietly mean no cap. */
 export function readSettings(env: Env): Settings {

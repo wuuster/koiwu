@@ -5,7 +5,7 @@ import { openLog, StillReadable, type QuestionLog } from './log';
 import { databaseFailure } from './failure';
 import { groupByQuestion, since } from './report';
 import { backUp, cleanAll, cleanBackups } from './retention';
-import { BACKUP_DAYS, MAX_LOG_DAYS, readLogDays } from './settings';
+import { BACKUP_DAYS, MAX_LOG_DAYS, readLogDays, readPlaces } from './settings';
 
 const HELP = `Usage: hooklink-questions [options]
 
@@ -16,15 +16,16 @@ const HELP = `Usage: hooklink-questions [options]
   --limit <n>        How many to show (default 30)
   --json             Print as JSON
   --cost             Show totals and today's spending
-  --backup <folder>  Delete what is too old, then copy the database into a folder
+  --backup           Delete what is too old, then copy the database into ASK_BACKUPS
   --clean            Only delete what is too old, in the log and its copies
 
 Every run first deletes questions older than ASK_LOG_DAYS (at most ${MAX_LOG_DAYS}) and copies older than ${BACKUP_DAYS} days.`;
 
-const { values } = parseArgs({
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
   options: {
     unanswered: { type: 'boolean' }, last: { type: 'string' }, each: { type: 'boolean' }, bots: { type: 'boolean' },
-    limit: { type: 'string', default: '30' }, json: { type: 'boolean' }, cost: { type: 'boolean' }, backup: { type: 'string' }, clean: { type: 'boolean' }, help: { type: 'boolean' },
+    limit: { type: 'string', default: '30' }, json: { type: 'boolean' }, cost: { type: 'boolean' }, backup: { type: 'boolean' }, clean: { type: 'boolean' }, help: { type: 'boolean' },
   },
 });
 // The settings come first: they can say where the log and its copies are, and the scheduled job knows no other way.
@@ -35,8 +36,7 @@ try {
 } catch {
   unreadable = true;
 }
-const file = process.env['ASK_DB'] ?? '/var/lib/hooklink/questions.db';
-const copies = values.backup ?? process.env['ASK_BACKUPS'] ?? '/var/lib/hooklink/backups';
+const { db: file, copies } = readPlaces(process.env);
 
 /** The days from the settings file. A mistake there must not keep questions for longer, so the usual 90 are used. */
 function logDays(): number {
@@ -68,7 +68,11 @@ function tried(what: string, work: () => void) {
 }
 
 if (values.help) console.log(HELP);
-else {
+else if (positionals.length) {
+  // A copy anywhere else would not be deleted when the others are.
+  console.error(`"${positionals.join(' ')}" is not an option. Copies go to ${copies}, which ASK_BACKUPS can change.`);
+  process.exitCode = 1;
+} else {
   // First, and on its own: copies go by their age also when the log is missing, broken or can't be opened.
   tried('Old copies could not all be deleted', () => cleanBackups(copies));
   let log: QuestionLog | undefined;

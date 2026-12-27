@@ -9,22 +9,22 @@ import { openLog } from './log';
 import { loadSitePages } from './pages';
 import { cleanAll } from './retention';
 import { createAskServer } from './server';
-import { readSettings } from './settings';
+import { readPlaces, readSettings } from './settings';
 
 const file = process.env['ASK_ENV_FILE'] ?? '/etc/hooklink/ask.env';
 if (existsSync(file)) process.loadEnvFile(file);
 
 const settings = readSettings(process.env);
 const pages = loadSitePages(process.env['ASK_PAGES'] ?? fileURLToPath(new URL('./pages', import.meta.url)));
-const log = openLog(process.env['ASK_DB'] ?? '/var/lib/hooklink/questions.db');
+const places = readPlaces(process.env);
+const log = openLog(places.db);
 // For trying it with a local copy of the site: ASK_EXTRA_ORIGIN=http://localhost:4173
 const extra = process.env['ASK_EXTRA_ORIGIN'];
 const origins = [new URL(site.url).origin, ...(extra ? [extra] : [])];
 
-const copies = process.env['ASK_BACKUPS'] ?? '/var/lib/hooklink/backups';
 const cleanUp = () => {
   try {
-    cleanAll(log, settings.logDays, copies);
+    cleanAll(log, settings.logDays, places.copies);
   } catch (error) {
     const reasons = error instanceof AggregateError ? error.errors : [error];
     console.error('Old questions could not all be deleted:', reasons.map(databaseFailure).join(', '));
