@@ -299,7 +299,10 @@ if [ ! -f "$cert" ]; then
     echo "Set its A record to $address, delete its AAAA record, wait, and run this script again."
     exit 0
   fi
-  certbot certonly --nginx --non-interactive --keep-until-expiring -d hooklink.org -d www.hooklink.org
+  certbot certonly --nginx --non-interactive --keep-until-expiring -d hooklink.org -d www.hooklink.org || {
+    echo "certbot did not get a certificate. This build is in use over http. Run this script again to try once more."
+    exit 1
+  }
   # A failure from here goes back to this version over http.
   kept="This build is in use over http, without a certificate."
   remember "$releases/$id/before-https"
