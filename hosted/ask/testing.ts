@@ -12,6 +12,7 @@ export const PAGES = [
   page('useInterval', 'Runs a function on a timer.'),
   page('nextjs', 'Hooklink works with the Next.js App Router.'),
   page('useForm', 'Keeps the values of a form, and checks them.\n\n```ts\nfunction useForm<Values>(options: FormOptions<Values>): Form<Values>\n```\n\nPass `initialValues` and `onSubmit` from `@koiwu/react-hooklink`. `form.reset()` clears everything.'),
+  page('FormField', 'Shows an input with its label.\n\n```tsx\n<FormField label="Email" name="email" />\n```\n\nImport it from `@koiwu/react-hooklink`. `label` is what stands above the input.'),
 ];
 
 /** An answer that passes the checks once useDebounce has been read. */
