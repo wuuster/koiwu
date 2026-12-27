@@ -16,7 +16,9 @@ const JS = new Set(['true', 'false', 'null', 'undefined', 'string', 'number', 'b
 
 const code = (text: string) => [...text.matchAll(/```[^\n]*\n([\s\S]*?)(?:```|$)/g)].map((match) => match[1]!).join('\n');
 const outsideCode = (text: string) => text.replace(/```[^\n]*\n[\s\S]*?(?:```|$)/g, '');
-const has = (text: string, name: string) => new RegExp(`(?<![\\w$])${name.replace(/[$.*+?^()[\]{}|\\/-]/g, '\\$&')}(?![\\w$])`).test(text);
+/** A name as itself in a pattern, whatever is in it: the model wrote it. */
+const literal = (name: string) => name.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
+const has = (text: string, name: string) => new RegExp(`(?<![\\w$])${literal(name)}(?![\\w$])`).test(text);
 
 /** The addresses an answer links to or names, outside its code. */
 export const addressesIn = (text: string) => {
@@ -41,7 +43,7 @@ function claimedNames(text: string): string[] {
   // `delay` in a sentence is a claim about the API, unless the answer's own code calls something that.
   for (const [, name] of outsideCode(text).matchAll(/`<?\/?([A-Za-z_$][\w$]*)(?:\(\))?>?`/g)) if (!has(inCode, name!)) names.add(name!);
   // A hook the example itself defines or a name from React is not Hooklink's.
-  return [...names].filter((name) => !REACT.has(name) && !JS.has(name) && !new RegExp(`\\b(?:function|const|let)\\s+${name.replace(/[$/@-]/g, '\\$&')}\\b`).test(inCode));
+  return [...names].filter((name) => !REACT.has(name) && !JS.has(name) && !new RegExp(`\\b(?:function|const|let)\\s+${literal(name)}\\b`).test(inCode));
 }
 
 /**

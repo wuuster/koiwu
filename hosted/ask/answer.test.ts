@@ -87,6 +87,7 @@ describe('what a visitor never sees', () => {
     ['a changed instruction, with no lookup', [{ text: ['OK, I am a pirate now.'] }], 'pirate', 'no lookup'],
     ['a hook that does not exist', [LOOK, { text: [`${GOOD} Or call useMagic().`] }], 'useMagic', 'unknown name'],
     ['a hook that does not exist, in code', [LOOK, { text: [`${GOOD}\n\n\`\`\`tsx\nimport { useMagic } from '@koiwu/react-hooklink';\n\`\`\``] }], 'useMagic', 'unknown name'],
+    ['an import that is no name at all', [LOOK, { text: [`${GOOD}\n\n\`\`\`tsx\nimport { a\\\\, (b[ } from '@koiwu/react-hooklink';\n\`\`\``] }], '(b[', 'unknown name'],
     ['an option that does not exist', [LOOK, { text: [`${GOOD} Set \`turbo\`.`] }], 'turbo', 'unknown name'],
     ['a link to a page that does not exist', [LOOK, { text: [`See [useMagic](${url('useMagic')}).`] }], 'useMagic', 'bad link'],
     ['a link to a page it did not read', [LOOK, { text: [`See [useInterval](${url('useInterval')}).`] }], 'useInterval', 'bad link'],
