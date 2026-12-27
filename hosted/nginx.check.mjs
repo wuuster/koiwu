@@ -33,7 +33,7 @@ else {
   const upstream = createServer(async (req, res) => {
     got.push(Buffer.concat(await req.toArray()).length);
     if (req.headers['x-test'] === 'break') return req.socket.destroy();
-    res.writeHead(200, { 'x-method': req.method }).end('fine');
+    res.writeHead(200, { 'x-hooklink-release': 'one' }).end('fine');
   });
 
   // The limits are tried with the slowest rate nginx has, one a minute, so that how long a test takes can't let one more in.
@@ -86,6 +86,8 @@ else {
     // Large enough that nginx would by default write it to a file, and say so in its log.
     assert.equal((await send('/mcp?core=1.6.0', 'x'.repeat(60_000))).status, 200);
     assert.equal(got.at(-1), 60_000);
+    // Which release answers is for setup.sh, and not for visitors.
+    assert.equal((await send('/mcp', '{}')).headers.get('x-hooklink-release'), null);
     assert.equal((await send('/mcp?core=1.6.0', 'x'.repeat(66_002))).status, 413);
     const many = await Promise.all(Array.from({ length: 60 }, () => send('/mcp?core=1.6.0', '{}')));
     assert.ok(many.some(({ status }) => status === 503));
