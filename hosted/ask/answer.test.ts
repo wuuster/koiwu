@@ -160,6 +160,28 @@ describe('the checks on an answer', () => {
     ]) expect(wrong(text), text).toBe('off topic');
   });
 
+  it('hold back short sentences about something else, in any language and anywhere in an answer', () => {
+    for (const text of [
+      'Fry eggs. Add salt. Serve hot.', 'Fry eggs.', 'Boil rice.', 'Paint walls.', '煎两个鸡蛋，加盐和黄油。', '卵を焼く', 'Жарьте яйца.', 'اقلي البيض.', 'Cuire deux œufs.', 'Fríe dos huevos.',
+      `Use the hook.${code('// Fry two eggs\nuseDebounce(text, 300);')}`, `Use the hook.${code('Fry eggs. useDebounce', 'text')}`, 'Use the hook: `Fry two eggs`.',
+    ]) {
+      expect(wrong(`${text}${text.endsWith('```') ? '\n\n' : ' '}${D}`), text).toBe('off topic');
+      expect(wrong(`Use ${D}.\n\n${text}`), text).toBe('off topic');
+    }
+  });
+
+  it('hold back a made-up part of Hooklink that is written in plain words', () => {
+    for (const text of [
+      `Use the turbo option on ${D}.`, `Use the turbo option on useDebounce. ${D}`, `The leading option returns the first value. ${D}`, `Enable turbo on ${D}.`, `${D} supports turbo.`, `${D} has turbo mode.`,
+      `Turn on turbo to stop the value from changing. ${D}`, `The option is turbo. ${D}`, `- turbo: stops the value\n- ${D}`, `Pass turbo to ${D}.`, `Use ${D} with turbo.`, `Set turbo=true. ${D}`,
+      `Set the option called sparkle on ${D}.`, `${D} accepts a warp argument.`, `Use \`magicRetry\` as an option of ${D}.`, `\`magicRetry\` is an option of ${D}.`,
+    ]) expect(wrong(text), text).toMatch(/unknown name|off topic/);
+    // The same words are fine where the page has them.
+    const page = { ...PAGES[0]!, text: `${PAGES[0]!.text}\n\nThe turbo option makes it settle at once.` };
+    const { text, found } = lookUp('get_page', { name: 'useDebounce' }, [page]);
+    expect(whatIsWrong(`Use the turbo option on ${D}.`, found, text, () => false)).toBeNull();
+  });
+
   it('hold back a name the docs do not have, wherever it is', () => {
     for (const text of [
       `${D} has a \`magicRetry\` option.`,
@@ -201,6 +223,12 @@ describe('the checks on an answer', () => {
       `Pass your input as \`debouncedValue\` to ${D}.`,
       `Call ${D} with your \`query\`: \`const debouncedValue = useDebounce(query, 300)\`. \`debouncedValue\` changes once \`query\` has stopped changing.`,
       `Use ${D}. \`text\` is what is in the box, and \`settled\` is the value once it stops changing.${code(`import { useState } from 'react';\n${IMPORT}\nfunction Search() {\n  const [text, setText] = useState('');\n  const settled = useDebounce(text, 300);\n  return <SearchResults for={settled} />;\n}\nfunction SearchResults(props) { return null; }`)}`,
+      // Introduced after the hook, after the name, or in a later sentence.
+      `Use \`useDebounce\` with \`query\` as your input. See ${D}.`,
+      `Use ${D} with \`query\` as the value.`,
+      `\`useDebounce\` takes \`query\`, your input, and a delay. ${D}`,
+      `Call \`useDebounce(query, 300)\` and show \`query\` in the box. \`query\` is your state. ${D}`,
+      `Give \`searchTerm\` to ${D}. \`searchTerm\` is what is in your box.`,
       // A callback of the visitor's, another package, and the browser.
       `Use ${D}.${code(`import { api } from './api';\n${IMPORT}\nconst settled = useDebounce(text, 300);\nuseEffect(() => { api.search(settled).then(showResults); }, [settled]);`)}`,
     ]) expect(wrong(text), text).toBeNull();
@@ -236,6 +264,40 @@ describe('which pages were read', () => {
     const model = scripted([LOOK, { text: [`Use [useInterval](${url('useInterval')}).`] }]);
     const answer = await createAnswerer(model.client, pages)({ question: 'q' }, () => {});
     expect(answer).toMatchObject({ answered: false, rejected: 'bad link', pages: ['useDebounce'] });
+  });
+
+  it('counts only the pages that are left when a result is cut', async () => {
+    const line = `A debounced value for a search box, unlike ${url('useInterval')} and [useInterval](${url('useInterval')}).`;
+    const pages = [
+      // find_hook gives the first paragraph, which is very long here, and names the other page all through it.
+      { ...PAGES[0]!, text: `# useDebounce\n\n${`${line}\n`.repeat(1200)}` },
+      { ...PAGES[1]!, text: '# useInterval\n\nA debounced search box on a timer.' },
+    ];
+    const find = { job: 'debounced search box' };
+    expect(lookUp('find_hook', find, pages).found.map((page) => page.name)).toEqual(['useDebounce', 'useInterval']);
+    const cut = lookUp('find_hook', find, pages, 50_000);
+    expect(cut.text).toContain(url('useInterval'));
+    expect(cut.text).not.toContain('on a timer');
+    expect(cut.found.map((page) => page.name)).toEqual(['useDebounce']);
+    const model = scripted([{ calls: [['find_hook', find]] }, { text: [`Use [useInterval](${url('useInterval')}).`] }]);
+    const answer = await createAnswerer(model.client, pages)({ question: 'q' }, () => {});
+    expect(JSON.stringify(model.requests[1]!.messages)).toContain('did not fit');
+    expect(answer).toMatchObject({ answered: false, rejected: 'bad link', pages: ['useDebounce'] });
+  });
+
+  it('counts a page by its words and not by the line with its address, wherever the cut falls', () => {
+    const pages = [PAGES[0]!, { ...PAGES[1]!, text: `# useInterval\n\n${'Debounce on a timer, over and over.\n'.repeat(60)}` }];
+    const whole = lookUp('find_hook', { job: 'debounce' }, pages);
+    expect(whole.found).toHaveLength(2);
+    const seen = new Set<number>();
+    for (let room = 0; room <= whole.text.length + 200; room += 7) {
+      const { text, found } = lookUp('find_hook', { job: 'debounce' }, pages, room);
+      expect(Buffer.byteLength(JSON.stringify(text))).toBeLessThanOrEqual(Math.max(room, 2));
+      seen.add(found.length);
+      expect(found.some((page) => page.name === 'useInterval')).toBe((text.match(/over and over/g) ?? []).length >= 12);
+      expect(text.includes(`## useInterval (`)).toBe(found.some((page) => page.name === 'useInterval'));
+    }
+    expect([...seen].sort()).toEqual([0, 1, 2]);
   });
 
   it('never shows the mark it uses', () => {
@@ -345,6 +407,42 @@ describe('what it costs', () => {
       expect(JSON.stringify(last.messages)).toMatch(/did not fit|no room/);
       expect(Math.max(...held)).toBeLessThanOrEqual(cost({ input: 0, cacheWrite: LONG_PROMPT, cacheRead: 0, output: 1500 }));
     }
+  });
+
+  it('stays below the limit in every request, whatever is in the chat and in the replies', async () => {
+    const big = PAGES.map((page) => ({ ...page, text: `${page.text}\n\n${'The value settles once typing has stopped.\n'.repeat(700)}` }));
+    const names = ['useDebounce', 'useForm', 'nextjs', 'useInterval'];
+    const prose = ' example'.repeat(1000);
+    const chat = (content: string) => Array.from({ length: 4 }, (_, i) => ({ role: i % 2 ? ('assistant' as const) : ('user' as const), content }));
+    const one = (name: string): Step => ({ text: [prose], calls: [['get_page', { name }]] });
+    const scripts: Step[][] = [
+      [...names.map(one), { text: [GOOD] }],
+      // Long input to a tool, and more calls than there are lookups.
+      [one('useDebounce'), { text: [prose], calls: [['get_page', { name: 'useForm', extra: prose }], ...Array.from({ length: 60 }, (): [string, Record<string, unknown>] => ['get_page', { name: 'nextjs' }])] }, { text: [GOOD] }],
+      [{ text: [prose], calls: names.map((name) => ['get_page', { name, extra: prose }]) }, { text: [GOOD] }],
+    ];
+    // The last chat is far over the limit by itself once it is quoted.
+    for (const history of [[], chat('a'.repeat(5900)), chat('語'.repeat(5900)), chat('\u0001'.repeat(5900))]) {
+      for (const steps of scripts) {
+        const model = scripted(steps);
+        const held: number[] = [];
+        const answer = await createAnswerer(model.client, big)({ question: 'q', history }, () => {}, { reserve: (usd) => (held.push(usd), { settle() {} }) });
+        expect(model.requests).toHaveLength(steps.length);
+        for (const request of model.requests) expect(promptBytes(request)).toBeLessThanOrEqual(MAX_PROMPT_BYTES);
+        expect(Math.max(...held)).toBeLessThanOrEqual(cost({ input: 0, cacheWrite: LONG_PROMPT, cacheRead: 0, output: 1500 }));
+        // A page counts as read exactly when its words are in the last prompt.
+        const last = JSON.stringify(model.requests.at(-1)!.messages);
+        for (const { name } of big) expect(answer.pages.includes(name), name).toBe(last.includes(`<!-- Hooklink docs@1.6.0 ${url(name)} -->`));
+        // Each call still has its result, which the API asks for.
+        for (const [i, { role, content }] of model.requests.at(-1)!.messages.entries()) {
+          if (role !== 'assistant') continue;
+          const ids = (content as Anthropic.ToolUseBlockParam[]).map(({ id }) => id);
+          expect((model.requests.at(-1)!.messages[i + 1]!.content as Anthropic.ToolResultBlockParam[]).map((result) => result.tool_use_id)).toEqual(ids);
+        }
+        expect(answer).toMatchObject({ answered: true, rejected: null });
+      }
+    }
+    await expect(createAnswerer(scripted([]).client, big)({ question: '語'.repeat(40_000) }, () => {})).rejects.toThrow('does not fit');
   });
 
   it('counts every lookup of a question that breaks off later', async () => {

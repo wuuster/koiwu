@@ -9,6 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeAll, afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAnswerer } from './answer';
 import { failure } from './failure';
+import { openLog as openOldLog } from './fixtures/log-cf73000';
 import { openLog, redact, StillReadable, type QuestionLog } from './log';
 import { groupByQuestion, since } from './report';
 import { backUp, cleanAll, cleanBackups } from './retention';
@@ -400,6 +401,54 @@ describe('a database from an earlier version', () => {
       }
     });
   }
+
+  it('counts the money of the version before, and is counted by it, in every order', () => {
+    const file = join(dir, 'back.db');
+    const old = () => openOldLog(file, () => clock);
+    const now = () => openLog(file, () => clock);
+    // As the report did it: 0.02 spent and 0.05 set aside, of 0.10.
+    const first = old();
+    first.reserve(0.05, 0.1)!.settle(0.02);
+    const kept = first.reserve(0.05, 0.1)!;
+    const second = now();
+    expect(second.spentToday()).toBeCloseTo(0.07, 10);
+    expect(second.reserve(0.08, 0.1)).toBeNull();
+    const added = second.reserve(0.01, 0.1)!;
+    expect(added).not.toBeNull();
+    second.close();
+    // Back to the version before, which still counts both.
+    const third = old();
+    expect(third.spentToday()).toBeCloseTo(0.08, 10);
+    expect(third.reserve(0.08, 0.1)).toBeNull();
+    third.add({ ...question, id: 'by-old' });
+    const mine = third.reserve(0.01, 0.1)!;
+    // And to this one again, while that one is still running: nothing is lost, counted twice or settled for another.
+    const fourth = now();
+    expect(fourth.spentToday()).toBeCloseTo(0.09, 10);
+    expect(fourth.list().map((row) => row.id)).toEqual(['by-old']);
+    const last = fourth.reserve(0.01, 0.1)!;
+    expect(fourth.reserve(0.001, 0.1)).toBeNull();
+    mine.settle(0.005);
+    mine.settle(0.005);
+    last.settle(0);
+    kept.settle(0.03);
+    expect(fourth.spentToday()).toBeCloseTo(0.065, 10);
+    expect(third.spentToday()).toBeCloseTo(0.065, 10);
+    for (const one of [first, third, fourth]) one.close();
+  });
+
+  it('keeps what was set aside in a table of another name', () => {
+    const file = join(dir, 'renamed.db');
+    openOldLog(file, () => clock).close();
+    const db = new DatabaseSync(file);
+    db.exec("CREATE TABLE reservations (id TEXT PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) STRICT; INSERT INTO reservations VALUES ('a', '2026-12-28', 0.25), ('b', '2026-12-28', 0.25); DROP TABLE holds; PRAGMA user_version = 2;");
+    db.close();
+    for (const open of [openLog, openLog, openOldLog]) {
+      const log = open(file, () => clock);
+      expect(log.spentToday()).toBeCloseTo(0.5, 10);
+      log.close();
+    }
+  });
 
   it('is brought up to date by one process at a time', () => {
     const file = join(dir, 'two.db');

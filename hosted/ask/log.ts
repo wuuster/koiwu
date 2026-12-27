@@ -1,5 +1,5 @@
 // The questions people ask, so the docs can answer more of them, and what each day costs. One SQLite file.
-import { randomUUID } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import type { Hold } from './spend';
 
@@ -42,8 +42,15 @@ export class StillReadable extends Error {
 }
 
 /**
+ * An id for money that is set aside. It is random, so settling an old one again can't touch a newer one. It is a number,
+ * because the first version with holds has them so: both versions count the same table, also after going back to that one.
+ */
+const newId = () => randomInt(1, 2 ** 47);
+
+/**
  * Makes the tables, or brings those of an earlier version up to date. Each step is done once: `user_version` counts them.
- * To change a table, add a step. Never edit one that has been on the server.
+ * To change a table, add a step. Never edit one that has been on the server. The version before must still be able to use
+ * the file, because setup.sh can go back to it, so what is spent and set aside stays where that version looks for it.
  */
 const STEPS: Array<(db: DatabaseSync) => void> = [
   (db) => db.exec(`
@@ -56,15 +63,17 @@ const STEPS: Array<(db: DatabaseSync) => void> = [
     CREATE TABLE IF NOT EXISTS spend (day TEXT PRIMARY KEY, usd REAL NOT NULL) STRICT;
   `),
   (db) => {
-    // Two earlier versions had no step count, and one of them already had this column and a table of holds.
+    // Earlier versions had no step count, and one of them already had this column and the table of holds.
     const columns = db.prepare('PRAGMA table_info(questions)').all() as Array<{ name: string }>;
     if (!columns.some(({ name }) => name === 'rejected')) db.exec('ALTER TABLE questions ADD COLUMN rejected TEXT');
-    db.exec(`
-      CREATE TABLE reservations (id TEXT PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) STRICT;
-      CREATE TABLE IF NOT EXISTS holds (id INTEGER PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) STRICT;
-      INSERT INTO reservations (id, day, usd) SELECT 'hold-' || id, day, usd FROM holds;
-      DROP TABLE holds;
-    `);
+    db.exec('CREATE TABLE IF NOT EXISTS holds (id INTEGER PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) STRICT');
+  },
+  (db) => {
+    // One version kept the holds in a table of another name, which the version before it, after a rollback, did not look at.
+    if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'reservations'").get()) return;
+    db.exec('CREATE TABLE IF NOT EXISTS holds (id INTEGER PRIMARY KEY, day TEXT NOT NULL, usd REAL NOT NULL) STRICT');
+    for (const { day, usd } of db.prepare('SELECT day, usd FROM reservations').all()) db.prepare('INSERT INTO holds (id, day, usd) VALUES (?, ?, ?)').run(newId(), day!, usd!);
+    db.exec('DROP TABLE reservations');
   },
 ];
 function upgrade(db: DatabaseSync) {
@@ -113,7 +122,7 @@ export function openLog(file: string, now: () => Date = () => new Date()) {
   };
   alone(() => upgrade(db));
   const addSpend = db.prepare('INSERT INTO spend (day, usd) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET usd = usd + excluded.usd');
-  const sum = (table: 'spend' | 'reservations', day: string) => (db.prepare(`SELECT coalesce(sum(usd), 0) AS usd FROM ${table} WHERE day = ?`).get(day) as { usd: number }).usd;
+  const sum = (table: 'spend' | 'holds', day: string) => (db.prepare(`SELECT coalesce(sum(usd), 0) AS usd FROM ${table} WHERE day = ?`).get(day) as { usd: number }).usd;
 
   return {
     add(entry: Entry) {
@@ -134,11 +143,10 @@ export function openLog(file: string, now: () => Date = () => new Date()) {
      */
     reserve(usd: number, cap: number | null): Hold | null {
       const day = today();
-      // Never used twice, so settling an old one again can't touch a newer one.
-      const id = randomUUID();
+      const id = newId();
       const held = alone(() => {
-        if (cap !== null && sum('spend', day) + sum('reservations', day) + usd > cap) return false;
-        db.prepare('INSERT INTO reservations (id, day, usd) VALUES (?, ?, ?)').run(id, day, usd);
+        if (cap !== null && sum('spend', day) + sum('holds', day) + usd > cap) return false;
+        db.prepare('INSERT INTO holds (id, day, usd) VALUES (?, ?, ?)').run(id, day, usd);
         return true;
       });
       if (!held) return null;
@@ -147,7 +155,7 @@ export function openLog(file: string, now: () => Date = () => new Date()) {
         settle(spent) {
           if (settled) return;
           alone(() => {
-            if (db.prepare('DELETE FROM reservations WHERE id = ?').run(id).changes) addSpend.run(day, spent);
+            if (db.prepare('DELETE FROM holds WHERE id = ?').run(id).changes) addSpend.run(day, spent);
           });
           // Only now: when the database was busy, it can be tried again.
           settled = true;
@@ -155,7 +163,7 @@ export function openLog(file: string, now: () => Date = () => new Date()) {
       };
     },
     /** What today's replies cost, with those still being written, or lost in a crash, at the most they can cost. */
-    spentToday: () => sum('spend', today()) + sum('reservations', today()),
+    spentToday: () => sum('spend', today()) + sum('holds', today()),
     /**
      * Deletes questions before they are `days` old, and says how many. It takes them an hour early, because it runs once
      * an hour. What is deleted is written over in the file, and the log SQLite keeps beside it is emptied. That last part
