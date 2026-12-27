@@ -6,7 +6,8 @@
   "workspaces": [
     "react-hooklink",
     "react-hooklink-*",
-    "website"
+    "website",
+    "hosted"
   ],
   "scripts": {
     "test:scripts": "node --test scripts/release-check.test.mjs scripts/agent-docs.test.mjs evals/lib/*.test.mjs",
