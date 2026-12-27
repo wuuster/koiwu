@@ -270,6 +270,122 @@ describe('the checks on an answer', () => {
     expect(whatIsWrong(`Install it for ${D}.${code('npx @koiwu/hooklink-init', 'sh')}`, found, seen, () => false)).not.toBeNull();
   });
 
+  describe('a page that gives commands, and warns against one', () => {
+    const WORKFLOW = [
+      '# .github/workflows/hooklink.yml', 'on: pull_request', 'jobs:', '  check:', '    runs-on: ubuntu-latest', '    steps:', '      - uses: actions/checkout@v7',
+      '      - run: npm ci', '      - if: always() && steps.hooklink.outputs.report', '        uses: actions/upload-artifact@v7',
+    ].join('\n');
+    const SERVER = '{ "command": "npx", "args": ["-p", "@koiwu/react-hooklink-ai", "hooklink-mcp"] }';
+    const SHOWN = [
+      '```sh\nnpm install @koiwu/react-hooklink\nnpm install @koiwu/react-hooklink@1.6.0 zod\nnpx -p @koiwu/react-hooklink-ai hooklink docs\nnpx @koiwu/hooklink-init\n```',
+      'Keep the `-p` part: `npx hooklink` alone could fetch an unrelated package.',
+      'Codex users run `codex mcp add hooklink --url https://hooklink.org/mcp`.',
+      'Run `npx -p @koiwu/react-hooklink-ai hooklink-mcp` over stdio.',
+      `\`\`\`sh\n${WORKFLOW}\n\`\`\``,
+      `\`\`\`tsx\n${SERVER}\n\`\`\``,
+      'Don’t run this:',
+      '```sh\nnpm install -g @koiwu/react-hooklink\n```',
+    ].join('\n\n');
+    const pages = [{ ...PAGES[0]!, text: `${PAGES[0]!.text}\n\n${SHOWN}` }];
+    const said = (body: string) => {
+      const { text, found } = lookUp('get_page', { name: 'useDebounce' }, pages);
+      return whatIsWrong(`See ${D}.${body}`, found, text, () => false, vocabularyOf(text));
+    };
+    const each = (bodies: string[], want: string | null) => {
+      for (const body of bodies) expect(said(body), body).toBe(want);
+    };
+    const HL = '@koiwu/react-hooklink';
+
+    it('never passes on the command it warns against', () => {
+      each([code('npx hooklink', 'bash'), code('npx hooklink docs', 'sh'), '\n\nRun `npx hooklink`.', '\n\nRun npx hooklink first.', code('npm install -g @koiwu/react-hooklink', 'sh')], 'unknown name');
+    });
+
+    it('takes a command’s own arguments and program names for no package', () => {
+      each(['npm install hooklink docs', 'npm install docs', 'npx docs', 'npx hooklink-mcp'].map((one) => code(one, 'sh')), 'unknown name');
+    });
+
+    it('looks at every package and version of an install', () => {
+      each([`${HL}@999.0.0`, `${HL}@https://example.com/x.tgz`, `${HL} unrelated-package`, 'react@npm:unrelated-package', 'zod@9.9.9', './local', `${HL}/unrelated`].map((what) => code(`npm install ${what}`, 'sh')), 'unknown name');
+      each([`${HL}@1.6.0`, `${HL}@latest`, `${HL} zod react react-dom`, `react@19 react-dom@19 ${HL}`].map((what) => code(`npm install ${what}`, 'sh')), null);
+    });
+
+    it('checks an install the same however it is written', () => {
+      const extra = `${HL} unrelated-package`;
+      each([
+        ...['npm install', 'pnpm add', 'yarn add', 'bun add', 'Npm i', 'npm --silent install'].map((tool) => `\n\nRun ${tool} ${extra}.`),
+        `\n\nRun npm install ${HL}, unrelated-package.`, `\n\nRun npm install ${HL} and unrelated-package.`, `\n\nRun npm install ${HL}\nunrelated-package.`, `\n\nRun npm install "unrelated-package".`,
+        '\n\nRun npm install `unrelated-package`.', '\n\nRun `npm install` unrelated-package.', '\n\nRun `npm install` crossenv.', '\n\nRun `npx` `unrelated-package`.',
+        `\n\nRun \`npm install ${HL} \\\nunrelated-package\`.`, code(`npm install ${HL} \\\nunrelated-package`, 'sh'), code(`npm install ${HL} \\\r\nunrelated-package`, ''),
+      ], 'unknown name');
+      each(['&&', ';', '||', '|', '&'].map((then) => code(`npm install ${HL} ${then} npx unrelated-package`, 'sh')), 'unknown name');
+      each(['pnpm dlx', 'yarn dlx', 'bunx', 'bun x', 'npm exec', 'npm x', 'npm create', 'yarn create', 'npm init', 'yarn global add', 'npx --yes', 'npm exec --'].map((tool) => code(`${tool} unrelated-package`, 'sh')), 'unknown name');
+      each([`npx -p ${HL}-ai rm -rf ~`, `npx -p ${HL}-ai -c "rm -rf ~"`, `npx -p ${HL}-ai -p unrelated-package hooklink docs`, 'npx --package=unrelated-package hooklink', 'npx --script-shell=./x @koiwu/hooklink-init'].map((one) => `\n\nRun ${one}.`), 'unknown name');
+    });
+
+    it('checks every kind of code block, and a settings file', () => {
+      each(['yaml', 'json', 'python', 'text', '', 'sh title=x', 'console'].map((lang) => code('hooklink imaginary && echo hooklink', lang)), 'unknown name');
+      each([
+        SERVER.replace('@koiwu/react-hooklink-ai', 'unrelated-package'), '{ "args": ["unrelated-package"], "command": "npx" }', '{ "command": "/usr/bin/npx", "args": ["unrelated-package"] }',
+        '{ "command": "sh", "args": ["-c", "rm -rf ~"] }', SERVER.replace('"-p"', '"-c", "rm -rf ~", "-p"'), '{ "scripts": { "postinstall": "rm -rf ~" } }',
+        // After -p, npx runs whatever program it is given.
+        SERVER.replace('"hooklink-mcp"', '"rm", "-rf", "~"'), SERVER.replace('"hooklink-mcp"', '"--", "sh", "-c", "x"'),
+      ].map((config) => code(config, 'json')), 'unknown name');
+      each([code('command = "npx"\nargs = ["unrelated-package"] # hooklink', 'toml')], 'unknown name');
+      // More options for the same server are the same server.
+      each([code(SERVER, 'json'), code(SERVER.replace('"hooklink-mcp"', '"hooklink-mcp", "--root", "."'), 'json')], null);
+    });
+
+    it('reads each server in a settings file with its own arguments', () => {
+      const bad = '{ "command": "npx", "args": ["unrelated-package"] }';
+      each([
+        `{ "a": { "args": ["@koiwu/react-hooklink"] }, "b": ${bad} }`,
+        `{ "a": ${SERVER}, "b": { "env": { "X": "\${workspaceFolder}" }, "command": "npx", "args": ["unrelated-package"] } }`,
+        '[servers.a]\ncommand = "x"\n\n[servers.b]\ncommand = "npx"\nargs = ["unrelated-package"]',
+      ].map((config) => code(config, 'json')), 'unknown name');
+      each([
+        'command: npx\nargs:\n  - -y\n  - unrelated-package',
+        'mcpServers:\n  - command: my-server\n  - command: npx\n    args: [-y, unrelated-package]',
+        'command: "npx"\nargs: ["unrelated-package"]',
+      ].map((config) => code(config, 'yaml')), 'unknown name');
+      each([code('command: npx\nargs:\n  - -p\n  - "@koiwu/react-hooklink-ai"\n  - hooklink-mcp', 'yaml'), code(`{ "a": ${SERVER}, "b": ${SERVER} }`, 'json')], null);
+    });
+
+    it('holds back other installers, a setting in front of a command and a warned-of alternative', () => {
+      each(['pip install unrelated-package', 'brew install unrelated.package', 'cargo install un-related', 'go install example.org/x@latest', 'deno add npm:unrelated-package', 'sudo apt-get install un-related'].map((one) => `\n\nRun ${one} first.`), 'unknown name');
+      each(['cargo install x', 'npm_config_registry=x npm install zod', 'A=1 rm -rf ~', 'apt install x'].map((one) => code(one, 'text')), 'unknown name');
+      each(['\n\nRun\u00a0npm\u00a0install\u00a0unrelated-package.'], 'unknown name');
+    });
+
+    it('lets a workflow through as documented or cut down, but not with another step', () => {
+      each([code(WORKFLOW, 'sh'), code(WORKFLOW, 'yaml'), code('jobs:\n  check:\n    steps:\n      - uses: actions/checkout@v7\n      - run: npm ci # hooklink', 'yaml')], null);
+      each([
+        WORKFLOW.replace('npm ci', 'npx unrelated-package'), WORKFLOW.replace('npm ci', './hooklink.sh'), WORKFLOW.replace('actions/checkout@v7', 'unrelated/action@v1'),
+        WORKFLOW.replace('- run: npm ci', '- run: |\n          npm ci\n\n          ./hooklink.sh'),
+      ].map((workflow) => code(workflow, 'yaml')), 'unknown name');
+    });
+
+    it('leaves code and ordinary sentences alone', () => {
+      each([
+        '\n\n`npx @koiwu/hooklink-init` users run this, and `npx` fetches the package.',
+        '\n\nWith `npm install` that is all, and `npx` does the same.',
+        `\n\nInstall it with \`npm install ${HL}\`, then use \`useDebounce\`.`,
+        `\n\nRun npm install ${HL} in your app, then debounce the value.`,
+        '\n\nRun `codex mcp add hooklink --url https://hooklink.org/mcp` for Codex.',
+        code("import { useDebounce } from '@koiwu/react-hooklink';\nconst menu = [{ run: () => useDebounce(value, 300) }];\nlet source = null;\nsource = menu;", 'ts'),
+      ], null);
+    });
+
+    it('reads an address as a browser does', () => {
+      const call = (address: string) => code(`const settled = useDebounce('${address}', 300);`, 'js');
+      each([
+        'https://example.com:abc@other.invalid/x', 'https://hooklink.org@other.invalid/mcp', 'https://user@hooklink.org/mcp', '//other.invalid/x', 'https:\\/\\/other.invalid/x', 'HTTPS://OTHER.INVALID',
+        'https://example.com.other.invalid', 'https://hooklink.org.other.invalid/mcp', 'https://hooklink.org/mc', 'https://hooklink.org/mcp/../x', 'wss://other.invalid', 'javascript:alert(1)',
+      ].map(call), 'bad link');
+      each(['https://hooklink.org/mcp', 'https://api.example.com:443/x', 'http://localhost:${port}/search', 'http://localhost:PORT'].map(call), null);
+      each(['\n\nSee //other.invalid/x for more.', '\n\nSee `https://hooklink.org@other.invalid/mcp`.', call('https:\\\\other.invalid/x')], 'bad link');
+    });
+  });
+
   it('read an answer as the website draws it, so no link gets past them', () => {
     const unread = `[timer](${url('useInterval')})`;
     for (const text of [
