@@ -24,7 +24,7 @@ rsync -a --delete hosted/out/ deploy@66.179.208.194:hooklink-setup/
 ssh -t deploy@66.179.208.194 sudo bash hooklink-setup/setup.sh
 ```
 
-The script first checks everything it can and puts the new version in a folder of its own in `/var/www/hooklink-releases`. `/var/www/hooklink` is a link to the one in use. If a later step fails, or you stop the script or lose the connection, it puts back the files, nginx config and processes that were there before, and says whether they work again. After something it can't act on, such as a power cut, **run it again**: it goes back first, then installs. The version before the current one is kept, and older ones are deleted.
+The script first checks everything it can and puts the new version in a folder of its own in `/var/www/hooklink-releases`. `/var/www/hooklink` is a link to the one in use. If a later step fails, or you stop the script or lose the connection, it puts back the files, nginx config and processes that were there before, and says whether they work again. It asks each app which version it is, so a version that pm2 left running is noticed. If the version before could not be started, or the failed one not ended, it says so, and the next run tries that again before it looks at the build. After something it can't act on, such as a power cut, **run it again**: it goes back first, then installs. The version before the current one is kept, and older ones are deleted.
 
 nginx listens publicly; the MCP server only on 127.0.0.1:4310 and the chatbot only on 127.0.0.1:4311, both run by pm2 as `deploy`.
 
@@ -45,10 +45,10 @@ claude mcp add --transport http hooklink https://hooklink.org/mcp
 `POST /ask` takes a question from the website and sends back an answer written by Claude Haiku. The model finds and reads the site's pages with the MCP server's own `find_hook` and `get_page`, at most 4 lookups a question. An answer is sent only once it has passed these checks, and otherwise the visitor is told that the docs don't cover it:
 
 - It was looked up, and its links and addresses lead to pages that were read.
-- Each Hooklink name and option in it, in code or in a sentence, is in the docs.
-- Each sentence is about something the pages it read are about.
+- Each Hooklink name and option in it, in code or in a sentence, is in the docs. "The turbo option" is one too, without being written as code.
+- Each sentence is about something the pages it read are about, and at most a third of its words are ones the docs never use. An answer that isn't in English can't be checked, so it is held back.
 
-**The checks can't tell whether a sentence is true.** A wrong sentence in the docs' own words, or one about a closely related page, passes. [The 20 questions](#test-it) are for that.
+**The checks can't tell whether a sentence is true.** It can also hold back a right answer that is put in unusual words. A wrong sentence in the docs' own words, or one about a closely related page, passes. [The 20 questions](#test-it) are for that.
 
 The code is in [`ask/`](ask).
 
