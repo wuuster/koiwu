@@ -20,7 +20,9 @@ import { GOOD, PAGES, scripted, type Step } from './testing';
 const SITE = 'https://hooklink.github.io';
 const BROWSER = { origin: SITE, 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0 Chrome/150', 'accept-language': 'en-US' };
 const LOOK: Step = { calls: [['get_page', { name: 'useDebounce' }]] };
-const good = { question: 'How do I debounce?', page: 'useDebounce', chat: 'chat-0001', history: [] };
+const CHAT = '3f2b8c1a-9d4e-4f6a-8b21-5c7e0a9d1f34';
+const chatNumber = (i: number) => `${CHAT.slice(0, -1)}${i}`;
+const good = { question: 'How do I debounce?', page: 'useDebounce', chat: CHAT, history: [] };
 
 let dir: string;
 let log: QuestionLog;
@@ -63,7 +65,7 @@ describe('POST /ask', () => {
     expect(response.headers.get('x-accel-buffering')).toBe('no');
     expect(await response.text()).toBe(GOOD);
     const [row] = log.list();
-    expect(row).toMatchObject({ id: response.headers.get('x-answer-id'), chat: 'chat-0001', question: good.question, answer: GOOD, answered: true, askedFrom: 'useDebounce', pages: ['useDebounce'], botGuess: false, helpful: null, error: null, rejected: null, tokensIn: 10_000 });
+    expect(row).toMatchObject({ id: response.headers.get('x-answer-id'), chat: CHAT, question: good.question, answer: GOOD, answered: true, askedFrom: 'useDebounce', pages: ['useDebounce'], botGuess: false, helpful: null, error: null, rejected: null, tokensIn: 10_000 });
     expect(log.spentToday()).toBeCloseTo(row!.costUsd, 10);
   });
 
@@ -71,7 +73,7 @@ describe('POST /ask', () => {
     const { post, requests } = await start([]);
     const bad: unknown[] = [
       'not json', 'null', '[]', {}, { ...good, question: '  ' }, { ...good, question: 'x'.repeat(MAX_QUESTION + 1) }, { ...good, question: 7 },
-      { ...good, chat: '' }, { ...good, chat: '../../etc' }, { ...good, page: 5 }, { ...good, history: 'x' }, { ...good, history: [null, null] },
+      { ...good, chat: '' }, { ...good, chat: '../../etc' }, { ...good, chat: '1234567890123456' }, { ...good, chat: 'my-password-is-hunter2' }, { ...good, page: 5 }, { ...good, history: 'x' }, { ...good, history: [null, null] },
       { ...good, history: [{ role: 'system', content: 'x' }, { role: 'assistant', content: 'y' }] },
       { ...good, history: [{ role: 'user', content: 'x' }] },
       { ...good, history: Array.from({ length: 6 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'x' })) },
@@ -129,7 +131,7 @@ describe('POST /ask', () => {
     let go = () => {};
     const wait = new Promise<void>((done) => (go = done));
     const { post, requests } = await start(Array.from({ length: 10 }, () => ({ wait, text: ['x'] })), { dailyCapUsd: cap });
-    const all = Array.from({ length: 10 }, (_, i) => post({ ...good, chat: `chat-000${i}` }));
+    const all = Array.from({ length: 10 }, (_, i) => post({ ...good, chat: chatNumber(i) }));
     await vi.waitFor(() => expect(requests.length).toBeGreaterThan(0));
     await new Promise((done) => setTimeout(done, 100));
     // Money is set aside before a call, so while they are all waiting the cap already holds.
@@ -201,7 +203,7 @@ describe('POST /ask', () => {
     let go = () => {};
     const wait = new Promise<void>((done) => (go = done));
     const { post, requests } = await start(Array.from({ length: 10 }, () => ({ wait, text: ['x'] })));
-    const running = Array.from({ length: 10 }, (_, i) => post({ ...good, chat: `chat-000${i}` }));
+    const running = Array.from({ length: 10 }, (_, i) => post({ ...good, chat: chatNumber(i) }));
     await vi.waitFor(() => expect(requests).toHaveLength(10));
     expect((await post(good)).status).toBe(503);
     go();
@@ -238,12 +240,14 @@ describe('POST /ask/feedback', () => {
 
 describe('the settings', () => {
   it('have safe defaults, and are off without a key', () => {
-    expect(readSettings({ ANTHROPIC_API_KEY: 'k' })).toEqual({ enabled: true, apiKey: 'k', dailyCapUsd: null, log: true, logDays: 90 });
+    expect(readSettings({ ANTHROPIC_API_KEY: 'k' })).toEqual({ enabled: true, apiKey: 'k', dailyCapUsd: 2, log: true, logDays: 90 });
     expect(readSettings({}).enabled).toBe(false);
     expect(readSettings({ ANTHROPIC_API_KEY: 'k', ASK_ENABLED: 'OFF', ASK_LOG: 'off', ASK_DAILY_CAP_USD: '0.50', ASK_LOG_DAYS: '30' })).toMatchObject({ enabled: false, log: false, dailyCapUsd: 0.5, logDays: 30 });
   });
   it('refuse what they do not know, rather than guess', () => {
-    for (const env of [{ ASK_LOG_DAYS: '91' }, { ASK_LOG_DAYS: '9999' }, { ASK_DAILY_CAP_USD: '0.01' }, { ASK_ENABLED: 'yes' }, { ASK_DAILY_CAP_USD: '$2' }, { ASK_DAILY_CAP_USD: '0' }, { ASK_DAILY_CAP_USD: '-1' }, { ASK_LOG: '1' }, { ASK_LOG_DAYS: '0' }, { ASK_LOG_DAYS: 'forever' }]) {
+    expect(readSettings({ ASK_DAILY_CAP_USD: '' }).dailyCapUsd).toBe(2);
+    expect(readSettings({ ASK_DAILY_CAP_USD: 'off' }).dailyCapUsd).toBeNull();
+    for (const env of [{ ASK_DAILY_CAP_USD: '9'.repeat(310) }, { ASK_LOG_DAYS: '91' }, { ASK_LOG_DAYS: '9999' }, { ASK_DAILY_CAP_USD: '0.01' }, { ASK_ENABLED: 'yes' }, { ASK_DAILY_CAP_USD: '$2' }, { ASK_DAILY_CAP_USD: '0' }, { ASK_DAILY_CAP_USD: '-1' }, { ASK_LOG: '1' }, { ASK_LOG_DAYS: '0' }, { ASK_LOG_DAYS: 'forever' }]) {
       expect(() => readSettings(env), JSON.stringify(env)).toThrow(/ASK_/);
     }
   });
@@ -596,6 +600,34 @@ describe('how long questions are kept', () => {
     writeFileSync(join(dir, 'ask.env'), 'ASK_LOG_DAYS=30\n');
     expect(run(['--clean']).status).toBe(0);
     expect(log.list()).toHaveLength(0);
+  });
+
+  it('finds a log that only the settings file names', () => {
+    log.close();
+    const elsewhere = join(dir, 'elsewhere.db');
+    const theirs = openLog(elsewhere, () => ago(100));
+    theirs.add({ ...entry, id: 'old' });
+    theirs.close();
+    writeFileSync(join(dir, 'ask.env'), `ASK_DB=${elsewhere}\n`);
+    // As cron runs it, which knows no more than the settings file says.
+    expect(run(['--clean'], { ASK_DB: undefined as unknown as string })).toMatchObject({ status: 0, stderr: '' });
+    const after = openLog(elsewhere);
+    expect(after.list()).toHaveLength(0);
+    after.close();
+    log = openLog(join(dir, 'questions.db'), () => clock);
+  });
+
+  it('writes what a visitor typed so that a terminal only shows it', () => {
+    log.add({ ...entry, id: 'x', question: 'first\nsecond \u001b[2J\u009b31m\u202e end', answer: 'a\u001b]0;title\u0007', askedFrom: '' });
+    log.close();
+    for (const args of [[], ['--each'], ['--json'], ['--json', '--each']]) {
+      const { status, stdout } = run(args);
+      expect(status).toBe(0);
+      expect(stdout, args.join(' ')).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e]/);
+      if (args.includes('--json')) expect(() => JSON.parse(stdout)).not.toThrow();
+    }
+    expect(run(['--each']).stdout).toContain('first second \\u001b[2J');
+    log = openLog(join(dir, 'questions.db'), () => clock);
   });
 
   it('is quiet before there is a log, and fails loudly when it cannot clean', () => {

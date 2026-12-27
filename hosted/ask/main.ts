@@ -7,6 +7,7 @@ import { createAnswerer } from './answer';
 import { databaseFailure } from './failure';
 import { openLog } from './log';
 import { loadSitePages } from './pages';
+import { cleanAll } from './retention';
 import { createAskServer } from './server';
 import { readSettings } from './settings';
 
@@ -20,11 +21,13 @@ const log = openLog(process.env['ASK_DB'] ?? '/var/lib/hooklink/questions.db');
 const extra = process.env['ASK_EXTRA_ORIGIN'];
 const origins = [new URL(site.url).origin, ...(extra ? [extra] : [])];
 
+const copies = process.env['ASK_BACKUPS'] ?? '/var/lib/hooklink/backups';
 const cleanUp = () => {
   try {
-    log.cleanUp(settings.logDays);
+    cleanAll(log, settings.logDays, copies);
   } catch (error) {
-    console.error('Old questions could not be deleted:', databaseFailure(error));
+    const reasons = error instanceof AggregateError ? error.errors : [error];
+    console.error('Old questions could not all be deleted:', reasons.map(databaseFailure).join(', '));
   }
 };
 // A scheduled job does this too, for when this process is stopped.

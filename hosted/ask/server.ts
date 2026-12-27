@@ -34,13 +34,15 @@ interface Asked {
 }
 
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{8,64}$/.test(value);
+/** A chat id is saved as it is sent, so only the random kind the panel makes is taken: it can't carry what a person typed. */
+const isChat = (value: unknown): value is string => typeof value === 'string' && /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(value);
 
 /** The request's body when it is one the endpoint takes, or null. What a caller sends is not trusted to have any shape. */
 function asked(body: unknown): Asked | null {
   if (typeof body !== 'object' || body === null) return null;
   const { question, history = [], page = '', chat } = body as Record<string, unknown>;
   if (typeof question !== 'string' || !question.trim() || question.length > MAX_QUESTION) return null;
-  if (typeof page !== 'string' || page.length > 100 || !isId(chat)) return null;
+  if (typeof page !== 'string' || page.length > 100 || !isChat(chat)) return null;
   if (!Array.isArray(history) || history.length > MAX_HISTORY || history.length % 2) return null;
   const turns: Turn[] = [];
   for (const [i, turn] of (history as unknown[]).entries()) {
