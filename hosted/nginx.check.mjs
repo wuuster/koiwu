@@ -2,14 +2,17 @@
 // npm run test:scripts, or node --test hosted/nginx.check.mjs. It is skipped where there is no nginx.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 
 const here = import.meta.dirname;
 const nginx = ['/usr/sbin/nginx', '/usr/bin/nginx', '/opt/homebrew/bin/nginx'].find((path) => existsSync(path));
+/** Each address that takes a person's words or code, with the largest request it takes. */
+const IN_MEMORY = [['/mcp', 65_536], ['/ask', 32_768], ['/ask/feedback', 1_024]];
 const listen = (server) => new Promise((done) => server.listen(0, '127.0.0.1', () => done(server.address().port)));
 
 if (!nginx) test('nginx', { skip: 'nginx is not installed' }, () => {});
@@ -48,7 +51,7 @@ else {
         access_log ${logs}/other.log;
         client_body_temp_path ${temporary}; proxy_temp_path ${dir}/t1; fastcgi_temp_path ${dir}/t2; uwsgi_temp_path ${dir}/t3; scgi_temp_path ${dir}/t4;
         ${ours('hooklink-limits.conf')}
-        ${ours('hooklink.org.http.conf')}
+        ${ours('hooklink.org.http.conf').replace(/server_name[^;]*;/, (all) => `${all}\n    location = /default { client_max_body_size 64k; proxy_pass http://127.0.0.1:${behind}; }`)}
       }`);
     running = spawn(nginx, ['-c', join(dir, 'nginx.conf'), '-e', join(logs, 'start.log')], { stdio: 'inherit' });
     for (let i = 0; ; i++) {
@@ -114,6 +117,35 @@ else {
     // The free ones have a limit of their own.
     const many = await Promise.all(Array.from({ length: 60 }, () => from('OPTIONS')));
     assert.ok(many.includes(429));
+  });
+
+  /** The files nginx has open for a request's body, while all but the end of that request has arrived. */
+  const filesWhile = (path, size) => new Promise((done, fail) => {
+    // From an address of its own, so that the other tests' requests don't count.
+    const socket = connect({ port: Number(new URL(base).port), host: '127.0.0.1', localAddress: '127.0.0.3' });
+    socket.on('error', fail);
+    let files;
+    let reply = '';
+    socket.on('data', (part) => (reply += part));
+    socket.on('close', () => done({ files, status: Number(reply.split(' ')[1]) }));
+    socket.write(`POST ${path} HTTP/1.1\r\nHost: hooklink.org\r\nConnection: close\r\nContent-Length: ${size}\r\n\r\n${'x'.repeat(size - 10)}`);
+    setTimeout(() => {
+      // nginx takes the file's name away as soon as it has opened it, so it only shows among the files its worker has open.
+      const [worker] = readFileSync(`/proc/${running.pid}/task/${running.pid}/children`, 'utf8').trim().split(' ');
+      files = readdirSync(`/proc/${worker}/fd`).filter((fd) => {
+        try {
+          return readlinkSync(`/proc/${worker}/fd/${fd}`).startsWith(temporary);
+        } catch {
+          return false;
+        }
+      }).length;
+      socket.write('x'.repeat(10));
+    }, 300);
+  });
+  test('a whole request is held in memory, and never written to a file', { skip: process.platform === 'linux' ? false : 'only on Linux' }, async () => {
+    // With nginx's own settings the same request is written to one, so this way of looking does find it.
+    assert.deepEqual(await filesWhile('/default', 60_000), { files: 1, status: 200 });
+    for (const [path, size] of IN_MEMORY) assert.deepEqual(await filesWhile(path, size), { files: 0, status: 200 }, path);
   });
 
   test('any other visit is logged, in the files logrotate looks after', async () => {
