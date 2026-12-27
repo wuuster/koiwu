@@ -4,9 +4,9 @@ name: hosted server
 on:
   push:
     branches: [master]
-    paths: ['hosted/**', 'react-hooklink-ai/src/mcp/**', 'package-lock.json', '.github/workflows/hosted.yml']
+    paths: ['hosted/**', 'react-hooklink-ai/src/mcp/**', 'website/src/askMarkdown.ts', 'package-lock.json', '.github/workflows/hosted.yml']
   pull_request:
-    paths: ['hosted/**', 'react-hooklink-ai/src/mcp/**', 'package-lock.json', '.github/workflows/hosted.yml']
+    paths: ['hosted/**', 'react-hooklink-ai/src/mcp/**', 'website/src/askMarkdown.ts', 'package-lock.json', '.github/workflows/hosted.yml']
 
 permissions:
   contents: read

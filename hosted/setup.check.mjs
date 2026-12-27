@@ -278,7 +278,7 @@ test('without a certificate, the site stays up over http when the name does not 
   assert.match(http['etc/nginx/sites-available/hooklink.org'], /listen 80;/);
   const refused = setup('certbot');
   assert.notEqual(refused.status, 0);
-  assert.match(refused.out, /That is done and checked\. This build is in use over http/);
+  assert.match(refused.out, /certbot did not get a certificate\. This build is in use over http/);
   assert.deepEqual(inUse(), http);
   isTidy();
   await until(lookup);
@@ -325,7 +325,11 @@ for (const [where, start] of [['a first install', emptyServer], ['a later instal
     start();
     const was = withoutSettings(state());
     const before = await until(async () => (start === serverWithOne ? (await lookup(), await asks(), running()) : null));
-    assert.equal(setup('', { AT: '-1' }).status, 0);
+    const whole = setup('', { AT: '-1' });
+    assert.equal(whole.status, 0);
+    /** The step that touches a live link gets the hardest stop every time. */
+    const calls = whole.calls.split('\n').filter((line) => !/^deploy/.test(line));
+    const isSwitch = (at) => /^(?:rm|ln|mv) .*(?:var\/www\/\.?hooklink(?:\.next)?|sites-enabled\/\S+)$/.test(calls[at - 1]);
     const steps = readFileSync(join(work, 'count'), 'utf8').length;
     const after = withoutSettings(state());
     delete after['var/www/hooklink'];
@@ -335,7 +339,7 @@ for (const [where, start] of [['a first install', emptyServer], ['a later instal
     let kept = 0;
     let went = 0;
     for (let at = 1; at <= steps; at++) {
-      for (const how of process.env.EVERY ? new Set(ways) : [ways[at % ways.length]]) {
+      for (const how of new Set(process.env.EVERY ? ways : [ways[at % ways.length], ...(isSwitch(at) ? ['KILL'] : [])])) {
         const label = `${where}, ${how} at step ${at}`;
         start();
         if (before) await until(async () => { await lookup(); await asks(); });
@@ -345,6 +349,8 @@ for (const [where, start] of [['a first install', emptyServer], ['a later instal
         const say = `${label} (${step})\n${run.out}`;
         try {
           if (how === 'KILL') {
+            // Even then the live path led to a whole version all along, and nginx had its site.
+            if (before) for (const name of ['var/www/hooklink/server.mjs', 'var/www/hooklink/docs', 'etc/nginx/sites-enabled/hooklink.org']) assert.ok(existsSync(join(root, name)), `${name} is gone`);
             // Nothing could be tidied up. The next run is of a build that doesn't work, so it can only go back, or stay with a version that had been checked.
             const pending = existsSync(journal) ? readFileSync(journal, 'utf8') : '';
             const committed = /before-https/.test(pending) || (!pending && existsSync(join(root, 'var/www/hooklink')) && (await until(running)) === 'two');
