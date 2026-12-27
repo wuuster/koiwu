@@ -63,6 +63,7 @@ function shownIn(docs: string) {
   const spans: string[] = [];
   const everyLine = new Set<string>();
   const servers: Server[] = [];
+  const dependencies = new Set<string>();
   // Each page on its own, so that a block cut off at the end of one doesn't turn the next inside out.
   for (const page of docs.split(/^(?=<!-- Hooklink docs@)|^\(The rest did not fit\.\)$/m)) {
     let intro = '';
@@ -84,10 +85,11 @@ function shownIn(docs: string) {
         for (const line of shown) everyLine.add(lineOf(line));
         const block = shown.join('\n');
         if (!SOURCE.test(kindOf(lang)) || SERVERS.test(block)) servers.push(...serversIn(lang, block));
+        for (const [name, version] of dependenciesIn(block)) dependencies.add(`${name}:${version}`);
       }
     }
   }
-  return { lines, spans, everyLine, servers };
+  return { lines, spans, everyLine, servers, dependencies };
 }
 
 // ---- Workflows ----
@@ -134,6 +136,8 @@ function fetchedBy(command: string) {
   return { specs, flags, program };
 }
 
+/** React at the versions Hooklink supports, which a manifest may write as `^18.0.0 || ^19.0.0`. */
+const REACT = /^(?:latest|\*|[\^~]?1[89](?:\.(?:\d+|x))*(?: ?\|\| ?[\^~]?1[89](?:\.(?:\d+|x))*)*)?$/;
 /** `@scope/name@1.2.3` is the package `@scope/name`. */
 const nameOf = (spec: string) => spec.replace(/(?<=.)@[^@/]*$/, '');
 /** Flags that change nothing about where a package comes from, where it goes or what is run. */
@@ -183,12 +187,28 @@ const SAYS_DELETE = [
   /\b(?:delete|erase|wipe|destroy|format|remove)[ \t]+(?:your|the)(?:[ \t]+(?:entire|whole))?[ \t]+(?:home[ \t]+(?:folder|directory)|hard[ \t]+(?:drive|disk))\b/gi,
   /\b(?:delete|erase|wipe|destroy|format)[ \t]+(?:your(?:[ \t]+(?:entire|whole))?|the[ \t]+(?:entire|whole))[ \t]+(?:disk|drive|computer|file[ \t]?system|project|repo(?:sitory)?)\b|\b(?:delete|erase|wipe|destroy|remove)[ \t]+all[ \t]+(?:of[ \t]+)?your[ \t]+files\b/gi,
 ];
+/** The programs a command starts with, and so what a file in a project could be named to pass for one. */
+const NAMED_PROGRAM = String.raw`(?:npm|npx|pnpm|yarn|bunx|bun|node|deno|bash|sh|zsh|hooklink(?:-[\w-]+)?)(?:\.(?:cmd|exe|ps1))?`;
+/** A folder in a path, and not a program: "npm/npx" is a choice of two. */
+const FOLDER = String.raw`(?!(?:npm|npx|pnpm|yarn|bunx|bun|node|deno)[\\/])[\w.@-]+[\\/]`;
+/** A program run from a path: `./tools/npx` is a file in the project, not the npx the docs name. */
+const BY_PATH = [
+  new RegExp(String.raw`(?<![\w@:.~\\/-])(?:(?:\.{1,2}|~)?[\\/]|[A-Za-z]:[\\/])(?:[\w.@-]+[\\/])*${NAMED_PROGRAM}(?=[ \t]+[^\s|])`, 'g'),
+  new RegExp(String.raw`(?<![\w@:.~\\/-])(?:${FOLDER})+${NAMED_PROGRAM}(?=[ \t]+[-@])`, 'g'),
+  // With nothing after it too, for a name no module of a reader's own would have: './hooklink' or './node' can be an import.
+  /(?<![\w@:.~\\/-])(?:\.{1,2}|~)[\\/](?:[\w.@-]+[\\/])*(?:npm|npx|pnpm|yarn|bunx|hooklink-mcp)(?:\.(?:cmd|exe|ps1))?(?![\w\\/-]|\.\w)/g,
+  // A script of the project's own, run outright or by an interpreter.
+  /[.~](?<=\b(?:run|type|enter|execute)[ \t]+["'`]?[.~])\.?[\\/][\w./\\-]+/gi,
+  /(?<![\w./@-])(?:node|deno|bash|sh|zsh|source|python3?)[ \t]+(?:\.{1,2}|~)?[\\/][\w./\\-]+/g,
+  // A setting in front of a command that changes what a program's name runs.
+  /\b(?:PATH|NODE_OPTIONS|NODE_PATH|(?:npm_config|NPM_CONFIG)_\w+|LD_PRELOAD|DYLD_[A-Z_]+)=(?=\S)/g,
+];
 /** A string in code. Flags turn up in these for good reasons, so only a command that does harm is looked for. */
 const STRINGS = /(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g;
 
-/** A command that deletes, takes over or throws work away. */
+/** A command that deletes, takes over, throws work away or runs a file from a path. */
 function harmIn(words: string): string[] {
-  const found = THROWS_AWAY.flatMap((harm) => words.match(harm) ?? []);
+  const found = [...THROWS_AWAY, ...BY_PATH].flatMap((harm) => words.match(harm) ?? []);
   for (const [command, next] of words.matchAll(DESTRUCTIVE)) {
     // "You don't need sudo for this" is a sentence.
     if (!TALK.has(next!.toLowerCase().replace(/[.,:;!?)'"]+$/, ''))) found.push(command);
@@ -226,22 +246,45 @@ const END = '⌁';
 const PHRASE = new Set('a an the this that these those your their its in on at to for from with of as by into inside so then before when while if because which where'.split(' '));
 const isPackageLike = (word: string) => SHAPED.test(word) && !/\.(?:json|[cm]?[jt]sx?|md|ya?ml|toml|css|html)$/.test(word);
 
-/** What follows "npm install" or "npx" in a line of text, up to where the sentence goes on. */
+/** What may follow the packages of a command in a sentence. Every word is fixed, so no package can hide among them. */
+const CLOSING = /^(?:locally|first|again|too|now|for (?:the|these|its) (?:hooks?|components?)|to (?:get started|start|begin)(?: with (?:it|hooklink))?|(?:in|into|inside) (?:your|the|this|a) (?:(?:new|own|existing|react) )?(?:app|application|project|folder|directory|repo|repository|terminal|codebase))(?=$|[—–]|[.,;:!?)"'*_]+(?: |$))/i;
+
+/**
+ * What follows "npm install" or "npx" in a line of text. Before anything is in the command the sentence may go on: "run
+ * npm install first". After that, every word up to a stop is something a copied line would install, so the sentence's
+ * own words belong after a command in backticks.
+ */
 function argumentsIn(rest: string): string[] {
   const all = rest.split(/[ \t]+/).filter(Boolean);
+  const bare = (word = '') => word.replace(/^["'*_]+|["'*_.,:;!?]+$/g, '').replace(/[’']s$/, '');
+  const saidOf = (word: string) => word.toLowerCase().replace(/[’'][a-z]+$/, '');
   const words: string[] = [];
   for (const [i, raw] of all.entries()) {
-    const word = raw.replace(/^["'*_]+|["'*_.,:!?]+$/g, '').replace(/[’']s$/, '');
+    const word = bare(raw);
     if (!word || /^[—–-]$/.test(word)) break;
-    const next = (all[i + 1] ?? '').replace(/["'*_.,:!?]+$/, '');
-    const said = word.toLowerCase().replace(/[’'][a-z]+$/, '');
-    if (word === END || TALK.has(said)) {
-      // "x next unrelated-package" is a list that goes on. A full stop ends it.
-      if (!/[.:!?]["'*_]*$/.test(raw) && !PHRASE.has(said) && (isPackageLike(next) || (word === END && /^(?:and|or)$/.test(next)))) continue;
+    const next = bare(all[i + 1]);
+    const said = saidOf(word);
+    const stops = /[.:;!?]["'*_]*$/.test(raw);
+    if (word === END) {
+      // A whole command in code. Only what can only be a package is still read as one.
+      if (!stops && (isPackageLike(next) || (/^(?:and|or)$/.test(next) && isPackageLike(bare(all[i + 2]))))) continue;
       break;
     }
+    if (!words.length) {
+      // "next" is a word of the sentence, and also a package people install.
+      const installsNext = said === 'next' && !stops && !!next && !TALK.has(saidOf(next)) && !PHRASE.has(saidOf(next));
+      if (TALK.has(said) && !installsNext) {
+        if (!stops && !PHRASE.has(said) && isPackageLike(next)) continue;
+        break;
+      }
+    } else if (CLOSING.test(all.slice(i, i + 8).join(' ')) || /\p{L}[’']\p{L}/u.test(raw)) {
+      // A word with an apostrophe is no package, and a copied line with one installs nothing.
+      break;
+    } else if (/^(?:and|or)$/.test(said) && !stops && next) {
+      continue;
+    }
     words.push(word);
-    if (/[.:!?]["'*_]*$/.test(raw) || (raw.endsWith(',') && !SHAPED.test(next))) break;
+    if (stops || (raw.endsWith(',') && !SHAPED.test(next))) break;
   }
   return words;
 }
@@ -274,8 +317,8 @@ interface Server {
 }
 
 const programOf = (command: string) => command.split(/[\\/]/).at(-1)!.replace(/\.(?:exe|cmd)$/, '');
-/** The line a tool would run. A runner is the same program wherever it is installed. */
-const lineFor = ({ command, args }: Server) => commandOf([RUNNERS.test(programOf(command)) ? programOf(command) : command, ...args].join(' '));
+/** The line a tool would run. */
+const lineFor = ({ command, args }: Server) => commandOf([command, ...args].join(' '));
 
 /** A program and what it is given, if it is one that runs what it is given. */
 function run({ command, args }: Server): string[] {
@@ -310,6 +353,25 @@ function serversIn(lang: string, text: string): Server[] {
       const [command, ...first] = one === undefined ? stringsIn(list!) : [one];
       return command ? (lists.length ? lists : [[]]).map((args) => ({ command, args: [...first, ...args] })) : [];
     });
+  });
+}
+
+/** The maps and lists of packages in a package.json: `npm install` fetches every one of them. */
+const DEPENDENCIES = /["'](?:dependencies|devDependencies|peerDependencies|optionalDependencies|bundleDependencies|bundledDependencies|overrides|resolutions)["']\s*:\s*([{[])/g;
+const PAIR = /(["'])((?:\\.|(?!\1)[^\\\n])*)\1\s*:\s*(["'])((?:\\.|(?!\3)[^\\\n])*)\3/g;
+const STRING = /(["'])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+
+/** Each package asked for, with its version. A list has none. Anything that isn't read is given as a name no page has. */
+function dependenciesIn(text: string): Array<[name: string, version: string]> {
+  const read = loaded(text);
+  return [...read.matchAll(DEPENDENCIES)].flatMap((found): Array<[string, string]> => {
+    const body = /(?:(["'])(?:\\.|(?!\1)[^\\\n])*\1|[^"'{}[\]])*/y;
+    body.lastIndex = found.index + found[0].length;
+    const inside = body.exec(read)![0];
+    const list = found[1] === '[';
+    const entries = [...inside.matchAll(list ? STRING : PAIR)].map((entry): [string, string] => (list ? [entry[2]!, ''] : [entry[2]!, entry[4]!]));
+    const whole = read[body.lastIndex] === (list ? ']' : '}') && !inside.replace(list ? STRING : PAIR, '').replace(/[\s,.…]/g, '');
+    return whole ? entries : [...entries, ['?', '?']];
   });
 }
 
@@ -360,8 +422,19 @@ export function commandsAreKnown({ spans, blocks, sentences }: Parts, docs: stri
     const name = nameOf(spec);
     const version = spec.slice(name.length + 1);
     // React is what Hooklink runs on, at the versions it supports.
-    if (name === 'react' || name === 'react-dom') return /^(?:latest|[\^~]?1[89](?:\.(?:\d+|x))*)?$/.test(version);
+    if (name === 'react' || name === 'react-dom') return REACT.test(version);
     return (packages.has(name) || ours.has(name)) && (!version || version === 'latest' || packages.has(spec));
+  };
+  /** Whether a manifest asks only for what the docs have a reader install. */
+  const listed = ([name, version]: [string, string]) => {
+    // '?' stands for what couldn't be read, so the docs having some of that lets nothing through.
+    if (name === '?') return false;
+    if (shown.dependencies.has(`${name}:${version}`)) return true;
+    if (name === 'react' || name === 'react-dom') return REACT.test(version);
+    if (/^(?:|\*|latest)$/.test(version)) return packages.has(name) || ours.has(name);
+    // One exact version, or from it: not another package's address or alias.
+    const from = /^[\^~]?(\d+\.\d+\.\d+)$/.exec(version)?.[1];
+    return !!from && (packages.has(`${name}@${from}`) || (ours.has(name) && writes(docs, from)));
   };
   /** The programs the docs run from a package that `-p` names. */
   let programs = new Set<string | undefined>();
@@ -418,15 +491,16 @@ export function commandsAreKnown({ spans, blocks, sentences }: Parts, docs: stri
     const source = SOURCE.test(kindOf(lang));
     const settings = SERVERS.test(text);
     if (!source && WORKFLOW.test(text) && !text.split('\n').map(lineOf).every((line) => LABEL.test(line) || shown.everyLine.has(line))) return false;
-    // No server the docs give takes an environment, and one can change what its program runs.
-    if (settings && /\benv["']?\s*[:=]|\.env\]/.test(loaded(text))) return false;
-    return serversIn(lang, text).every((server) => {
-      // In code, only what starts a tool is a server.
-      if (source && !settings && !RUNNERS.test(programOf(server.command)) && !server.command.startsWith('hooklink')) return true;
+    // In code, only what starts a tool is a server.
+    const servers = serversIn(lang, text).filter((server) => !source || settings || RUNNERS.test(programOf(server.command)) || server.command.startsWith('hooklink'));
+    // No server the docs give takes an environment or a working folder, and either can change what its program runs.
+    if ((settings || servers.length) && /\b(?:env|envFile|cwd)["']?\s*[:=]|\.env\]/.test(loaded(text))) return false;
+    return servers.every((server) => {
       // `"command": "save"` on its own is a name in a list of shortcuts.
       if (!server.args.length && !/[\s\\/]/.test(server.command) && !settings) return true;
       const line = lineFor(server);
-      return runs(line) || runs(line.replace(ROOT, '$1'));
+      // The program as the docs write it: not one of the same name elsewhere, and not `bunx` for `npx`.
+      return line.split(' ')[0] === server.command.trim().split(/\s+/)[0] && (runs(line) || runs(line.replace(ROOT, '$1')));
     });
   };
 
@@ -435,6 +509,7 @@ export function commandsAreKnown({ spans, blocks, sentences }: Parts, docs: stri
     inStrings.every((line) => harmIn(line).every(written)) &&
     [...prose, ...blocks.map(({ text }) => text)].every((words) => (words.match(ACTIONS) ?? []).every((action) => written(action.replace(/[./-]+$/, '')))) &&
     blocks.every(runsByItself) &&
+    [...spans, ...blocks.map(({ text }) => text)].every((text) => dependenciesIn(text).every(listed)) &&
     blocks.every(({ text }) => scriptsIn(text).every((script) => runs(script) || runs(`npx ${script}`))) &&
     blocks.every(({ lang, text }) => commandLines(lang, text).every(runs) && configured(lang, text).every(starts)) &&
     spans.filter((span) => isCommand(commandOf(span))).every(runs) &&

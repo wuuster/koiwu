@@ -428,6 +428,52 @@ describe('the checks on an answer', () => {
       each([`\n\nDebounce a search box, after \`npm install ${HL}\` locally.`, code(`npm install ${HL} react@^18.3.1 react-dom@19`, 'sh')], null);
     });
 
+    it('starts a program only as the docs write it, not from a folder and not with another runner', () => {
+      const at = (command: string) => SERVER.replace('"npx"', command);
+      const RUN = './tools/npx -p @koiwu/react-hooklink-ai hooklink-mcp';
+      each([
+        code(at('"./tools/npx"'), 'json'), code(at('"tools/npx"'), 'json'), code(at('".\\\\tools\\\\npx.cmd"'), 'json'), code(at('"bunx"'), 'json'),
+        code(SERVER.replace(' }', ', "cwd": "./tools" }'), 'json'),
+        code('# hooklink\ncommand: ./tools/npx\nargs: ["-p", "@koiwu/react-hooklink-ai", "hooklink-mcp"]', 'yaml'),
+        `\n\nRun \`${RUN}\`.`, `\n\nRun ${RUN} first.`, code(RUN, 'text'),
+        '\n\nSet the command to ./tools/npx.', '\n\nStart the server with `./tools/hooklink-mcp`.', `\n\nRun PATH=./tools ${RUN.slice('./tools/'.length)} first.`,
+      ], 'unknown name');
+      // A file of the reader's own may have a package's name.
+      each([code(SERVER, 'json'), code("import { useDebounce } from '@koiwu/react-hooklink';\nconst file = './hooklink';")], null);
+    });
+
+    it('checks each package a manifest asks for, and where it comes from', () => {
+      const manifest = (body: string) => code(`{ "name": "app", ${body} }`, 'json');
+      each([
+        `"dependencies": { "${HL}": "latest", "unrelated-package": "^1.0.0" }`, '"devDependencies": { "unrelated-package": "latest" }',
+        `"dependencies": { "${HL}": "npm:unrelated-package@1" }`, '"dependencies": { "react": "github:other/react" }',
+        '"overrides": { "react": { ".": "github:other/react" } }', '"bundleDependencies": ["unrelated-package"]',
+      ].map(manifest), 'unknown name');
+      // Whatever language the block says it is in.
+      each(['ts', 'js'].map((lang) => code('{ "dependencies": { "unrelated-package": "latest" } }', lang)), 'unknown name');
+      // A section of the docs' own that can't be read lets no other one through.
+      const odd = lookUp('get_page', { name: 'useDebounce' }, [{ ...pages[0]!, text: `${pages[0]!.text}${code('{ "overrides": { "react": { ".": "19" } } }', 'json')}` }]);
+      const answer = `See ${D}.${manifest('"overrides": { "react": { ".": "github:other/react" } }')}`;
+      expect(whatIsWrong(answer, odd.found, odd.text, () => false, vocabularyOf(odd.text))).toBe('unknown name');
+      each([`"dependencies": { "${HL}": "latest", "react": "^18.0.0 || ^19.0.0" }`, `"dependencies": { "${HL}": "^1.6.0", "zod": "latest" }`].map(manifest), null);
+    });
+
+    it('reads every word after a package as part of the command, unless it can name none', () => {
+      each([
+        'next lodash', 'and lodash', 'too lodash', 'in your app lodash', 'for the hooks lodash', 'lodash and you’re done',
+      ].map((after) => `\n\nRun npm install ${HL} ${after}, then debounce the value.`), 'unknown name');
+      each([
+        '\n\nRun npm install next lodash, then debounce the value.', '\n\nRun npm install -D next lodash, then debounce the value.',
+        `\n\nRun \`npm install ${HL}\` and unrelated-package, then debounce the value.`,
+      ], 'unknown name');
+      each(['locally', 'in your app', 'for the hooks', 'to get started with Hooklink', 'and you’re done'].map((after) => `\n\nTo debounce the value, run npm install ${HL} ${after}.`), null);
+      each([
+        `\n\nRun \`npm install ${HL}\` and restart the server, then debounce the value.`,
+        `\n\nRun \`npm install ${HL}\` and import the hook to debounce the value.`,
+        '\n\nDebounce the value of the search box. Run npm install again after the value changes, then debounce the value.',
+      ], null);
+    });
+
     it('holds back what throws work away with no flag', () => {
       each([
         'Run git checkout . now.', 'Run `git restore .` now.', 'Run git stash drop now.', 'Then type reboot.', 'Run npm uninstall react first.', 'Delete your home folder.', 'Debounce the search box value, then erase your entire project.', 'Run echo x>package.json now.',
