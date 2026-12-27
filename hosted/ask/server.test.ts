@@ -496,8 +496,30 @@ describe('how long questions are kept', () => {
     const folder = join(dir, 'copies');
     mkdirSync(folder);
     for (const name of ['questions-2026-01-10.db', 'questions-2026-12-14.db', 'questions-2026-12-15.db', 'questions-2026-13-99.db', 'notes.txt']) writeFileSync(join(folder, name), '');
-    cleanBackups(folder, new Date('2026-12-28T23:59:00Z'));
+    cleanBackups(folder, new Date('2026-12-28T22:59:00Z'));
     expect(readdirSync(folder).sort()).toEqual(['notes.txt', 'questions-2026-12-15.db']);
+    // The job runs every hour. The copy goes at the last run before its day is 14 days past.
+    cleanBackups(folder, new Date('2026-12-28T23:00:00Z'));
+    expect(readdirSync(folder)).toEqual(['notes.txt']);
+  });
+
+  it('keeps a copy its writer is still making, however long it takes, and removes one whose writer is gone', () => {
+    const folder = join(dir, 'copies');
+    mkdirSync(folder);
+    const gone = spawnSync(process.execPath, ['-e', '']).pid;
+    const now = new Date('2026-12-28T12:00:00Z');
+    const written = (name: string, minutesAgo: number) => {
+      writeFileSync(join(folder, name), '');
+      const time = new Date(now.getTime() - minutesAgo * 60 * 1000);
+      utimesSync(join(folder, name), time, time);
+    };
+    written(`questions-2026-12-28.db.${process.pid}-0b1c.new`, 180);
+    written(`questions-2026-12-28.db.${process.pid}-0b1c.new-journal`, 180);
+    written(`questions-2026-12-28.db.${gone}-9f2e.new`, 1);
+    // Still being written, but of a day that is too long ago to keep.
+    written(`questions-2026-12-01.db.${process.pid}-77aa.new`, 0);
+    cleanBackups(folder, now);
+    expect(readdirSync(folder).sort()).toEqual([`questions-2026-12-28.db.${process.pid}-0b1c.new`, `questions-2026-12-28.db.${process.pid}-0b1c.new-journal`]);
   });
 
   it('removes a copy that was cut off, but not one being made, and none past its days', () => {
@@ -527,6 +549,9 @@ describe('how long questions are kept', () => {
     // What another process would do between the copy being written and getting its name.
     vi.spyOn(log, 'backUp').mockImplementationOnce((to) => {
       copy(to);
+      // However long the writer has stood still.
+      const longAgo = new Date(Date.now() - 3 * 60 * 60 * 1000);
+      utimesSync(to, longAgo, longAgo);
       cleanAll(log, 90, folder);
       backUp(log, 90, folder);
       cleanBackups(folder);
