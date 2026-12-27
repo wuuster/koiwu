@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,6 +13,13 @@ const here = import.meta.dirname;
 const nginx = ['/usr/sbin/nginx', '/usr/bin/nginx', '/opt/homebrew/bin/nginx'].find((path) => existsSync(path));
 /** Each address that takes a person's words or code, with the largest request it takes. */
 const IN_MEMORY = [['/mcp', 65_536], ['/ask', 32_768], ['/ask/feedback', 1_024]];
+/** How many requests each address may send at once after the first, and how fast more are let in. */
+const LIMITS = {
+  '/mcp': { zone: 'hooklink_mcp', burst: 30, rate: '10r/s' },
+  '/ask': { zone: 'hooklink_ask', burst: 4, rate: '6r/m' },
+  '/ask/feedback': { zone: 'hooklink_feedback', burst: 10, rate: '30r/m' },
+};
+const PREFLIGHT = { zone: 'hooklink_preflight', burst: 20, rate: '2r/s' };
 const listen = (server) => new Promise((done) => server.listen(0, '127.0.0.1', () => done(server.address().port)));
 
 if (!nginx) test('nginx', { skip: 'nginx is not installed' }, () => {});
@@ -29,6 +36,8 @@ else {
     res.writeHead(200, { 'x-method': req.method }).end('fine');
   });
 
+  // The limits are tried with the slowest rate nginx has, one a minute, so that how long a test takes can't let one more in.
+  // The real rates are read from the files.
   before(async () => {
     chmodSync(dir, 0o755);
     for (const one of [logs, temporary]) mkdirSync(one);
@@ -50,7 +59,7 @@ else {
       http {
         access_log ${logs}/other.log;
         client_body_temp_path ${temporary}; proxy_temp_path ${dir}/t1; fastcgi_temp_path ${dir}/t2; uwsgi_temp_path ${dir}/t3; scgi_temp_path ${dir}/t4;
-        ${ours('hooklink-limits.conf')}
+        ${ours('hooklink-limits.conf').replace(/rate=\w+\/[sm]/g, 'rate=1r/m')}
         ${ours('hooklink.org.http.conf').replace(/server_name[^;]*;/, (all) => `${all}\n    location = /default { client_max_body_size 64k; proxy_pass http://127.0.0.1:${behind}; }`)}
       }`);
     running = spawn(nginx, ['-c', join(dir, 'nginx.conf'), '-e', join(logs, 'start.log')], { stdio: 'inherit' });
@@ -102,23 +111,39 @@ else {
     assert.doesNotMatch(logged(), /ask/);
   });
 
-  test('asking whether a question may be sent does not use up the questions', async () => {
-    // Another address of this machine, so that the last test's questions don't count.
-    const { request } = await import('node:http');
-    const from = (method) => new Promise((done, fail) => {
-      const { port } = new URL(base);
-      request({ port, host: '127.0.0.1', localAddress: '127.0.0.2', method, path: '/ask' }, (res) => { res.resume(); done(res.statusCode); }).on('error', fail).end();
+  let used = 9;
+  /** An address of this machine that has sent nothing yet, so that no other test's requests count. */
+  const visitor = () => {
+    const localAddress = `127.0.0.${++used}`;
+    return (method, path) => new Promise((done, fail) => {
+      const sent = request({ port: new URL(base).port, host: '127.0.0.1', localAddress, method, path, agent: false }, (res) => { res.resume(); res.on('end', () => done(res.statusCode)); });
+      sent.on('error', fail).end();
     });
-    const statuses = { OPTIONS: [], POST: [] };
-    for (let i = 0; i < 7; i++) for (const method of ['OPTIONS', 'POST']) statuses[method].push(await from(method));
-    assert.deepEqual(statuses.OPTIONS, Array(7).fill(200));
-    // About one and four more at once, and then a person has to wait. If the free ones counted, it would be two.
-    const taken = statuses.POST.filter((status) => status === 200).length;
-    assert.ok(taken >= 4 && taken <= 6 && statuses.POST.at(-1) === 429, statuses.POST.join());
-    // The free ones have a limit of their own.
-    const many = await Promise.all(Array.from({ length: 60 }, () => from('OPTIONS')));
-    assert.ok(many.includes(429));
+  };
+  test('the limits in the files are the ones that are meant', () => {
+    const file = (name) => readFileSync(join(here, 'nginx', name), 'utf8');
+    const rates = Object.fromEntries([...file('hooklink-limits.conf').matchAll(/^limit_req_zone \S+ zone=(\w+):\w+ rate=(\S+);/gm)].map(([, zone, rate]) => [zone, rate]));
+    assert.deepEqual(rates, Object.fromEntries([...Object.values(LIMITS), PREFLIGHT].map(({ zone, rate }) => [zone, rate])));
+    const bursts = Object.fromEntries([...file('hooklink-mcp.conf').matchAll(/^location = (\S+) \{([^]*?)^\}/gm)].map(([, path, inside]) => [path, [...inside.matchAll(/^\s*limit_req zone=(\w+) burst=(\d+) nodelay;/gm)].map(([, zone, burst]) => [zone, Number(burst)])]));
+    const { zone, burst } = PREFLIGHT;
+    assert.deepEqual(bursts, Object.fromEntries(Object.entries(LIMITS).map(([path, one]) => [path, [[one.zone, one.burst], ...(path === '/mcp' ? [] : [[zone, burst]])]])));
   });
+  for (const [path, { burst }] of Object.entries(LIMITS)) {
+    test(`exactly ${burst + 1} requests at once get through to ${path}${path === '/mcp' ? '' : ', and asking whether one may be sent does not count'}`, async () => {
+      const send = visitor();
+      const statuses = { OPTIONS: [], POST: [] };
+      for (let i = 0; i < burst + 4; i++) for (const method of path === '/mcp' ? ['POST'] : ['OPTIONS', 'POST']) statuses[method].push(await send(method, path));
+      const over = path === '/mcp' ? 503 : 429;
+      assert.deepEqual(statuses.POST, [...Array(burst + 1).fill(200), over, over, over]);
+      assert.deepEqual(statuses.OPTIONS, Array(path === '/mcp' ? 0 : burst + 4).fill(200));
+      if (path === '/mcp') return;
+      // The free ones have a limit of their own.
+      const free = visitor();
+      const asked = [];
+      for (let i = 0; i < PREFLIGHT.burst + 3; i++) asked.push(await free('OPTIONS', path));
+      assert.deepEqual(asked, [...Array(PREFLIGHT.burst + 1).fill(200), 429, 429]);
+    });
+  }
 
   /** The files nginx has open for a request's body, while all but the end of that request has arrived. */
   const filesWhile = (path, size) => new Promise((done, fail) => {

@@ -47,7 +47,7 @@ const stop = () => { for (const name of ['hooklink-mcp', 'hooklink-ask']) for (c
 
 function setup(fail = '', env = {}) {
   writeFileSync(calls, '');
-  for (const name of ['count', 'reloaded', 'pm2-failed', 'nginx-failed']) rmSync(join(work, name), { force: true });
+  for (const name of ['count', 'reloaded', 'pm2-failed', 'pm2-starts', 'nginx-failed']) rmSync(join(work, name), { force: true });
   const done = spawnSync('bash', ['-c', 'echo $$ > "$WORK/pid"; exec bash "$0"', join(build, 'setup.sh')], { encoding: 'utf8', timeout: 120_000, env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, HOOKLINK_ROOT: root, HOOKLINK_WAIT: '0.1', FAIL: fail, WORK: work, ...env } });
   return { status: done.status, out: done.stdout + done.stderr, calls: readFileSync(calls, 'utf8') };
 }
@@ -78,7 +78,8 @@ before(async () => {
   const stand = (name, script) => {
     writeFileSync(join(bin, name), `#!/usr/bin/env bash
 echo "${name} $*" >> "$WORK/calls"
-if [ -n "$AT" ]; then
+# Steps are counted from the start, or from the first failure, to try each step of going back.
+if [ -n "$AT" ] && { [ -z "$AFTER" ] || [ -e "$WORK/$AFTER" ]; }; then
   echo >> "$WORK/count"
   if [ "$(wc -l < "$WORK/count")" = "$AT" ]; then
     if [ "$HOW" = fail ]; then exit 1; fi
@@ -91,21 +92,21 @@ ${script}
   };
   for (const name of ['mv', 'cp', 'ln', 'rm', 'mkdir', 'sync', 'curl', 'chmod']) stand(name, `exec ${spawnSync('which', [name], { encoding: 'utf8' }).stdout.trim()} "$@"`);
   stand('id', '[ "$1" = -u ] && echo 0 || echo deploy');
-  stand('sudo', 'shift 3; if [ "$FAIL" = sqlite ] && [ "$1" = node ] && [ "$2" = -e ]; then exit 1; fi; exec "$@"');
+  stand('sudo', 'shift 3; if [[ " $FAIL " == *" sqlite "* ]] && [ "$1" = node ] && [ "$2" = -e ]; then exit 1; fi; exec "$@"');
   stand('chown', '');
   // There is no user called deploy here, so owners are left out.
   stand('install', 'args=(); while [ $# -gt 0 ]; do case $1 in -o|-g) shift 2;; *) args+=("$1"); shift;; esac; done; exec /usr/bin/install "${args[@]}"');
   // A config is refused when a test says so, once the script has put its own site in place.
-  stand('nginx', '[ "$FAIL" = nginx-before ] && exit 1; if [ "$FAIL" = nginx ] && grep -q startOrReload "$WORK/calls" && [ ! -e "$WORK/nginx-failed" ]; then touch "$WORK/nginx-failed"; echo "nginx: test failed"; exit 1; fi; exit 0');
-  stand('systemctl', 'if [ "$FAIL" = reload ] && [ ! -e "$WORK/reloaded" ]; then touch "$WORK/reloaded"; exit 1; fi; exit 0');
-  stand('dig', '[ "$FAIL" = no-dns ] || { [ "$2" = A ] && echo 66.179.208.194; }; exit 0');
-  stand('certbot', '[ "$FAIL" = certbot ] && exit 1; mkdir -p "$HOOKLINK_ROOT/etc/letsencrypt/live/hooklink.org"; echo cert > "$HOOKLINK_ROOT/etc/letsencrypt/live/hooklink.org/fullchain.pem"');
+  stand('nginx', '[[ " $FAIL " == *" nginx-before "* ]] && exit 1; if [[ " $FAIL " == *" nginx "* ]] && grep -q startOrReload "$WORK/calls" && [ ! -e "$WORK/nginx-failed" ]; then touch "$WORK/nginx-failed"; echo "nginx: test failed"; exit 1; fi; exit 0');
+  stand('systemctl', 'if [[ " $FAIL " == *" reload "* ]] && [ ! -e "$WORK/reloaded" ]; then touch "$WORK/reloaded"; exit 1; fi; exit 0');
+  stand('dig', '[[ " $FAIL " == *" no-dns "* ]] || { [ "$2" = A ] && echo 66.179.208.194; }; exit 0');
+  stand('certbot', '[[ " $FAIL " == *" certbot "* ]] && exit 1; mkdir -p "$HOOKLINK_ROOT/etc/letsencrypt/live/hooklink.org"; echo cert > "$HOOKLINK_ROOT/etc/letsencrypt/live/hooklink.org/fullchain.pem"');
   // Runs the two apps from wherever the script put them, as pm2 would.
   stand('pm2', `exec "${process.execPath}" "$WORK/pm2.mjs" "$@"`);
   writeFileSync(join(work, 'pm2.mjs'), `
     import { spawn } from 'node:child_process';
     import { existsSync, readFileSync, rmSync, writeFileSync, openSync } from 'node:fs';
-    const { WORK, HOOKLINK_ROOT, FAIL } = process.env;
+    const { WORK, HOOKLINK_ROOT, FAIL = '' } = process.env;
     const [what, ...rest] = process.argv.slice(2);
     const end = async (name) => {
       const file = WORK + '/pid-' + name;
@@ -114,9 +115,19 @@ ${script}
       rmSync(file);
       try { process.kill(pid); for (let i = 0; i < 100 && !readFileSync(\`/proc/\${pid}/stat\`, 'utf8').includes(') Z'); i++) await new Promise((done) => setTimeout(done, 10)); } catch {}
     };
-    if (what === 'delete') for (const name of rest) await end(name);
+    const fails = (name) => FAIL.split(' ').includes(name);
+    // 'pm2-delete': it can't delete. 'pm2-says': it says that it did what it didn't do.
+    if (what === 'delete' && fails('pm2-delete')) process.exit(1);
+    if (what === 'delete' && !fails('pm2-says')) for (const name of rest) await end(name);
+    if (what === 'describe') process.exit(existsSync(WORK + '/pid-' + rest[0]) && !fails('pm2-says') ? 0 : 1);
     if (what === 'startOrReload') {
-      if (FAIL === 'pm2' && !existsSync(WORK + '/pm2-failed')) { writeFileSync(WORK + '/pm2-failed', ''); process.exit(1); }
+      writeFileSync(WORK + '/pm2-starts', 'x', { flag: 'a' });
+      // Every start but the first of this run, so while going back.
+      if (readFileSync(WORK + '/pm2-starts', 'utf8').length > 1) {
+        if (fails('pm2-back')) process.exit(1);
+        if (fails('pm2-says')) process.exit(0);
+      }
+      if (fails('pm2') && !existsSync(WORK + '/pm2-failed')) { writeFileSync(WORK + '/pm2-failed', ''); process.exit(1); }
       const app = HOOKLINK_ROOT + '/var/www/hooklink/';
       for (const [name, script, port] of [['hooklink-mcp', 'server.mjs', 4310], ['hooklink-ask', 'ask.mjs', 4311]]) {
         if (!existsSync(app + script)) continue;
@@ -152,7 +163,7 @@ const journal = join(root, 'var/www/hooklink-releases/installing');
 /** Nothing half done is left anywhere. */
 const isTidy = () => {
   assert.equal(existsSync(journal), false);
-  assert.deepEqual(Object.keys(contents(root)).filter((name) => /\.(?:next|dpkg-new)$|\.new-|\.replaced|\.back\.log/.test(name)), []);
+  assert.deepEqual(Object.keys(contents(root)).filter((name) => /\.(?:next|dpkg-new)$|\.new-|\.replaced/.test(name)), []);
 };
 
 test('a first install works, and a second one replaces it and keeps the settings', async () => {
@@ -204,7 +215,9 @@ test('a build with a file missing changes nothing', () => {
   rmSync(join(build, 'app', 'docs'), { recursive: true });
   const was = contents(root);
   assert.match(setup().out, /has no app\/docs.*Nothing was changed/);
-  assert.deepEqual(contents(root), was);
+  // Only the lock is there, in a folder that a restart empties.
+  const { 'run/hooklink-setup.lock': _, ...now } = contents(root);
+  assert.deepEqual(now, was);
 });
 
 const broken = {
@@ -273,7 +286,7 @@ test('without a certificate, the site stays up over http when the name does not 
   assert.equal(waiting.status, 0, waiting.out);
   assert.match(waiting.out, /no certificate yet/);
   // The version is installed again each time, in a folder of its own.
-  const inUse = () => { const { 'var/www/hooklink': _, ...rest } = state(); return rest; };
+  const inUse = () => withoutId(state());
   const http = inUse();
   assert.match(http['etc/nginx/sites-available/hooklink.org'], /listen 80;/);
   const refused = setup('certbot');
@@ -311,6 +324,8 @@ async function running() {
   assert.match(readFileSync(join(root, 'var/www/hooklink/pages/useDebounce.md'), 'utf8'), new RegExp(`Waits\\. ${version}`));
   return version;
 }
+/** Without what names the release, for two installs of the same build. */
+const withoutId = (all) => Object.fromEntries(Object.entries(withoutSettings(all)).filter(([name]) => !/^var\/www\/hooklink(?:\/release)?$|^release$/.test(name)).map(([name, one]) => [name, name === 'app' ? withoutId(one) : one]));
 const withoutSettings = ({ 'etc/hooklink/ask.env': _, ...rest }) => rest;
 
 for (const [where, start] of [['a first install', emptyServer], ['a later install', serverWithOne]]) {
@@ -331,8 +346,7 @@ for (const [where, start] of [['a first install', emptyServer], ['a later instal
     const calls = whole.calls.split('\n').filter((line) => !/^deploy/.test(line));
     const isSwitch = (at) => /^(?:rm|ln|mv) .*(?:var\/www\/\.?hooklink(?:\.next)?|sites-enabled\/\S+)$/.test(calls[at - 1]);
     const steps = readFileSync(join(work, 'count'), 'utf8').length;
-    const after = withoutSettings(state());
-    delete after['var/www/hooklink'];
+    const after = withoutId(state());
     assert.ok(steps > 50);
 
     const ways = ['fail', 'TERM', 'KILL', 'HUP', 'KILL', 'INT'];
@@ -363,13 +377,11 @@ for (const [where, start] of [['a first install', emptyServer], ['a later instal
           } else if (run.status === 0) {
             assert.equal(await until(running), 'two');
             isTidy();
-            const now = withoutSettings(state());
-            delete now['var/www/hooklink'];
-            assert.deepEqual(now, after);
+            assert.deepEqual(withoutId(state()), after);
             went++;
           } else {
             // Over with, and said so. What was there before is there again, unless the new version had been checked and was in use.
-            assert.doesNotMatch(run.out, /NOT everything|does not answer as it should/);
+            assert.doesNotMatch(run.out, /NOT/);
             isTidy();
             const version = await until(async () => (before ? (await lookup(), await asks(), running()) : running()));
             if (version === 'two') assert.doesNotMatch(run.out, /Nothing of this build is in use/);
@@ -427,6 +439,143 @@ test('a server from before there were releases is taken over, and goes back to t
   assert.equal(await until(running), 'one');
 });
 
+// ---- Going back that fails itself ----
+
+for (const pm2 of ['pm2-delete', 'pm2-says']) {
+  test(`a first install that can't end what it started (${pm2}) says so, and the next run ends it`, async () => {
+    makeBuild('one');
+    const was = state();
+    const failed = setup(`nginx ${pm2}`);
+    assert.notEqual(failed.status, 0);
+    assert.match(await lookup(), /Waits\. one/);
+    assert.doesNotMatch(failed.out, /Nothing of this build is in use|done and checked/);
+    assert.match(failed.out, /what runs is NOT what was there before/);
+    assert.ok(existsSync(journal));
+    // The next run is of a build that can't be installed, and pm2 works again.
+    rmSync(join(build, 'app/docs'), { recursive: true });
+    assert.match(setup().out, /Going back[^]*done and checked[^]*has no app\/docs/);
+    await assert.rejects(lookup());
+    await assert.rejects(asks());
+    assert.deepEqual(withoutSettings(state()), was);
+    isTidy();
+  });
+}
+
+for (const pm2 of ['pm2-back', 'pm2-says']) {
+  test(`an update that can't start the version before again (${pm2}) says so, and the next run does`, async () => {
+    makeBuild('one');
+    assert.equal(setup().status, 0);
+    const was = withoutSettings(state());
+    makeBuild('two');
+    const failed = setup(`nginx ${pm2}`);
+    assert.notEqual(failed.status, 0);
+    // Version two goes on running, which is what must not be called a success.
+    assert.match(await lookup(), /Waits\. two/);
+    assert.doesNotMatch(failed.out, /Nothing of this build is in use|done and checked/);
+    assert.match(failed.out, /what runs is NOT what was there before/);
+    assert.ok(existsSync(journal));
+    rmSync(join(build, 'app/docs'), { recursive: true });
+    assert.match(setup().out, /Going back[^]*done and checked[^]*has no app\/docs/);
+    assert.equal(await until(running), 'one');
+    assert.deepEqual(withoutSettings(state()), was);
+    isTidy();
+    // And a good build installs after the same fault.
+    makeBuild('three');
+    setup(`nginx ${pm2}`);
+    makeBuild('four');
+    assert.equal(setup().status, 0);
+    assert.equal(await until(running), 'four');
+    isTidy();
+  });
+}
+
+test('an install that pm2 only says it has started is not taken for one that runs', async () => {
+  makeBuild('one');
+  assert.equal(setup().status, 0);
+  makeBuild('two');
+  // As a first start of this run, so that it is the install itself that pm2 does not do.
+  const quiet = join(work, 'pm2.mjs');
+  const real = readFileSync(quiet, 'utf8');
+  writeFileSync(quiet, "if (process.argv[2] !== 'startOrReload') await import('./pm2-real.mjs');");
+  writeFileSync(join(work, 'pm2-real.mjs'), real);
+  try {
+    const failed = setup();
+    assert.notEqual(failed.status, 0);
+    assert.match(failed.out, /still runs another version[^]*Going back[^]*done and checked/);
+  } finally {
+    writeFileSync(quiet, real);
+  }
+  assert.equal(await until(running), 'one');
+  isTidy();
+});
+
+for (const [where, start] of [['a first install', emptyServer], ['a later install', serverWithOne]]) {
+  test(`${where} that fails, and then fails or is stopped at any step of going back, never says more than is true`, async (t) => {
+    cpSync(root, `${snapshot}-empty`, { recursive: true });
+    makeBuild('one');
+    assert.equal(setup().status, 0);
+    rmSync(snapshot, { recursive: true, force: true });
+    spawnSync('/usr/bin/cp', ['-a', root, snapshot]);
+    start();
+    const was = withoutSettings(state());
+    const before = start === serverWithOne ? 'one' : null;
+    if (before) await until(async () => { await lookup(); await asks(); });
+    makeBuild('two');
+    assert.notEqual(setup('nginx', { AT: '-1', AFTER: 'nginx-failed' }).status, 0);
+    const steps = readFileSync(join(work, 'count'), 'utf8').length;
+    assert.ok(steps > 15);
+    let whole = 0;
+    let said = 0;
+    for (let at = 1; at <= steps; at++) {
+      for (const how of process.env.EVERY ? ['fail', 'KILL', 'TERM'] : [['fail', 'KILL', 'fail', 'TERM'][at % 4]]) {
+        start();
+        if (before) await until(async () => { await lookup(); await asks(); });
+        makeBuild('two');
+        const run = setup('nginx', { AT: String(at), HOW: how, AFTER: 'nginx-failed' });
+        try {
+          assert.notEqual(run.status, 0);
+          if (/done and checked/.test(run.out)) {
+            assert.equal(await running(), before);
+            assert.deepEqual(withoutSettings(state()), was);
+            isTidy();
+            whole++;
+          } else {
+            assert.ok(existsSync(journal) || (await running()) === before, 'the journal is gone');
+            if (how !== 'KILL') assert.match(run.out, /NOT/);
+            said++;
+          }
+          // Whatever it was, the next run puts it right, with a build that has nothing to install.
+          rmSync(join(build, 'app/docs'), { recursive: true });
+          assert.match(setup().out, /has no app\/docs/);
+          assert.equal(await running(), before);
+          assert.deepEqual(withoutSettings(state()), was);
+          isTidy();
+        } catch (error) {
+          throw new Error(`${where}, ${how} at step ${at} of going back\n${run.calls.split('\n').slice(-12).join('\n')}\n${run.out}\n${error.message}`, { cause: error });
+        }
+      }
+    }
+    assert.ok(whole > 3 && said > 3);
+    t.diagnostic(`${steps} steps of going back: ${whole} went back at once, ${said} left the rest to the next run`);
+  });
+}
+
+test('a run that was cut off is undone before the new build is looked at', async () => {
+  makeBuild('one');
+  assert.equal(setup().status, 0);
+  const was = withoutSettings(state());
+  makeBuild('two');
+  assert.notEqual(setup('', { AT: '41', HOW: 'KILL' }).status, 0);
+  assert.ok(existsSync(journal));
+  for (const missing of ['app/docs', 'app/server.mjs', 'nginx/hooklink-mcp.conf']) rmSync(join(build, missing), { recursive: true });
+  const next = setup();
+  assert.notEqual(next.status, 0);
+  assert.match(next.out, /Going back[^]*done and checked[^]*This build has no/);
+  assert.equal(await running(), 'one');
+  assert.deepEqual(withoutSettings(state()), was);
+  isTidy();
+});
+
 test('a server that was already broken does not stop a build that repairs it', async () => {
   makeBuild('one');
   assert.equal(setup().status, 0);
@@ -434,7 +583,8 @@ test('a server that was already broken does not stop a build that repairs it', a
   makeBuild('two');
   const failed = setup('nginx');
   assert.notEqual(failed.status, 0);
-  assert.match(failed.out, /files are back, but the server does not answer/);
+  assert.match(failed.out, /files are back, but what runs is NOT what was there before/);
+  assert.ok(existsSync(journal));
   assert.equal(setup().status, 0);
   assert.equal(await until(running), 'two');
 });
