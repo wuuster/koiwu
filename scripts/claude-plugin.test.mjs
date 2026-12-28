@@ -1,11 +1,11 @@
-// Checks the plugin's files without Claude Code: the manifest, the MCP config, each skill's frontmatter, and that the
-// pointer line in the first skill is the same as the one hooklink init writes.
+// Checks the plugin's files without Claude Code: the manifest, the MCP config, each skill's frontmatter, and the
+// words that Anthropic's directory refuses. To try the plugin from a clone: claude --plugin-dir ./hooklink-claude-plugin
 // It is here and not in the plugin's folder because Anthropic's directory takes no scripts from an organization that isn't
 // Verified.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { HOSTED_URL, POINTER } from '../hooklink-init/src/init.js';
+import { HOSTED_URL } from '../hooklink-init/src/init.js';
 
 const plugin = new URL('../hooklink-claude-plugin/', import.meta.url);
 const here = (path) => new URL(path, plugin);
@@ -68,8 +68,21 @@ test('each skill has a name that matches its folder and a description', () => {
   }
 });
 
-test('the first skill opens with the pointer line', () => {
+test('the first skill sends Claude to the docs index that every package ships', () => {
   const text = readFileSync(here('./skills/use-hooklink/SKILL.md'), 'utf8');
-  const body = text.replace(/^---\n[\s\S]*?\n---\n\n/, '');
-  assert.ok(body.startsWith(`${POINTER}\n`), 'the pointer line, word for word');
+  assert.match(text, /open `docs\/index\.md` in the project's own copy of that package\. Read the page it says to read first/);
+  for (const name of ['react-hooklink', 'react-hooklink-ui', 'react-hooklink-data', 'react-hooklink-ai']) {
+    assert.match(readFileSync(new URL(`../${name}/docs/index.md`, import.meta.url), 'utf8'), /\]\(\.\.\/AGENTS\.md\): read first/, name);
+  }
+});
+
+// Anthropic's directory refuses a plugin whose text has commands, or names package managers, settings files or files
+// for agents. It matches words, so this does too. It is a guess at the directory's list, which isn't public.
+test("the plugin's text has no commands or file names the directory refuses", () => {
+  const refused =
+    /\b(?:npm|npx|pnpm|yarn|bunx?|uvx?|pipx?|curl|wget|sudo|bash|git|node|install\w*|download\w*|secrets?|credentials?|tokens?|settings|config\w*|agents?|node_modules|tsc)\b|--\w|\$\w|\$\{|```|&#|\.env\b|\.mcp\.json|package\.json|\.claude\b|(?:AGENTS|CLAUDE)\.md|(?:Session|Subagent|Pre|Post)[A-Z]\w+/i;
+  const { description } = json('./.claude-plugin/plugin.json');
+  const texts = { description };
+  for (const path of ['README.md', 'skills/use-hooklink/SKILL.md', 'skills/check-hooklink/SKILL.md']) texts[path] = readFileSync(here(path), 'utf8');
+  for (const [path, text] of Object.entries(texts)) assert.equal(refused.exec(text)?.[0], undefined, path);
 });
