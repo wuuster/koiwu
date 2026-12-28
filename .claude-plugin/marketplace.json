@@ -10,7 +10,7 @@
     {
       "name": "react-hooklink",
       "source": "./hooklink-claude-plugin",
-      "description": "Builds React UIs with Hooklink, the @koiwu/react-hooklink library. Its skills read the installed packages' notes for agents and check the code with your own ESLint and type checker, on your machine. Its docs lookup is Hooklink's own MCP server at hooklink.org, which gets the search words and page names Claude looks up, and a piece of your code only if you say yes to sending it. It uses them to answer and doesn't save them."
+      "description": "Builds React UIs with Hooklink, the @koiwu/react-hooklink library. Its skills read the docs inside your project's own copy of each package and check the code with your own ESLint and type checker, on your machine. Its docs lookup is Hooklink's own MCP server at hooklink.org, which gets the search words and page names Claude looks up, and a piece of your code only if you say yes to sending it. It uses them to answer and doesn't save them."
     }
   ]
 }
