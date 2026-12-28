@@ -5,9 +5,9 @@ name: Hooklink 1.6 checks
 on:
   push:
     branches: [master]
-    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'scripts/check-examples.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', 'scripts/claude-plugin.test.mjs', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'scripts/check-examples.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
   pull_request:
-    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'scripts/check-examples.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
+    paths: ['react-hooklink*/**', 'eslint-plugin-hooklink/**', 'hooklink-check/**', 'hooklink-init/**', 'hooklink-claude-plugin/**', 'scripts/claude-plugin.test.mjs', '.claude-plugin/**', 'spec/**', 'scripts/spec*.mjs', 'scripts/check-examples.mjs', 'STABILITY.md', 'scripts/check-core-deps*.mjs', 'package-lock.json', '.github/workflows/hooklink-spec.yml']
 
   # The release workflow runs these checks first.
   workflow_call:
@@ -123,7 +123,7 @@ jobs:
       - run: npm test
         working-directory: hooklink-init
       - name: The Claude Code plugin's files
-        run: node --test hooklink-claude-plugin/test.mjs
+        run: node --test scripts/claude-plugin.test.mjs
 
   # The action as another repository would use it, on a clean and a broken project.
   action:

@@ -8,7 +8,7 @@ A Claude Code plugin for projects that use Hooklink. It adds:
 
 Claude runs both skills on its own when they fit; you can also call them by name.
 
-New in Hooklink 1.6. The repository is its own plugin marketplace, so once 1.6 is merged, one command installs it:
+New in Hooklink 1.6. The repository is its own plugin marketplace, so one command installs it:
 
 ```sh
 claude plugin marketplace add wuuster/koiwu && claude plugin install hooklink@hooklink
@@ -30,7 +30,7 @@ The plugin contains no program or server of its own and collects nothing itself.
 ## Tests
 
 ```sh
-node --test hooklink-claude-plugin/test.mjs
+node --test scripts/claude-plugin.test.mjs
 ```
 
-They check the manifest, the MCP config and each skill's frontmatter, and that the first skill still carries the pointer line `hooklink init` writes.
+Run them from a clone of the repository. They check the manifest, the MCP config and each skill's frontmatter, and that the first skill still carries the pointer line `hooklink init` writes.

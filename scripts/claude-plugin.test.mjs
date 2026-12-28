@@ -1,11 +1,14 @@
 // Checks the plugin's files without Claude Code: the manifest, the MCP config, each skill's frontmatter, and that the
 // pointer line in the first skill is the same as the one hooklink init writes.
+// It is here and not in the plugin's folder because Anthropic's directory takes no scripts from an organization that isn't
+// Verified.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { HOSTED_URL, POINTER } from '../hooklink-init/src/init.js';
 
-const here = (path) => new URL(path, import.meta.url);
+const plugin = new URL('../hooklink-claude-plugin/', import.meta.url);
+const here = (path) => new URL(path, plugin);
 const json = (path) => JSON.parse(readFileSync(here(path), 'utf8'));
 
 test('the repository is a marketplace that lists this plugin', () => {
@@ -28,6 +31,11 @@ test('the manifest names the plugin', () => {
   const icon = readFileSync(here(manifest.icon));
   const [width, height] = [icon.readUInt32BE(16), icon.readUInt32BE(20)];
   assert.ok(width === height && width >= 512 && width <= 2048);
+});
+
+test('the plugin holds only files the directory takes', () => {
+  const files = readdirSync(plugin, { recursive: true, withFileTypes: true }).filter((one) => one.isFile()).map((one) => one.name);
+  assert.deepEqual(files.filter((name) => !/\.(?:md|json)$/.test(name)), ['icon.png']);
 });
 
 test('the MCP config adds the hosted server', () => {
