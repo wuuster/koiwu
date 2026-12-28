@@ -21,11 +21,11 @@ claude plugin validate ./hooklink-claude-plugin
 claude --plugin-dir ./hooklink-claude-plugin
 ```
 
-In a project that already has `@koiwu/react-hooklink-ai`, the local MCP server answers from the versions you have installed and sends nothing off your machine; `hooklink init` sets that up instead of the hosted one. `check_snippet` on the hosted server sends the code you pass it to hooklink.org.
+In a project that already has `@koiwu/react-hooklink-ai`, the local MCP server answers from the versions you have installed and sends nothing off your machine; `hooklink init` sets that up instead of the hosted one. `check_snippet` on the hosted server sends the code you pass it to hooklink.org, so the plugin has Claude ask you first, each time.
 
 ## Privacy
 
-The plugin contains no program or server of its own and collects nothing itself. Its `check-hooklink` skill asks Claude to run your project's own ESLint and type checker, on your machine and with the permissions you give it. When Claude uses the MCP server, the search words, page names and code it passes go to hooklink.org, which answers and doesn't save them. The [privacy policy](https://hooklink.github.io/privacy/) has the details.
+The plugin contains no program or server of its own and collects nothing itself. Its `check-hooklink` skill asks Claude to run your project's own ESLint and type checker, on your machine and with the permissions you give it. When Claude uses the MCP server, the search words and page names it looks up go to hooklink.org, Hooklink's own server, which answers and doesn't save them. Your code goes there only through `check_snippet`, and the plugin's skill has Claude show you the code and wait for your yes before each call. The [privacy policy](https://hooklink.github.io/privacy/) has the details.
 
 ## Tests
 

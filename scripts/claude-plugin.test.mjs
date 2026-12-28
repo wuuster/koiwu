@@ -45,6 +45,15 @@ test('the MCP config adds the hosted server', () => {
   assert.deepEqual(json('./.mcp.json'), { mcpServers: { hooklink: { type: 'http', url: HOSTED_URL } } });
 });
 
+test('the listing says what goes to hooklink.org, and the skill asks before it sends code', () => {
+  const { description } = json('./.claude-plugin/plugin.json');
+  assert.match(description, /hooklink\.org, which gets the search words and page names/);
+  assert.match(description, /your code only if you say yes/);
+  assert.equal(json('../.claude-plugin/marketplace.json').plugins[0].description, description);
+  const skill = readFileSync(here('./skills/use-hooklink/SKILL.md'), 'utf8');
+  assert.match(skill, /May I send this code to hooklink\.org to check it\?", and wait for a yes/);
+});
+
 test('each skill has a name that matches its folder and a description', () => {
   const skills = readdirSync(here('./skills/'));
   assert.deepEqual(skills.sort(), ['check-hooklink', 'use-hooklink']);
