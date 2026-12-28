@@ -1,7 +1,7 @@
 {
-  "name": "hooklink",
-  "description": "Builds React UIs with Hooklink: the hosted Hooklink MCP server, and skills that read the installed packages' notes for agents and check the code against Hooklink's lint rules.",
-  "version": "0.1.0",
+  "name": "react-hooklink",
+  "description": "Builds React UIs with Hooklink, the @koiwu/react-hooklink library: the hosted Hooklink MCP server, and skills that read the installed packages' notes for agents and check the code against Hooklink's lint rules.",
+  "version": "0.1.1",
   "author": {
     "name": "Koiwu Beyan",
     "url": "https://koiwu.com"

@@ -14,12 +14,15 @@ const json = (path) => JSON.parse(readFileSync(here(path), 'utf8'));
 test('the repository is a marketplace that lists this plugin', () => {
   const market = json('../.claude-plugin/marketplace.json');
   assert.equal(market.name, 'hooklink');
+  // Its first name, for whoever has it installed.
+  assert.deepEqual(market.renames, { hooklink: 'react-hooklink' });
   assert.deepEqual(market.plugins.map((p) => [p.name, p.source]), [[json('./.claude-plugin/plugin.json').name, './hooklink-claude-plugin']]);
 });
 
 test('the manifest names the plugin', () => {
   const manifest = json('./.claude-plugin/plugin.json');
-  assert.equal(manifest.name, 'hooklink');
+  // Another company's connector in Anthropic's directory is called "hooklink", so the plugin can't be.
+  assert.equal(manifest.name, 'react-hooklink');
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   assert.ok(manifest.description && manifest.author?.name);
   assert.match(manifest.privacyPolicyUrl, /^https:\/\//);
