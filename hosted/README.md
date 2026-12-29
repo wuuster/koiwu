@@ -16,12 +16,14 @@ node hosted/build.mjs
 
 The chatbot answers from the site's own pages, so build the released site first. `node hosted/build.mjs --mcp-only` leaves the chatbot out: one already on the server is not restarted, and its health doesn't decide whether the update stays. A full deploy needs `cron` running, which is what deletes old questions.
 
+`hooklink` below is a name for the server in your own `~/.ssh/config`. Its address and login stay there, not in this repository.
+
 ```bash
-rsync -a --delete hosted/out/ deploy@66.179.208.194:hooklink-setup/
+rsync -a --delete hosted/out/ hooklink:hooklink-setup/
 ```
 
 ```bash
-ssh -t deploy@66.179.208.194 sudo bash hooklink-setup/setup.sh
+ssh -t hooklink sudo bash hooklink-setup/setup.sh
 ```
 
 The script first checks everything it can and puts the new version in a folder of its own in `/var/www/hooklink-releases`. `/var/www/hooklink` is a link to the one in use. If a later step fails, or you stop the script or lose the connection, it puts back the files, nginx config and processes that were there before, and says whether they work again. It asks each app which version it is, so a version that pm2 left running is noticed. If the version before could not be started, or the failed one not ended, it says so, and the next run tries that again before it looks at the build. After something it can't act on, such as a power cut, **run it again**: it goes back first, then installs. The version before the current one is kept, and older ones are deleted.
@@ -61,13 +63,13 @@ Unlike `/mcp`, **it saves each question and answer**, without the visitor's addr
 2. Make an API key for this bot alone, and put it in `/etc/hooklink/ask.env` on the server:
 
    ```bash
-   ssh -t deploy@66.179.208.194 sudo nano /etc/hooklink/ask.env
+   ssh -t hooklink sudo nano /etc/hooklink/ask.env
    ```
 
 3. Restart it:
 
    ```bash
-   ssh deploy@66.179.208.194 pm2 restart hooklink-ask
+   ssh hooklink pm2 restart hooklink-ask
    ```
 
 The website shows its Ask button only once `ask` in `website/site.json` has the address.
@@ -104,7 +106,7 @@ A value it doesn't know stops the bot from starting, and `pm2 logs hooklink-ask`
 ### Read the questions
 
 ```bash
-ssh deploy@66.179.208.194 hooklink-questions --unanswered --last 7d
+ssh hooklink hooklink-questions --unanswered --last 7d
 ```
 
 `--each` shows the answers, `--cost` the spending and `--help` the rest. The log is `/var/lib/hooklink/questions.db`. A copy is made every night in `/var/lib/hooklink/backups` (or `ASK_BACKUPS`) and deleted within 14 days, so a deleted question can stay in a copy for 14 days more. A job in `/etc/cron.d/hooklink-ask` deletes what is too old every hour, also while the chatbot is stopped. The copies are on the same server: they don't help if the server is lost.
