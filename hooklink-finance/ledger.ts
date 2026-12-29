@@ -37,7 +37,7 @@ export function sample() {
     const category = i % 6
     const month = String(1 + Math.floor(i / 100)).padStart(2, "0")
     const day = String(1 + i % 28).padStart(2, "0")
-    const dollars = [8200, -2400, -140, -480, -65, -1100][category] - i % 47
+    const dollars = [8200n, -2400n, -140n, -480n, -65n, -1100n][category] - BigInt(i % 47)
     const status = i % 19 === 0 ? "Failed" : i % 11 === 0 ? "Pending" : "Completed"
     lines.push(["T-" + String(i + 1).padStart(4, "0"), "2026-" + month + "-" + day,
       descriptions[category], categories[category], status, dollars + ".40", "4001123" + (4567 + i % 3)].join(","))
