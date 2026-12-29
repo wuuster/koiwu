@@ -23,7 +23,7 @@ const calls = join(work, 'calls');
  * Every process a test starts gets these, so that none of them can read this machine's settings, or delete from a real log
  * or its copies. The stand-in for sudo refuses to run anything without them.
  */
-const own = { ASK_ENV_FILE: join(root, 'etc/hooklink/ask.env'), ASK_DB: join(root, 'var/lib/hooklink/questions.db'), ASK_BACKUPS: join(root, 'var/lib/hooklink/backups') };
+const own = { HOOKLINK_ADDRESS: '203.0.113.7', ASK_ENV_FILE: join(root, 'etc/hooklink/ask.env'), ASK_DB: join(root, 'var/lib/hooklink/questions.db'), ASK_BACKUPS: join(root, 'var/lib/hooklink/backups') };
 
 /** The build, with one page of docs and a mark to tell versions apart. */
 function makeBuild(mark, { ask = true } = {}) {
@@ -126,7 +126,7 @@ ${script}
   // A config is refused when a test says so, once the script has put its own site in place.
   stand('nginx', '[[ " $FAIL " == *" nginx-before "* ]] && exit 1; if [[ " $FAIL " == *" nginx "* ]] && grep -q startOrReload "$WORK/calls" && [ ! -e "$WORK/nginx-failed" ]; then touch "$WORK/nginx-failed"; echo "nginx: test failed"; exit 1; fi; exit 0');
   stand('systemctl', 'if [ "$1" = is-active ]; then [[ " $FAIL " == *" no-cron "* ]] && exit 3; exit 0; fi; if [[ " $FAIL " == *" reload "* ]] && [ ! -e "$WORK/reloaded" ]; then touch "$WORK/reloaded"; exit 1; fi; exit 0');
-  stand('dig', '[[ " $FAIL " == *" no-dns "* ]] || { [ "$2" = A ] && echo 66.179.208.194; }; exit 0');
+  stand('dig', '[[ " $FAIL " == *" no-dns "* ]] || { [ "$2" = A ] && echo 203.0.113.7; }; exit 0');
   stand('certbot', '[[ " $FAIL " == *" certbot "* ]] && exit 1; mkdir -p "$HOOKLINK_ROOT/etc/letsencrypt/live/hooklink.org"; echo cert > "$HOOKLINK_ROOT/etc/letsencrypt/live/hooklink.org/fullchain.pem"');
   // Runs the two apps from wherever the script put them, as pm2 would.
   stand('pm2', `exec "${process.execPath}" "$WORK/pm2.mjs" "$@"`);

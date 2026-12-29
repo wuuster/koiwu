@@ -11,7 +11,9 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-address=66.179.208.194
+# This server's own IPv4 address, for the DNS check before the first certificate. Name it when the server is behind another
+# address:  sudo HOOKLINK_ADDRESS=203.0.113.7 bash setup.sh
+address="${HOOKLINK_ADDRESS:-}"
 # Only setup.check.mjs sets these, to try the script in an empty folder instead of on a server.
 root="${HOOKLINK_ROOT:-}"
 wait=${HOOKLINK_WAIT:-1}
@@ -340,6 +342,7 @@ fi
 # ---- 4. The certificate, once. ----
 
 if [ ! -f "$cert" ]; then
+  [ -n "$address" ] || address="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')" || true
   # A certificate can only be issued once the name leads here, over IPv4 and with no IPv6 address elsewhere.
   v4="$(dig +short A hooklink.org @1.1.1.1 | tr '\n' ' ')"
   v6="$(dig +short AAAA hooklink.org @1.1.1.1 | tr '\n' ' ')"
@@ -347,7 +350,7 @@ if [ ! -f "$cert" ]; then
     echo
     echo "The MCP server is running, but hooklink.org has no certificate yet."
     echo "hooklink.org now resolves to A: ${v4:-none} AAAA: ${v6:-none}"
-    echo "Set its A record to $address, delete its AAAA record, wait, and run this script again."
+    echo "Set its A record to ${address:-the IPv4 address of this server}, delete its AAAA record, wait, and run this script again."
     exit 0
   fi
   certbot certonly --nginx --non-interactive --keep-until-expiring -d hooklink.org -d www.hooklink.org || {
