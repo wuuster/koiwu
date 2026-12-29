@@ -78,6 +78,8 @@ Every hook has its own address (`/useDebounce/`), and `npm run build` draws each
 
 Google Analytics 4 is loaded by `src/analytics.ts`, only on the published address, so local runs and previews are not counted. It is skipped for browsers that send Do Not Track or Global Privacy Control, and Google signals and ad personalisation are off. Clear `MEASUREMENT_ID` to switch it off. Moving between hooks is counted through "Page changes based on browser history events" under Enhanced measurement, which is on by default.
 
+`src/visits.ts` counts page views as well, at the address in `visits` in `site.json`. Empty switches it off. The browser remembers the day it was last here and sends only that, so there is no id. With Do Not Track or Global Privacy Control it sends the page alone and saves nothing.
+
 ## Ask the docs
 
 The Ask button in the header opens a panel that sends a question to `hooklink.org/ask` and streams back an answer written from this site's pages. The server is in [`hosted/ask`](../hosted/README.md#docs-chatbot).
