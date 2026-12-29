@@ -11,6 +11,7 @@ import {
   useRestoreFocus,
   useScrollLock,
 } from '@koiwu/react-hooklink';
+import { isPublished } from './analytics';
 import { Appearance } from './Appearance';
 import { ASK_URL } from './ask';
 import { catalog, isHookName, names } from './catalog';
@@ -27,6 +28,7 @@ import { go, Link, openOldLink, useRoute } from './router';
 import { ADD_MCP, metaFor, NPM_URL, PACKAGE, REPOSITORY, showMeta, type Route } from './seo';
 import { Search } from './Search';
 import { Sidebar, packageFor } from './Sidebar';
+import { countView } from './visits';
 
 /** Loaded when someone first asks, since most visitors don't. */
 const AskPanel = lazy(() => import('./AskPanel'));
@@ -60,6 +62,13 @@ export function App({ route: onServer }: { route?: Route }) {
     });
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setFalse and announce never change meaning
+  }, [route]);
+
+  useEffect(() => {
+    if (!site.visits || !isPublished()) return;
+    // In a moment, so that an old link, which moves to its page at once, is one view and not two.
+    const soon = setTimeout(() => void countView(site.visits, route));
+    return () => clearTimeout(soon);
   }, [route]);
 
   // On a phone the hook list is a drawer: it traps focus, hides the page behind it, stops the page scrolling and gives focus back.

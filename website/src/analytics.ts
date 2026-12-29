@@ -5,6 +5,7 @@ const MEASUREMENT_ID = 'G-EE2PC1GP6M';
 
 /** Only the published site is counted, so local runs, previews and copies of the single file are not. */
 const HOSTS = [new URL(SITE_URL).hostname];
+export const isPublished = () => HOSTS.includes(location.hostname);
 
 declare global {
   interface Window {
@@ -20,7 +21,7 @@ declare global {
  * browser history events" under Enhanced measurement, on by default.
  */
 export function startAnalytics() {
-  if (!MEASUREMENT_ID || !HOSTS.includes(location.hostname)) return;
+  if (!MEASUREMENT_ID || !isPublished()) return;
   const { doNotTrack, globalPrivacyControl } = navigator as Navigator & { globalPrivacyControl?: boolean };
   if (doNotTrack === '1' || globalPrivacyControl) return;
 
