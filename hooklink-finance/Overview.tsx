@@ -14,12 +14,15 @@ function peak(series: Series) {
 // BarChart converts measures to Number and uses those values for its accessible text.
 // Keep exact dollar labels outside the plot until it supports separate display values
 // and a minimum visible width for nonzero signed amounts.
+// Stacked bars start negative segments at zero and extend right. Use separate
+// measures without stacking so losses end at zero and gains start there.
 function Monthly({ series }: { series: Series }) {
   const file = useMemo(() => {
     const max = peak(series)
     const rows = series.map(([month, value]) => {
       const scaled = (magnitude(value) * 10000n) / max
-      const length = value !== 0n && scaled === 0n ? 1n : scaled
+      // Keep tiny bars at least one pixel wide even on the narrowest plot.
+      const length = value !== 0n && scaled < 200n ? 200n : scaled
       return value < 0n ? month + ",0,-" + length : month + "," + length + ",0"
     })
     return new File(["Month,Gain,Loss\n" + rows.join("\n")], "plot.csv")
@@ -29,7 +32,7 @@ function Monthly({ series }: { series: Series }) {
     columns: { Gain: "integer", Loss: "integer" },
   })
   return (
-    <div className="monthly">
+    <div className="monthly" role="region" aria-label="Net by month" tabIndex={0}>
       <ul role="list" aria-label="Net by month">
         {series.map(([month, amount]) => (
           <li key={month}>
@@ -44,7 +47,6 @@ function Monthly({ series }: { series: Series }) {
           data={data}
           groupBy="Month"
           sort="key"
-          stacked
           limit={series.length}
           measures={[
             { column: "Gain", fn: "sum" },

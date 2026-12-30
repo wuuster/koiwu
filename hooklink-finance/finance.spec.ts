@@ -123,6 +123,28 @@ test("empty files preserve the ledger and successful imports replace it", async 
   await expect(page.getByRole("table", { name: "Transactions" })).not.toContainText("Office")
 })
 
+test("a failed import reports its error after navigation and clears on the next page", async ({
+  page,
+}) => {
+  await page.goto("/#Import")
+  let releaseWorker!: () => void
+  const workerReady = new Promise<void>((resolve) => {
+    releaseWorker = resolve
+  })
+  await page.route("**/import.worker-*.js", async (route) => {
+    await workerReady
+    await route.continue()
+  })
+  await upload(page, "wrong")
+  await page.getByRole("link", { name: "Overview" }).click()
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeFocused()
+  await expect(page.getByText("Importing…")).toBeVisible()
+  releaseWorker()
+  await expect(page.getByRole("alert")).toContainText("Check the CSV header")
+  await page.getByRole("link", { name: "Transactions" }).click()
+  await expect(page.getByRole("alert")).toHaveCount(0)
+})
+
 test("header-only CSV replaces existing data with zero rows", async ({ page }) => {
   await page.goto("/#Import")
   await upload(page, header + "\nA,2026-01-01,Pay,Salary,Completed,12,12345678")
@@ -144,28 +166,52 @@ test("monthly bars show exact gains and losses, including tiny nonzero months", 
       "A,2026-01-01,Pay,Salary,Completed,8200,12345678",
       "B,2026-02-01,Fare,Travel,Completed,-12,12345678",
       "C,2026-03-01,Paper,Supplies,Completed,-0.01,12345678",
-      "D,2026-04-01,Pending,Rent,Pending,-3,12345678",
+      "D,2026-04-01,Refund,Travel,Completed,-8200,12345678",
+      "E,2026-05-01,Pending,Rent,Pending,-3,12345678",
     ].join("\n"),
   )
-  await expect(page.getByText("Imported 4 rows. 0 rows skipped.")).toBeVisible()
+  await expect(page.getByText("Imported 5 rows. 0 rows skipped.")).toBeVisible()
   await page.getByRole("link", { name: "Overview" }).click()
   const monthly = page.getByRole("list", { name: "Net by month" })
   await expect(monthly.getByRole("listitem")).toHaveText([
     "2026-01$8,200.00",
     "2026-02-$12.00",
     "2026-03-$0.01",
+    "2026-04-$8,200.00",
   ])
-  const bars = page.locator(".monthly [data-hl-part=mark]")
-  await expect(bars).toHaveCount(6)
+  const bars = page.locator(".monthly [data-hl-part=mark]:not([width='0'])")
+  await expect(bars).toHaveCount(4)
   const marks = await bars.evaluateAll((nodes) =>
-    nodes.map((node) => ({
-      width: node.getAttribute("width"),
-      color: getComputedStyle(node).fill,
-    })),
+    nodes.map((node) => {
+      const { x, width } = (node as SVGRectElement).getBBox()
+      const { top, height } = node.getBoundingClientRect()
+      return {
+        left: x,
+        right: x + width,
+        width,
+        center: top + height / 2,
+        color: getComputedStyle(node).fill,
+      }
+    }),
   )
-  expect(marks[3].width).not.toBe("0")
-  expect(marks[5].width).not.toBe("0")
-  expect(marks[0].color).not.toBe(marks[3].color)
+  const [gain, ...losses] = marks
+  const gridLines = await page
+    .locator(".monthly [data-hl-part=grid]")
+    .evaluateAll((nodes) => nodes.map((node) => (node as SVGLineElement).x1.baseVal.value))
+  expect(gridLines.some((x) => Math.abs(x - gain.left) < 0.5)).toBe(true)
+  expect(losses[2].width).toBeCloseTo(gain.width, 1)
+  for (const loss of losses) {
+    expect(loss.right).toBeCloseTo(gain.left, 1)
+    expect(loss.width).toBeGreaterThan(0)
+    expect(loss.color).not.toBe(gain.color)
+  }
+  const centers = await monthly.getByRole("listitem").evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { top, height } = node.getBoundingClientRect()
+      return top + height / 2
+    }),
+  )
+  marks.forEach((mark, i) => expect(Math.abs(mark.center - centers[i])).toBeLessThan(0.5))
   await page.getByRole("button", { name: "View Net by month as table" }).click()
   await expect(page.getByRole("table", { name: "Net by month" })).toContainText("-$0.01")
 })

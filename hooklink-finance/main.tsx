@@ -80,11 +80,13 @@ function App() {
   const heading = useRef<HTMLHeadingElement>(null)
   const worker = useRef<Worker | null>(null)
 
-  useEventListener("hashchange", () => {
+  function navigate(next: Page, selectedCategory = "") {
     setError("")
-    setPage(route())
-    setCategory("")
-  })
+    setPage(next)
+    setCategory(selectedCategory)
+  }
+
+  useEventListener("hashchange", () => navigate(route()))
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light"
   }, [dark])
@@ -108,7 +110,7 @@ function App() {
       setBusy(false)
       if ("error" in result) {
         task.terminate()
-        if (demo || route() === "Import") setError(result.error)
+        setError(result.error)
       } else {
         ledger?.worker.terminate()
         setLedger({ ...result, worker: task })
@@ -215,8 +217,7 @@ function App() {
             <Overview
               ledger={ledger}
               choose={(name) => {
-                setCategory(name)
-                setPage("Transactions")
+                navigate("Transactions", name)
                 history.pushState(null, "", "#Transactions")
               }}
             />

@@ -335,14 +335,14 @@ h2 {
   background: var(--accent);
   min-width: 2px;
 }
-/* BarChart reserves 12px above the plot and 28px for each stacked row. */
+/* BarChart reserves 12px above the plot and 40px per two-measure row. */
 .monthly {
   --hl-chart-1: var(--blue);
   --hl-chart-2: var(--rose);
-  --hl-chart-grid: var(--line);
+  --hl-chart-grid: var(--hl-color-border);
   display: grid;
   grid-template-columns: max-content minmax(240px, 1fr);
-  max-height: 460px;
+  max-height: 540px;
   overflow: auto;
   font-size: 14px;
 }
@@ -357,7 +357,7 @@ h2 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 28px;
+  height: 40px;
 }
 .monthly li span {
   color: var(--muted);
@@ -376,6 +376,13 @@ h2 {
 .monthly [data-hl-part="mark"] {
   stroke: var(--c);
   stroke-width: 2px;
+}
+/* Only one measure is nonzero per month. Center both slots on the same line. */
+.monthly [data-hl-part="mark"][data-s="1"] {
+  transform: translateY(8px);
+}
+.monthly [data-hl-part="mark"][data-s="2"] {
+  transform: translateY(-6px);
 }
 .monthly [data-hl-part="mark"][width="0"] {
   stroke: none;
