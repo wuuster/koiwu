@@ -357,7 +357,7 @@ h2 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 40px;
+  height: 28px; /* one bar's row */
 }
 .monthly li span {
   color: var(--muted);
@@ -372,20 +372,6 @@ h2 {
 .monthly [data-hl-part="legend"],
 .monthly svg text {
   display: none;
-}
-.monthly [data-hl-part="mark"] {
-  stroke: var(--c);
-  stroke-width: 2px;
-}
-/* Only one measure is nonzero per month. Center both slots on the same line. */
-.monthly [data-hl-part="mark"][data-s="1"] {
-  transform: translateY(8px);
-}
-.monthly [data-hl-part="mark"][data-s="2"] {
-  transform: translateY(-6px);
-}
-.monthly [data-hl-part="mark"][width="0"] {
-  stroke: none;
 }
 .chart table,
 .importer table {

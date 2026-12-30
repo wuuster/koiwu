@@ -278,7 +278,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    column?: string;\n    message: string;\n}",
+      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    /** The line of the file that record starts on, counted from 1 as an editor does. Given for CSV rows that were left out. */\n    line?: number;\n    column?: string;\n    message: string;\n}",
       "summary": "A problem found while reading a file."
     },
     {
@@ -347,7 +347,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data",
       "status": "stable",
-      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n}",
+      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n    /** The only columns `search` looks in, so that an account number, say, is not matched. Left out, every column of the file. The `File` column of joined files is searched only when named here. */\n    searchColumns?: string[];\n}",
       "summary": "Which rows, in what order: sort, filters and search."
     },
     {
@@ -760,7 +760,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    column?: string;\n    message: string;\n}",
+      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    /** The line of the file that record starts on, counted from 1 as an editor does. Given for CSV rows that were left out. */\n    line?: number;\n    column?: string;\n    message: string;\n}",
       "summary": "A problem found while reading a file."
     },
     {
@@ -828,7 +828,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/engine",
       "status": "stable",
-      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n}",
+      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n    /** The only columns `search` looks in, so that an account number, say, is not matched. Left out, every column of the file. The `File` column of joined files is searched only when named here. */\n    searchColumns?: string[];\n}",
       "summary": "Which rows, in what order: sort, filters and search."
     },
     {
@@ -1019,7 +1019,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface DataViewStateOptions {\n    pageSize?: number;\n    sort?: SortSpec[];\n    filters?: Filter[];\n    search?: string;\n}",
+      "signature": "interface DataViewStateOptions {\n    pageSize?: number;\n    sort?: SortSpec[];\n    filters?: Filter[];\n    search?: string;\n    /** The only columns the search looks in. Left out, every column. */\n    searchColumns?: string[];\n    /** Orders rows that tie in the chosen sort, such as `[{ column: 'id', direction: 'asc' }]`. It is in `query`, not in `sort`. */\n    tieBreak?: SortSpec[];\n    /** A sorted column stays sorted: a header goes ascending, descending, ascending, never back to off. */\n    keepSorted?: boolean;\n}",
       "summary": "The options of useDataViewState."
     },
     {
@@ -1091,7 +1091,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    column?: string;\n    message: string;\n}",
+      "signature": "interface Issue {\n    kind: IssueKind;\n    file: number;\n    /** The record, starting at 1, when the problem is in one record. */\n    record?: number;\n    /** The line of the file that record starts on, counted from 1 as an editor does. Given for CSV rows that were left out. */\n    line?: number;\n    column?: string;\n    message: string;\n}",
       "summary": "A problem found while reading a file."
     },
     {
@@ -1169,7 +1169,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n}",
+      "signature": "interface Query {\n    sort?: SortSpec[];\n    /** All filters must match. */\n    filters?: Filter[];\n    /** Rows where any column contains this text, ignoring case. */\n    search?: string;\n    /** The only columns `search` looks in, so that an account number, say, is not matched. Left out, every column of the file. The `File` column of joined files is searched only when named here. */\n    searchColumns?: string[];\n}",
       "summary": "Which rows, in what order: sort, filters and search."
     },
     {
@@ -1541,7 +1541,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-data/react",
       "status": "stable",
-      "signature": "interface UseDataViewState {\n    /** What to ask the source for. The same object until sort, filters or search change. */\n    query: Query;\n    /** Zero-based page. */\n    page: number;\n    pageSize: number;\n    offset: number;\n    pageCount(total: number): number;\n    setPage(page: number): void;\n    setPageSize(pageSize: number): void;\n    sort: SortSpec[];\n    setSort(sort: SortSpec[]): void;\n    /** Cycles ascending, descending, off for one column. With `additive`, other columns keep their place in the sort. */\n    toggleSort(column: string, options?: {\n        additive?: boolean;\n    }): void;\n    filters: Filter[];\n    setFilters(filters: Filter[]): void;\n    /** Replaces every filter on one column with this one, or removes them with null. */\n    setColumnFilter(column: string, filter: Omit<Filter, 'column'> | null): void;\n    search: string;\n    setSearch(search: string): void;\n    /** Back to the options this was started with: first page, no selection. */\n    reset(): void;\n    selection: Selection;\n    toggleSelected(id: string): void;\n    /** Selects or deselects these rows (the rows of the page on screen, for a header checkbox). */\n    setSelected(ids: string[], selected: boolean): void;\n    /** Selects everything the current query matches, not only the page on screen. */\n    selectAll(): void;\n    clearSelection(): void;\n}",
+      "signature": "interface UseDataViewState {\n    /** What to ask the source for. The same object until sort, filters or search change. */\n    query: Query;\n    /** Zero-based page. */\n    page: number;\n    pageSize: number;\n    offset: number;\n    pageCount(total: number): number;\n    setPage(page: number): void;\n    setPageSize(pageSize: number): void;\n    sort: SortSpec[];\n    setSort(sort: SortSpec[]): void;\n    /** Cycles ascending, descending, off for one column (no off with `keepSorted`). With `additive`, other columns keep their place in the sort. */\n    toggleSort(column: string, options?: {\n        additive?: boolean;\n    }): void;\n    filters: Filter[];\n    setFilters(filters: Filter[]): void;\n    /** Replaces every filter on one column with this one, or removes them with null. */\n    setColumnFilter(column: string, filter: Omit<Filter, 'column'> | null): void;\n    search: string;\n    setSearch(search: string): void;\n    /** Back to the options this was started with: first page, no selection. */\n    reset(): void;\n    selection: Selection;\n    toggleSelected(id: string): void;\n    /** Selects or deselects these rows (the rows of the page on screen, for a header checkbox). */\n    setSelected(ids: string[], selected: boolean): void;\n    /** Selects everything the current query matches, not only the page on screen. */\n    selectAll(): void;\n    clearSelection(): void;\n}",
       "summary": "What useDataViewState returns."
     },
     {

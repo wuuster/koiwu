@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `BarChart`, `DonutChart` and `StatCard` wrote large sums through floating point. They now write the engine's exact digits.
+- Fixed: a stacked `BarChart` drew values below zero to the right. They now run left from zero.
+- Fixed: a bar for a value far smaller than the largest was too thin to see.
+- Fixed: `CurrencyField` ignored a pasted or filled-in amount with a currency symbol or thousands separators.
+- `format` on `BarChart`, `DonutChart` and `StatCard`; `onChoose` on `BarChart` and `DonutChart`; `hideRowCounts` on `BarChart`; `tableLabel` on charts.
+- `DataTable` takes `emptyState`.
+
 ## 0.2.2
 
 - `docs/spec.json`, for coding tools: every export with its import path, signature, summary and a complete example that is type-checked and loaded on a server, plus its traps, review notes, server rendering, React Native and sensitive-data marks. No code changes. Components also give their role and keyboard behaviour.

@@ -10,6 +10,7 @@ import {
 } from '@koiwu/react-hooklink-data/react';
 import { useMemo } from 'react';
 import { ChartFrame, RangeControl, type ChartBaseProps } from './Frame';
+import { addExact, compareExact, groupExact, isDecimal } from './exact';
 import { defaultChartLabels, type ChartLabels } from './labels';
 import { chooseRange, chooseValue, chosenRange, chosenValues, useLinkedQuery, type Range } from './link';
 import { M, XAxis, ValueAxis, columnOf, exact, headerOf, isDate, slot, useAnchor, valueText } from './parts';
@@ -30,6 +31,22 @@ const fmtX = (time: boolean, v: number, span: number, full = false) => (time ? f
 
 // ---- bar --------------------------------------------------------------------------------------------------------------
 
+// a mark's 2px edge is the background's colour: narrower than this, nothing would show
+const MIN_MARK = 4;
+
+/** How wide each mark is: never too narrow to see. In a stack the wider marks give up what the narrow ones gain, so it still ends at its total. */
+// The value, not its length, says whether there is a mark and on which side: beside a huge one, a small value moves no coordinate.
+function markWidths(values: number[], lengths: number[], stacked: boolean): number[] {
+  const widths = lengths.map((length, i) => (values[i] === 0 ? 0 : Math.max(MIN_MARK, Math.abs(length))));
+  for (const side of stacked ? [1, -1] : []) {
+    const here = values.map((_, i) => i).filter((i) => Math.sign(values[i]!) === side);
+    const gained = here.reduce((sum, i) => sum + widths[i]! - Math.abs(lengths[i]!), 0);
+    const spare = here.reduce((sum, i) => sum + widths[i]! - MIN_MARK, 0);
+    if (gained > 0 && spare > 0) for (const i of here) widths[i]! -= (Math.min(gained, spare) * (widths[i]! - MIN_MARK)) / spare;
+  }
+  return widths;
+}
+
 export interface BarChartProps extends LinkedProps {
   /** The column whose values are the bars. */
   groupBy: string;
@@ -41,18 +58,27 @@ export interface BarChartProps extends LinkedProps {
   limit?: number;
   /** `value` (largest first, the default), `key`, or `none` (the order of the file). */
   sort?: 'value' | 'key' | 'none';
+  /** Writes a measure's value, from its exact decimal text ("1234.50") and its column, for example as money. Counts are not passed to it. */
+  format?: (value: string, column: string) => string;
+  /** Called with a bar's value when it is chosen. It also makes the data table's first column buttons that choose. */
+  onChoose?: (value: string) => void;
+  /** Leave the "Rows" column out of the data table. */
+  hideRowCounts?: boolean;
 }
 
 interface Group {
   key: string;
   raw: string;
   rows: number;
+  /** For drawing: rounded when a value has more digits than a number holds. */
   values: number[];
+  /** For words: the engine's exact text. */
+  text: string[];
 }
 
 const toGroups = (rows: AggregateRow[], sort: 'value' | 'key' | 'none', empty: string): Group[] => {
-  const list = rows.map((g) => ({ key: g.key === '' ? empty : g.key, raw: g.key, rows: g.count, values: g.values.map((v) => (v === null ? 0 : Number(v))) }));
-  if (sort === 'value') list.sort((a, b) => (b.values[0] ?? 0) - (a.values[0] ?? 0));
+  const list = rows.map((g) => ({ key: g.key === '' ? empty : g.key, raw: g.key, rows: g.count, values: g.values.map((v) => (v === null ? 0 : Number(v))), text: g.values.map((v) => v ?? '0') }));
+  if (sort === 'value') list.sort((a, b) => compareExact(b.text[0] ?? '0', a.text[0] ?? '0'));
   else if (sort === 'key') list.sort((a, b) => a.key.localeCompare(b.key));
   return list;
 };
@@ -62,7 +88,7 @@ const toGroups = (rows: AggregateRow[], sort: 'value' | 'key' | 'none', empty: s
  *
  * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
  */
-export function BarChart({ data, state, groupBy, measures, stacked = false, limit = 20, sort = 'value', ...base }: BarChartProps) {
+export function BarChart({ data, state, groupBy, measures, stacked = false, limit = 20, sort = 'value', format, onChoose, hideRowCounts = false, ...base }: BarChartProps) {
   const text = words(base.labels);
   const announce = useAnnouncer();
   const list = useMemo(() => measures ?? [{ column: groupBy, fn: 'count' as const }], [measures, groupBy]);
@@ -74,15 +100,24 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
   const chosen = chosenValues(state, groupBy);
   const rowHeight = stacked || list.length === 1 ? 28 : list.length * 14 + 12;
   const height = M.top + groups.length * rowHeight + 34;
-  const biggest = Math.max(0, ...groups.map((g) => (stacked ? g.values.reduce((a, b) => a + b, 0) : Math.max(...g.values))));
-  const smallest = Math.min(0, ...groups.flatMap((g) => g.values));
+  // stacked, the values above zero add up to the right of it and those below to the left
+  const above = (g: Group) => g.values.reduce((a, v) => a + Math.max(0, v), 0);
+  const below = (g: Group) => g.values.reduce((a, v) => a + Math.min(0, v), 0);
+  const biggest = Math.max(0, ...groups.map((g) => (stacked ? above(g) : Math.max(...g.values))));
+  const smallest = Math.min(0, ...groups.map((g) => (stacked ? below(g) : Math.min(...g.values))));
   const pick = (index: number, additive: boolean) => {
     const g = groups[index];
-    if (!state || !g || g.raw === '') return;
-    const next = chooseValue(state, groupBy, g.raw, additive);
-    announce(next.length ? text.selected(next.join(', ')) : text.cleared);
+    if (!g || g.raw === '') return;
+    if (state) {
+      const next = chooseValue(state, groupBy, g.raw, additive);
+      announce(next.length ? text.selected(next.join(', ')) : text.cleared);
+    }
+    onChoose?.(g.raw);
   };
-  const describe = (g: Group) => `${g.key}: ${g.values.map((v, k) => `${names[k]} ${exact(v)}`).join(', ')}`;
+  const write = (value: string, k: number) => (format && list[k]!.fn !== 'count' ? format(value, list[k]!.column) : groupExact(value));
+  const describe = (g: Group) => `${g.key}: ${g.text.map((v, k) => `${names[k]} ${write(v, k)}`).join(', ')}`;
+  // the axis is in the unit of the first measure, when no measure is a count
+  const tick = (t: number) => (format && list.every((m) => m.fn !== 'count') && isDecimal(String(t)) ? format(String(t), list[0]!.column) : formatNumber(t));
   const top = groups[0];
   return (
     <ChartFrame
@@ -90,11 +125,11 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
       kind="bar"
       height={height}
       summary={`Bar chart of ${names.join(' and ')} by ${headerOf(data, groupBy)}, ${groups.length} ${groups.length === 1 ? 'bar' : 'bars'}${top ? `. The first is ${describe(top)}` : ''}.`}
-      table={result.groups ? { head: [headerOf(data, groupBy), ...names, 'Rows'], rows: groups.map((g) => [g.key, ...g.values.map((v) => exact(v)), String(g.rows)]) } : null}
+      table={result.groups ? { head: [headerOf(data, groupBy), ...names, ...(hideRowCounts ? [] : ['Rows'])], rows: groups.map((g) => [g.key, ...g.text.map(write), ...(hideRowCounts ? [] : [String(g.rows)])]), ...(onChoose ? { choose: { can: (i: number) => groups[i]!.raw !== '', chosen: (i: number) => (state ? chosen.includes(groups[i]!.raw) : undefined), pick } } : {}) } : null}
       status={{ loading: result.loading, error: failure(result.error), empty: !!result.groups && groups.length === 0, ready: !!result.groups && groups.length > 0 }}
       notes={result.truncated ? [text.truncated(0).replace('0 groups are', 'Some groups are')] : []}
       legend={list.length > 1 ? names.map((name, i) => ({ name, series: slot(i) })) : []}
-      points={{ count: groups.length, describe: (i) => describe(groups[i]!), ...(state ? { select: pick } : {}) }}
+      points={{ count: groups.length, describe: (i) => describe(groups[i]!), ...(state || onChoose ? { select: pick } : {}) }}
     >
       {({ width, active, hover, select }) => {
         const left = Math.min(170, Math.round(width * 0.34));
@@ -107,14 +142,16 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
                 <g key={t}>
                   <line data-hl-part="grid" x1={x(t)} x2={x(t)} y1={M.top} y2={height - 34} />
                   <text x={x(t)} y={height - 16} textAnchor="middle">
-                    {formatNumber(t)}
+                    {tick(t)}
                   </text>
                 </g>
               ))}
               {groups.map((g, i) => {
                 const y0 = M.top + i * rowHeight;
                 const selected = chosen.includes(g.raw);
-                let offset = x(0);
+                let rightward = x(0);
+                let leftward = x(0);
+                const widths = markWidths(g.values, g.values.map((v) => x(v) - x(0)), stacked);
                 return (
                   <g key={g.raw + i} data-hl-part="row" data-active={active === i ? '' : undefined} data-selected={selected ? '' : undefined} data-dim={chosen.length > 0 && !selected ? '' : undefined}>
                     <text x={left - 8} y={y0 + rowHeight / 2} dy="0.32em" textAnchor="end">
@@ -123,9 +160,10 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
                     {g.values.map((v, k) => {
                       const barH = stacked || list.length === 1 ? rowHeight - 8 : 12;
                       const by = stacked || list.length === 1 ? y0 + 4 : y0 + 6 + k * 14;
-                      const x0 = stacked ? offset : x(Math.min(0, v));
-                      const w = Math.max(v === 0 ? 0 : 1, Math.abs(x(v) - x(0)));
-                      if (stacked) offset += w;
+                      const w = widths[k]!;
+                      const x0 = stacked ? (v < 0 ? leftward - w : rightward) : v < 0 ? x(0) - w : x(0);
+                      if (stacked && v < 0) leftward -= w;
+                      else if (stacked) rightward += w;
                       return <rect key={k} data-hl-part="mark" data-s={slot(stacked || list.length > 1 ? k : 0)} x={x0} y={by} width={w} height={barH} rx="3" />;
                     })}
                     <rect data-hl-part="hit" x={0} y={y0} width={width} height={rowHeight} fill="transparent" onPointerEnter={() => hover(i)} onPointerLeave={() => hover(null)} onClick={(event) => select(i, event.shiftKey || event.ctrlKey || event.metaKey)} />
@@ -134,7 +172,7 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
               })}
             </>
           ),
-          tip: active !== null && groups[active] ? { x: x(Math.max(0, ...groups[active]!.values)), y: M.top + active * rowHeight + rowHeight / 2, lines: [groups[active]!.key, ...groups[active]!.values.map((v, k) => `${names[k]}: ${exact(v)}`)] } : null,
+          tip: active !== null && groups[active] ? { x: x(stacked ? above(groups[active]!) : Math.max(0, ...groups[active]!.values)), y: M.top + active * rowHeight + rowHeight / 2, lines: [groups[active]!.key, ...groups[active]!.text.map((v, k) => `${names[k]}: ${write(v, k)}`)] } : null,
         };
       }}
     </ChartFrame>
@@ -149,6 +187,10 @@ export interface DonutChartProps extends LinkedProps {
   measure?: { column: string; fn: 'count' | 'sum'; label?: string };
   /** Most slices before the rest are put together as "Other". Default 6. */
   slices?: number;
+  /** Writes a sum, from its exact decimal text ("1234.50") and its column, for example as money. Counts are not passed to it. */
+  format?: (value: string, column: string) => string;
+  /** Called with a slice's value when it is chosen. It also makes the data table's first column buttons that choose. */
+  onChoose?: (value: string) => void;
 }
 
 /**
@@ -156,7 +198,7 @@ export interface DonutChartProps extends LinkedProps {
  *
  * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
  */
-export function DonutChart({ data, state, groupBy, measure, slices = 6, ...base }: DonutChartProps) {
+export function DonutChart({ data, state, groupBy, measure, slices = 6, format, onChoose, ...base }: DonutChartProps) {
   const text = words(base.labels);
   const announce = useAnnouncer();
   const m = measure ?? { column: groupBy, fn: 'count' as const };
@@ -166,28 +208,34 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, ...base 
   const all = useMemo(() => (result.groups ? toGroups(result.groups, 'value', '(empty)').filter((g) => (g.values[0] ?? 0) > 0) : []), [result.groups]);
   const shown = all.slice(0, Math.max(1, slices - (all.length > slices ? 1 : 0)));
   const rest = all.slice(shown.length);
-  const parts: Array<Group & { other?: boolean }> = [...shown, ...(rest.length ? [{ key: text.other, raw: '', rows: rest.reduce((a, g) => a + g.rows, 0), values: [rest.reduce((a, g) => a + (g.values[0] ?? 0), 0)], other: true }] : [])];
+  const parts: Array<Group & { other?: boolean }> = [...shown, ...(rest.length ? [{ key: text.other, raw: '', rows: rest.reduce((a, g) => a + g.rows, 0), values: [rest.reduce((a, g) => a + (g.values[0] ?? 0), 0)], text: [addExact(rest.map((g) => g.text[0] ?? '0'))], other: true }] : [])];
   const total = parts.reduce((a, g) => a + (g.values[0] ?? 0), 0);
+  const totalText = addExact(parts.map((g) => g.text[0] ?? '0'));
+  const write = (value: string) => (format && m.fn !== 'count' ? format(value, m.column) : groupExact(value));
   const name = m.label ?? (m.fn === 'count' ? 'Rows' : `Sum of ${headerOf(data, m.column)}`);
   const chosen = chosenValues(state, groupBy);
   const share = (g: Group) => (total > 0 ? `${((g.values[0]! / total) * 100).toFixed(1)}%` : '0%');
-  const describe = (g: Group) => `${g.key}: ${exact(g.values[0])}, ${share(g)}`;
+  const describe = (g: Group) => `${g.key}: ${write(g.text[0]!)}, ${share(g)}`;
+  const choosable = (index: number) => !!parts[index] && parts[index]!.raw !== '' && !parts[index]!.other;
   const pick = (index: number, additive: boolean) => {
     const g = parts[index];
-    if (!state || !g || g.raw === '' || (g as { other?: boolean }).other) return;
-    const next = chooseValue(state, groupBy, g.raw, additive);
-    announce(next.length ? text.selected(next.join(', ')) : text.cleared);
+    if (!g || !choosable(index)) return;
+    if (state) {
+      const next = chooseValue(state, groupBy, g.raw, additive);
+      announce(next.length ? text.selected(next.join(', ')) : text.cleared);
+    }
+    onChoose?.(g.raw);
   };
   return (
     <ChartFrame
       {...base}
       kind="donut"
       height={base.height ?? 260}
-      summary={`Donut chart of ${name} by ${headerOf(data, groupBy)}, ${parts.length} ${parts.length === 1 ? 'slice' : 'slices'}, total ${exact(total)}${parts[0] ? `. Largest: ${describe(parts[0])}` : ''}.`}
-      table={result.groups ? { head: [headerOf(data, groupBy), name, 'Share'], rows: parts.map((g) => [g.key, exact(g.values[0]), share(g)]) } : null}
+      summary={`Donut chart of ${name} by ${headerOf(data, groupBy)}, ${parts.length} ${parts.length === 1 ? 'slice' : 'slices'}, total ${write(totalText)}${parts[0] ? `. Largest: ${describe(parts[0])}` : ''}.`}
+      table={result.groups ? { head: [headerOf(data, groupBy), name, 'Share'], rows: parts.map((g) => [g.key, write(g.text[0]!), share(g)]), ...(onChoose ? { choose: { can: choosable, chosen: (i: number) => (state ? chosen.includes(parts[i]!.raw) : undefined), pick } } : {}) } : null}
       status={{ loading: result.loading, error: failure(result.error), empty: !!result.groups && parts.length === 0, ready: !!result.groups && parts.length > 0 }}
       legend={parts.map((g, i) => ({ name: g.key, series: slot(i) }))}
-      points={{ count: parts.length, describe: (i) => describe(parts[i]!), ...(state ? { select: pick } : {}) }}
+      points={{ count: parts.length, describe: (i) => describe(parts[i]!), ...(state || onChoose ? { select: pick } : {}) }}
     >
       {({ width, height, active, hover, select }) => {
                 const cx0 = width / 2;
@@ -218,14 +266,14 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, ...base 
                 );
               })}
               <text data-hl-part="center" x={cx0} y={cy} textAnchor="middle" dy="0.1em">
-                {formatNumber(total)}
+                {format && m.fn !== 'count' ? write(totalText) : formatNumber(total)}
               </text>
               <text data-hl-part="center-note" x={cx0} y={cy + 18} textAnchor="middle">
                 {name}
               </text>
             </>
           ),
-          tip: active !== null && parts[active] ? { x: cx0 + outer * 0.6, y: cy - outer * 0.6, lines: [parts[active]!.key, `${name}: ${exact(parts[active]!.values[0])}`, share(parts[active]!)] } : null,
+          tip: active !== null && parts[active] ? { x: cx0 + outer * 0.6, y: cy - outer * 0.6, lines: [parts[active]!.key, `${name}: ${write(parts[active]!.text[0]!)}`, share(parts[active]!)] } : null,
         };
       }}
     </ChartFrame>

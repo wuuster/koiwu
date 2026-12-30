@@ -67,7 +67,7 @@ const options = (labels: string[]) => labels.map((value) => ({ value, label: val
 
 export function Transactions({ ledger, category }: { ledger: Ledger; category: string }) {
   const [filters, setFilters] = useState({ ...initial, category })
-  const state = useDataViewState({ pageSize: 25 })
+  const state = useDataViewState({ pageSize: 25, keepSorted: true })
   const sort = state.sort[0] ?? defaultSort
   const isDefault = sort.column === "date" && sort.direction === "desc"
   const [lastOrder, setLastOrder] = useState({ ledger, rows: ledger.defaultOrder })
@@ -92,13 +92,10 @@ export function Transactions({ ledger, category }: { ledger: Ledger; category: s
   const tableState = {
     ...state,
     sort: [sort],
+    // one column at a time; with nothing chosen yet the date shows newest first, so its header turns it around
     toggleSort(column: string) {
-      state.setSort([
-        {
-          column,
-          direction: sort.column === column && sort.direction === "asc" ? "desc" : "asc",
-        },
-      ])
+      if (state.sort.length || column !== sort.column) state.toggleSort(column)
+      else state.setSort([{ column, direction: "asc" }])
     },
   }
   return (

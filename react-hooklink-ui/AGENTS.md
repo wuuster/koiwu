@@ -70,7 +70,7 @@ export function Newsletter({ onJoin }: { onJoin: (email: string) => void }) {
 
 1. **Bind to the form** with `form={form} name="path"`; `name` is type checked against the form's values. The component then reads, writes and validates the field and shows its message. Without `form`, it is a plain controlled or uncontrolled input (`value` and `onChange`, or `onValueChange` where the docs say so).
 2. **Every component takes `label`.** Do not wrap it in your own `<label>`; it renders the label, hint and message and ties them to the control.
-3. **Money is a decimal string.** `CurrencyField` never gives you a float. Keep the string, or send it to the server as it is.
+3. **Money is a decimal string.** `CurrencyField` never gives you a float. Keep the string, or send it to the server as it is. It already accepts a pasted `$1,234.50`: do not add your own paste handler. Show sums in charts and `StatCard` with their `format` prop.
 4. **`FileDrop` checks files for the person, not for security.** Check type and size again on the server. With `multiple`, new files are added to the list.
 5. **Data table and charts:** pass `data` from `useDataSource` and a `label`. To link charts and the table, give them all the same `useDataViewState()`. If you pass your own `state`, call `state.reset()` when you open another file.
 6. **Declare column types** in `useDataSource(files, { columns })`, and for a `decimal` declare its `scale`. See the data package's `AGENTS.md`.

@@ -679,3 +679,47 @@ describe('export', () => {
     await expect(r2.read()).rejects.toMatchObject({ code: 'aborted' });
   });
 });
+
+describe('search in named columns', () => {
+  const data = 'name,note,account\nAna,paid rent,40011234567\nBen,ana called,40019999999\nCara,rent,50000000001\n';
+  it('looks only where the query says, and everywhere when it says nothing', async () => {
+    const engine = await open(data);
+    expect((await cells(engine, { search: '4001' })).length).toBe(2);
+    expect((await cells(engine, { search: '4001', searchColumns: ['name', 'note'] })).length).toBe(0);
+    expect((await cells(engine, { search: 'ana', searchColumns: ['name'] })).map((r) => r[0])).toEqual(['Ana']);
+    // another choice of columns is another answer, not the one remembered
+    expect((await cells(engine, { search: 'ana', searchColumns: ['note'] })).map((r) => r[0])).toEqual(['Ben']);
+    expect((await cells(engine, { search: 'ana' })).length).toBe(2);
+  });
+  it('looks in the file name column of joined files when it is named, and only then', async () => {
+    const engine = new Engine({ append: true });
+    await engine.open([file('n\n1\n', 'alpha.csv'), file('n\n2\n', 'beta.csv')]);
+    expect((await cells(engine, { search: 'beta' })).length).toBe(0);
+    expect(await cells(engine, { search: 'beta', searchColumns: ['File'] })).toEqual([['beta.csv', '2']]);
+  });
+  it('says so when a named column is not there', async () => {
+    const engine = await open(data);
+    await expect(cells(engine, { search: 'a', searchColumns: ['nope'] })).rejects.toThrow(/nope/);
+  });
+});
+
+describe('where a rejected record is in the file', () => {
+  it('counts every one past the number kept in full', async () => {
+    const engine = await open('a,b\nx\ny\nz\nfine,1\nfine,1\nfine,1\nfine,1\nfine,1\nfine,1\nw\n"open,2\n', { limits: { maxStoredIssues: 2 } });
+    const { issues, files } = engine.getSnapshot();
+    expect(issues.items.map((i) => i.line)).toEqual([2, 3]);
+    expect(issues.counts).toMatchObject({ ragged: 4, 'unclosed-quote': 1 });
+    expect(issues.capped).toBe(true);
+    expect(files[0]!.rejected).toBe(5);
+  });
+  it('gives the line as an editor counts it, past blank lines, quoted line breaks and a byte order mark', async () => {
+    // lines: 1 header, 2-3 one record with a break in quotes, 4 blank, 5 ragged, 6 good, 7 blank, 8 ragged, 9 an open quote
+    const text = '\uFEFFa,b\r\n"one\r\ntwo",1\r\n\r\nshort\r\nfine,2\r\n\r\nlong,3,4\r\n"never closed,5\r\n';
+    const engine = await open(text);
+    expect(engine.getSnapshot().issues.items.filter((i) => i.record !== undefined).map((i) => [i.kind, i.record, i.line])).toEqual([
+      ['ragged', 2, 5],
+      ['ragged', 4, 8],
+      ['unclosed-quote', 5, 9],
+    ]);
+  });
+});

@@ -13,6 +13,8 @@ export interface ChartBaseProps {
   /** Height in pixels. */
   height?: number;
   labels?: Partial<ChartLabels>;
+  /** The name of the chart's data table. Default: the label and ": data". */
+  tableLabel?: string;
   className?: string;
   classNames?: ClassNames<ChartPart>;
 }
@@ -43,7 +45,13 @@ interface FrameProps extends ChartBaseProps {
   /** The chart in words, for those who do not see it. */
   summary: string;
   /** What the table view shows. Null while there is nothing to show. */
-  table: { head: string[]; rows: string[][]; total?: number } | null;
+  table: {
+    head: string[];
+    rows: string[][];
+    total?: number;
+    /** Makes a row's first cell a button, for the rows that can be chosen. */
+    choose?: { can(index: number): boolean; chosen(index: number): boolean | undefined; pick(index: number, additive: boolean): void };
+  } | null;
   status: { loading: boolean; error: Error | null; empty: boolean; ready: boolean };
   notes?: string[];
   legend?: Array<{ name: string; series: number }>;
@@ -60,7 +68,7 @@ interface FrameProps extends ChartBaseProps {
 const TABLE_LIMIT = 1000;
 
 /** The parts every chart shares: the figure and its name, the text alternative, the table view, the states, the keyboard and the tooltip. */
-export function ChartFrame({ kind, label, height = 280, labels, className, classNames, summary, table, status, notes = [], legend, points, controls, children, onPlotClick, onPlotMove }: FrameProps) {
+export function ChartFrame({ kind, label, tableLabel, height = 280, labels, className, classNames, summary, table, status, notes = [], legend, points, controls, children, onPlotClick, onPlotMove }: FrameProps) {
   const words: ChartLabels = { ...defaultChartLabels, ...labels };
   const announce = useAnnouncer();
   const id = useId();
@@ -162,7 +170,7 @@ export function ChartFrame({ kind, label, height = 280, labels, className, class
       )}
       {asTable && table ? (
         <div data-hl-part="table-wrap" className={classNames?.table} role="region" aria-label={`${label}: table view`} tabIndex={0}>
-          <table aria-label={`${label}: data`}>
+          <table aria-label={tableLabel ?? `${label}: data`}>
             <thead>
               <tr>
                 {table.head.map((h) => (
@@ -175,7 +183,21 @@ export function ChartFrame({ kind, label, height = 280, labels, className, class
             <tbody>
               {table.rows.slice(0, TABLE_LIMIT).map((row, i) => (
                 <tr key={i}>
-                  {row.map((cell, j) => (j === 0 ? <th key={j} scope="row">{cell}</th> : <td key={j}>{cell}</td>))}
+                  {row.map((cell, j) =>
+                    j > 0 ? (
+                      <td key={j}>{cell}</td>
+                    ) : (
+                      <th key={j} scope="row">
+                        {table.choose?.can(i) ? (
+                          <button type="button" data-hl-part="choose" aria-pressed={table.choose.chosen(i)} onClick={(event) => table.choose!.pick(i, event.shiftKey || event.ctrlKey || event.metaKey)}>
+                            {cell}
+                          </button>
+                        ) : (
+                          cell
+                        )}
+                      </th>
+                    ),
+                  )}
                 </tr>
               ))}
             </tbody>

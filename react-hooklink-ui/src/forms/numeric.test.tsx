@@ -357,3 +357,44 @@ describe('CurrencyField', () => {
     expect(input.value).toBe('0.10');
   });
 });
+
+describe('CurrencyField and a whole amount pasted or filled in', () => {
+  const take = (props: { currency?: string; locale?: string; decimalSeparator?: '.' | ','; allowNegative?: boolean }, text: string) => {
+    const onValueChange = vi.fn();
+    const { unmount } = render(<CurrencyField label="A" currency="USD" onValueChange={onValueChange} {...props} />);
+    type(screen.getByLabelText('A'), text);
+    const shown = (screen.getByLabelText('A') as HTMLInputElement).value;
+    unmount();
+    return { value: onValueChange.mock.calls.at(-1)?.[0] as string | undefined, shown };
+  };
+
+  it('reads the currency’s symbol or code and the locale’s grouping, and keeps a plain decimal string', () => {
+    for (const text of ['$1,234.50', '1,234.50', ' $ 1,234.50 ', '1,234.50 USD', 'US$1,234.50', '$1234.50']) expect(take({}, text)).toEqual({ value: '1234.50', shown: '1234.50' });
+    expect(take({ currency: 'EUR', locale: 'de-DE', decimalSeparator: ',' }, '1.234,50 €')).toEqual({ value: '1234.50', shown: '1234,50' });
+    expect(take({ currency: 'EUR', locale: 'fr-FR', decimalSeparator: ',' }, '1 234,50 €').value).toBe('1234.50');
+    expect(take({ currency: 'INR', locale: 'en-IN' }, '₹12,34,567.00').value).toBe('1234567.00');
+    expect(take({ allowNegative: true }, '-$1,234.50').value).toBe('-1234.50');
+    expect(take({ allowNegative: true }, '$-5').value).toBe('-5');
+    expect(take({ allowNegative: true }, '−$5.00').value).toBe('-5.00');
+  });
+
+  it('refuses a bare amount put in at once when the locale groups with the decimal mark, and still takes it typed', () => {
+    const props = { currency: 'EUR', locale: 'de-DE', digits: 3 } as Parameters<typeof take>[0];
+    for (const text of ['1.234', '12.50']) expect(take(props, text).value).toBeUndefined();
+    expect(take(props, '1234').value).toBe('1234');
+    const onValueChange = vi.fn();
+    render(<CurrencyField label="A" {...props} onValueChange={onValueChange} />);
+    for (const text of ['1', '1.', '1.2', '1.23', '1.234']) type(screen.getByLabelText('A'), text);
+    expect(onValueChange.mock.calls.at(-1)?.[0]).toBe('1.234');
+  });
+
+  it('refuses what could mean something else', () => {
+    // a comma that does not group thousands is not dropped: 12,50 must never become 1250
+    for (const text of ['12,50', '1,23,456', '1,2345', '€5', '$', '$1,234.505', '1.234,50', '-$5', 'about $5']) expect(take({}, text)).toEqual({ value: undefined, shown: '' });
+    // the locale groups with the same mark as the decimals: ambiguous
+    expect(take({ currency: 'EUR', locale: 'de-DE' }, '1.234.50').value).toBeUndefined();
+    // and with three places "1.234 €" would be read as a thousandth of what it says
+    for (const text of ['1.234 €', '€1.234', '1.234€']) expect(take({ currency: 'EUR', locale: 'de-DE', digits: 3 } as Parameters<typeof take>[0], text).value).toBeUndefined();
+    expect(take({ decimalSeparator: ',', digits: 3 } as Parameters<typeof take>[0], '$1,234').value).toBeUndefined();
+  });
+});

@@ -704,3 +704,150 @@ describe('useFormState and fieldId', () => {
     expect(result.current.fieldId('a.b')).toBe(result.current.field('a.b').id);
   });
 });
+
+describe('a field left by pressing on something else', () => {
+  // A message that appears between the press and the release can move the button being clicked, and the click is lost.
+  const field = () => {
+    const made = make({ initialValues: { name: '' }, fields: { name: { validate: (v: unknown) => (v ? undefined : 'Name is required') } } });
+    const input = document.body.appendChild(document.createElement('input'));
+    act(() => made.result.current.field('name').ref(input));
+    return made;
+  };
+  const press = () => fireEvent.pointerDown(document.body);
+  const release = () => act(async () => void fireEvent.pointerUp(document.body));
+  const later = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
+
+  it('is checked once the pointer is up, and after the click', async () => {
+    const { result } = field();
+    press();
+    act(() => result.current.field('name').onBlur());
+    await later();
+    expect(result.current.errors).toEqual({});
+    let atClick: unknown;
+    const clicked = () => void (atClick = result.current.errors.name);
+    document.addEventListener('click', clicked);
+    // a browser sends the click in the same task as the release
+    act(() => {
+      fireEvent.pointerUp(document.body);
+      fireEvent.click(document.body);
+    });
+    await later();
+    document.removeEventListener('click', clicked);
+    expect(atClick).toBeUndefined();
+    expect(result.current.errors.name).toBe('Name is required');
+  });
+
+  it('is checked after a tap, whose mouse events come later than its pointer events', async () => {
+    const { result } = field();
+    press();
+    await release();
+    await later();
+    fireEvent.mouseDown(document.body);
+    act(() => result.current.field('name').onBlur());
+    await later();
+    expect(result.current.errors).toEqual({});
+    act(() => void fireEvent.mouseUp(document.body));
+    await later();
+    expect(result.current.errors.name).toBe('Name is required');
+  });
+
+  it('is forgotten when the field, or what holds it, is reset before the release', async () => {
+    const { result } = field();
+    press();
+    act(() => result.current.field('name').onBlur());
+    act(() => result.current.resetField('name'));
+    await release();
+    await later();
+    expect(result.current.errors).toEqual({});
+  });
+
+  it('waits for the next release when another press has begun', async () => {
+    const { result } = field();
+    press();
+    act(() => result.current.field('name').onBlur());
+    act(() => {
+      fireEvent.pointerUp(document.body);
+      fireEvent.pointerDown(document.body);
+    });
+    await later();
+    expect(result.current.errors).toEqual({});
+    await release();
+    await later();
+    expect(result.current.errors.name).toBe('Name is required');
+  });
+
+  it('is checked when the release was never heard and the pointer then moves with nothing pressed', async () => {
+    const { result } = field();
+    press();
+    act(() => result.current.field('name').onBlur());
+    act(() => void fireEvent.pointerMove(document.body, { buttons: 1 }));
+    await later();
+    expect(result.current.errors).toEqual({});
+    act(() => void fireEvent.pointerMove(document.body, { buttons: 0 }));
+    await later();
+    expect(result.current.errors.name).toBe('Name is required');
+  });
+
+  it('follows the pointer in the document the input is in', async () => {
+    const made = make({ initialValues: { name: '' }, fields: { name: { validate: (v: unknown) => (v ? undefined : 'Name is required') } } });
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const inner = frame.contentDocument!;
+    act(() => made.result.current.field('name').ref(inner.body.appendChild(inner.createElement('input'))));
+    act(() => void fireEvent.pointerDown(inner.body));
+    act(() => made.result.current.field('name').onBlur());
+    await later();
+    expect(made.result.current.errors).toEqual({});
+    act(() => void fireEvent.pointerUp(inner.body));
+    await later();
+    expect(made.result.current.errors.name).toBe('Name is required');
+    frame.remove();
+  });
+
+  it('is checked once when a change checks it before the release', async () => {
+    const validate = vi.fn((v: unknown) => (v ? undefined : 'Name is required'));
+    const { result } = make({ initialValues: { name: '' }, validateOn: 'change', fields: { name: { validate } } });
+    const input = document.body.appendChild(document.createElement('input'));
+    act(() => result.current.field('name').ref(input));
+    press();
+    act(() => result.current.field('name').onBlur());
+    await act(async () => result.current.setValue('name', 'Ada'));
+    await release();
+    await later();
+    expect(validate).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not checked when the whole form has gone before the release', async () => {
+    const validate = vi.fn(() => undefined);
+    const made = make({ initialValues: { name: '' }, fields: { name: { validate } } });
+    act(() => made.result.current.field('name').ref(document.body.appendChild(document.createElement('input'))));
+    press();
+    act(() => made.result.current.field('name').onBlur());
+    made.unmount();
+    await release();
+    await later();
+    expect(validate).not.toHaveBeenCalled();
+  });
+
+  it('is checked at once without a pointer, and when the press is cancelled', async () => {
+    const { result } = field();
+    act(() => result.current.field('name').onBlur());
+    await settle();
+    expect(result.current.errors.name).toBe('Name is required');
+    act(() => result.current.reset());
+    press();
+    act(() => result.current.field('name').onBlur());
+    act(() => void fireEvent.pointerCancel(document.body));
+    await later();
+    expect(result.current.errors.name).toBe('Name is required');
+  });
+
+  it('is not checked when what was clicked reset the form', async () => {
+    const { result } = field();
+    press();
+    act(() => result.current.field('name').onBlur());
+    await release();
+    act(() => result.current.reset());
+    await later();
+    expect(result.current.errors).toEqual({});
+  });
+});

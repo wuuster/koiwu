@@ -48,7 +48,7 @@
       "kind": "component",
       "import": "@koiwu/react-hooklink-ui/charts",
       "status": "stable",
-      "signature": "function BarChart({ data, state, groupBy, measures, stacked, limit, sort, ...base }: BarChartProps): react.JSX.Element",
+      "signature": "function BarChart({ data, state, groupBy, measures, stacked, limit, sort, format, onChoose, hideRowCounts, ...base }: BarChartProps): react.JSX.Element",
       "summary": "Horizontal bars, one per value of a column, from a count, sum, mean, minimum or maximum. Choosing a bar filters the shared view.",
       "docs": "docs/charts.md",
       "platforms": {
@@ -80,7 +80,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-ui/charts",
       "status": "stable",
-      "signature": "interface BarChartProps extends LinkedProps {\n    /** The column whose values are the bars. */\n    groupBy: string;\n    /** What each bar measures. Default: how many rows. */\n    measures?: Array<{\n        column: string;\n        fn: 'count' | 'sum' | 'mean' | 'min' | 'max';\n        label?: string;\n    }>;\n    /** With more than one measure: stack them in one bar (they must add up to something) rather than side by side. */\n    stacked?: boolean;\n    /** Most bars. Default 20. */\n    limit?: number;\n    /** `value` (largest first, the default), `key`, or `none` (the order of the file). */\n    sort?: 'value' | 'key' | 'none';\n}",
+      "signature": "interface BarChartProps extends LinkedProps {\n    /** The column whose values are the bars. */\n    groupBy: string;\n    /** What each bar measures. Default: how many rows. */\n    measures?: Array<{\n        column: string;\n        fn: 'count' | 'sum' | 'mean' | 'min' | 'max';\n        label?: string;\n    }>;\n    /** With more than one measure: stack them in one bar (they must add up to something) rather than side by side. */\n    stacked?: boolean;\n    /** Most bars. Default 20. */\n    limit?: number;\n    /** `value` (largest first, the default), `key`, or `none` (the order of the file). */\n    sort?: 'value' | 'key' | 'none';\n    /** Writes a measure's value, from its exact decimal text (\"1234.50\") and its column, for example as money. Counts are not passed to it. */\n    format?: (value: string, column: string) => string;\n    /** Called with a bar's value when it is chosen. It also makes the data table's first column buttons that choose. */\n    onChoose?: (value: string) => void;\n    /** Leave the \"Rows\" column out of the data table. */\n    hideRowCounts?: boolean;\n}",
       "summary": "The props of BarChart."
     },
     {
@@ -128,7 +128,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-ui/charts",
       "status": "stable",
-      "signature": "interface ChartBaseProps {\n    /** The chart's name, shown above it and read aloud: \"Orders by city\". */\n    label: string;\n    /** Height in pixels. */\n    height?: number;\n    labels?: Partial<ChartLabels>;\n    className?: string;\n    classNames?: ClassNames<ChartPart>;\n}",
+      "signature": "interface ChartBaseProps {\n    /** The chart's name, shown above it and read aloud: \"Orders by city\". */\n    label: string;\n    /** Height in pixels. */\n    height?: number;\n    labels?: Partial<ChartLabels>;\n    /** The name of the chart's data table. Default: the label and \": data\". */\n    tableLabel?: string;\n    className?: string;\n    classNames?: ClassNames<ChartPart>;\n}",
       "summary": "What every chart accepts besides its data."
     },
     {
@@ -173,7 +173,7 @@
       "kind": "component",
       "import": "@koiwu/react-hooklink-ui/charts",
       "status": "stable",
-      "signature": "function DonutChart({ data, state, groupBy, measure, slices, ...base }: DonutChartProps): react.JSX.Element",
+      "signature": "function DonutChart({ data, state, groupBy, measure, slices, format, onChoose, ...base }: DonutChartProps): react.JSX.Element",
       "summary": "A ring of shares: the biggest values of a column, and the rest together. Choosing a slice filters the shared view.",
       "docs": "docs/charts.md",
       "platforms": {
@@ -205,7 +205,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-ui/charts",
       "status": "stable",
-      "signature": "interface DonutChartProps extends LinkedProps {\n    groupBy: string;\n    /** What a slice measures. Default: how many rows. Must add up to a whole (counts, sums). */\n    measure?: {\n        column: string;\n        fn: 'count' | 'sum';\n        label?: string;\n    };\n    /** Most slices before the rest are put together as \"Other\". Default 6. */\n    slices?: number;\n}",
+      "signature": "interface DonutChartProps extends LinkedProps {\n    groupBy: string;\n    /** What a slice measures. Default: how many rows. Must add up to a whole (counts, sums). */\n    measure?: {\n        column: string;\n        fn: 'count' | 'sum';\n        label?: string;\n    };\n    /** Most slices before the rest are put together as \"Other\". Default 6. */\n    slices?: number;\n    /** Writes a sum, from its exact decimal text (\"1234.50\") and its column, for example as money. Counts are not passed to it. */\n    format?: (value: string, column: string) => string;\n    /** Called with a slice's value when it is chosen. It also makes the data table's first column buttons that choose. */\n    onChoose?: (value: string) => void;\n}",
       "summary": "The props of DonutChart."
     },
     {
@@ -373,7 +373,7 @@
       "kind": "component",
       "import": "@koiwu/react-hooklink-ui/charts",
       "status": "stable",
-      "signature": "function StatCard({ data, state, column, fn, title, unit, trend, ...base }: StatCardProps): react.JSX.Element",
+      "signature": "function StatCard({ data, state, column, fn, title, unit, trend, format, ...base }: StatCardProps): react.JSX.Element",
       "summary": "One headline number for the rows the shared view matches, with an optional sparkline. The number is exact, as the engine computes it.",
       "docs": "docs/charts.md",
       "platforms": {
@@ -405,7 +405,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-ui/charts",
       "status": "stable",
-      "signature": "interface StatCardProps extends Omit<LinkedProps, 'label' | 'height' | 'classNames'> {\n    /** The column to summarize. */\n    column: string;\n    /** What to show: the sum, mean, count, smallest or largest. Default `sum`. */\n    fn?: 'sum' | 'mean' | 'count' | 'min' | 'max';\n    /** Name above the number. Default: the column's header. */\n    title?: string;\n    /** Shown after the number (\"USD\", \"ms\"). */\n    unit?: string;\n    /** A date column to draw a sparkline from the same rows. */\n    trend?: {\n        x: string;\n    };\n}",
+      "signature": "interface StatCardProps extends Omit<LinkedProps, 'label' | 'height' | 'classNames'> {\n    /** The column to summarize. */\n    column: string;\n    /** What to show: the sum, mean, count, smallest or largest. Default `sum`. */\n    fn?: 'sum' | 'mean' | 'count' | 'min' | 'max';\n    /** Name above the number. Default: the column's header. */\n    title?: string;\n    /** Shown after the number (\"USD\", \"ms\"). */\n    unit?: string;\n    /** A date column to draw a sparkline from the same rows. */\n    trend?: {\n        x: string;\n    };\n    /** Writes the number, from its exact decimal text (\"1234.50\") and the column, for example as money. A count is not passed to it. */\n    format?: (value: string, column: string) => string;\n}",
       "summary": "The props of StatCard."
     },
     {
@@ -1924,7 +1924,7 @@
       "kind": "component",
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
-      "signature": "function DataTable({ data, label, state: given, initialState, columns: configs, columnState, defaultColumnState, onColumnStateChange, mode, pageSizes, rowHeight, editable, selectable, toolbar, exportName, labels, className, classNames, }: DataTableProps): react.JSX.Element",
+      "signature": "function DataTable({ data, label, state: given, initialState, columns: configs, columnState, defaultColumnState, onColumnStateChange, mode, pageSizes, rowHeight, editable, selectable, toolbar, exportName, labels, emptyState, className, classNames, }: DataTableProps): react.JSX.Element",
       "summary": "A table of the rows in a data source, for files of any size. Shows a page at a time, or scrolls through all of them; sorts, filters and searches in the worker; chooses and edits rows; and says in words what changes.",
       "docs": "docs/table.md",
       "platforms": {
@@ -1974,7 +1974,7 @@
       "kind": "type",
       "import": "@koiwu/react-hooklink-ui/table",
       "status": "stable",
-      "signature": "interface DataTableProps {\n    /** The data from `useDataSource`. */\n    data: UseDataSource;\n    /** The table's name, read aloud and shown to nobody: \"Orders\". */\n    label: string;\n    /** The view's state from `useDataViewState`, when something else on the page shares it (filters, a chart). Leave it out and the table keeps its own. */\n    state?: UseDataViewState;\n    /** The starting page size, sort, filters and search, when the table keeps its own state. */\n    initialState?: DataViewStateOptions;\n    /** Settings by column key. */\n    columns?: Record<string, ColumnConfig>;\n    /** Which columns are hidden, how wide, and which are pinned, when you save them. */\n    columnState?: ColumnState;\n    defaultColumnState?: ColumnState;\n    onColumnStateChange?: (state: ColumnState) => void;\n    /** `'pages'` shows one page at a time (default). `'scroll'` scrolls through all the rows, drawing only those in view. */\n    mode?: 'pages' | 'scroll';\n    /** The page sizes to offer. Default 25, 50, 100, 200. */\n    pageSizes?: number[];\n    /** Height of a row in pixels. Rows do not wrap, so every row has this height. Default 40. */\n    rowHeight?: number;\n    /** Cells can be edited. Turns the table into a grid with arrow keys. */\n    editable?: boolean;\n    /** A column of check boxes to choose rows. */\n    selectable?: boolean;\n    /** Which parts of the toolbar to show. All by default. */\n    toolbar?: boolean | {\n        search?: boolean;\n        filters?: boolean;\n        columns?: boolean;\n        export?: boolean;\n    };\n    /** The file name of an export. Default: \"export.csv\". */\n    exportName?: string;\n    labels?: Partial<TableLabels>;\n    className?: string;\n    classNames?: ClassNames<DataTablePart>;\n}",
+      "signature": "interface DataTableProps {\n    /** The data from `useDataSource`. */\n    data: UseDataSource;\n    /** The table's name, read aloud and shown to nobody: \"Orders\". */\n    label: string;\n    /** The view's state from `useDataViewState`, when something else on the page shares it (filters, a chart). Leave it out and the table keeps its own. */\n    state?: UseDataViewState;\n    /** The starting page size, sort, filters and search, when the table keeps its own state. */\n    initialState?: DataViewStateOptions;\n    /** Settings by column key. */\n    columns?: Record<string, ColumnConfig>;\n    /** Which columns are hidden, how wide, and which are pinned, when you save them. */\n    columnState?: ColumnState;\n    defaultColumnState?: ColumnState;\n    onColumnStateChange?: (state: ColumnState) => void;\n    /** `'pages'` shows one page at a time (default). `'scroll'` scrolls through all the rows, drawing only those in view. */\n    mode?: 'pages' | 'scroll';\n    /** The page sizes to offer. Default 25, 50, 100, 200. */\n    pageSizes?: number[];\n    /** Height of a row in pixels. Rows do not wrap, so every row has this height. Default 40. */\n    rowHeight?: number;\n    /** Cells can be edited. Turns the table into a grid with arrow keys. */\n    editable?: boolean;\n    /** A column of check boxes to choose rows. */\n    selectable?: boolean;\n    /** Which parts of the toolbar to show. All by default. */\n    toolbar?: boolean | {\n        search?: boolean;\n        filters?: boolean;\n        columns?: boolean;\n        export?: boolean;\n    };\n    /** The file name of an export. Default: \"export.csv\". */\n    exportName?: string;\n    labels?: Partial<TableLabels>;\n    /** What to show when there are no rows, in place of the built-in words and \"Clear filters\" button. Return `null` to show nothing. */\n    emptyState?: (state: {\n        filtered: boolean;\n        clearFilters: () => void;\n    }) => ReactNode;\n    className?: string;\n    classNames?: ClassNames<DataTablePart>;\n}",
       "summary": "The props of DataTable."
     },
     {

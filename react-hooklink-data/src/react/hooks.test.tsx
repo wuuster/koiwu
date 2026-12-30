@@ -507,3 +507,50 @@ describe('useDataViewState', async () => {
     expect(result.current.selection.ids.size).toBe(0);
   });
 });
+
+describe('useDataViewState settings', () => {
+  const setup = (options: Parameters<typeof useDataViewState>[0]) => renderHook(() => useDataViewState(options));
+
+  it('puts the searched columns in the query with the search, and not without one', () => {
+    const { result } = setup({ searchColumns: ['name'] });
+    expect(result.current.query).toEqual({});
+    act(() => result.current.setSearch('a'));
+    expect(result.current.query).toEqual({ search: 'a', searchColumns: ['name'] });
+  });
+
+  it('drops the selection when the searched columns change under a search', () => {
+    const { result, rerender } = renderHook((searchColumns: string[]) => useDataViewState({ searchColumns }), { initialProps: ['name'] });
+    act(() => result.current.setSearch('a'));
+    act(() => result.current.selectAll());
+    rerender(['name']);
+    expect(result.current.selection.all).toBe(true);
+    rerender(['note']);
+    expect(result.current.selection.all).toBe(false);
+  });
+
+  it('breaks ties by the columns given, without showing them as the sort', () => {
+    const { result } = setup({ tieBreak: [{ column: 'id', direction: 'asc' }] });
+    expect(result.current.query).toEqual({ sort: [{ column: 'id', direction: 'asc' }] });
+    act(() => result.current.toggleSort('date'));
+    expect(result.current.sort).toEqual([{ column: 'date', direction: 'asc' }]);
+    expect(result.current.query.sort).toEqual([{ column: 'date', direction: 'asc' }, { column: 'id', direction: 'asc' }]);
+    // a column that is sorted by is not added again
+    act(() => result.current.toggleSort('id'));
+    act(() => result.current.toggleSort('id'));
+    expect(result.current.query.sort).toEqual([{ column: 'id', direction: 'desc' }]);
+  });
+
+  it('keepSorted: a header goes ascending, descending and ascending again', () => {
+    const { result } = setup({ keepSorted: true });
+    const click = (column: string, additive = false) => act(() => result.current.toggleSort(column, { additive }));
+    click('a');
+    click('a');
+    click('a');
+    expect(result.current.sort).toEqual([{ column: 'a', direction: 'asc' }]);
+    click('b', true);
+    click('a', true);
+    expect(result.current.sort).toEqual([{ column: 'a', direction: 'desc' }, { column: 'b', direction: 'asc' }]);
+    click('a', true);
+    expect(result.current.sort).toEqual([{ column: 'a', direction: 'asc' }, { column: 'b', direction: 'asc' }]);
+  });
+});

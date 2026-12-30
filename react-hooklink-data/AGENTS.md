@@ -39,9 +39,9 @@ export function Total({ files }: { files: File[] }) {
 1. **Declare column types.** Every column starts as `text`; the engine suggests types (`snapshot.columns[i].suggestion`) but never applies one. Sorting `amount` as text puts `1000.00` before `999.99`. Pass `columns: { amount: { type: 'decimal', scale: 2 }, paid: 'boolean', placed: 'date' }`.
 2. **Always declare `scale` on a `decimal` column.** Without one, the scale is taken from the most places in the first `sampleRows` rows (1,000 by default), between 2 and 20. If later rows have more places, they are `invalid`, are left out of sums, and the total looks plausible but is wrong. A value with more places than `scale` is invalid, never rounded.
 3. **Sums are exact only for `decimal` and `integer`.** `number` sums are floating point. `stats.sum` is text, such as `"9007199254740993.07"`: show it as it is, never through `Number()`.
-4. **Check what was left out.** `stats.invalid` and `stats.missing` count values that are not in the sum. `snapshot.incomplete` and `snapshot.issues` say which records could not be read.
+4. **Check what was left out.** `stats.invalid` and `stats.missing` count values that are not in the sum. `snapshot.incomplete` and `snapshot.issues` say which records could not be read, with the `line` of each CSV one.
 5. **Keep the same `File` objects** between renders (in state). A new `File` reopens the source.
-6. **Filter and sort in the engine**, with `useDataViewState({ sort, filters, search })` or a `query`, not by loading rows into React. A filter is `{ column, op, value }`: `op` is `gte`, `between`, `contains`, `in`, `isTrue`, `isMissing`, and more (`docs/queries.md`).
+6. **Filter and sort in the engine**, with `useDataViewState({ sort, filters, search, searchColumns, tieBreak })` or a `query`, not by loading rows into React. Name `searchColumns` so that search does not match sensitive columns. A filter is `{ column, op, value }`: `op` is `gte`, `between`, `contains`, `in`, `isTrue`, `isMissing`, and more (`docs/queries.md`).
 7. **Wait for `snapshot.status === 'ready'`** before treating counts as final. While a file is being read, `view.partial` is true and rows come from its start. `snapshot.rowCount` is the number of rows.
 8. **Errors** carry a `code` (`memory`, `format`, `invalid-query`, `stale`, ...). `aborted` is not a failure.
 

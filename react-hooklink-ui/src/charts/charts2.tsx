@@ -2,6 +2,7 @@ import { useAnnouncer } from '@koiwu/react-hooklink';
 import { useChartData, useDataSummary, type ChartResult } from '@koiwu/react-hooklink-data/react';
 import { useMemo } from 'react';
 import { ChartFrame, RangeControl } from './Frame';
+import { groupExact, isDecimal } from './exact';
 import { defaultChartLabels, type ChartLabels } from './labels';
 import { chooseRange, chosenRange, useLinkedQuery, type Range } from './link';
 import type { LinkedProps } from './charts';
@@ -410,6 +411,8 @@ export interface StatCardProps extends Omit<LinkedProps, 'label' | 'height' | 'c
   unit?: string;
   /** A date column to draw a sparkline from the same rows. */
   trend?: { x: string };
+  /** Writes the number, from its exact decimal text ("1234.50") and the column, for example as money. A count is not passed to it. */
+  format?: (value: string, column: string) => string;
 }
 
 /**
@@ -417,13 +420,13 @@ export interface StatCardProps extends Omit<LinkedProps, 'label' | 'height' | 'c
  *
  * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
  */
-export function StatCard({ data, state, column, fn = 'sum', title, unit, trend, ...base }: StatCardProps) {
+export function StatCard({ data, state, column, fn = 'sum', title, unit, trend, format, ...base }: StatCardProps) {
   const text = words(base.labels);
   const result = useDataSummary(data, column, useLinkedQuery(state, []));
   const stats = result.stats;
   const raw = !stats ? null : fn === 'count' ? String(stats.count) : fn === 'min' ? stats.min : fn === 'max' ? stats.max : fn === 'mean' ? stats.mean : stats.sum;
   const name = title ?? headerOf(data, column);
-  const shown = raw === null ? '–' : Number.isFinite(Number(raw)) ? formatNumber(Number(raw), true) : raw;
+  const shown = raw === null ? '–' : format && fn !== 'count' && isDecimal(raw) ? format(raw, column) : groupExact(raw);
   return (
     <figure data-hl="stat-card" aria-busy={result.loading || undefined} className={base.className}>
       <figcaption data-hl-part="title">{name}</figcaption>

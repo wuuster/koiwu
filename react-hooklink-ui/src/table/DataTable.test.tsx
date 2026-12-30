@@ -255,7 +255,8 @@ describe('editing', () => {
     await screen.findByText('Renamed');
     expect(cell(1, 1).hasAttribute('data-edited')).toBe(true);
     expect(cell(1, 1).textContent).toBe('Renamed (edited)');
-    expect(document.activeElement).toBe(cell(1, 1));
+    // the table gives the focus back in an effect, which a busy machine runs after the text appears
+    await waitFor(() => expect(document.activeElement).toBe(cell(1, 1)));
     expect(live()).toContain('Edit name: Renamed');
   });
 
@@ -635,5 +636,22 @@ describe('an edit belongs to the row, the column and the file it was started on 
     expect(part('selection')).toBeNull();
     expect(rowsOf()).toHaveLength(50);
     expect(cellsOf(rowsOf()[0]!)[1]).toBe('1'); // the first cell is the check box
+  });
+});
+
+describe('the empty state', () => {
+  it('can be replaced, told whether filters are on, and can clear them', async () => {
+    render(<Harness initialState={{ search: 'zzz' }} emptyState={({ filtered, clearFilters }) => <button type="button" onClick={clearFilters}>{filtered ? 'Start over' : 'Nothing'}</button>} />);
+    const again = await screen.findByRole('button', { name: 'Start over' });
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
+    fireEvent.click(again);
+    await ready();
+    expect(rowsOf()).toHaveLength(50);
+  });
+
+  it('can be left empty, for a page that says it elsewhere', async () => {
+    render(<Harness initialState={{ search: 'zzz' }} emptyState={() => null} />);
+    await waitFor(() => expect(part('empty')).toBeTruthy());
+    expect(part('empty')!.textContent).toBe('');
   });
 });

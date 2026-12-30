@@ -70,6 +70,8 @@ export interface Query {
   filters?: Filter[];
   /** Rows where any column contains this text, ignoring case. */
   search?: string;
+  /** The only columns `search` looks in, so that an account number, say, is not matched. Left out, every column of the file. The `File` column of joined files is searched only when named here. */
+  searchColumns?: string[];
 }
 
 export interface DataRow {
@@ -120,6 +122,8 @@ export interface Issue {
   file: number;
   /** The record, starting at 1, when the problem is in one record. */
   record?: number;
+  /** The line of the file that record starts on, counted from 1 as an editor does. Given for CSV rows that were left out. */
+  line?: number;
   column?: string;
   message: string;
 }

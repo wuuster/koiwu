@@ -43,6 +43,30 @@ Nested values in JSON are shown as JSON text in the cell. Records that cannot be
 quote, JSON that is not an object) are left out and counted: `snapshot.incomplete` is true and `snapshot.issues`
 says which and where. A table built from such a file is not the whole file, and the snapshot says so.
 
+To list the rows that were left out, read `snapshot.issues.items`. A CSV record that was left out has its `record`
+number and the `line` of the file it starts on:
+
+```tsx
+import { useDataSource } from '@koiwu/react-hooklink-data/react';
+
+export function Rejected({ files }: { files: File[] }) {
+  const { snapshot } = useDataSource(files);
+  return (
+    <ul>
+      {snapshot.issues.items
+        .filter((issue) => issue.line !== undefined)
+        .map((issue) => (
+          <li key={`${issue.file}:${issue.record}`}>
+            Line {issue.line}: {issue.message}
+          </li>
+        ))}
+    </ul>
+  );
+}
+```
+
+`counts` is always complete; `items` stops at a limit, and `capped` says when it did.
+
 Several files: pass them all and add `append: true` to join them as one table. Columns with the same header line up,
 a column a file lacks is empty for its rows, and a `File` column says which file each row came from. Or open each file
 with its own `useDataSource` for separate tables.

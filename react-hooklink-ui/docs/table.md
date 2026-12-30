@@ -57,6 +57,29 @@ says its state with `aria-sort`. The **Filters** button shows a filter under eac
 fit the column's type (a number is "at least" or "between", a boolean is "is true"). The search box looks in every
 column. Typing waits a moment before it asks the engine, so each key is not a query.
 
+Three settings of the view state change this. Give them to `useDataViewState`, or as `initialState` when the table
+keeps its own:
+
+```tsx
+import { useDataSource } from '@koiwu/react-hooklink-data/react';
+import { DataTable } from '@koiwu/react-hooklink-ui/table';
+
+export function Ledger({ files }: { files: File[] }) {
+  const data = useDataSource(files);
+  return (
+    <DataTable
+      data={data}
+      label="Ledger"
+      initialState={{
+        searchColumns: ['id', 'description'], // an account number is not matched
+        tieBreak: [{ column: 'id', direction: 'asc' }], // the order of rows that tie, and before any sort is chosen
+        keepSorted: true, // a heading goes ascending, descending, ascending: never back to off
+      }}
+    />
+  );
+}
+```
+
 To put the filters somewhere else, share the view state with `DataFilters`:
 
 ```tsx
@@ -137,6 +160,10 @@ The table says in words what is going on: no file chosen, the file being read (w
 only the first rows are known), a file with no rows, a filter that matches nothing (with a button to clear it), records
 the engine left out, and an error with its reason (`role="alert"`). All the words are in `labels`, so a translation
 replaces them.
+
+To put your own there, pass `emptyState`. It is told whether a search or filter is on and can clear them; return
+`null` when the page says it elsewhere:
+`<DataTable emptyState={({ filtered }) => (filtered ? 'No matches' : null)} />`.
 
 ### Keyboard
 

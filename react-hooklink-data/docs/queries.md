@@ -46,7 +46,10 @@ export function Search({ files }: { files: File[] }) {
 | `isPresent`, `isMissing`, `isInvalid` | has a usable value, no value, or a value that does not fit the type |
 
 Add `not: true` to any filter to keep the rows that do not match. All filters must match. `search` keeps rows where
-any column contains the text, ignoring case.
+any column contains the text, ignoring case; `searchColumns` names the only columns it looks in, so that an account
+number, say, is not matched. The `File` column of joined files is searched only when it is named there.
+`useDataViewState` takes `searchColumns` too, and `tieBreak` (the order of rows that tie in the chosen sort, and of all
+rows before one is chosen) and `keepSorted` (`toggleSort` goes ascending, descending, ascending, never back to off).
 
 Sorting is stable: rows that compare equal stay in file order, and a descending sort reverses only the comparison.
 Sort several columns by passing several `SortSpec`s, or with `toggleSort(column, { additive: true })`.

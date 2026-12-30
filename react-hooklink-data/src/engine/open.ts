@@ -12,6 +12,7 @@ import { Segment, type Source } from './segment';
 import type { FileSummary, Format, Issue, IssueKind, Issues } from '../types';
 
 const MAX_UTF16_BYTES = 64 * 1024 * 1024;
+const LINE_CHUNK = 1 << 20;
 
 /** Collects problems: complete counts, and details for the first few thousand only. */
 export class IssueCollector {
@@ -19,6 +20,11 @@ export class IssueCollector {
   readonly counts: Partial<Record<IssueKind, number>> = {};
   capped = false;
   constructor(private readonly cap: number) {}
+
+  /** How many more problems will be kept in full. */
+  get room() {
+    return Math.max(0, this.cap - this.items.length);
+  }
 
   add(issue: Issue, count = 1) {
     this.counts[issue.kind] = (this.counts[issue.kind] ?? 0) + count;
@@ -102,7 +108,7 @@ export async function buildSegment(prepared: Prepared, fileIndex: number, ctx: L
 async function describeSegment(segment: Segment, ctx: LoadContext) {
   const { name, file: fileIndex, index } = segment;
   const { limits, budget, issues } = ctx;
-  const note = (kind: IssueKind, message: string, record?: number, count = 1) => issues.add({ kind, file: fileIndex, message, ...(record === undefined ? {} : { record }) }, count);
+  const note = (kind: IssueKind, message: string, record?: number, count = 1, line?: number) => issues.add({ kind, file: fileIndex, message, ...(record === undefined ? {} : { record }), ...(line === undefined ? {} : { line }) }, count);
 
   if (index.kind === 'csv') {
     if (index.rows === 0) throw new DataError('format', `${name} has no records`, { file: name });
@@ -122,7 +128,17 @@ async function describeSegment(segment: Segment, ctx: LoadContext) {
       const extra = segment.keys.length - new Set(segment.keys).size;
       note('duplicate-header', `${extra} repeated header${extra === 1 ? '' : 's'}; those columns are told apart by position`, undefined, extra);
     }
-    excludeCsvRecords(segment, index, budget, (record, message) => note(message.kind, message.text, record));
+    // only the problems kept in full are held, with their line, which takes reading the file up to them; the rest are counted
+    const kept: Array<{ idx: number; record: number; kind: IssueKind; text: string }> = [];
+    const unkept = new Map<IssueKind, { text: string; count: number }>();
+    const { room } = issues;
+    excludeCsvRecords(segment, index, budget, (idx, record, message) => {
+      if (kept.length < room) return void kept.push({ idx, record, ...message });
+      unkept.set(message.kind, { text: message.text, count: (unkept.get(message.kind)?.count ?? 0) + 1 });
+    });
+    const lines = await lineNumbers(segment.blob, kept.map((b) => index.offsets[b.idx]!));
+    kept.forEach((b, i) => note(b.kind, b.text, b.record, 1, lines[i]));
+    for (const [kind, { text, count }] of unkept) note(kind, text, undefined, count);
   } else {
     await validateJson(segment, ctx, note);
   }
@@ -135,8 +151,24 @@ async function describeSegment(segment: Segment, ctx: LoadContext) {
   if (index.kind === 'ndjson' && index.blank > 0) note('blank', `${index.blank} empty lines were skipped`, undefined, index.blank);
 }
 
+/** The line each of these places in the file is on. The places are in the order they come. */
+async function lineNumbers(blob: Blob, offsets: number[]): Promise<number[]> {
+  const lines: number[] = [];
+  let line = 1;
+  let read = 0;
+  for (const offset of offsets) {
+    // a part at a time, so that a large file is not copied into memory at once
+    for (; read < offset; read = Math.min(offset, read + LINE_CHUNK)) {
+      const bytes = new Uint8Array(await blob.slice(read, Math.min(offset, read + LINE_CHUNK)).arrayBuffer());
+      for (let i = bytes.indexOf(10); i >= 0; i = bytes.indexOf(10, i + 1)) line++;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
 /** Records with the wrong number of fields, and a record whose quote never closes, are not rows. */
-function excludeCsvRecords(segment: Segment, index: CsvIndex, budget: MemoryBudget, report: (record: number, message: { kind: IssueKind; text: string }) => void) {
+function excludeCsvRecords(segment: Segment, index: CsvIndex, budget: MemoryBudget, report: (idx: number, record: number, message: { kind: IssueKind; text: string }) => void) {
   const { ragged, unclosedQuoteRecord } = index;
   const first = segment.dataStart;
   const unclosed = unclosedQuoteRecord >= first ? unclosedQuoteRecord : -1;
@@ -154,7 +186,7 @@ function excludeCsvRecords(segment: Segment, index: CsvIndex, budget: MemoryBudg
     const bad = (p < ragged.length && ragged[p] === idx) || idx === unclosed;
     if (bad) {
       const record = idx - first + 1;
-      report(record, idx === unclosed ? { kind: 'unclosed-quote', text: 'a quote opens in this record and never closes, so it was left out' } : { kind: 'ragged', text: 'this record has a different number of fields from the header, so it was left out' });
+      report(idx, record, idx === unclosed ? { kind: 'unclosed-quote', text: 'a quote opens in this record and never closes, so it was left out' } : { kind: 'ragged', text: 'this record has a different number of fields from the header, so it was left out' });
     } else accepted[at++] = idx;
   }
   segment.accepted = accepted;

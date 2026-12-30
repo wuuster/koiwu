@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `Query.searchColumns` and the `useDataViewState` option of the same name: the only columns search looks in.
+- `useDataViewState` options `tieBreak` and `keepSorted`.
+- Issues for CSV records that were left out (`ragged`, `unclosed-quote`) have the `line` of the file.
+
 ## 0.2.2
 
 - `docs/spec.json`, for coding tools: every export with its import path, signature, summary and a complete example that is type-checked and loaded on a server, plus its traps, review notes, server rendering, React Native and sensitive-data marks. No code changes.

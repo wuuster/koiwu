@@ -508,7 +508,8 @@ export class Engine implements DataSource {
     const filters = (query.filters ?? []).map((f) => ({ ...f, column: this.cols[this.colIndex(f.column)]!.column.key }));
     const sort = (query.sort ?? []).map((s) => ({ ...s, column: this.cols[this.colIndex(s.column)]!.column.key }));
     const search = (query.search ?? '').trim();
-    return { filters, sort, search };
+    const searchColumns = search && query.searchColumns ? [...new Set(query.searchColumns.map((column) => this.colIndex(column)))].sort((a, b) => a - b) : undefined;
+    return { filters, sort, search, searchColumns };
   }
 
   private versionKey(columns: Iterable<string>) {
@@ -517,8 +518,8 @@ export class Engine implements DataSource {
 
   /** The row numbers a query selects, in order. Null means every row in file order. */
   private rowsFor(query: Query, signal?: AbortSignal): Promise<Uint32Array | null> {
-    const { filters, sort, search } = this.normalize(query);
-    const filterKey = filters.length || search ? `f:${JSON.stringify([filters, search])}|${this.versionKey(filters.map((f) => f.column))}|${search ? this.editEpoch : ''}` : '';
+    const { filters, sort, search, searchColumns } = this.normalize(query);
+    const filterKey = filters.length || search ? `f:${JSON.stringify([filters, search, searchColumns])}|${this.versionKey(filters.map((f) => f.column))}|${search ? this.editEpoch : ''}` : '';
     const sortKey = sort.length ? `s:${JSON.stringify(sort)}|${this.versionKey(sort.map((s) => s.column))}` : '';
     if (!filterKey && !sortKey) return Promise.resolve(null);
     const fullKey = `${filterKey}||${sortKey}`;
@@ -535,7 +536,7 @@ export class Engine implements DataSource {
           cached.used = ++this.tick;
           rows = cached.rows;
         } else {
-          rows = await this.filterRows(filters, search, own);
+          rows = await this.filterRows(filters, search, searchColumns, own);
           this.storeView(`${filterKey}||`, rows);
         }
       }
@@ -547,7 +548,7 @@ export class Engine implements DataSource {
     });
   }
 
-  private async filterRows(filters: Filter[], search: string, signal: AbortSignal): Promise<Uint32Array> {
+  private async filterRows(filters: Filter[], search: string, searchColumns: number[] | undefined, signal: AbortSignal): Promise<Uint32Array> {
     const slicer = new Slicer(signal);
     let rows: Uint32Array | null = null;
     const n = this.totalRows;
@@ -560,16 +561,17 @@ export class Engine implements DataSource {
       rows = await selectRows(n, null, tests, slicer, this.budget);
     }
     if (search) {
-      const found = await this.searchRows(rows, search, slicer);
+      const found = await this.searchRows(rows, search, searchColumns, slicer);
       if (rows) this.budget.release(rows.byteLength);
       rows = found;
     }
     return rows!;
   }
 
-  private async searchRows(candidates: Uint32Array | null, search: string, slicer: Slicer): Promise<Uint32Array> {
+  private async searchRows(candidates: Uint32Array | null, search: string, columns: number[] | undefined, slicer: Slicer): Promise<Uint32Array> {
     const needle = search.toLowerCase();
-    const all = this.cols.map((_, i) => i).filter((i) => !this.cols[i]!.virtual);
+    // the file name column is searched only when it is asked for by name
+    const all = columns ?? this.cols.map((_, i) => i).filter((i) => !this.cols[i]!.virtual);
     const wanted = candidates ? new Set<number>(candidates) : null;
     const found: number[] = [];
     await this.scanColumns(all, slicer, (row, cells) => {
