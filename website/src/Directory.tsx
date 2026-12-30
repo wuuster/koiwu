@@ -23,14 +23,14 @@ export function FeaturedLinks() {
   );
 }
 
-export function Directory({ resources }: { resources: Resource[] }) {
+export function Directory({ resources, packageLabel }: { resources: Resource[]; packageLabel?: string }) {
   return (
     <ul className="resource-list">
       {resources.map(({ name, href, logo, description }) => (
         <li key={name}>
           <a href={href}>
             <Mark logo={logo} />
-            <strong>{name}</strong>
+            <strong>{packageLabel && <>View <span>{packageLabel}</span> on </>}{name}</strong>
             <span>{description}</span>
             <Icon id="external" />
           </a>
@@ -45,14 +45,14 @@ export function PackageDirectory({ packages }: { packages: PackageListing[] }) {
   const group = useId();
   return (
     <fieldset className="package-choices">
-      <legend className="sr">Choose a package</legend>
+      <legend>Select a package to update the links below.</legend>
       {packages.map(({ label, name, resources }, index) => (
         <Fragment key={name}>
           <input className="sr" type="radio" name={group} id={group + label} value={name} defaultChecked={index === 0} />
           <label htmlFor={group + label} data-package={label}>{label}</label>
-          <div className="package-links">
+          <div className="package-links" data-package={label}>
             <code>{name}</code>
-            <Directory resources={resources} />
+            <Directory resources={resources} packageLabel={label} />
           </div>
         </Fragment>
       ))}

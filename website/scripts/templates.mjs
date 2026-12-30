@@ -50,6 +50,10 @@ try {
       }));
       for (const words of layout.boxed) errors.push(label + ': a box behind "' + words + '"');
       for (const name of layout.splitLabels) errors.push(label + ': package label does not fit: ' + name);
+      if (name === 'ecosystem') {
+        const colors = await page.locator('.package-choices label').evaluateAll(items => items.map(item => getComputedStyle(item).color));
+        assert.equal(new Set(colors).size, colors.length, label + ': repeated package color');
+      }
       if (layout.width > width) errors.push(label + ': overflow ' + layout.width);
       if (layout.template === 'reference') {
         if (layout.title <= layout.body) errors.push(label + ': title too small');

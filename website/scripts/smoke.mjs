@@ -56,7 +56,9 @@ try {
     assert.ok(!sitemap.includes(url), url);
     assert.ok(directoryMarkdown.includes('](' + url + ')') && html.includes('href="' + url + '"'), url);
   }
-  const choices = directory.getByRole('radio');
+  const chooser = directory.getByRole('group', { name: 'Select a package to update the links below.' });
+  await expect(chooser.locator('legend')).toBeVisible();
+  const choices = chooser.getByRole('radio');
   await expect(choices).toHaveCount(Object.keys(released).length);
   await choices.first().focus();
   for (const radio of await choices.all()) {
@@ -65,6 +67,10 @@ try {
     assert.ok(Object.hasOwn(released, pkg.slice('@koiwu/'.length)));
     const links = directory.locator('.package-links:visible');
     await expect(links.locator('code')).toHaveText(pkg);
+    const label = await radio.evaluate(input => input.labels[0].textContent);
+    const titles = ['npm', 'Yarn', 'React Library Hub', 'npmx', 'jsDelivr', 'UNPKG'].map(site => `View ${label} on ${site}`);
+    await expect(links.locator('strong')).toHaveText(titles);
+    for (const title of titles) assert.ok(directoryMarkdown.includes('[' + title + ']('), title);
     await expect(links.locator('a[href^="https://www.npmjs.com/"]')).toHaveAttribute('href', 'https://www.npmjs.com/package/' + pkg);
     await expect(links.locator('a[href^="https://reactlibraryhub.vercel.app/"]')).toHaveAttribute('href',
       'https://reactlibraryhub.vercel.app/library/' + pkg.slice(1).replace('/', '~'));
