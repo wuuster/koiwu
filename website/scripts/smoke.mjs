@@ -17,14 +17,15 @@ const core = versions['@koiwu/react-hooklink'];
 const browser = await chromium.launch();
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
-  await context.route('**/*', route => {
+  const serve = route => {
     const url = new URL(route.request().url());
     if (url.hostname !== 'docs.test') return route.abort();
     let file = resolve(dist, '.' + decodeURIComponent(url.pathname));
     if (url.pathname.endsWith('/')) file = resolve(file, 'index.html');
     return file.startsWith(dist + sep) && existsSync(file)
       ? route.fulfill({ path: file }) : route.fulfill({ status: 404, path: resolve(dist, '404.html') });
-  });
+  };
+  await context.route('**/*', serve);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -45,6 +46,10 @@ try {
   const sitemap = readFileSync(resolve(dist, 'sitemap.xml'), 'utf8');
   assert.ok(sitemap.includes('<loc>' + site + 'ecosystem/</loc>'));
   const directory = page.locator('#details');
+  const prompt = 'Select a package to update the links below.';
+  const chooser = directory.getByRole('radiogroup', { name: prompt });
+  await expect(chooser).toBeVisible();
+  await expect(directory.getByText(prompt)).toBeVisible();
   const destinations = await directory.locator('a').evaluateAll(links => links.map(link => link.href));
   assert.equal(new Set(destinations).size, destinations.length);
   for (const url of featuredUrls) assert.ok(destinations.includes(url), url);
@@ -56,8 +61,9 @@ try {
     assert.ok(!sitemap.includes(url), url);
     assert.ok(directoryMarkdown.includes('](' + url + ')') && html.includes('href="' + url + '"'), url);
   }
-  const chooser = directory.getByRole('group', { name: 'Select a package to update the links below.' });
-  await expect(chooser.locator('legend')).toBeVisible();
+  const hosts = await directory.locator('a').evaluateAll(links =>
+    links.map(link => document.getElementById(link.getAttribute('aria-describedby'))?.textContent));
+  assert.deepEqual(hosts, destinations.map(url => new URL(url).hostname));
   const choices = chooser.getByRole('radio');
   await expect(choices).toHaveCount(Object.keys(released).length);
   await choices.first().focus();
@@ -77,8 +83,30 @@ try {
     await page.keyboard.press('ArrowRight');
   }
   await expect(choices.first()).toBeChecked();
+  await expect(page.getByRole('status').filter({ hasText: 'Showing links for @koiwu/react-hooklink.' })).toHaveCount(1);
+  const npm = directory.getByRole('link', { name: /^View Core on npm / });
+  // Park the pointer on another card. Tabbing should replace its tooltip, not show two.
+  await directory.getByRole('link', { name: /^View Core on UNPKG / }).hover();
+  await expect(directory.getByRole('tooltip')).toHaveText('app.unpkg.com');
+  await page.keyboard.press('Tab');
+  await expect(npm).toBeFocused();
+  await expect(npm).toHaveAccessibleDescription('www.npmjs.com');
+  await expect(directory.getByRole('tooltip')).toHaveText('www.npmjs.com');
+  await page.keyboard.press('Escape');
+  await expect(directory.getByRole('tooltip')).toHaveCount(0);
+  await expect(npm).toBeFocused();
   await expect.poll(() => directory.locator('img').evaluateAll(images => images.every(img => img.naturalWidth > 0))).toBe(true);
-  console.log('PASS: ecosystem links, images, keyboard package selection and static exports');
+
+  const staticPage = await browser.newPage({ javaScriptEnabled: false });
+  await staticPage.route('**/*', serve);
+  await staticPage.goto('http://docs.test/ecosystem/');
+  const staticChoices = staticPage.getByRole('radiogroup', { name: prompt });
+  await staticChoices.getByText('AI', { exact: true }).click();
+  await expect(staticPage.getByRole('link', { name: /^View AI on npm / })).toHaveAttribute('href',
+    'https://www.npmjs.com/package/@koiwu/react-hooklink-ai');
+  await expect(staticPage.locator('.package-links:visible')).toHaveCount(1);
+  await staticPage.close();
+  console.log('PASS: ecosystem links, package selection with and without JS, announcements and destination tooltips');
 
   for (const [route, source] of [
     ['getting-started', 'learn.ts'], ['validate-form-zod', 'newGuides.ts'],

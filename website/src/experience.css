@@ -302,19 +302,28 @@ header .brand sup{color:var(--gold);border:0;background:none;padding:0}
   .featured-links .featured-sites { grid-template-columns: 1fr; }
 }
 
-.package-choices {
-  container-type: inline-size;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-  border: 0;
+/* Scope the Hooklink parts here so opening a demo with forms.css cannot change the directory. */
+.package-choices { container-type: inline-size; }
+.prose .package-choices .package-picker, .prose .package-choices .package-picker label {
+  display: block;
+  min-block-size: 0;
+  font: inherit;
 }
-.package-choices legend { padding: 0; margin-bottom: var(--space-4); color: var(--secondary); }
-.package-choices label {
-  flex: 1 0 4rem;
+.package-picker [data-hl-part=label] {
+  display: block;
+  margin-bottom: var(--space-4);
+  color: var(--secondary);
+  font-weight: inherit;
+}
+.package-picker [data-hl-part=error]:empty { display: none; }
+.package-picker [role=radiogroup] {
+  display: flex;
+  flex-flow: row wrap;
+  gap: var(--space-2);
+}
+.package-picker label { flex: 1 0 4rem; cursor: pointer; }
+.package-picker [data-package] {
+  display: block;
   white-space: nowrap;
   text-align: center;
   padding: var(--space-2) var(--space-3);
@@ -322,24 +331,32 @@ header .brand sup{color:var(--gold);border:0;background:none;padding:0}
   border-radius: var(--space-2);
   background: var(--panel);
   color: var(--tab, var(--violet));
-  cursor: pointer;
   font-weight: 600;
 }
 @container (max-width: 32rem) {
-  .package-choices label { flex-basis: calc(25% - var(--space-2)); }
+  .package-picker label { flex-basis: calc(25% - var(--space-2)); }
 }
 @container (max-width: 17rem) {
-  .package-choices label { flex-basis: calc(50% - var(--space-2)); }
+  .package-picker label { flex-basis: calc(50% - var(--space-2)); }
 }
-.package-choices label:hover, .package-choices input:checked + label {
+.package-picker label:hover [data-package], .package-picker :checked + * [data-package] {
   background: color-mix(in srgb, currentColor 12%, var(--panel));
   border-color: currentColor;
 }
-.package-choices input:checked + label { box-shadow: inset 0 0 0 1px currentColor; }
-.package-choices input:focus-visible + label { outline: 3px solid var(--violet); outline-offset: 3px; }
-.package-links { display: none; order: 1; flex: 0 0 100%; min-width: 0; }
-.package-choices input:checked + label + .package-links { display: block; }
-.package-links > code { display: block; margin-block: var(--space-2) var(--space-4); overflow-wrap: anywhere; color: var(--secondary); }
+.package-picker :checked + * [data-package] { box-shadow: inset 0 0 0 1px currentColor; }
+.package-picker :focus-visible + * [data-package] { outline: 3px solid var(--violet); outline-offset: 3px; }
+/* Keep every link in the HTML. Older browsers without :has can read every list. */
+@supports selector(:has(*)) {
+  .package-links { display: none; }
+  .package-choices:has(:checked + * [data-package=Core]) > [data-package=Core],
+  .package-choices:has(:checked + * [data-package=AI]) > [data-package=AI],
+  .package-choices:has(:checked + * [data-package=Data]) > [data-package=Data],
+  .package-choices:has(:checked + * [data-package=UI]) > [data-package=UI],
+  .package-choices:has(:checked + * [data-package=Init]) > [data-package=Init],
+  .package-choices:has(:checked + * [data-package=Check]) > [data-package=Check],
+  .package-choices:has(:checked + * [data-package=ESLint]) > [data-package=ESLint] { display: block; }
+}
+.package-links > code { display: block; margin-block: var(--space-4); overflow-wrap: anywhere; color: var(--secondary); }
 .prose .resource-list {
   container-type: inline-size;
   display: grid;
@@ -350,6 +367,22 @@ header .brand sup{color:var(--gold);border:0;background:none;padding:0}
   margin: 0;
 }
 .prose .resource-list li { display: block; margin: 0; max-width: none; }
+.resource-list .resource-host { display: block; position: relative; height: 100%; }
+.resource-host [role=tooltip] {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--space-2);
+  font: var(--text-small)/var(--leading-ui) var(--mono);
+  overflow-wrap: anywhere;
+  color: var(--panel);
+  background: var(--ink);
+}
 .resource-list a {
   display: grid;
   grid-template-columns: auto 1fr auto;

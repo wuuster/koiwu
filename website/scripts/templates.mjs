@@ -37,7 +37,7 @@ try {
         template: document.querySelector('.page').dataset.template,
         title: parseFloat(getComputedStyle(document.querySelector('h1')).fontSize),
         body: parseFloat(getComputedStyle(document.body).fontSize),
-        splitLabels: [...document.querySelectorAll('.package-choices label')].filter(label => {
+        splitLabels: [...document.querySelectorAll('.package-picker [data-package]')].filter(label => {
           const range = document.createRange();
           range.selectNodeContents(label);
           return range.getClientRects().length > 1 || label.scrollWidth > label.clientWidth;
@@ -51,7 +51,8 @@ try {
       for (const words of layout.boxed) errors.push(label + ': a box behind "' + words + '"');
       for (const name of layout.splitLabels) errors.push(label + ': package label does not fit: ' + name);
       if (name === 'ecosystem') {
-        const colors = await page.locator('.package-choices label').evaluateAll(items => items.map(item => getComputedStyle(item).color));
+        const colors = await page.locator('.package-picker [data-package]').evaluateAll(items => items.map(item => getComputedStyle(item).color));
+        assert.ok(colors.length > 0, label + ': missing package labels');
         assert.equal(new Set(colors).size, colors.length, label + ': repeated package color');
       }
       if (layout.width > width) errors.push(label + ': overflow ' + layout.width);
