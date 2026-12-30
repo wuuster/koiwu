@@ -14,3 +14,16 @@ export function Layout() {
   return <p>{width < 600 ? 'Narrow' : 'Wide'}</p>;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useWindowSize(): Size
+
+interface Size {
+    width: number;
+    height: number;
+}
+```

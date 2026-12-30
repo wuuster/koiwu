@@ -22,3 +22,12 @@ export function AddApple() {
   return <button onClick={() => setCart((items) => [...items, 'apple'])}>Add apple</button>;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useDerivedState<E, R>(key: string, initialValue: [], selector: (value: E[]) => R, isEqual?: (previous: R, next: R) => boolean): readonly [R, (action: SetStateAction<E[]>) => void]
+function useDerivedState<T, R>(key: string, initialValue: T | (() => T), selector: (value: T) => R, isEqual?: (previous: R, next: R) => boolean): readonly [R, (action: SetStateAction<T>) => void]
+```

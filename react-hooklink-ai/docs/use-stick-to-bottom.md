@@ -32,3 +32,24 @@ export function Log({ lines }: { lines: string[] }) {
 - Give the element a height and `overflow: auto`, and `tabIndex={0}` so the keyboard can scroll it.
 - It never animates, so nothing moves on its own.
 - `threshold` (24) is how close to the end, in pixels, still counts as there.
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useStickToBottom({ threshold }?: StickToBottomOptions): UseStickToBottom
+
+interface StickToBottomOptions {
+    /** How close to the end, in pixels, still counts as returning to it when scrolling down. */
+    threshold?: number;
+}
+
+interface UseStickToBottom {
+    /** Put this on the element that scrolls. */
+    ref: (node: HTMLElement | null) => void;
+    /** False once the person has scrolled away from the end: offer them a way back. */
+    atBottom: boolean;
+    scrollToBottom: () => void;
+}
+```

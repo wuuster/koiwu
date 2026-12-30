@@ -19,3 +19,18 @@ export function Profile() {
   );
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useObjectState<T extends object>(initialValue: T | (() => T), options?: HookOptions): readonly [T, (changes: ObjectUpdate<T>) => void, () => void]
+
+interface HookOptions {
+    /** A name for this value in developer tools. */
+    label?: string;
+}
+
+type ObjectUpdate<T> = Partial<T> | ((current: T) => Partial<T>)
+```

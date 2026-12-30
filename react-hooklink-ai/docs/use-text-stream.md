@@ -28,3 +28,33 @@ export function Ask() {
 - It reads text, not a protocol: decode server-sent events or JSON lines before this.
 - `stop` keeps the text that arrived, with `status` `done` and `stopped` true. A new `start` ends the one before.
 - `throttleMs` (50) is the most often the text is updated.
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useTextStream({ throttleMs }?: TextStreamOptions): UseTextStream
+
+interface TextStreamOptions {
+    /** The most often the text is updated, in milliseconds, however fast pieces arrive. */
+    throttleMs?: number;
+}
+
+interface UseTextStream {
+    text: string;
+    status: StreamStatus;
+    error: Error | null;
+    /** True when `stop` ended the answer before the source did. */
+    stopped: boolean;
+    /** Reads a new answer, ending the one before. */
+    start: (request: (signal: AbortSignal) => TextSource | Promise<TextSource>) => Promise<void>;
+    /** Aborts the request and keeps the text that has arrived. */
+    stop: () => void;
+    reset: () => void;
+}
+
+type StreamStatus = 'idle' | 'streaming' | 'done' | 'error'
+
+type TextSource = Response | ReadableStream<Uint8Array | string> | AsyncIterable<Uint8Array | string>
+```

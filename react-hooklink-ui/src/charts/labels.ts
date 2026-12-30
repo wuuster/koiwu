@@ -1,7 +1,8 @@
 /** The words a chart says. Pass `labels` to replace any of them (a translation, say). */
 export interface ChartLabels {
-  viewAsTable: string;
-  viewAsChart: string;
+  /** The button that swaps a chart for its table and back. A function is given the chart's label, so that two charts on a page have two names. */
+  viewAsTable: string | ((chart: string) => string);
+  viewAsChart: string | ((chart: string) => string);
   loading: string;
   empty: string;
   error: string;
@@ -28,8 +29,8 @@ export interface ChartLabels {
 }
 
 export const defaultChartLabels: ChartLabels = {
-  viewAsTable: 'View as table',
-  viewAsChart: 'View as chart',
+  viewAsTable: (chart) => `View ${chart} as table`,
+  viewAsChart: (chart) => `View ${chart} as chart`,
   loading: 'Loading the chart…',
   empty: 'There is nothing to chart.',
   error: 'The chart could not be drawn.',

@@ -12,3 +12,11 @@ export function Offline() {
   return useOnlineStatus() ? null : <p>You are offline.</p>;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useOnlineStatus(serverValue?: boolean): boolean
+```

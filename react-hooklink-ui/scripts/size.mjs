@@ -72,7 +72,9 @@ console.log(`\nAn unused import adds ${nothing.minified} bytes.`);
 // ending for numbers at 2^53, past the largest number and too far from zero for a step to change them (about 30 bytes in every chart).
 // Exact sums in text, signed stacked bars and the settings of the data table then took `chart` to 6,550 and all together to
 // 13,150; reading a pasted amount took every component to 9,750.
-const budget = { typical: 4096, everything: 9750, css: 5200, component: 1536, dataTable: 10240, dataFilters: 2048, tableCss: 3072, chart: 6550, allCharts: 13150, chartsCss: 3072 };
+// Naming the file button after its field took every component to 9,757 bytes; naming chart buttons after their charts, keeping the
+// largest groups and breaking ties by name took every chart to 13,169.
+const budget = { typical: 4096, everything: 9775, css: 5200, component: 1536, dataTable: 10240, dataFilters: 2048, tableCss: 3072, chart: 6550, allCharts: 13200, chartsCss: 3072 };
 const exceptions = {
   FileDrop: { max: 2600, why: 'Drag and drop, the type, size and count checks, the file list, the message and the focus after removing a file.' },
   Combobox: { max: 2300, why: 'The ARIA combobox pattern: filtering, the active option, keys, announcements, and what happens when the field is left.' },

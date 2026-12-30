@@ -14,3 +14,15 @@ export function CopyLink({ url }: { url: string }) {
   return <button onClick={() => copy(url)}>{copied ? 'Copied' : 'Copy link'}</button>;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useClipboard(resetAfter?: number): {
+    copy: (text: string) => Promise<boolean>;
+    copied: boolean;
+    error: unknown;
+}
+```

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Charts: `BarChart` and `DonutChart` keep the largest groups when there are more than the limit, not the first in the file; bars that tie go by name. The table button is "View <label> as table" and no longer also a pressed toggle; style it by `[data-active]`. `labels.viewAsTable` and `viewAsChart` also take a function of the label.
+- `FileDrop`: the button is named "Choose a file, <label>", so a query for the exact words "Choose a file" no longer matches.
+- `DataTable`: `searchDelay`, 50 ms by default (the search box waited 300 ms).
+- Long hints and messages wrap on narrow screens.
+- `"use client"` only on the entry files: Vite warns three times instead of five, and `AGENTS.md` says the rest are expected.
+- Docs: each page ends with its signatures, a new names and words page, and `AGENTS.md` points at `docs/spec.json`.
+- `FileDrop`: the file input carries the field's label, so the file field is found by that name. The button keeps its name.
 - Fixed: `BarChart`, `DonutChart` and `StatCard` wrote large sums through floating point. They now write the engine's exact digits.
 - Fixed: a stacked `BarChart` drew values below zero to the right. They now run left from zero.
 - Fixed: a bar for a value far smaller than the largest was too thin to see.

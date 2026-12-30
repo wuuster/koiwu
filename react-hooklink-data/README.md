@@ -266,6 +266,7 @@ export function Search({ files }: { files: File[] }) {
 Add `not: true` to any filter to keep the rows that do not match. All filters must match. `search` keeps rows where
 any column contains the text, ignoring case; `searchColumns` names the only columns it looks in, so that an account
 number, say, is not matched. The `File` column of joined files is searched only when it is named there.
+Named text columns are also faster: their text is kept in memory when it is free, read ahead of the first search.
 `useDataViewState` takes `searchColumns` too, and `tieBreak` (the order of rows that tie in the chosen sort, and of all
 rows before one is chosen) and `keepSorted` (`toggleSort` goes ascending, descending, ascending, never back to off).
 

@@ -28,8 +28,8 @@ afterAll(() => rmSync(project, { recursive: true, force: true }));
 const text = (name: string, args: Record<string, unknown>, root = project) => callTool(root, name, args).text;
 
 describe('the tools', () => {
-  it('are four, with short descriptions', () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(['find_hook', 'get_page', 'search_docs', 'check_snippet']);
+  it('are five, with short descriptions', () => {
+    expect(TOOLS.map((t) => t.name)).toEqual(['find_hook', 'get_page', 'get_signature', 'search_docs', 'check_snippet']);
     for (const t of TOOLS) expect(t.description.length).toBeLessThan(100);
   });
 
@@ -38,6 +38,26 @@ describe('the tools', () => {
       expect(t.title).toMatch(/^[A-Z]/);
       expect(t.annotations).toEqual({ title: t.title, readOnlyHint: true, openWorldHint: false });
     }
+  });
+
+  it('finds the page of an export that has no page of its own, and gives one signature', () => {
+    const page = (name: string, body: string) => ({ package: '@koiwu/x', version: '1.0.0', path: `docs/${name}.md`, name, title: name, text: body });
+    const pages = [
+      page('numbers', '# Numbers\n\nText.\n\n## Signatures\n\n```ts\nfunction MoneyField(props: MoneyFieldProps): Node\n\ninterface MoneyFieldProps {\n    /** The currency. */\n    currency?: Currency;\n\n    label: string;\n}\n\ntype Currency = string;\n```\n'),
+      page('other', '# Other\n\n## Signatures\n\n```ts\ninterface Unrelated {\n    x: number;\n}\n```\n'),
+    ];
+    const call = (tool: string, name: string) => callTool(project, tool, { name }, () => pages);
+    expect(call('get_page', 'MoneyField').text).toContain('# Numbers');
+    const signature = call('get_signature', 'moneyfield').text;
+    expect(signature).toContain('function MoneyField(props: MoneyFieldProps)');
+    // the types it names come with it, whole, and nothing else does
+    expect(signature).toContain('label: string;');
+    expect(signature).toContain('type Currency = string;');
+    expect(signature).not.toContain('Unrelated');
+    const pair = [page('a', '# A\n\n## Signatures\n\n```ts\ninterface UseThing {\n    value: string;\n}\n```\n'), page('b', '# B\n\n## Signatures\n\n```ts\nfunction useThing(): UseThing\n```\n')];
+    expect(callTool(project, 'get_page', { name: 'useThing' }, () => pair).text).toContain('# B');
+    expect(callTool(project, 'get_signature', { name: 'useThing' }, () => pair).text).toContain('function useThing()');
+    expect(call('get_signature', 'Nothing').isError).toBe(true);
   });
 
   it('find_hook answers from the installed version, also from a workspace folder', () => {
@@ -63,9 +83,15 @@ describe('the tools', () => {
     for (const name of exports) expect(text('get_page', { name }, own), name).toContain('@koiwu/react-hooklink-ai@0.1.0 docs/');
   });
 
-  it('search_docs returns the lines holding every word', () => {
+  it('search_docs ranks sections by how many of the words they hold, however the lines fall', () => {
     expect(text('search_docs', { query: 'boolean flip' })).toContain('docs/hooks/useToggle.md:3');
-    expect(text('search_docs', { query: 'boolean zebra' })).toContain('No line');
+    expect(text('search_docs', { query: 'boolean zebra' })).toContain('No section holds every word');
+    expect(text('search_docs', { query: 'quagga zebra' })).toContain('Nothing holds');
+    const page = { package: '@koiwu/x', version: '1.0.0', path: 'docs/table.md', name: 'table', title: 'Table', text: '# Table\n\n## Sorting\n\nA header sorts.\nPages follow the order.\nLarge files are fine.\n\n## Other\n\nLarge print.\n' };
+    const found = callTool(project, 'search_docs', { query: 'sorting large pages' }, () => [page]).text;
+    expect(found.indexOf('docs/table.md:3')).toBe(found.indexOf('docs/table.md'));
+    expect(found).toContain('Pages follow the order.');
+    expect(found).not.toContain('Large print.');
     expect(text('search_docs', { query: ' ' })).toContain('Give a word');
   });
 
@@ -162,7 +188,7 @@ describe('the protocol', () => {
   });
 
   it('lists and calls tools', () => {
-    expect(send({ jsonrpc: '2.0', id: 2, method: 'tools/list' })!.result.tools).toHaveLength(4);
+    expect(send({ jsonrpc: '2.0', id: 2, method: 'tools/list' })!.result.tools).toHaveLength(5);
     const called = send({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_page', arguments: { name: 'useToggle' } } })!;
     expect(called.result.content[0]!.text).toContain('flip');
     expect(send({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'nope' } })!.result.isError).toBe(true);

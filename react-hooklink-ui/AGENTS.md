@@ -7,13 +7,23 @@ These files ship with the package and describe the installed version, in `node_m
 - `docs/index.md`: every page, one line each.
 - `docs/components.md`: the table of every form component and what value it holds; `docs/components/<topic>.md` for the details.
 - `docs/table.md`, `docs/charts.md`, `docs/styling.md`, `docs/accessibility.md`.
-- `dist/forms.d.ts`, `dist/table.d.ts`, `dist/charts.d.ts`: every prop, with doc comments.
+- `docs/names-and-words.md`: what each control is called by default, the words to replace, and what is not provided.
+- `docs/spec.json`: every export with every prop, in one file. Each component page ends with its props too. Read these, not the built `.js`.
+- `dist/forms.d.ts`, `dist/table.d.ts`, `dist/charts.d.ts`: the declarations.
 
 The hooks package has its own `node_modules/@koiwu/react-hooklink/AGENTS.md`, and the data engine `node_modules/@koiwu/react-hooklink-data/AGENTS.md`.
 
 Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest.
 
 For AI features (questions about data, streamed text for screen readers, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP.
+
+Vite warns that the module level directive "use client" is ignored, once for each entry you import. That is expected: the directive is there for Next.js. Leave it.
+
+## Looking things up
+
+If the Hooklink MCP server is connected, ask it before reading built files or whole docs folders: `get_signature` for
+exact props and options, `get_page` for usage, `search_docs` for how pieces fit, `check_snippet` for known traps.
+Skip what you already know. Without it, the docs pages and `docs/spec.json` hold the same.
 
 ## Imports and the stylesheet each entry needs
 

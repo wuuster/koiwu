@@ -14,3 +14,11 @@ export function Toast() {
   return open.value ? <p>Saved!</p> : null;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useTimeout(callback: () => void, delay: number | null): void
+```

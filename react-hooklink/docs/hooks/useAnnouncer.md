@@ -28,3 +28,22 @@ export function Save({ save }: { save: () => Promise<void> }) {
 ```
 
 Read [Accessibility hooks](../accessibility.md#accessibility) first: it holds what every hook in this group shares.
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useAnnouncer({ container }?: AnnouncerOptions): (message: string, priority?: Priority) => void
+
+interface AnnouncerOptions {
+    /**
+     * Where to put the live regions. The page's `body` by default. Inside a modal
+     * (a native `<dialog>` opened with `showModal()`, or a page made inert), the
+     * rest of the page is out of reach of a screen reader, so pass the modal
+     * element here. It should have other elements inside it, not only text, which
+     * React replaces whole.
+     */
+    container?: HTMLElement | null;
+}
+```

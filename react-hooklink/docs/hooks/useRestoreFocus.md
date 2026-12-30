@@ -26,3 +26,23 @@ export function Rename() {
 ```
 
 Read [Accessibility hooks](../accessibility.md#accessibility) first: it holds what every hook in this group shares.
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useRestoreFocus(active?: boolean, options?: RestoreFocusOptions): void
+
+interface RestoreFocusOptions {
+    /** Do not scroll the page when focus returns. */
+    preventScroll?: boolean;
+    /** Return focus here, whatever had it. For when the opener is not the focused element. */
+    returnTo?: HTMLElement | null;
+    /**
+     * Leave focus alone if the user already moved it somewhere else that is
+     * still on the page, for example by clicking another field to close a menu.
+     */
+    keepMovedFocus?: boolean;
+}
+```

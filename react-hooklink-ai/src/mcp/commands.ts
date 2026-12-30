@@ -41,7 +41,7 @@ export function command(argv: readonly string[], cwd: string): Result {
   }
   if (name === 'search' && rest.length) {
     const { text, isError } = callTool(root, 'search_docs', { query: rest.join(' ') });
-    return { out: text, code: isError || text.startsWith('No line holds') ? 1 : 0 };
+    return { out: text, code: isError || text.startsWith('Nothing holds') ? 1 : 0 };
   }
   return { out: USAGE, code: 2 };
 }

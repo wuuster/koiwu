@@ -2,6 +2,12 @@
 
 AI pieces for a React app that already has a model to call. Not a chat client and not a model SDK.
 
+## Looking things up
+
+If the Hooklink MCP server is connected, ask it before reading built files or whole docs folders: `get_signature` for
+exact props and options, `get_page` for usage, `search_docs` for how pieces fit, `check_snippet` for known traps.
+Skip what you already know. Without it, the docs pages and `docs/spec.json` hold the same.
+
 ## Which one
 
 | The person wants | Use | Page |

@@ -181,8 +181,9 @@ export const aiGuides: Record<AiGuideName, Guide> = {
       { type: 'h', text: 'Its tools' },
       { type: 'table', head: ['Tool', 'What it does'], rows: [
         ['`find_hook`', 'The hooks and components that fit a job, with an example.'],
-        ['`get_page`', 'One docs page.'],
-        ['`search_docs`', 'Lines of the docs holding every word of a query.'],
+        ['`get_page`', 'One docs page, by page or export name.'],
+        ['`get_signature`', 'The exact props, options and return type of one export.'],
+        ['`search_docs`', 'The sections of the docs that best match a query.'],
         ['`check_snippet`', 'Known mistakes in a piece of code, each with the lint rule that catches it: a decimal column with no scale, a missing stylesheet, the inspector outside development, an exact total turned into a number.'],
       ] },
       { type: 'p', text: 'An agent can ask `find_hook` for “debounce a search input” and get the hooks that fit, each with an example, from the version in your project.' },
@@ -215,7 +216,7 @@ export const aiGuides: Record<AiGuideName, Guide> = {
       { type: 'p', text: 'Without `--mcp`, it sets up the hosted server only if your project doesn’t have `@koiwu/react-hooklink-ai`. If it does, it sets up the local server that comes with that package.' },
       { type: 'h', text: 'Good to know' },
       { type: 'list', items: [
-        'It has the four tools of the local server.',
+        'It has the five tools of the local server.',
         '`check_snippet` sends your code to the server. Use the local one if it must not leave your machine.',
       ] },
       { type: 'h', text: 'Which one?' },

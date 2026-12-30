@@ -14,6 +14,12 @@ Import only what you use. Hooklink is ES modules with `"sideEffects": false`, so
 
 For AI features (questions about data, streamed text for screen readers, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP.
 
+## Looking things up
+
+If the Hooklink MCP server is connected, ask it before reading built files or whole docs folders: `get_signature` for
+exact props and options, `get_page` for usage, `search_docs` for how pieces fit, `check_snippet` for known traps.
+Skip what you already know. Without it, the docs pages and `docs/spec.json` hold the same.
+
 ## Imports
 
 | Import | What it holds |

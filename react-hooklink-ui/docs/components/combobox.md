@@ -37,3 +37,59 @@ export function Remote({ search }: { search: (text: string) => Promise<ComboboxO
 At most `limit` options (default 100) are drawn, so a long list stays fast; narrow it with the text, or fetch it.
 Not included: choosing several options, option groups, and a list that scrolls a virtual window. The list opens
 below the field and is not repositioned when there is no room.
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function Combobox<T extends object>(props: ComboboxProps<T>): react.ReactNode
+
+type ComboboxProps<T extends object> = FieldChrome & Binding<T> & Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size' | 'value' | 'defaultValue' | 'onChange' | 'role' | 'list'> & {
+    options: readonly ComboboxOption[];
+    /** The chosen option's `value`, for use without a form. `''` is nothing chosen. */
+    value?: string;
+    defaultValue?: string;
+    onValueChange?: (value: string) => void;
+    /** Called as the person types. To load options from a server, set options from it and pass `filter={false}`. */
+    onInputChange?: (text: string) => void;
+    /** Which options match the text. Default: the label contains it, ignoring case. `false` shows all of `options`. */
+    filter?: false | ((option: ComboboxOption, text: string) => boolean);
+    /** Accept text that is not an option. The value is then the text itself. Default `false`. */
+    allowCustom?: boolean;
+    /** The most options shown at once. Default 100. */
+    limit?: number;
+    /** Shown, and announced, when nothing matches. Default: "No results". */
+    emptyLabel?: string;
+    /** Announced when the list changes. Default: "5 results". */
+    resultsLabel?: (count: number) => string;
+    classNames?: ClassNames<ComboboxPart>;
+}
+
+interface FieldChrome {
+    label: ReactNode;
+    hint?: ReactNode;
+    /** The message to show. With a `form`, the form's own message for the field is used instead. */
+    error?: ReactNode;
+    className?: string;
+}
+
+type Binding<T extends object> = {
+    form: Form<T>;
+    name: Path<T>;
+} | {
+    form?: undefined;
+    name?: string;
+}
+
+interface ComboboxOption {
+    value: string;
+    /** What is shown, and what typing is matched against. */
+    label: string;
+    disabled?: boolean;
+}
+
+type ClassNames<Part extends string> = Partial<Record<Part, string>>
+
+type ComboboxPart = FieldPart | 'input' | 'combobox' | 'popup' | 'listbox' | 'option' | 'empty' | 'status'
+```

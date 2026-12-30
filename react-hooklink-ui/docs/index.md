@@ -6,9 +6,12 @@
 
 These pages ship in the package, so they match the installed version. Paths are relative to `node_modules/@koiwu/react-hooklink-ui/docs/`.
 
+[spec.json](spec.json) holds every export with its signature, import path and example. Look there before reading built files.
+
 ## Start here
 
 - [AGENTS.md](../AGENTS.md): read first. What the package is for, imports, rules that prevent wrong results, and how to check your work.
+- [Names and words](names-and-words.md): What the controls are called by default, how to change a word, and what is left to you.
 - [Getting started](getting-started.md): What the package is, how to install it, and a first form.
 - [Styling and the stylesheets](styling.md): Each entry has its own stylesheet.
 

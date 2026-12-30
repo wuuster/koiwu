@@ -66,6 +66,8 @@ export interface DataTableProps {
   selectable?: boolean;
   /** Which parts of the toolbar to show. All by default. */
   toolbar?: boolean | { search?: boolean; filters?: boolean; columns?: boolean; export?: boolean };
+  /** Milliseconds the search box waits after a key before it asks the engine. Default 50. */
+  searchDelay?: number;
   /** The file name of an export. Default: "export.csv". */
   exportName?: string;
   labels?: Partial<TableLabels>;
@@ -110,7 +112,7 @@ function sortWords(state: UseDataViewState, headers: Map<string, string>, labels
  *
  * @see node_modules/@koiwu/react-hooklink-ui/docs/table.md
  */
-export function DataTable({
+export function DataTable({ searchDelay = 50,
   data,
   label,
   state: given,
@@ -571,7 +573,7 @@ export function DataTable({
               onChange={(event) => {
                 const value = event.target.value;
                 clearTimeout(searchTimer.current);
-                searchTimer.current = setTimeout(() => state.setSearch(value), 300);
+                searchTimer.current = setTimeout(() => state.setSearch(value), searchDelay);
               }}
             />
           )}

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- MCP server: a `get_signature` tool; `get_page` finds an export that shares a page; `search_docs` ranks sections instead of asking for every word on one line; the server says when to use it.
+- `AGENTS.md` says to try the docs server, or `docs/spec.json`, before reading built files.
+
 ## 0.1.1
 
 - `docs/spec.json`, for coding tools: every export with its import path, signature, summary and a complete example that is type-checked and loaded on a server, plus its traps, review notes, server rendering, React Native and sensitive-data marks.

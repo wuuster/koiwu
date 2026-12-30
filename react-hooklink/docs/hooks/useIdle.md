@@ -14,3 +14,11 @@ export function Status() {
   return <p>{away ? 'Away' : 'Here'}</p>;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useIdle(timeout?: number): boolean
+```

@@ -363,8 +363,9 @@ For another client, run `npx -p @koiwu/react-hooklink-ai hooklink-mcp` over stdi
 | Tool | What it does |
 |---|---|
 | `find_hook` | The hooks and components that fit a job, with an example |
-| `get_page` | One docs page |
-| `search_docs` | Lines of the docs holding every word of a query |
+| `get_page` | One docs page, by page or export name |
+| `get_signature` | The exact props, options and return type of one export |
+| `search_docs` | The sections of the docs that best match a query |
 | `check_snippet` | Known traps in a piece of code, leaving comments and strings aside: a decimal column with no scale, a missing stylesheet, the inspector outside development, a total turned into a number |
 
 ### Hosted

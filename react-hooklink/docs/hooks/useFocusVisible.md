@@ -17,3 +17,14 @@ export function Save() {
 These hooks are designed toward WCAG 2.2 AA, and are not certified against it. Their tests run in jsdom on React 18 and 19, and in Chromium, Firefox and WebKit, where each test page is also scanned with axe-core. Automated checks find only some problems, so test your own pages with a keyboard and a screen reader.
 
 Read [Accessibility hooks](../accessibility.md#accessibility) first: it holds what every hook in this group shares.
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useFocusVisible<T extends HTMLElement = HTMLElement>(): {
+    ref: (node: T | null) => void;
+    focusVisible: boolean;
+}
+```

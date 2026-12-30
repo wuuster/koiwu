@@ -70,7 +70,7 @@ export interface Query {
   filters?: Filter[];
   /** Rows where any column contains this text, ignoring case. */
   search?: string;
-  /** The only columns `search` looks in, so that an account number, say, is not matched. Left out, every column of the file. The `File` column of joined files is searched only when named here. */
+  /** The only columns `search` looks in, so that an account number, say, is not matched. Left out, every column of the file. The `File` column of joined files is searched only when named here. Named text columns are kept in memory when it is free, read ahead of the first search, so that searching does not read the file again. */
   searchColumns?: string[];
 }
 
@@ -221,6 +221,11 @@ export interface AggregateSpec {
   measures?: Array<{ column: string; fn: 'count' | 'sum' | 'mean' | 'min' | 'max' }>;
   /** Most groups returned. Default 1,000. */
   limit?: number;
+  /**
+   * Which groups the limit keeps, and their order: `value`, the largest first measure first, with ties by the grouped
+   * value; `key`, by the grouped value. Left out, the groups in the order the file first has them.
+   */
+  order?: 'value' | 'key';
 }
 
 export interface AggregateRow {

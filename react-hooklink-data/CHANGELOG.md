@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- `Query.searchColumns` and the `useDataViewState` option of the same name: the only columns search looks in.
+- `AggregateSpec.order` (`value` or `key`): which groups a `limit` keeps.
+- A search that only grew looks among the last matches.
+- `useDataViewState` with `searchColumns` puts them in `query` before anything is typed too.
+- Docs: each page ends with its signatures.
+- `Query.searchColumns` and the `useDataViewState` option of the same name: the only columns search looks in. Their text is kept in memory when it is free, and read ahead of the first search, so a search of a large file does not read it again.
 - `useDataViewState` options `tieBreak` and `keepSorted`.
 - Issues for CSV records that were left out (`ragged`, `unclosed-quote`) have the `line` of the file.
 

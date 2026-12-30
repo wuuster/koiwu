@@ -102,6 +102,9 @@ export class Engine implements DataSource {
   private readonly windDown = new WindDown();
   private readonly columnFlights = new Flights<number, ColumnData>(this.windDown);
   private readonly viewFlights = new Flights<string, Uint32Array | null>(this.windDown);
+  private readonly textFlights = new Flights<string, void>(this.windDown);
+  /** The last search answered: typing on only narrows it. */
+  private lastSearch: { scope: string; needle: string; view: string } | null = null;
   private readonly views = new Map<string, ViewEntry>();
   private readonly listeners = new Set<() => void>();
   private readonly offPressure: () => void;
@@ -478,6 +481,47 @@ export class Engine implements DataSource {
     }
   }
 
+  /**
+   * Keeps the text of the columns a search looks in, so that the next one does not read the file again. All those
+   * not yet built are read in one pass, and only into memory that is free: search never pushes out a column that a
+   * sort or filter is using. Only when every one of them is text: what is built of another type is not its text,
+   * so the search reads the file for it anyway and keeping the rest would gain nothing.
+   */
+  private keepText(columns: number[], signal: AbortSignal): Promise<void> {
+    if (columns.some((c) => this.cols[c]!.spec.type !== 'text')) return Promise.resolve();
+    const missing = columns.filter((c) => !this.cache.get(c));
+    if (missing.length === 0) return Promise.resolve();
+    return this.textFlights.join(missing.join(), signal, async (own) => {
+      const needed = missing.reduce((sum, c) => sum + this.totalRows * (8 + this.cols[c]!.textBytes), 0);
+      if (!this.budget.fits(needed)) return;
+      const cols = missing.map((c) => this.cols[c]!);
+      const versions = cols.map((col) => col.version);
+      const builders = cols.map((col) => createBuilder(col.spec, this.totalRows, this.budget, col.textBytes, this.limits.maxNumberDigits));
+      try {
+        await this.scanColumns(missing, new Slicer(own), (row, cells) => {
+          for (let j = 0; j < builders.length; j++) builders[j]!.add(row, cells[j]!);
+        });
+      } catch (error) {
+        for (const builder of builders) builder.discard();
+        throw error;
+      }
+      missing.forEach((c, j) => {
+        let data: ColumnData;
+        try {
+          data = builders[j]!.finish();
+        } catch (error) {
+          builders[j]!.discard(); // longer text than was sampled, and no room for it: the search reads the file
+          if (error instanceof MemoryBudgetError) return;
+          throw error;
+        }
+        // edited while it was being read: leave it, and the next search reads it again
+        if (cols[j]!.version !== versions[j]) this.budget.release(data.bytes);
+        else this.cache.set(c, data, c === this.idColumn);
+      });
+      this.noteMemory();
+    });
+  }
+
   // ---- views: filtering, searching, sorting -----------------------------------------------------------------
 
   private reclaimViews(needed: number): number {
@@ -536,8 +580,14 @@ export class Engine implements DataSource {
           cached.used = ++this.tick;
           rows = cached.rows;
         } else {
-          rows = await this.filterRows(filters, search, searchColumns, own);
+          const scope = search ? `${JSON.stringify([filters, searchColumns])}|${this.versionKey(filters.map((f) => f.column))}|${this.editEpoch}` : '';
+          const needle = search.toLowerCase();
+          // the matches of a longer text are among those of the text it grew from
+          const last = this.lastSearch;
+          const narrowed = last && last.scope === scope && needle.includes(last.needle) ? this.views.get(last.view) : undefined;
+          rows = narrowed ? await this.searchRows(narrowed.rows, search, searchColumns, new Slicer(own), own) : await this.filterRows(filters, search, searchColumns, own);
           this.storeView(`${filterKey}||`, rows);
+          if (search) this.lastSearch = { scope, needle, view: `${filterKey}||` };
         }
       }
       if (sortKey) {
@@ -561,23 +611,42 @@ export class Engine implements DataSource {
       rows = await selectRows(n, null, tests, slicer, this.budget);
     }
     if (search) {
-      const found = await this.searchRows(rows, search, searchColumns, slicer);
+      const found = await this.searchRows(rows, search, searchColumns, slicer, signal);
       if (rows) this.budget.release(rows.byteLength);
       rows = found;
     }
     return rows!;
   }
 
-  private async searchRows(candidates: Uint32Array | null, search: string, columns: number[] | undefined, slicer: Slicer): Promise<Uint32Array> {
+  private async searchRows(candidates: Uint32Array | null, search: string, columns: number[] | undefined, slicer: Slicer, signal: AbortSignal): Promise<Uint32Array> {
     const needle = search.toLowerCase();
     // the file name column is searched only when it is asked for by name
     const all = columns ?? this.cols.map((_, i) => i).filter((i) => !this.cols[i]!.virtual);
-    const wanted = candidates ? new Set<number>(candidates) : null;
+    if (columns) await this.keepText(columns, signal);
+    const kept: string[][] = [];
+    for (const c of all) {
+      const data = this.cache.get(c);
+      if (data?.kind === 'text') kept.push(data.keys);
+    }
     const found: number[] = [];
-    await this.scanColumns(all, slicer, (row, cells) => {
-      if (wanted && !wanted.has(row)) return;
-      for (const text of cells) if (text !== '' && text.toLowerCase().includes(needle)) return void found.push(row);
-    });
+    const matches = (text: string) => text !== '' && text.toLowerCase().includes(needle);
+    if (kept.length === all.length) {
+      const count = candidates ? candidates.length : this.totalRows;
+      for (let i = 0; i < count; i++) {
+        const row = candidates ? candidates[i]! : i;
+        for (const texts of kept) {
+          if (!matches(texts[row]!)) continue;
+          found.push(row);
+          break;
+        }
+        if ((i & 1023) === 1023) await slicer.tick();
+      }
+    } else {
+      const wanted = candidates ? new Set<number>(candidates) : null;
+      await this.scanColumns(all, slicer, (row, cells) => {
+        if ((!wanted || wanted.has(row)) && cells.some(matches)) found.push(row);
+      });
+    }
     this.budget.reserve(found.length * 4, 'the matching rows');
     return Uint32Array.from(found);
   }
@@ -632,7 +701,15 @@ export class Engine implements DataSource {
       return out;
     });
     this.noteMemory();
+    // the page is out: read what a search will look in, before someone types
+    if (query.searchColumns && !query.search?.trim()) this.prepareSearch(query.searchColumns);
     return { revision, total, offset, columns: requested, rows };
+  }
+
+  private prepareSearch(names: string[]) {
+    const columns = [...new Set(names.flatMap((name) => this.byKey.get(name) ?? []))].sort((a, b) => a - b);
+    // a failure here is not the page's: the search itself reads the file and says what is wrong
+    this.keepText(columns, this.lifetime.signal).catch(() => {});
   }
 
   private previewRows(query: Query, offset: number, limit: number, requested?: string[]): Rows {
@@ -793,9 +870,17 @@ export class Engine implements DataSource {
       });
       if ((i & 0xffff) === 0xffff) await slicer.tick();
     }
-    const entries = [...groups.values()];
+    const entries = [...groups];
+    if (spec.order) {
+      // by the grouped value, with the rows that have none last
+      const byKey = ([a]: [unknown, Group], [b]: [unknown, Group]) =>
+        a === b ? 0 : a === '' ? 1 : b === '' ? -1 : typeof a === 'string' ? a.localeCompare(b as string) : (a as number) < (b as number) ? -1 : 1;
+      // with nothing measured, the largest group is the one with the most rows
+      const larger = spec.order !== 'value' ? null : this.largerGroup(measures[0]?.fn ?? 'count', measures.length ? this.cols[mCols[0]!]!.spec.type : 'text', orders[0]!);
+      entries.sort((a, b) => (larger ? larger(a[1], b[1]) : 0) || byKey(a, b));
+    }
     const truncated = entries.length > limit;
-    const kept = entries.slice(0, limit);
+    const kept = entries.slice(0, limit).map(([, group]) => group);
     const rows: AggregateRow[] = [];
     for (const group of kept) {
       const values: Array<string | null> = [];
@@ -817,6 +902,27 @@ export class Engine implements DataSource {
       rows.push({ key: await this.cellText(group.first, g), count: group.count, values });
     }
     return { revision: this.revision, groups: rows, truncated };
+  }
+
+  /** Compares two groups by a measure, exactly: below zero when `a` is the larger. A group with no value comes last. */
+  private largerGroup(fn: 'count' | 'sum' | 'mean' | 'min' | 'max', type: ColumnType, rowOrder: (a: number, b: number) => number) {
+    type Totals = { count: number; sums: Array<{ small: number; big: bigint; float: number[]; n: number }>; min: number[]; max: number[] };
+    return (a: Totals, b: Totals): number => {
+      if (fn === 'count') return b.count - a.count;
+      const x = a.sums[0]!;
+      const y = b.sums[0]!;
+      if (x.n === 0 || y.n === 0) return x.n === y.n ? 0 : x.n === 0 ? 1 : -1;
+      if (fn === 'min') return -rowOrder(a.min[0]!, b.min[0]!);
+      if (fn === 'max') return -rowOrder(a.max[0]!, b.max[0]!);
+      if (type === 'number') {
+        const over = fn === 'mean';
+        return (y.float[0]! + y.float[1]!) / (over ? y.n : 1) - (x.float[0]! + x.float[1]!) / (over ? x.n : 1);
+      }
+      // totals of whole units; two means are compared by multiplying across, so nothing is rounded
+      const left = (x.big + BigInt(x.small)) * BigInt(fn === 'mean' ? y.n : 1);
+      const right = (y.big + BigInt(y.small)) * BigInt(fn === 'mean' ? x.n : 1);
+      return left > right ? -1 : left < right ? 1 : 0;
+    };
   }
 
   /** One column's values as numbers, in the order of the rows a query matches (NaN where missing or not a number). With `whole`, a decimal is its whole units of the last place, not divided by its scale. */
@@ -1116,6 +1222,8 @@ export class Engine implements DataSource {
   private dropAll() {
     this.columnFlights.abortAll();
     this.viewFlights.abortAll();
+    this.textFlights.abortAll();
+    this.lastSearch = null;
     for (const key of [...this.views.keys()]) this.dropView(key);
     this.cache.clear();
     this.edits.clear();

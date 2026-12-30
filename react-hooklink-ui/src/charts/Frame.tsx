@@ -67,6 +67,8 @@ interface FrameProps extends ChartBaseProps {
 
 const TABLE_LIMIT = 1000;
 
+const named = (words: ChartLabels['viewAsTable'], chart: string) => (typeof words === 'function' ? words(chart) : words);
+
 /** The parts every chart shares: the figure and its name, the text alternative, the table view, the states, the keyboard and the tooltip. */
 export function ChartFrame({ kind, label, tableLabel, height = 280, labels, className, classNames, summary, table, status, notes = [], legend, points, controls, children, onPlotClick, onPlotMove }: FrameProps) {
   const words: ChartLabels = { ...defaultChartLabels, ...labels };
@@ -135,8 +137,8 @@ export function ChartFrame({ kind, label, tableLabel, height = 280, labels, clas
       <figcaption data-hl-part="caption" className={classNames?.caption}>
         <span data-hl-part="title">{label}</span>
         {canTable && (
-          <button type="button" data-hl-part="toggle" className={classNames?.toggle} aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
-            {asTable ? words.viewAsChart : words.viewAsTable}
+          <button type="button" data-hl-part="toggle" className={classNames?.toggle} data-active={asTable ? '' : undefined} onClick={() => setAsTable(!asTable)}>
+            {named(asTable ? words.viewAsChart : words.viewAsTable, label)}
           </button>
         )}
       </figcaption>

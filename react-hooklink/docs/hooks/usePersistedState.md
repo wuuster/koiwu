@@ -21,3 +21,27 @@ export function Draft() {
   return <textarea value={draft} onChange={(event) => setDraft(event.target.value)} />;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function usePersistedState<T>(key: string, initialValue: T, options?: PersistedStateOptions): StoredState<T>
+
+interface PersistedStateOptions {
+    /**
+     * Where to keep the value. Defaults to `localStorage`. Declare your own
+     * provider outside the component, so it stays the same object.
+     */
+    storage?: StorageProvider;
+}
+
+type StoredState<T> = readonly [T, (action: SetStateAction<T>) => void, () => void]
+
+interface StorageProvider {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+    removeItem(key: string): void;
+}
+```

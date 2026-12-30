@@ -84,7 +84,7 @@
     border-radius: var(--hl-radius, 6px);
     cursor: pointer;
   }
-  :where([data-hl="chart"] [data-hl-part="toggle"][aria-pressed="true"]) {
+  :where([data-hl="chart"] [data-hl-part="toggle"][data-active]) {
     background: var(--hl-color-surface-muted);
   }
   /* A value in the data table that can be chosen. */

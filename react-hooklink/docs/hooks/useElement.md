@@ -18,3 +18,14 @@ export function Rename() {
   return editing.value ? <input ref={inputRef} /> : <button onClick={editing.setTrue}>Rename</button>;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useElement<T extends Element = HTMLElement>(): readonly [
+    T | null,
+    (node: T | null) => void
+]
+```

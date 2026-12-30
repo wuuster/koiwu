@@ -427,7 +427,7 @@ The height of a scrolling table is the CSS variable `--hl-table-height` (28rem b
 Pressing a column heading sorts by it, again reverses it, and Shift with the press adds a second sort. A heading
 says its state with `aria-sort`. The **Filters** button shows a filter under each heading, with the operators that
 fit the column's type (a number is "at least" or "between", a boolean is "is true"). The search box looks in every
-column. Typing waits a moment before it asks the engine, so each key is not a query.
+column. Typing waits `searchDelay` milliseconds (50) before it asks the engine, and a query that has been overtaken is cancelled. Name `searchColumns` for the fastest search of a large file.
 
 Three settings of the view state change this. Give them to `useDataViewState`, or as `initialState` when the table
 keeps its own:
@@ -627,7 +627,7 @@ gets a bar wide enough to see.
 the "Rows" column of a bar chart, and `onChoose` on a bar or donut makes the first column buttons that choose the value,
 as a press on its bar does.
 
-**Every chart has "View as table"** (a real `<table>` with the same numbers, scrollable by keyboard). Points can be
+**Every chart has "View <chart> as table"** (a real `<table>` with the same numbers, scrollable by keyboard). Points can be
 reached with the arrow keys, Home, End and Page Up/Down and are read aloud; a range is chosen by clicking its two ends, or by typing the two ends in the "From" and "To" fields under the chart. The series colours are
 `--hl-chart-1` to `--hl-chart-8`, a set checked for colour-blind readers on light and dark surfaces; marks also differ in
 outline, a falling candle is hollow, and a legend names every series, so colour is never the only cue. In forced colors

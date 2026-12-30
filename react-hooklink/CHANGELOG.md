@@ -4,6 +4,7 @@ Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breakin
 
 ## Unreleased
 
+- Docs: hook pages end with their signatures, and `AGENTS.md` points at `docs/spec.json` and `dist/each/`, not `dist/index.d.ts`.
 - Fixed: with `validateOn: 'blur'`, a press on a button could lose its click, when the field being left showed a message that moved the button. The check now waits until the pointer is released.
 
 ## 1.6.0

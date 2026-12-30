@@ -35,3 +35,69 @@ export function Order() {
 
 Without a form: `value` (`number | null`, where `null` is empty) and `onValueChange` for `NumberField`; `value` and
 `onValueChange` with strings for `CurrencyField`.
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function CurrencyField<T extends object>(props: CurrencyFieldProps<T>): react.ReactNode
+
+function normalizeDecimal(text: string, digits: number, allowNegative?: boolean): string
+
+function NumberField<T extends object>(props: NumberFieldProps<T>): react.ReactNode
+
+type CurrencyFieldProps<T extends object> = FieldChrome & Binding<T> & Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size' | 'value' | 'defaultValue' | 'onChange'> & {
+    /** The amount as a decimal string such as `"12.50"`, for use without a form. */
+    value?: string;
+    defaultValue?: string;
+    onValueChange?: (value: string) => void;
+    /** An ISO 4217 code such as `"USD"`. It shows the currency's symbol and sets the number of decimal places. */
+    currency?: string;
+    /** Language for the symbol. Default `'en-US'`. */
+    locale?: string;
+    /** Decimal places, when you want something other than the currency's own. */
+    digits?: number;
+    /** Allow amounts below zero. Default `false`. */
+    allowNegative?: boolean;
+    decimalSeparator?: Separator;
+    classNames?: ClassNames<CurrencyFieldPart>;
+}
+
+type NumberFieldProps<T extends object> = FieldChrome & Binding<T> & Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size' | 'value' | 'defaultValue' | 'onChange' | 'min' | 'max' | 'step'> & {
+    /** The number, for use without a form. `null` is an empty field. */
+    value?: number | null;
+    defaultValue?: number;
+    /** Called with the number, or `undefined` when the field is emptied or holds no number yet. */
+    onValueChange?: (value: number | undefined) => void;
+    min?: number;
+    max?: number;
+    /** What the arrow keys add. Default 1; Page Up and Page Down add ten times as much. */
+    step?: number;
+    /** Which mark separates the decimals in what is typed and shown. Default `'.'`. */
+    decimalSeparator?: Separator;
+    classNames?: ClassNames<NumberFieldPart>;
+}
+
+interface FieldChrome {
+    label: ReactNode;
+    hint?: ReactNode;
+    /** The message to show. With a `form`, the form's own message for the field is used instead. */
+    error?: ReactNode;
+    className?: string;
+}
+
+type Binding<T extends object> = {
+    form: Form<T>;
+    name: Path<T>;
+} | {
+    form?: undefined;
+    name?: string;
+}
+
+type ClassNames<Part extends string> = Partial<Record<Part, string>>
+
+type CurrencyFieldPart = FieldPart | 'input' | 'currency'
+
+type NumberFieldPart = FieldPart | 'input'
+```

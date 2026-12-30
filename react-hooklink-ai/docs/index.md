@@ -6,6 +6,8 @@
 
 These pages ship in the package, so they match the installed version. Paths are relative to `node_modules/@koiwu/react-hooklink-ai/docs/`.
 
+[spec.json](spec.json) holds every export with its signature, import path and example. Look there before reading built files.
+
 ## Start here
 
 - [AGENTS.md](../AGENTS.md): read first. What the package is for, imports, rules that prevent wrong results, and how to check your work.

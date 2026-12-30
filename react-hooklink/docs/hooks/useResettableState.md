@@ -19,3 +19,16 @@ export function Search() {
   );
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useResettableState<T>(initialValue: T | (() => T), options?: HookOptions): readonly [T, (action: SetStateAction<T>) => void, () => void]
+
+interface HookOptions {
+    /** A name for this value in developer tools. */
+    label?: string;
+}
+```

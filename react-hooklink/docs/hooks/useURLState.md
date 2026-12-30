@@ -14,3 +14,16 @@ export function Tabs() {
   return <button onClick={() => setTab('billing')}>{tab}</button>;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useURLState(key: string, initialValue?: string, options?: URLStateOptions): readonly [string, (action: SetStateAction<string>) => void, () => void]
+
+interface URLStateOptions {
+    /** Add a history entry for each change, so Back undoes it. */
+    push?: boolean;
+}
+```

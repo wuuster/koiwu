@@ -21,3 +21,11 @@ export function Slider() {
   );
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useThrottle<T>(value: T, interval: number): T
+```

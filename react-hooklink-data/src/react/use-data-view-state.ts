@@ -165,7 +165,8 @@ export function useDataViewState(options: DataViewStateOptions = {}): UseDataVie
     if (order.length) q.sort = order;
     if (filters.length) q.filters = filters;
     if (search) q.search = search;
-    if (search && searchColumns) q.searchColumns = searchColumns;
+    // named before anything is typed too, so that the engine can read those columns ahead
+    if (searchColumns) q.searchColumns = searchColumns;
     return q;
   }, [sort, filters, search, settings]);
 

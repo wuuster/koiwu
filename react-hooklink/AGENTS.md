@@ -8,11 +8,18 @@ These files ship with the package, so they describe the version that is installe
 - `docs/choosing-a-hook.md`: which hook for which job. Start here when you are not sure.
 - `docs/hooks/<name>.md`: one page per hook, such as `docs/hooks/useDebounce.md`, with an example that type checks.
 - `docs/recipes.md`, `docs/gotchas.md`, `docs/forms.md`, `docs/accessibility.md`, `docs/server-rendering.md`.
-- `dist/index.d.ts`: every export, with doc comments that link to its page.
+- `docs/spec.json`: every export in one file, with its signature, import path and an example. Each hook page ends with its signatures too.
+- `dist/each/<name>.d.ts`: one hook's declarations. `dist/index.d.ts` only re-exports from these, so search `dist/each/`, not it. Read these, not the built `.js`.
 
 Import only what you use. Hooklink is ES modules with `"sideEffects": false`, so bundlers drop the rest. Most hooks are under 1 KB gzipped; the largest, useForm, is about 6 KB.
 
 For AI features (questions about data, streamed answers and chat, form suggestions, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP, and its `hooklink docs` command prints them.
+
+## Looking things up
+
+If the Hooklink MCP server is connected, ask it before reading built files or whole docs folders: `get_signature` for
+exact props and options, `get_page` for usage, `search_docs` for how pieces fit, `check_snippet` for known traps.
+Skip what you already know. Without it, the docs pages and `docs/spec.json` hold the same.
 
 ## Which package
 

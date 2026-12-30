@@ -78,7 +78,7 @@ interface Group {
 
 const toGroups = (rows: AggregateRow[], sort: 'value' | 'key' | 'none', empty: string): Group[] => {
   const list = rows.map((g) => ({ key: g.key === '' ? empty : g.key, raw: g.key, rows: g.count, values: g.values.map((v) => (v === null ? 0 : Number(v))), text: g.values.map((v) => v ?? '0') }));
-  if (sort === 'value') list.sort((a, b) => compareExact(b.text[0] ?? '0', a.text[0] ?? '0'));
+  if (sort === 'value') list.sort((a, b) => compareExact(b.text[0] ?? '0', a.text[0] ?? '0') || (a.raw === '' ? 1 : b.raw === '' ? -1 : a.key.localeCompare(b.key)));
   else if (sort === 'key') list.sort((a, b) => a.key.localeCompare(b.key));
   return list;
 };
@@ -92,7 +92,8 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
   const text = words(base.labels);
   const announce = useAnnouncer();
   const list = useMemo(() => measures ?? [{ column: groupBy, fn: 'count' as const }], [measures, groupBy]);
-  const spec = useMemo<AggregateSpec>(() => ({ groupBy, measures: list.map(({ column, fn }) => ({ column, fn })), limit }), [groupBy, list, limit]);
+  // the engine chooses which groups the limit keeps: the largest or the first by name, not the first in the file
+  const spec = useMemo<AggregateSpec>(() => ({ groupBy, measures: list.map(({ column, fn }) => ({ column, fn })), limit, ...(sort === 'none' ? {} : { order: sort }) }), [groupBy, list, limit, sort]);
   const query = useLinkedQuery(state, [groupBy]);
   const result = useDataGroups(data, spec, query);
   const groups = useMemo(() => (result.groups ? toGroups(result.groups, sort, '(empty)') : []), [result.groups, sort]);
@@ -202,7 +203,7 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, format, 
   const text = words(base.labels);
   const announce = useAnnouncer();
   const m = measure ?? { column: groupBy, fn: 'count' as const };
-  const spec = useMemo<AggregateSpec>(() => ({ groupBy, measures: [{ column: m.column, fn: m.fn }], limit: 1000 }), [groupBy, m.column, m.fn]);
+  const spec = useMemo<AggregateSpec>(() => ({ groupBy, measures: [{ column: m.column, fn: m.fn }], limit: 1000, order: 'value' }), [groupBy, m.column, m.fn]);
   const query = useLinkedQuery(state, [groupBy]);
   const result = useDataGroups(data, spec, query);
   const all = useMemo(() => (result.groups ? toGroups(result.groups, 'value', '(empty)').filter((g) => (g.values[0] ?? 0) > 0) : []), [result.groups]);

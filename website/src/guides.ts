@@ -280,7 +280,7 @@ export function Sales({ files }: { files: File[] }) {
       {
         type: 'list',
         items: [
-          'Every chart has "View as table", a real `<table>` with the same numbers.',
+          'Every chart has "View <chart> as table", a real `<table>` with the same numbers.',
           'Points can be reached with the arrow keys, Home, End and Page Up and Down, and are read aloud.',
           'A range is chosen by clicking its two ends, or by typing them in the "From" and "To" fields under the chart.',
           'The eight series colours, `--hl-chart-1` to `--hl-chart-8`, are checked for colour-blind readers on light and dark surfaces. Marks also differ in outline and a legend names every series, so colour is never the only cue.',

@@ -22,7 +22,7 @@ for (const theme of ['light', 'dark'] as const) {
     test('every chart passes axe, and so does every table view', async ({ page }) => {
       const problems = await open(page, `theme=${theme}`);
       await expectNoViolations(page);
-      for (const name of names) await figure(page, name).getByRole('button', { name: 'View as table' }).click();
+      for (const name of names) await figure(page, name).getByRole('button', { name: /^View .+ as table$/ }).click();
       await expect(page.locator('figure[data-hl="chart"] table')).toHaveCount(names.length);
       await expectNoViolations(page);
       expect(problems).toEqual([]);
@@ -32,13 +32,13 @@ for (const theme of ['light', 'dark'] as const) {
 
 test('every chart has a view-as-table button, and the table has the numbers', async ({ page }) => {
   await open(page);
-  const buttons = page.getByRole('button', { name: 'View as table' });
+  const buttons = page.getByRole('button', { name: /^View .+ as table$/ });
   await expect(buttons).toHaveCount(names.length);
-  await figure(page, 'Amount by city').getByRole('button', { name: 'View as table' }).click();
+  await figure(page, 'Amount by city').getByRole('button', { name: /^View .+ as table$/ }).click();
   const table = page.getByRole('table', { name: 'Amount by city: data' });
   await expect(table.getByRole('row')).toHaveCount(5);
   await expect(table.getByRole('columnheader', { name: 'Sum of amount' })).toBeVisible();
-  await figure(page, 'Amount by city').getByRole('button', { name: 'View as chart' }).click();
+  await figure(page, 'Amount by city').getByRole('button', { name: /^View .+ as chart$/ }).click();
   await expect(plot(page, 'Amount by city')).toBeVisible();
 });
 
@@ -109,11 +109,11 @@ test('works right to left, in forced colors and with reduced motion', async ({ p
 
 test('HL-87: each histogram bin selects exactly the rows it counted', async ({ page }) => {
   await open(page);
-  await figure(page, 'Distribution of amount').getByRole('button', { name: 'View as table' }).click();
+  await figure(page, 'Distribution of amount').getByRole('button', { name: /^View .+ as table$/ }).click();
   const cells = await page.getByRole('table', { name: 'Distribution of amount: data' }).locator('tbody tr').evaluateAll((rows) => rows.map((row) => row.lastElementChild!.textContent!));
   const counts = cells.map((text) => Number(text.replace(/,/g, '')));
   expect(counts.length).toBe(20);
-  await figure(page, 'Distribution of amount').getByRole('button', { name: 'View as chart' }).click();
+  await figure(page, 'Distribution of amount').getByRole('button', { name: /^View .+ as chart$/ }).click();
   const hits = plot(page, 'Distribution of amount').locator('[data-hl-part="hit"]');
   for (const [i, expected] of counts.entries()) {
     await hits.nth(i).click();

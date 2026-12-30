@@ -256,10 +256,17 @@ const choose = (...files: File[]) => fireEvent.change(picker(), { target: { file
 const drop = (...files: File[]) => fireEvent.drop(document.querySelector('[data-hl-part="dropzone"]') as HTMLElement, { dataTransfer: { files, types: ['Files'] } });
 
 describe('FileDrop', () => {
+  it('gives the file input the label too, so the file field can be found by it', () => {
+    render(<FileDrop label="CSV file" />);
+    expect(screen.getByLabelText('CSV file', { selector: 'input' })).toBe(picker());
+    // the button says its own words first, then the field's, so that either finds it
+    expect(screen.getByRole('button', { name: 'Choose a file, CSV file' })).toBeTruthy();
+  });
+
   it('is a labelled group with a button, so nobody has to drag', () => {
     render(<FileDrop label="Photo" hint="PNG or JPG" />);
     const group = screen.getByRole('group', { name: 'Photo' });
-    const button = within(group).getByRole('button', { name: 'Choose a file' });
+    const button = within(group).getByRole('button', { name: /^Choose a file/ });
     expect(button.getAttribute('type')).toBe('button');
     expect(picker().hidden).toBe(true);
     expect(picker().multiple).toBe(false);
@@ -272,7 +279,7 @@ describe('FileDrop', () => {
 
   it('says files, plural, when several are allowed, and passes accept to the picker', () => {
     render(<FileDrop label="Photos" multiple accept="image/*" />);
-    expect(screen.getByRole('button', { name: 'Choose files' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Choose files/ })).toBeTruthy();
     expect(screen.getByText('or drop files here')).toBeTruthy();
     expect(picker().multiple).toBe(true);
     expect(picker().accept).toBe('image/*');
@@ -299,7 +306,7 @@ describe('FileDrop', () => {
     const remove = screen.getByRole('button', { name: 'Remove a.png' });
     remove.focus();
     fireEvent.click(remove);
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Choose files' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Choose files/ }));
   });
 
   it('a single file replaces the last one', () => {
@@ -342,9 +349,9 @@ describe('FileDrop', () => {
     drop(png('new.png'));
     expect(screen.queryByText('new.png')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Remove kept.png' })).toBeNull(); // cannot be edited
-    fireEvent.click(screen.getByRole('button', { name: 'Choose a file' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Choose a file/ }));
     rerender(<FileDrop label="Photo" disabled />);
-    expect((screen.getByRole('button', { name: 'Choose a file' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /^Choose a file/ }) as HTMLButtonElement).disabled).toBe(true);
     drop(png('new.png'));
     expect(screen.queryByText('new.png')).toBeNull();
   });
@@ -397,7 +404,7 @@ describe('FileDrop', () => {
     drop(new File(['x'], 'a.gif', { type: 'image/gif' }));
     expect(document.querySelector('[data-hl-part="error"]')?.textContent).toBe('Refusé : 1');
     choose(png('ok.png'));
-    expect(screen.getByRole('button', { name: 'Parcourir' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Parcourir, Photo' })).toBeTruthy();
     expect(screen.getByText('ou déposez ici')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Retirer ok.png' })).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('1 fichier');
@@ -408,7 +415,7 @@ describe('FileDrop', () => {
     render(<FileDrop label="Photo" files={[png('given.png')]} onFilesChange={onFilesChange} error="Add a photo" />);
     expect(screen.getByText('given.png')).toBeTruthy();
     expect(screen.getByText('Add a photo')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Choose a file' }).getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('button', { name: /^Choose a file/ }).getAttribute('aria-invalid')).toBe('true');
     choose(png('new.png'));
     expect(onFilesChange).toHaveBeenCalled();
     expect(screen.queryByText('new.png')).toBeNull(); // the parent has not changed the list
@@ -434,7 +441,7 @@ describe('FileDrop', () => {
     await settle();
     expect(screen.getByText('Add a photo')).toBeTruthy();
     // The summary links and failed-submit focus both reach the button.
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Choose files' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Choose files/ }));
     choose(png('a.png'));
     await settle();
     expect(form.getValue('photos')).toHaveLength(1);

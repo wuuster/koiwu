@@ -14,3 +14,11 @@ export function Refresh({ load }: { load: () => void }) {
   return null;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function usePageVisibility(serverValue?: boolean): boolean
+```

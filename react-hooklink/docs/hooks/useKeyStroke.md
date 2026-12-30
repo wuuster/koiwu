@@ -16,3 +16,20 @@ export function Editor() {
   return help.value ? <p>Ctrl/Cmd+S saves.</p> : <textarea />;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useKeyStroke(keys: string | readonly string[], handler: (event: KeyboardEvent) => void, { target, preventDefault, ignoreInputs }?: KeyStrokeOptions): void
+
+interface KeyStrokeOptions {
+    /** Where to listen. Defaults to `window`; `null` turns the shortcut off. */
+    target?: EventTarget | null;
+    /** Stop the browser's own action, such as Ctrl+S opening "Save page". */
+    preventDefault?: boolean;
+    /** Do nothing while the user is typing in a text field. */
+    ignoreInputs?: boolean;
+}
+```

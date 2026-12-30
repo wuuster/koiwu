@@ -61,10 +61,10 @@ describe('bar and donut', () => {
     await plotOf('Stack');
     const fig = screen.getAllByRole('figure')[0]!;
     expect(within(fig).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Sum of amount', 'Avg vol']);
-    fireEvent.click(within(fig).getByRole('button', { name: 'View as table' }));
+    fireEvent.click(within(fig).getByRole('button', { name: /^View .+ as table$/ }));
     const table = within(fig).getByRole('table', { name: 'Stack: data' });
     expect(within(table).getAllByRole('row')[1]!.textContent).toContain('(empty)');
-    fireEvent.click(within(fig).getByRole('button', { name: 'View as chart' }));
+    fireEvent.click(within(fig).getByRole('button', { name: /^View .+ as chart$/ }));
     await plotOf('Side');
     expect(screen.getAllByText(/Some groups are not shown/)).toHaveLength(1);
   });
@@ -72,7 +72,7 @@ describe('bar and donut', () => {
   it('say so when there is nothing to draw, and when a column cannot be drawn', async () => {
     render(<Harness rows={0}>{(data) => <><DonutChart data={data} label="None" groupBy="city" /><LineChart data={data} label="Nothing" x="ts" y="amount" /></>}</Harness>);
     await waitFor(() => expect(screen.getAllByText('There is nothing to chart.')).toHaveLength(2));
-    expect(screen.queryByRole('button', { name: 'View as table' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^View .+ as table$/ })).toBeNull();
   });
 });
 
@@ -383,10 +383,10 @@ describe('review findings', () => {
     const widths = [...big().querySelectorAll('[data-hl-part="mark"]')].map((m) => Number(m.getAttribute('width')));
     expect(Math.min(...widths)).toBeGreaterThan(3);
     // the exact text names each bin, and choosing the third selects the three rows of 9007199254740995
-    fireEvent.click(screen.getByRole('button', { name: 'View as table' }));
+    fireEvent.click(screen.getByRole('button', { name: /^View .+ as table$/ }));
     const table = await screen.findByRole('table', { name: 'Big: data' });
     expect([...within(table).getAllByRole('row')[3]!.querySelectorAll('th, td')].map((c) => c.textContent)).toEqual([values[2], values[3], '3']);
-    fireEvent.click(screen.getByRole('button', { name: 'View as chart' }));
+    fireEvent.click(screen.getByRole('button', { name: /^View .+ as chart$/ }));
     await waitFor(() => expect(big().querySelectorAll('[data-hl-part="hit"]')).toHaveLength(7));
     fireEvent.click(big().querySelectorAll('[data-hl-part="hit"]')[2]!);
     await waitFor(async () => expect(await matching()).toBe(3));
@@ -398,7 +398,7 @@ describe('review findings', () => {
     const values = [0n, 7n, 14n, 21n, 28n, 35n, 40n].map((d) => String(base + d));
     render(<Custom text={`v\n${values.join('\n')}\n`} columns={{ v: 'integer' }}>{(data, state) => <Histogram data={data} state={state} label="Wide" column="v" bins={4} />}</Custom>);
     await waitFor(() => expect(screen.getByRole('group', { name: 'Wide' }).querySelectorAll('[data-hl-part="mark"]').length).toBeGreaterThan(0));
-    fireEvent.click(screen.getByRole('button', { name: 'View as table' }));
+    fireEvent.click(screen.getByRole('button', { name: /^View .+ as table$/ }));
     const table = await screen.findByRole('table', { name: 'Wide: data' });
     const cells = [...within(table).getAllByRole('row')].slice(1).flatMap((r) => [...r.querySelectorAll('td, th')].slice(0, 2).map((c) => c.textContent ?? ''));
     // no cell is written with the separators of a rounded double, and the first edge is the lowest value as it was written
@@ -474,8 +474,8 @@ describe('exact values in text', () => {
   const sum = [{ column: 'amount', fn: 'sum' as const }];
   const rowsOf = async (name: string) => {
     const figure = (await screen.findByRole('group', { name })).closest('figure')!;
-    await waitFor(() => expect(within(figure).getByRole('button', { name: 'View as table' })).toBeTruthy());
-    fireEvent.click(within(figure).getByRole('button', { name: 'View as table' }));
+    await waitFor(() => expect(within(figure).getByRole('button', { name: /^View .+ as table$/ })).toBeTruthy());
+    fireEvent.click(within(figure).getByRole('button', { name: /^View .+ as table$/ }));
     return { figure, rows: within(figure).getAllByRole('row').slice(1).map((r) => [...r.children].map((c) => c.textContent)) };
   };
 
@@ -547,8 +547,8 @@ describe('the data table of a chart, fitted to an app', () => {
     render(<Harness>{(data, state) => <><BarChart data={data} state={state} label="By city" groupBy="city" tableLabel="Cities" hideRowCounts onChoose={onChoose} /><DonutChart data={data} label="Share" groupBy="city" tableLabel="Shares" onChoose={onChoose} /></>}</Harness>);
     await plotOf('By city');
     const figures = () => screen.getAllByRole('figure');
-    await waitFor(() => expect(within(figures()[0]!).getByRole('button', { name: 'View as table' })).toBeTruthy());
-    fireEvent.click(within(figures()[0]!).getByRole('button', { name: 'View as table' }));
+    await waitFor(() => expect(within(figures()[0]!).getByRole('button', { name: /^View .+ as table$/ })).toBeTruthy());
+    fireEvent.click(within(figures()[0]!).getByRole('button', { name: /^View .+ as table$/ }));
     const table = screen.getByRole('table', { name: 'Cities' });
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['city', 'Rows']);
     // the group without a name cannot be chosen
@@ -558,7 +558,7 @@ describe('the data table of a chart, fitted to an app', () => {
     expect(onChoose).toHaveBeenLastCalledWith('Oslo');
     await waitFor(() => expect(stateNow().filters).toEqual([expect.objectContaining({ column: 'city', value: 'Oslo' })]));
     expect(within(screen.getByRole('table', { name: 'Cities' })).getByRole('button', { name: 'Oslo' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(within(figures()[1]!).getByRole('button', { name: 'View as table' }));
+    fireEvent.click(within(figures()[1]!).getByRole('button', { name: /^View .+ as table$/ }));
     fireEvent.click(within(screen.getByRole('table', { name: 'Shares' })).getByRole('button', { name: 'Lima' }));
     expect(onChoose).toHaveBeenLastCalledWith('Lima');
   });
@@ -566,8 +566,8 @@ describe('the data table of a chart, fitted to an app', () => {
   it('has no buttons and keeps its row counts unless asked', async () => {
     render(<Harness>{(data, state) => <BarChart data={data} state={state} label="By city" groupBy="city" measures={[{ column: 'amount', fn: 'sum' }]} />}</Harness>);
     await plotOf('By city');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'View as table' })).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: 'View as table' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^View .+ as table$/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /^View .+ as table$/ }));
     const table = screen.getByRole('table', { name: 'By city: data' });
     expect(within(table).queryAllByRole('button')).toHaveLength(0);
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['city', 'Sum of amount', 'Rows']);
@@ -626,5 +626,27 @@ describe('a bar too small to move a coordinate', () => {
       expect(from).toBeGreaterThanOrEqual(Number(plot.querySelector('[data-hl-part="row"] text')!.getAttribute('x')) + 8 - 0.01);
       expect(from + width).toBeLessThanOrEqual(Math.max(...lines) + 0.01);
     }
+  });
+});
+
+describe('chart names and group limits', () => {
+  it('names each chart\'s table button after the chart, and says what pressing it will do', async () => {
+    render(<Harness>{(data, state) => <><BarChart data={data} state={state} label="By city" groupBy="city" /><DonutChart data={data} state={state} label="Share" groupBy="city" /></>}</Harness>);
+    const button = await screen.findByRole('button', { name: 'View By city as table' });
+    expect(screen.getByRole('button', { name: 'View Share as table' })).toBeTruthy();
+    fireEvent.click(button);
+    expect(button.textContent).toBe('View By city as chart');
+    expect(button.getAttribute('aria-pressed')).toBeNull();
+  });
+
+  it('draws the largest groups when there are more than the limit, ties by name', async () => {
+    const files = [new NodeFile(['team,paid\nzed,1\nyan,5\nbo,9\nal,9\nmax,100\n'], 't.csv') as unknown as File];
+    const Teams = () => {
+      const data = useDataSource(files, { create: createInlineSource, columns: { paid: 'integer' } });
+      return <BarChart data={data} label="Paid" groupBy="team" measures={[{ column: 'paid', fn: 'sum' }]} limit={3} />;
+    };
+    render(<Teams />);
+    fireEvent.click(await screen.findByRole('button', { name: 'View Paid as table' }));
+    expect((await screen.findAllByRole('rowheader')).map((cell) => cell.textContent)).toEqual(['max', 'al', 'bo']);
   });
 });

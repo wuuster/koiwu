@@ -16,3 +16,11 @@ export function Stopwatch() {
   return <button onClick={running.toggle}>{seconds}s</button>;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useInterval(callback: () => void, delay: number | null): void
+```

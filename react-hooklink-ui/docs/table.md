@@ -55,7 +55,7 @@ The height of a scrolling table is the CSS variable `--hl-table-height` (28rem b
 Pressing a column heading sorts by it, again reverses it, and Shift with the press adds a second sort. A heading
 says its state with `aria-sort`. The **Filters** button shows a filter under each heading, with the operators that
 fit the column's type (a number is "at least" or "between", a boolean is "is true"). The search box looks in every
-column. Typing waits a moment before it asks the engine, so each key is not a query.
+column. Typing waits `searchDelay` milliseconds (50) before it asks the engine, and a query that has been overtaken is cancelled. Name `searchColumns` for the fastest search of a large file.
 
 Three settings of the view state change this. Give them to `useDataViewState`, or as `initialState` when the table
 keeps its own:
@@ -186,3 +186,172 @@ that is read with the usual table commands.
 One polite message, half a second after changes stop: "Sorted by amount, ascending. 1,240,000 rows", or "42 of
 1,240,000 rows" after a filter. Reading a big file says so at the start and halfway, and the row count when it is
 done, not at every step. Page changes, edits, undo, choosing rows and copying each say so once.
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function ColumnFilter({ column, header, filter, onChange, labels, className, classNames }: ColumnFilterProps): react.JSX.Element
+
+function DataFilters({ data, state, columns, label, labels, className, classNames }: DataFiltersProps): react.JSX.Element
+
+function DataTable({ searchDelay, data, label, state: given, initialState, columns: configs, columnState, defaultColumnState, onColumnStateChange, mode, pageSizes, rowHeight, editable, selectable, toolbar, exportName, labels, emptyState, className, classNames, }: DataTableProps): react.JSX.Element
+
+const operatorsFor: (type: Column["type"]) => readonly Operator[]
+
+interface ColumnFilterProps {
+    column: Column;
+    /** The name of the column in the page's words. Default: its header. */
+    header?: string;
+    /** The filter now in force on this column, if any. */
+    filter: Filter | undefined;
+    /** Called, after a short pause in typing, with the filter, or with null when there is none. */
+    onChange: (filter: Omit<Filter, 'column'> | null) => void;
+    labels?: Partial<TableLabels>;
+    className?: string;
+    classNames?: ClassNames<ColumnFilterPart>;
+}
+
+interface DataFiltersProps {
+    data: UseDataSource;
+    /** The same state the table uses. */
+    state: Pick<UseDataViewState, 'filters' | 'setColumnFilter' | 'setFilters'>;
+    /** Keys of the columns to offer. Default: all. */
+    columns?: string[];
+    /** The group's name. Default: "Filters". */
+    label?: string;
+    labels?: Partial<TableLabels>;
+    className?: string;
+    classNames?: ClassNames<DataFiltersPart>;
+}
+
+interface DataTableProps {
+    /** The data from `useDataSource`. */
+    data: UseDataSource;
+    /** The table's name, read aloud and shown to nobody: "Orders". */
+    label: string;
+    /** The view's state from `useDataViewState`, when something else on the page shares it (filters, a chart). Leave it out and the table keeps its own. */
+    state?: UseDataViewState;
+    /** The starting page size, sort, filters and search, when the table keeps its own state. */
+    initialState?: DataViewStateOptions;
+    /** Settings by column key. */
+    columns?: Record<string, ColumnConfig>;
+    /** Which columns are hidden, how wide, and which are pinned, when you save them. */
+    columnState?: ColumnState;
+    defaultColumnState?: ColumnState;
+    onColumnStateChange?: (state: ColumnState) => void;
+    /** `'pages'` shows one page at a time (default). `'scroll'` scrolls through all the rows, drawing only those in view. */
+    mode?: 'pages' | 'scroll';
+    /** The page sizes to offer. Default 25, 50, 100, 200. */
+    pageSizes?: number[];
+    /** Height of a row in pixels. Rows do not wrap, so every row has this height. Default 40. */
+    rowHeight?: number;
+    /** Cells can be edited. Turns the table into a grid with arrow keys. */
+    editable?: boolean;
+    /** A column of check boxes to choose rows. */
+    selectable?: boolean;
+    /** Which parts of the toolbar to show. All by default. */
+    toolbar?: boolean | {
+        search?: boolean;
+        filters?: boolean;
+        columns?: boolean;
+        export?: boolean;
+    };
+    /** Milliseconds the search box waits after a key before it asks the engine. Default 50. */
+    searchDelay?: number;
+    /** The file name of an export. Default: "export.csv". */
+    exportName?: string;
+    labels?: Partial<TableLabels>;
+    /** What to show when there are no rows, in place of the built-in words and "Clear filters" button. Return `null` to show nothing. */
+    emptyState?: (state: {
+        filtered: boolean;
+        clearFilters: () => void;
+    }) => ReactNode;
+    className?: string;
+    classNames?: ClassNames<DataTablePart>;
+}
+
+interface TableLabels {
+    search: string;
+    filters: string;
+    hideFilters: string;
+    columns: string;
+    undo: string;
+    redo: string;
+    exportCsv: string;
+    noFile: string;
+    /** Shown while the file is read, with how far along it is from 0 to 100. */
+    reading: (percent: number) => string;
+    partial: string;
+    incomplete: (left: number) => string;
+    empty: string;
+    noMatches: string;
+    clearFilters: string;
+    rowCount: (shown: number, total: number) => string;
+    /** The count of the rows chosen. */
+    selected: (count: number) => string;
+    selectPage: string;
+    selectRow: (row: number) => string;
+    selectAll: (total: number) => string;
+    clearSelection: string;
+    copy: string;
+    copied: (rows: number) => string;
+    sortBy: (header: string) => string;
+    sortedBy: (header: string, direction: 'ascending' | 'descending') => string;
+    resize: (header: string) => string;
+    narrower: string;
+    wider: string;
+    show: string;
+    pin: string;
+    rowsPerPage: string;
+    page: (page: number, count: number) => string;
+    edited: string;
+    edit: (header: string) => string;
+    cantEdit: string;
+    filterOperator: (header: string) => string;
+    filterValue: (header: string) => string;
+    filterValueTo: (header: string) => string;
+    clearFilter: (header: string) => string;
+    /** What is said after a pause when the rows shown change: the count and the order. */
+    settled: (total: number, rows: number, sort: string) => string;
+    error: string;
+    loadingRows: string;
+}
+
+type ClassNames<Part extends string> = Partial<Record<Part, string>>
+
+type ColumnFilterPart = 'root' | 'operator' | 'value' | 'clear'
+
+type DataFiltersPart = 'root' | 'legend' | 'item' | 'label'
+
+interface ColumnConfig {
+    /** The heading. Default: the header in the file. */
+    header?: string;
+    /** Width in pixels when the person has not changed it. */
+    width?: number;
+    align?: 'start' | 'end' | 'center';
+    /** Whether the cells can be edited. Default: what the table says. */
+    editable?: boolean;
+    /** An extra check on an edit, after the check for the column's type. Return the message to show, or nothing. */
+    validate?: (value: string, row: DataRow) => string | undefined;
+    /** Shows a cell as something other than its text, such as a formatted amount. Editing still works on the text. */
+    render?: (text: string, row: DataRow) => ReactNode;
+    sortable?: boolean;
+    filterable?: boolean;
+    /** Hidden until the person shows it, unless the saved state says otherwise. */
+    hidden?: boolean;
+    pinned?: boolean;
+}
+
+interface ColumnState {
+    /** Keys of the columns that are hidden. */
+    hidden?: string[];
+    /** Widths in pixels, by key. */
+    widths?: Record<string, number>;
+    /** Keys of the columns kept at the start while the rest scroll sideways. */
+    pinned?: string[];
+}
+
+type DataTablePart = 'root' | 'toolbar' | 'search' | 'button' | 'count' | 'selection' | 'notice' | 'scroller' | 'table' | 'head' | 'headerCell' | 'sort' | 'row' | 'cell' | 'footer' | 'empty'
+```

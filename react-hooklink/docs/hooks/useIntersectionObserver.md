@@ -14,3 +14,22 @@ export function LazyChart() {
   return <div ref={ref}>{isIntersecting ? 'Chart' : 'Waiting'}</div>;
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useIntersectionObserver<T extends Element = HTMLElement>(options?: IntersectionOptions): {
+    ref: (node: T | null) => void;
+    isIntersecting: boolean;
+    entry: IntersectionObserverEntry | undefined;
+}
+
+interface IntersectionOptions {
+    /** The scrolling box to measure against. The screen by default. */
+    root?: Element | Document | null;
+    rootMargin?: string;
+    threshold?: number | number[];
+}
+```

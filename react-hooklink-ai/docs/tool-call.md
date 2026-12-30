@@ -23,3 +23,43 @@ export function EmailStep({ call, approve, deny }: { call: ToolCallData; approve
 - A change of state is announced once, and an error is shown with `role="alert"`.
 - Inputs are shown as text, never as markup.
 - On the server it renders from the state you give it.
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function ToolCall<T extends ToolCallData = ToolCallData>({ call, describe, onApprove, onDeny, labels, className, children }: ToolCallProps<T>): react.JSX.Element
+
+interface ToolCallData {
+    /** Tells one call from the next when their names and inputs are the same. */
+    id?: string;
+    name: string;
+    input?: unknown;
+    state: ToolCallState;
+    output?: unknown;
+    /** Shown when `state` is `'error'`. */
+    error?: string;
+}
+
+interface ToolCallProps<T extends ToolCallData = ToolCallData> {
+    call: T;
+    /** A short sentence for what the call does, used as its title and in the buttons' names. The tool's name by default. */
+    describe?: (call: T) => string;
+    /** Runs the call. Without it there is no Approve button. */
+    onApprove?: () => void;
+    onDeny?: (reason?: string) => void;
+    labels?: Partial<ToolCallLabels>;
+    className?: string;
+    /** Shown after the inputs, such as your own view of the output. */
+    children?: ReactNode;
+}
+
+type ToolCallState = 'input-streaming' | 'awaiting-approval' | 'running' | 'done' | 'error' | 'denied'
+
+interface ToolCallLabels {
+    approve: string;
+    deny: string;
+    states: Record<ToolCallState, string>;
+}
+```

@@ -511,9 +511,9 @@ describe('useDataViewState', async () => {
 describe('useDataViewState settings', () => {
   const setup = (options: Parameters<typeof useDataViewState>[0]) => renderHook(() => useDataViewState(options));
 
-  it('puts the searched columns in the query with the search, and not without one', () => {
+  it('puts the searched columns in the query, before and with a search', () => {
     const { result } = setup({ searchColumns: ['name'] });
-    expect(result.current.query).toEqual({});
+    expect(result.current.query).toEqual({ searchColumns: ['name'] });
     act(() => result.current.setSearch('a'));
     expect(result.current.query).toEqual({ search: 'a', searchColumns: ['name'] });
   });

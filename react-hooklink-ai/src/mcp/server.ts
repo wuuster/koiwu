@@ -14,6 +14,10 @@ interface Message {
 
 const failure = (id: Message['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
+const INSTRUCTIONS =
+  'Docs for the installed Hooklink version. Before reading files in node_modules: get_signature for exact props and options, ' +
+  'get_page for usage, search_docs for how pieces fit, check_snippet for known traps. Skip what you already know.';
+
 /** The reply to one line, or null when none is due, as for a notification. */
 export function handle(line: string, root: string, version: string, load?: typeof loadPages): object | null {
   let message: Message;
@@ -40,6 +44,7 @@ export function handle(line: string, root: string, version: string, load?: typeo
         protocolVersion: typeof asked === 'string' && VERSIONS.includes(asked) ? asked : VERSIONS[0],
         capabilities: { tools: {} },
         serverInfo: { name: 'hooklink', version },
+        instructions: INSTRUCTIONS,
       });
     }
     case 'ping':

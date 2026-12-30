@@ -71,11 +71,13 @@ console.log(`\nAn unused import adds ${Object.values(sizes).reduce((sum, size) =
 // holds exactly the rows it counts). The worker went from 24 KB to 25 KB for that, the engine in the page by half a KB.
 // The two decimal scale fixes after 0.2.0 (issues 8 and 9) put the engine in the page 29 bytes over, so it has 0.25 KB more.
 // Named search columns and the line numbers of rejected CSV records took the worker to 25.2 KB and the engine in the page to 24.8 KB.
+// Keeping the named search columns' text, so that a search does not read the file again, took them to 25.6 and 25.2 KB.
+// Choosing which groups a limit keeps, and narrowing a search that only grew, took them to 26.0 and 25.6 KB.
 const budget = {
-  worker: 25.25 * 1024,
+  worker: 26.1 * 1024,
   index: 3.5 * 1024,
   react: 6.2 * 1024,
-  engine: 25 * 1024,
+  engine: 25.6 * 1024,
 };
 
 const problems = [];

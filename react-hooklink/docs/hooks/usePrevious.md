@@ -18,3 +18,11 @@ export function Price({ amount }: { amount: number }) {
   );
 }
 ```
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function usePrevious<T>(value: T): T | undefined
+```

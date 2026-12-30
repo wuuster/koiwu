@@ -55,3 +55,63 @@ export function AskPayments({ file }: { file: File }) {
 - Counts, and sums of `integer` and `decimal` columns, are exact, and a mean is rounded. A `number` column is floating point, where 0.1 + 0.2 gives 0.30000000000000004: declare money as `decimal`.
 - `answer.missing` and `answer.invalid` count the cells left out of the figures; `answer.truncated` says the list or the data was cut short. Show them when they are not zero.
 - A new question cancels the one before. Nothing is asked during render.
+
+## Signatures
+
+Every prop, option and return value of what is on this page, from `spec.json`.
+
+```ts
+function useDataAnswer(data: DataSource | {
+    source: DataSource | null;
+} | null | undefined, { model, maxGroups }: DataAnswerOptions): UseDataAnswer
+
+interface DataAnswerOptions {
+    /** Your model call. Return the tool's input, or `null` if the model did not call it. */
+    model: (request: DataAnswerRequest) => Promise<unknown>;
+    /** The most groups an answer lists. */
+    maxGroups?: number;
+}
+
+interface UseDataAnswer {
+    ask: (question: string) => Promise<void>;
+    reset: () => void;
+    status: 'idle' | 'asking' | 'done' | 'error';
+    /** The checked query, to show the person what was computed. */
+    query: DataQuery | null;
+    answer: DataAnswer | null;
+    error: Error | null;
+}
+
+interface DataAnswerRequest {
+    /** Offer this tool to your model, and return the input it calls it with. */
+    tool: DataQueryTool;
+    question: string;
+    signal: AbortSignal;
+}
+
+interface DataQuery {
+    filter?: Array<{
+        column: string;
+        op: FilterOp;
+        value?: string;
+        value2?: string;
+        values?: string[];
+    }>;
+    groupBy?: string;
+    sum?: string;
+    mean?: string;
+    min?: string;
+    max?: string;
+}
+
+interface DataAnswer {
+    rows: DataAnswerRow[];
+    /** Cells that are empty, or not valid for their column, among the rows matched: they are in no figure. */
+    missing: number;
+    invalid: number;
+    /** True when there were more groups than are listed, or the data itself was cut short. */
+    truncated: boolean;
+    /** The data's revision these figures are of: it changes when the data is edited. */
+    revision: number;
+}
+```

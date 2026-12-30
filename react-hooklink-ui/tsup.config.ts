@@ -8,5 +8,5 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   // These are components: a Next.js server must treat them as client code.
-  banner: { js: '"use client";' },
+  onSuccess: 'node scripts/use-client.mjs',
 });

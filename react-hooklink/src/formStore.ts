@@ -250,7 +250,10 @@ export function createFormStore<Values extends object>(initialValues: Values) {
   function afterChange(path: string, id: string) {
     const { validateOn } = config;
     // this check is the one a field that was just left is still waiting for
-    if (validateOn === 'change' || (validateOn === 'blur' && errors.has(id))) (leaving.delete(id), void validateField(path));
+    if (validateOn === 'change' || (validateOn === 'blur' && errors.has(id))) {
+      leaving.delete(id);
+      void validateField(path);
+    }
     else if (validateOn === 'submit' && errors.has(id)) setError(id, undefined);
   }
 
