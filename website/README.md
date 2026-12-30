@@ -74,6 +74,12 @@ Every hook has its own address (`/useDebounce/`), and `npm run build` draws each
 - **Old links:** `/#useDebounce` still works and moves to `/useDebounce/`.
 - **Credit and contact:** the About section on the home page names the developer and shows an email link. The address is put together in the browser, so it is in none of the generated pages (the build checks this). Without JavaScript the link goes to koiwu.com. The pages' search data names the developer and title, and the address is not in it.
 
+## Ecosystem
+
+Edit `src/ecosystem.ts` to update the featured links on the homepage, the directory and its Markdown export. Use a stable package URL and check that it opens the right scoped package. Only the directory itself belongs in the sitemap. Run `npm run smoke` after building to check the links against the static exports and try every package with the keyboard.
+
+The images in `public/marks` identify link destinations. Use a vector or a high-resolution icon, or leave out `logo` for a text link. The npm, GitHub, MCP, Claude Code, Socket and UNPKG shapes come from [Simple Icons 16.42.0](https://github.com/simple-icons/simple-icons/tree/16.42.0) (CC0). The other marks come from [Yarn](https://github.com/yarnpkg/assets), [React Library Hub](https://reactlibraryhub.vercel.app/favicon.svg), [npmx](https://github.com/npmx-dev/npmx.dev/blob/main/public/favicon.svg), [jsDelivr](https://www.jsdelivr.com/icons/favicon.svg), [Context7](https://context7.com/) (the square symbol), [Tashan](https://tashan.sh/assets/favicon.svg), [findMCP](https://findmcp.dev/favicon.svg), [MCP Central](https://mcpcentral.io/apple-touch-icon.png), [Snyk](https://snyk.io/favicon.png), [npmgraph](https://npmgraph.js.org/), [Package Phobia](https://github.com/styfle/packagephobia/blob/main/public/apple-touch-icon.png) and [Koiwu](https://koiwu.com/favicon.svg).
+
 ## Analytics
 
 Google Analytics 4 is loaded by `src/analytics.ts`, only on the published address, so local runs and previews are not counted. It is skipped for browsers that send Do Not Track or Global Privacy Control, and Google signals and ad personalisation are off. Clear `MEASUREMENT_ID` to switch it off. Moving between hooks is counted through "Page changes based on browser history events" under Enhanced measurement, which is on by default.
@@ -92,7 +98,7 @@ An answer is a model's words, so `askText.tsx` draws only paragraphs, lists, bol
 
 ## Template checks
 
-The build validates the four page layouts and section links. Run `npm run templates` from this directory after building. It exercises ten pages across five viewport, theme and text-size combinations. The browser loads local files only.
+The build validates the four page layouts and section links. Run `npm run templates` from this directory after building. It exercises eleven pages across five viewport, theme and text-size combinations. The browser loads local files only.
 
 For a visual review, save a copy of the approved dist outside the repository before rebuilding. Run both commands from this directory with distinct output folders.
 

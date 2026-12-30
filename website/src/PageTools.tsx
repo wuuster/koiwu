@@ -18,6 +18,7 @@ function sourceOf(route: Route) {
   if (isHookName(route)) return 'website/src/hookNotes.ts';
   if (isComponentName(route)) return 'website/src/components.ts';
   if (route === 'changelog') return 'website/src/changelog.ts';
+  if (route === 'ecosystem') return 'website/src/ecosystem.ts';
   if (Object.hasOwn(learn, route)) return 'website/src/learn.ts';
   if (Object.hasOwn(newGuides, route)) return 'website/src/newGuides.ts';
   if ((toolGuideNames as string[]).includes(route)) return 'website/src/toolGuides.ts';

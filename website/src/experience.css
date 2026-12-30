@@ -12,14 +12,14 @@ aside nav[hidden]{display:none}
 #hooks nav[data-package] h2{color:var(--tab)}
 .package-tabs button[data-package]{color:var(--tab)}
 .package-tabs button[data-package][aria-pressed=true]{background:color-mix(in srgb,var(--tab) 14%,transparent);box-shadow:inset 0 0 0 1.5px var(--tab);font-weight:800}
-#hooks [data-package=Core]{--tab:#ff4fa3}
-#hooks [data-package=AI]{--tab:#5ce6bb}
-#hooks [data-package=Data]{--tab:#5aaeff}
-#hooks [data-package=UI]{--tab:#ff9b80}
-:root[data-hl-theme=light] #hooks [data-package=Core]{--tab:#b01262}
-:root[data-hl-theme=light] #hooks [data-package=AI]{--tab:#0a6150}
-:root[data-hl-theme=light] #hooks [data-package=Data]{--tab:#175998}
-:root[data-hl-theme=light] #hooks [data-package=UI]{--tab:#9a4a12}
+:is(#hooks, .package-choices) [data-package=Core]{--tab:#ff4fa3}
+:is(#hooks, .package-choices) [data-package=AI]{--tab:#5ce6bb}
+:is(#hooks, .package-choices) [data-package=Data]{--tab:#5aaeff}
+:is(#hooks, .package-choices) [data-package=UI]{--tab:#ff9b80}
+:root[data-hl-theme=light] :is(#hooks, .package-choices) [data-package=Core]{--tab:#b01262}
+:root[data-hl-theme=light] :is(#hooks, .package-choices) [data-package=AI]{--tab:#0a6150}
+:root[data-hl-theme=light] :is(#hooks, .package-choices) [data-package=Data]{--tab:#175998}
+:root[data-hl-theme=light] :is(#hooks, .package-choices) [data-package=UI]{--tab:#9a4a12}
 .guide-list{margin-top:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .guide-list h2{margin-top:12px}
 .guide-list a{font:500 var(--text-small)/1.5 var(--sans);color:var(--text)}
@@ -249,3 +249,127 @@ header .brand sup{color:var(--gold);border:0;background:none;padding:0}
 .ask-note a{color:var(--violet)}
 .palette .ask-instead{padding-top:0}
 @media(max-width:460px){header .ask-button{padding:0 8px;border:0;gap:4px}}
+
+/* Shared directory and featured destinations */
+.resource-mark {
+  width: var(--space-8);
+  height: var(--space-8);
+  object-fit: contain;
+  flex: none;
+}
+:root:not([data-hl-theme=light]) .resource-mark:is([src$="/github.svg"], [src$="/context7.svg"], [src$="/mcp.svg"], [src$="/unpkg.svg"]) {
+  filter: invert(1);
+}
+.featured-links {
+  container-type: inline-size;
+  margin: var(--space-8) auto 0;
+  padding-block: var(--space-4);
+  border-block: 1px solid var(--line);
+  font-size: var(--text-small);
+  line-height: var(--leading-ui);
+  text-align: left;
+}
+.featured-links > div, .featured-links a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.featured-links strong { color: var(--secondary); }
+.featured-links a {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  text-decoration: none;
+  font-weight: 600;
+}
+.featured-links a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.featured-sites { margin-top: var(--space-2); }
+.featured-sites a { color: var(--ink); font-size: var(--text-body); padding-block: var(--space-2); }
+.featured-sites .resource-mark { width: var(--space-6); height: var(--space-6); }
+@container (max-width: 46rem) {
+  .featured-links .featured-sites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 32rem) {
+  .featured-links .featured-sites { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 16rem) {
+  .featured-links .featured-sites { grid-template-columns: 1fr; }
+}
+
+.package-choices {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  margin: var(--space-4) 0 0;
+  border: 0;
+}
+.package-choices label {
+  flex: 1 0 4rem;
+  white-space: nowrap;
+  text-align: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--space-2);
+  background: var(--panel);
+  color: var(--tab, var(--violet));
+  cursor: pointer;
+  font-weight: 600;
+}
+@container (max-width: 32rem) {
+  .package-choices label { flex-basis: calc(25% - var(--space-2)); }
+}
+@container (max-width: 17rem) {
+  .package-choices label { flex-basis: calc(50% - var(--space-2)); }
+}
+.package-choices label:hover, .package-choices input:checked + label {
+  background: color-mix(in srgb, currentColor 12%, var(--panel));
+  border-color: currentColor;
+}
+.package-choices input:checked + label { box-shadow: inset 0 0 0 1px currentColor; }
+.package-choices input:focus-visible + label { outline: 3px solid var(--violet); outline-offset: 3px; }
+.package-links { display: none; order: 1; flex: 0 0 100%; min-width: 0; }
+.package-choices input:checked + label + .package-links { display: block; }
+.package-links > code { display: block; margin-block: var(--space-2) var(--space-4); overflow-wrap: anywhere; color: var(--secondary); }
+.prose .resource-list {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-3);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.prose .resource-list li { display: block; margin: 0; max-width: none; }
+.resource-list a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: var(--space-4);
+  align-content: center;
+  align-items: center;
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--space-3);
+  color: var(--secondary);
+  background: var(--panel);
+  text-decoration: none;
+  font-size: var(--text-small);
+  line-height: var(--leading-ui);
+  overflow-wrap: anywhere;
+}
+.resource-list .resource-mark { grid-area: 1 / 1 / 3 / 2; }
+.resource-list strong, .resource-list span { grid-column: 1 / 3; }
+.resource-list .resource-mark ~ :is(strong, span) { grid-column-start: 2; }
+.resource-list strong { color: var(--ink); font-size: var(--text-lead); }
+.resource-list svg { grid-area: 1 / 3 / 3 / 4; color: var(--muted); }
+@container (max-width: 20rem) {
+  .resource-list a { padding: var(--space-3); gap: var(--space-2); }
+  .resource-list .resource-mark, .resource-list svg { grid-row-end: 2; }
+  .resource-list a span, .resource-list .resource-mark ~ span { grid-column: 1 / -1; }
+}
+.resource-list a:hover, .resource-list a:focus-visible { background: var(--panel-head); border-color: var(--rule); }
+.resource-list a:hover :is(strong, svg), .resource-list a:focus-visible :is(strong, svg) { color: var(--violet); }

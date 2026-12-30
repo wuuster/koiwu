@@ -5,6 +5,7 @@ import total from '../.generated/size.json';
 import aiSizes from '../.generated/ai-sizes.json';
 import { Edit } from './ExampleTools';
 import { Explore } from './Explore';
+import { Directory, PackageDirectory } from './Directory';
 import { Copy } from './Controls';
 import { isHookName } from './catalog';
 import { LiveExample } from './LiveExample';
@@ -47,6 +48,10 @@ function Blocks({ blocks }: { blocks: Block[] }) {
         return <p key={i}><Inline text={block.text} /></p>;
       case 'h':
         return <h2 key={i} id={'section-' + i}>{block.text}</h2>;
+      case 'directory':
+        return <Directory key={i} resources={block.resources} />;
+      case 'package-directory':
+        return <PackageDirectory key={i} packages={block.packages} />;
       case 'links':
         return <p key={i} className="related">{block.pages.map((page) => <Link key={page} to={page}>{isGuideName(page) ? guides[page].title : page}</Link>)}</p>;
       case 'list':

@@ -11,7 +11,7 @@ import { NPM_URL, REPOSITORY, type Route } from './seo';
 const sections = ['Core', 'AI', 'Data', 'UI'] as const;
 type Section = typeof sections[number];
 const topics: Record<Section, GuideName[]> = {
-  Core: ['getting-started', 'recipes', 'debounce-search-input', 'validate-form-zod', 'compare', 'vs-react-hook-form', 'nextjs', 'react-native', 'benchmarks', 'agent-evals', 'inspector', 'contribute'],
+  Core: ['getting-started', 'recipes', 'debounce-search-input', 'validate-form-zod', 'compare', 'vs-react-hook-form', 'nextjs', 'react-native', 'benchmarks', 'agent-evals', 'inspector', 'ecosystem', 'contribute'],
   UI: ['components', 'data-table', 'charts', 'dashboard'],
   Data: ['data-engine', 'open-large-csv', 'vs-tanstack-table'],
   AI: ['ai'],

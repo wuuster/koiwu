@@ -5,6 +5,8 @@ import { resolve, sep } from 'node:path';
 import { chromium, expect } from '@playwright/test';
 
 const dist = resolve('dist');
+const site = JSON.parse(readFileSync('site.json', 'utf8')).url;
+const markdown = name => readFileSync(resolve(dist, name + '.md'), 'utf8');
 const released = JSON.parse(readFileSync('released.json', 'utf8'));
 const versions = {
   '@koiwu/react-hooklink': released['react-hooklink'],
@@ -32,9 +34,49 @@ try {
   await expect(page).toHaveTitle(new RegExp(`Hooklink ${core.split('.').slice(0, 2).join('\\.')}`));
   console.log('PASS: homepage version matches installed packages');
 
+  const featured = page.getByRole('navigation', { name: 'Find Hooklink on' });
+  const featuredUrls = await featured.locator('a[href^="https:"]').evaluateAll(links => links.map(link => link.href));
+  assert.equal(featuredUrls.length, 6);
+  await expect(page.locator('footer').getByRole('link', { name: 'Ecosystem' })).toHaveAttribute('href', '/ecosystem/');
+  await featured.getByRole('link', { name: 'Explore the ecosystem' }).click();
+  await expect(page).toHaveURL('http://docs.test/ecosystem/');
+  await expect(page.locator('h1')).toHaveText('Ecosystem');
+  await expect(page).toHaveTitle(/^Hooklink Ecosystem/);
+  const sitemap = readFileSync(resolve(dist, 'sitemap.xml'), 'utf8');
+  assert.ok(sitemap.includes('<loc>' + site + 'ecosystem/</loc>'));
+  const directory = page.locator('#details');
+  const destinations = await directory.locator('a').evaluateAll(links => links.map(link => link.href));
+  assert.equal(new Set(destinations).size, destinations.length);
+  for (const url of featuredUrls) assert.ok(destinations.includes(url), url);
+  const directoryMarkdown = markdown('ecosystem');
+  const html = readFileSync(resolve(dist, 'ecosystem/index.html'), 'utf8');
+  for (const url of destinations) {
+    assert.equal(new URL(url).protocol, 'https:');
+    assert.notEqual(new URL(url).hostname, new URL(site).hostname);
+    assert.ok(!sitemap.includes(url), url);
+    assert.ok(directoryMarkdown.includes('](' + url + ')') && html.includes('href="' + url + '"'), url);
+  }
+  const choices = directory.getByRole('radio');
+  await expect(choices).toHaveCount(Object.keys(released).length);
+  await choices.first().focus();
+  for (const radio of await choices.all()) {
+    await expect(radio).toBeChecked();
+    const pkg = await radio.inputValue();
+    assert.ok(Object.hasOwn(released, pkg.slice('@koiwu/'.length)));
+    const links = directory.locator('.package-links:visible');
+    await expect(links.locator('code')).toHaveText(pkg);
+    await expect(links.locator('a[href^="https://www.npmjs.com/"]')).toHaveAttribute('href', 'https://www.npmjs.com/package/' + pkg);
+    await expect(links.locator('a[href^="https://reactlibraryhub.vercel.app/"]')).toHaveAttribute('href',
+      'https://reactlibraryhub.vercel.app/library/' + pkg.slice(1).replace('/', '~'));
+    await page.keyboard.press('ArrowRight');
+  }
+  await expect(choices.first()).toBeChecked();
+  await expect.poll(() => directory.locator('img').evaluateAll(images => images.every(img => img.naturalWidth > 0))).toBe(true);
+  console.log('PASS: ecosystem links, images, keyboard package selection and static exports');
+
   for (const [route, source] of [
     ['getting-started', 'learn.ts'], ['validate-form-zod', 'newGuides.ts'],
-    ['components', 'guides.ts'], ['changelog', 'changelog.ts'],
+    ['components', 'guides.ts'], ['changelog', 'changelog.ts'], ['ecosystem', 'ecosystem.ts'],
   ]) {
     await open(route + '/');
     await expect(page.getByRole('link', { name: 'Edit on GitHub', exact: true }))
@@ -107,7 +149,6 @@ try {
   for (const [name, version] of Object.entries(versions)) assert.equal(deps[name], version);
   console.log('PASS: worker-backed table preview and matching exported dependencies');
 
-  const markdown = name => readFileSync(resolve(dist, name + '.md'), 'utf8');
   for (const name of ['DataTable', 'BarChart']) {
     assert.ok(markdown(name).includes("import '@koiwu/react-hooklink-ui/forms.css';"));
     assert.ok(markdown(name).includes("import '@koiwu/react-hooklink-ui/table.css';"));

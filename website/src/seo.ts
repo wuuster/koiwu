@@ -324,6 +324,7 @@ const kind = (name: string) => name === 'FormPathError' ? 'class' : name.startsW
 
 /** Which package a page belongs to. It names the page's title and picks its version and llms file. */
 export function packageOf(route: Route): 'core' | 'ui' | 'data' | 'ai' | '' {
+  if (route === 'ecosystem') return '';
   if ((aiGuideNames as string[]).includes(route)) return 'ai';
   if (isComponentName(route)) return packageOfEntry(componentDocs[route].entry);
   if (route === 'data-engine' || route === 'open-large-csv') return 'data';
@@ -331,7 +332,7 @@ export function packageOf(route: Route): 'core' | 'ui' | 'data' | 'ai' | '' {
   return route ? 'core' : '';
 }
 
-const PACKAGE_NAMES = { core: 'Core', ui: 'UI', data: 'Data', ai: 'AI', '': 'Core' } as const;
+const PACKAGE_NAMES = { core: 'Core', ui: 'UI', data: 'Data', ai: 'AI' } as const;
 
 /** What a page is called and said to do, before it is shaped for search. */
 function source(route: Exclude<Route, '' | '404'>): { name: string; does: string; heading: string; description: string; facts: Facts } {
@@ -361,8 +362,9 @@ export function metaFor(route: Route) {
   if (route === '') return home;
   if (route === '404') return missing;
   const page = source(route);
+  const pkg = packageOf(route);
   return {
-    title: pageTitle(page.name, page.does, PACKAGE_NAMES[packageOf(route)]),
+    title: pkg ? pageTitle(page.name, page.does, PACKAGE_NAMES[pkg]) : `${SITE_NAME} ${page.name} | ${page.does}`,
     description: pageDescription(page.description, page.facts),
   };
 }
@@ -412,6 +414,7 @@ function structuredData(route: Route): object[] {
   if (route === '404') return [];
 
   const { title, description } = metaFor(route);
+  const pkg = packageOf(route);
   const entry = isComponentName(route) ? componentDocs[route].entry : undefined;
   const parent = entry && ({ forms: 'components', table: 'data-table', charts: 'charts', data: 'data-engine', ai: 'ai', aiHooks: 'ai', aiData: 'ai' } as const)[entry];
   const crumb = (position: number, name: string, page: Route) => ({
@@ -428,7 +431,7 @@ function structuredData(route: Route): object[] {
       image: shareImageFor(route),
       ...(updatedOn(route) ? { dateModified: updatedOn(route) } : {}),
       // The version of the package this page belongs to, from that package's package.json.
-      version: packageVersions[packageOf(route) || 'core'],
+      ...(pkg ? { version: packageVersions[pkg] } : {}),
       inLanguage: 'en',
       about: entry
         ? { '@type': 'SoftwareSourceCode', name: PACKAGE + '-' + packageOfEntry(entry), programmingLanguage: 'TypeScript' }
