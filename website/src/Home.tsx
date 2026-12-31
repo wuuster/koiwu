@@ -26,10 +26,10 @@ function NewIn() {
       </svg><span>{releaseLine}</span></div>
       <div>
         <p className="eyebrow-small">Version {version}</p>
-        <h2 id="new-in">Set it up. Check it. Ship it.</h2>
+        <h2 id="new-in">Shorter docs. Faster search.</h2>
         <p>
-          <code>hooklink-init</code> connects your coding agents to the docs, <code>hooklink-check</code> tests your code before you ship,
-          and 13 lint rules catch mistakes as they are written. The hooks and components keep their APIs.
+          A short <code>docs/api.md</code> in each package gives coding agents every export, the docs server answers in fewer words,
+          and repeat searches in large files are much faster. The hooks, components and tools you use stay in place.
         </p>
         <p className="new-links">
           <Link to="whats-new">What’s new</Link>
