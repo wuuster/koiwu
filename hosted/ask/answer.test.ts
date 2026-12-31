@@ -536,7 +536,8 @@ describe('which pages were read', () => {
       { ...PAGES[1]!, text: '# useInterval\n\nA debounced search box on a timer.' },
     ];
     const find = { job: 'debounced search box' };
-    expect(lookUp('find_hook', find, pages).found.map((page) => page.name)).toEqual(['useDebounce', 'useInterval']);
+    // the second match is only named, so it does not count as read
+    expect(lookUp('find_hook', find, pages).found.map((page) => page.name)).toEqual(['useDebounce']);
     const cut = lookUp('find_hook', find, pages, 50_000);
     expect(cut.text).toContain(url('useInterval'));
     expect(cut.text).not.toContain('on a timer');
@@ -548,18 +549,19 @@ describe('which pages were read', () => {
   });
 
   it('counts a page by its words and not by the line with its address, wherever the cut falls', () => {
-    const pages = [PAGES[0]!, { ...PAGES[1]!, text: `# useInterval\n\n${'Debounce on a timer, over and over.\n'.repeat(60)}` }];
+    const pages = [{ ...PAGES[0]!, text: `# useDebounce\n\n${'Debounce on a timer, over and over.\n'.repeat(60)}` }, { ...PAGES[1]!, text: '# useInterval\n\nDebounce on a timer.' }];
     const whole = lookUp('find_hook', { job: 'debounce' }, pages);
-    expect(whole.found).toHaveLength(2);
+    expect(whole.found.map((page) => page.name)).toEqual(['useDebounce']);
+    expect(whole.text).toContain(`Also: ${url('useInterval')}`);
     const seen = new Set<number>();
     for (let room = 0; room <= whole.text.length + 200; room += 7) {
       const { text, found } = lookUp('find_hook', { job: 'debounce' }, pages, room);
       expect(Buffer.byteLength(JSON.stringify(text))).toBeLessThanOrEqual(Math.max(room, 2));
       seen.add(found.length);
-      expect(found.some((page) => page.name === 'useInterval')).toBe((text.match(/over and over/g) ?? []).length >= 12);
-      expect(text.includes(`## useInterval (`)).toBe(found.some((page) => page.name === 'useInterval'));
+      expect(found.length === 1).toBe((text.match(/over and over/g) ?? []).length >= 12);
+      expect(text.includes('## useDebounce (')).toBe(found.length === 1);
     }
-    expect([...seen].sort()).toEqual([0, 1, 2]);
+    expect([...seen].sort()).toEqual([0, 1]);
   });
 
   it('takes out a link that was copied from a page, when it leads to one that was not read', async () => {
