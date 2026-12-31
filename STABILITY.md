@@ -27,7 +27,7 @@ doesn't break these, except where [an export has to go sooner](#when-an-export-h
   new rule joins it as a warning, and becomes an error only in a major. So code that passes `hooklink check` keeps
   passing it after a minor update. The `strict` preset and `--strict` are the opt-in to be told everything, and may
   report more in any release.
-- **The MCP tools.** The names and inputs of `find_hook`, `get_page`, `search_docs` and `check_snippet`, on the local
+- **The MCP tools.** The names and inputs of `find_hook`, `get_page`, `get_signature`, `search_docs` and `check_snippet`, on the local
   and the hosted server.
 - **Zero dependencies and size.** Core keeps no dependencies for all of 1.x. A size budget in the spec can go down in
   any release; it goes up only with the reason written in the spec.

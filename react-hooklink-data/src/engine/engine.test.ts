@@ -1,7 +1,8 @@
 import Papa from 'papaparse';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { MemoryBudget } from './budget';
 import { Engine } from './engine';
-import type { ColumnSpec, ColumnType, Query } from '../types';
+import type { AggregateSpec, ColumnSpec, ColumnType, Query } from '../types';
 import { pick, randomRecord, rng, writeCsv } from '../test-support/random';
 
 const file = (text: string, name = 'data.csv') => new File([text], name);
@@ -677,5 +678,378 @@ describe('export', () => {
     await r2.read();
     controller.abort();
     await expect(r2.read()).rejects.toMatchObject({ code: 'aborted' });
+  });
+});
+
+describe('which groups a limit keeps', () => {
+  // the smallest groups come first in the file, and two tie for second place
+  const data = 'team,n,paid\nzed,1,0.10\nyan,2,5.00\nbo,3,9.00\nal,4,9.00\nmax,5,100.00\nmax,6,-1.00\n';
+  const keys = async (spec: Partial<AggregateSpec>) => {
+    const engine = await open(data, { columns: { n: { type: 'integer' }, paid: { type: 'decimal', scale: 2 } } });
+    const { groups, truncated } = await engine.aggregate({ groupBy: 'team', measures: [{ column: 'paid', fn: 'sum' }], limit: 3, ...spec }, {});
+    return { keys: groups.map((g) => g.key), truncated };
+  };
+
+  it('keeps the largest, ties by name, when ordered by value', async () => {
+    expect(await keys({ order: 'value' })).toEqual({ keys: ['max', 'al', 'bo'], truncated: true });
+  });
+  it('orders by a mean, a count, a minimum and a maximum too', async () => {
+    expect((await keys({ order: 'value', measures: [{ column: 'paid', fn: 'mean' }] })).keys).toEqual(['max', 'al', 'bo']);
+    expect((await keys({ order: 'value', measures: [{ column: 'team', fn: 'count' }] })).keys).toEqual(['max', 'al', 'bo']);
+    expect((await keys({ order: 'value', measures: [{ column: 'n', fn: 'min' }] })).keys).toEqual(['max', 'al', 'bo']);
+    expect((await keys({ order: 'value', measures: [{ column: 'n', fn: 'max' }] })).keys).toEqual(['max', 'al', 'bo']);
+  });
+  it('orders by the number of rows when nothing is measured', async () => {
+    expect((await keys({ order: 'value', measures: [] })).keys).toEqual(['max', 'al', 'bo']);
+  });
+  it('keeps the first by name when ordered by key, and the first in the file when not ordered', async () => {
+    expect((await keys({ order: 'key' })).keys).toEqual(['al', 'bo', 'max']);
+    expect((await keys({})).keys).toEqual(['zed', 'yan', 'bo']);
+  });
+});
+
+describe('search keeps the named columns', () => {
+  const data = 'name,note,amount\nAna,paid rent,10\nBen,ana called,20\nCara,rent,30\n';
+  const reads = (engine: Engine) => vi.spyOn(engine as unknown as { scanColumns: () => Promise<void> }, 'scanColumns');
+  const names = async (engine: Engine, query: Query) => (await cells(engine, query)).map((r) => r[0]);
+  const named = ['name', 'note'];
+
+  it('reads the file once, and not again for the next search', async () => {
+    const engine = await open(data);
+    const scans = reads(engine);
+    expect(await names(engine, { search: 'RENT', searchColumns: named })).toEqual(['Ana', 'Cara']);
+    expect(await names(engine, { search: 'ana', searchColumns: named })).toEqual(['Ana', 'Ben']);
+    expect(await names(engine, { search: 'call', searchColumns: named, filters: [{ column: 'name', op: 'equals', value: 'Ben' }] })).toEqual(['Ben']);
+    expect(scans).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads them ahead once a page is out, so the first search does not wait for the file', async () => {
+    const engine = await open(data);
+    const scans = reads(engine);
+    await cells(engine, { searchColumns: named });
+    await vi.waitFor(() => expect(scans).toHaveBeenCalled());
+    await new Promise((done) => setTimeout(done, 20));
+    scans.mockClear();
+    expect(await names(engine, { search: 'rent', searchColumns: named })).toEqual(['Ana', 'Cara']);
+    expect(scans).not.toHaveBeenCalled();
+  });
+
+  it('looks only among the last matches while the text grows, and starts over when anything else changes', async () => {
+    const engine = await open(data);
+    const searched = vi.spyOn(engine as unknown as { searchRows: (candidates: Uint32Array | null) => Promise<Uint32Array> }, 'searchRows');
+    const among = () => searched.mock.calls.at(-1)![0]?.length ?? 'every row';
+    expect(await names(engine, { search: 're', searchColumns: named })).toEqual(['Ana', 'Cara']);
+    expect(await names(engine, { search: 'RENT', searchColumns: named })).toEqual(['Ana', 'Cara']);
+    expect(among()).toBe(2);
+    expect(await names(engine, { search: 'ana', searchColumns: named })).toEqual(['Ana', 'Ben']);
+    expect(among()).toBe('every row');
+    expect(await names(engine, { search: 'ana c', searchColumns: ['note'] })).toEqual(['Ben']);
+    expect(among()).toBe('every row');
+    await engine.edit.apply([{ row: 2, column: 'note', value: 'ana came' }]);
+    expect(await names(engine, { search: 'ana ca', searchColumns: ['note'] })).toEqual(['Ben', 'Cara']);
+    expect(among()).toBe('every row');
+  });
+
+  it('matches what was edited since', async () => {
+    const engine = await open(data);
+    expect(await names(engine, { search: 'zoo', searchColumns: named })).toEqual([]);
+    await engine.edit.apply([{ row: 1, column: 'note', value: 'at the zoo' }]);
+    expect(await names(engine, { search: 'zoo', searchColumns: named })).toEqual(['Ben']);
+  });
+
+  it('keeps nothing and reads the file as before when there is no room', async () => {
+    const engine = await open(data);
+    const budget = (engine as unknown as { budget: MemoryBudget }).budget;
+    vi.spyOn(budget, 'fits').mockReturnValue(false);
+    const scans = reads(engine);
+    expect(await names(engine, { search: 'rent', searchColumns: named })).toEqual(['Ana', 'Cara']);
+    expect(await names(engine, { search: 'ana', searchColumns: named })).toEqual(['Ana', 'Ben']);
+    expect(scans).toHaveBeenCalledTimes(2);
+  });
+
+  it('looks in the text of a column that is not text', async () => {
+    const engine = await open(data, { columns: { amount: { type: 'number' } } });
+    const kept = (engine as unknown as { cache: { get: (column: number) => unknown } }).cache;
+    expect(await names(engine, { search: '2', searchColumns: ['name', 'amount'] })).toEqual(['Ben']);
+    expect(kept.get(0)).toBeUndefined(); // nothing is kept that the search could not use alone
+    expect(await names(engine, { search: '3', searchColumns: ['name', 'amount'] })).toEqual(['Cara']);
+  });
+});
+
+describe('folded search text', () => {
+  const columns = { amount: { type: 'decimal', scale: 2 }, flag: { type: 'boolean' }, day: { type: 'date' } } as const;
+  const header = ['name', 'amount', 'flag', 'day'];
+  const rows = [
+    ['ΟΣ', '0001.00', 'TRUE', '2026-01-01'],
+    ['İstanbul', '9007199254740993.07', 'no', 'bad date'],
+    ['Zoë', 'bad', '', ''],
+    ['Space bar', '0.00', 'yes', '2026-03-04'],
+  ];
+  const csv = [header, ...rows].map((row) => row.join(',')).join('\n');
+  const ids = async (engine: Engine, search: string, searchColumns?: string[]) =>
+    (await all(engine, { search, searchColumns })).rows.map((r) => r.row);
+  const scans = (engine: Engine) => vi.spyOn(engine as unknown as { scanColumns: () => Promise<void> }, 'scanColumns');
+
+  it('matches a per-cell filter for default, mixed and changing scopes without scanning again', async () => {
+    const engine = await open(csv, { columns });
+    const read = scans(engine);
+    for (const scope of [undefined, ['amount', 'flag'], ['name', 'day']]) {
+      read.mockClear();
+      for (const search of ['00', '0001.', '0', '0001', '93.07', 'ΟΣ', 'i\u0307', 'oë', ' true ', 'bad', '2026-', 'bar0', 'none', 'none!']) {
+        const want = rows.flatMap((row, i) => row.some((cell, j) =>
+          (!scope || scope.includes(header[j]!)) && cell.toLowerCase().includes(search.trim().toLowerCase())) ? [i] : []);
+        expect(await ids(engine, search, scope), search).toEqual(want);
+      }
+      expect(read).toHaveBeenCalledTimes(1);
+    }
+    expect(await ids(engine, 'bad\0')).toEqual([]);
+    expect(await ids(engine, 'bar\u00000.00')).toEqual([]);
+  });
+
+  it('finds real embedded separators without joining adjacent cells', async () => {
+    const engine = await open('{"a":"left\\u0000right","b":"end"}\n', {}, 'test.ndjson');
+    expect(await ids(engine, 'left')).toEqual([0]);
+    expect(await ids(engine, 'left\0right')).toEqual([0]);
+    expect(await ids(engine, 'right\0end')).toEqual([]);
+  });
+
+  it('shares a cold scan, survives a cancelled reader and invalidates after edits and replacement', async () => {
+    const engine = await open(csv, { columns });
+    const read = scans(engine);
+    const controller = new AbortController();
+    const first = engine.getRows({ search: 'space' }, { offset: 0, limit: 1 }, { signal: controller.signal });
+    const other = ids(engine, 'bad');
+    controller.abort();
+    await expect(first).rejects.toMatchObject({ code: 'aborted' });
+    expect(await other).toEqual([1, 2]);
+    expect(read).toHaveBeenCalledTimes(1);
+    await engine.edit.apply([{ row: 0, column: 'name', value: 'new' }, { row: 2, column: 'name', value: 'NEW' }]);
+    expect(await ids(engine, 'new')).toEqual([0, 2]);
+    await engine.edit.undo();
+    expect(await ids(engine, 'new')).toEqual([]);
+    await engine.edit.redo();
+    expect(await ids(engine, 'new')).toEqual([0, 2]);
+    await engine.open([file(csv)]);
+    expect(await ids(engine, 'new')).toEqual([]);
+  });
+
+  it('discards an interrupted build and never installs a partial or stale index', async () => {
+    const engine = await open(csv, { columns });
+    const read = scans(engine);
+    const original = Object.getPrototypeOf(engine).scanColumns;
+    read.mockImplementationOnce(async (...args) => {
+      await original.apply(engine, args);
+      await engine.edit.apply([{ row: 1, column: 'name', value: 'changed' }]);
+    });
+    await expect(ids(engine, 'space')).rejects.toMatchObject({ code: 'aborted' });
+    expect(await ids(engine, 'changed')).toEqual([1]);
+    expect(await ids(engine, 'i\u0307stanbul')).toEqual([]);
+  });
+
+  it('keeps a complete index after filtering and releases cancelled work on disposal', async () => {
+    const engine = await open(csv, { columns });
+    const query = { search: 'bad', filters: [{ column: 'name', op: 'equals', value: 'Zoë' }] };
+    expect((await all(engine, query)).rows.map((r) => r.row)).toEqual([2]);
+    expect(await ids(engine, 'bad')).toEqual([1, 2]);
+    const next = await open(csv, { columns });
+    const pending = ids(next, 'bad');
+    next.dispose();
+    await expect(pending).rejects.toMatchObject({ code: 'aborted' });
+    await vi.waitFor(() => expect((next as unknown as { budget: MemoryBudget }).budget.accounted).toBe(0));
+  });
+
+  it('evicts on pressure and releases a failed build even when the last row is huge', async () => {
+    const engine = await open(csv, { columns });
+    const { budget } = engine as unknown as { budget: MemoryBudget };
+    const base = budget.accounted;
+    await ids(engine, 'space');
+    budget.reserve(budget.limit - base, 'pressure');
+    budget.release(budget.limit - base);
+    expect(await ids(engine, 'bad')).toEqual([1, 2]);
+    const wide = await open('a,b\nshort,1\n' + 'x'.repeat(100_000) + ',2\n', { sampleRows: 1 });
+    const memory = (wide as unknown as { budget: MemoryBudget }).budget;
+    memory.reserve(memory.limit - memory.accounted - 1024, 'other work');
+    const before = memory.accounted;
+    expect(await ids(wide, 'xxx')).toEqual([1]);
+    expect(memory.accounted - before).toBe(4);
+  });
+});
+
+describe('a filtered view of rows already sorted', () => {
+  // many ties, missing and invalid values, -0 beside 0, and texts the collator holds equal
+  const random = rng(11);
+  const row = () => [pick(random, ['b', 'a', 'A', '\u00e1', '', 'c']), pick(random, ['1', '2', '-0', '0', '10', '', 'x']), pick(random, ['in', 'out'])].join(',');
+  const text = 't,n,k\n' + Array.from({ length: 300 }, row).join('\n') + '\n';
+  const options = { columns: { n: { type: 'number' } } } as const;
+  const rows = async (engine: Engine, query: Query) => (await all(engine, query)).rows.map((r) => r.row);
+
+  it('has the order that sorting those rows alone gives, and sorts nothing', async () => {
+    const sorts: NonNullable<Query['sort']>[] = [[{ column: 't' }], [{ column: 't', direction: 'desc' }], [{ column: 'n' }], [{ column: 'n', direction: 'desc' }], [{ column: 't' }, { column: 'n', direction: 'desc' }]];
+    const picks: Query[] = [{ filters: [{ column: 'k', op: 'equals', value: 'in' }] }, { search: 'a' }];
+    for (const sort of sorts) {
+      const engine = await open(text, options);
+      await rows(engine, { sort });
+      const sorted = vi.spyOn(engine as unknown as { sortRows: () => Promise<Uint32Array> }, 'sortRows');
+      for (const query of picks) {
+        const reused = await rows(engine, { ...query, sort });
+        expect(reused.length).toBeGreaterThan(0);
+        expect(sorted).not.toHaveBeenCalled();
+        expect(reused).toEqual(await rows(await open(text, options), { ...query, sort }));
+      }
+    }
+  });
+});
+
+describe('memory the engine gets back', () => {
+  const inside = (engine: Engine) =>
+    engine as unknown as { budget: MemoryBudget; cache: { get: (column: number) => unknown }; keepText: (...args: unknown[]) => Promise<void> };
+
+  it('gives up a search column that would have to push something out', async () => {
+    // the sample sees short text, so column `a` takes far more once built than was judged, and more than there is
+    const text = 'a,b\n' + 'x,1\n'.repeat(1000) + `${'y'.repeat(2000)},1\n`.repeat(200);
+    const engine = await open(text, { memoryBudget: 600_000 });
+    await engine.stats('b', {});
+    const kept = vi.spyOn(inside(engine), 'keepText');
+    await engine.getRows({ searchColumns: ['a'] }, { offset: 0, limit: 1 });
+    await kept.mock.results[0]!.value;
+    expect(inside(engine).cache.get(0)).toBeUndefined();
+    expect(inside(engine).cache.get(1)).toBeDefined();
+  });
+
+  it('can still drop a column to make room after other files are opened', async () => {
+    const data = 'name,amount\nAna,10\nBen,30\n';
+    const engine = await open(data, { columns: { amount: { type: 'number' } } });
+    await engine.open([file(data)]);
+    await engine.stats('amount', {});
+    const { budget } = inside(engine);
+    expect(() => budget.reserve(budget.limit - budget.accounted + 1, 'more than is free')).not.toThrow();
+  });
+});
+
+describe('search in named columns', () => {
+  const data = 'name,note,account\nAna,paid rent,40011234567\nBen,ana called,40019999999\nCara,rent,50000000001\n';
+  it('looks only where the query says, and everywhere when it says nothing', async () => {
+    const engine = await open(data);
+    expect((await cells(engine, { search: '4001' })).length).toBe(2);
+    expect((await cells(engine, { search: '4001', searchColumns: ['name', 'note'] })).length).toBe(0);
+    expect((await cells(engine, { search: 'ana', searchColumns: ['name'] })).map((r) => r[0])).toEqual(['Ana']);
+    // another choice of columns is another answer, not the one remembered
+    expect((await cells(engine, { search: 'ana', searchColumns: ['note'] })).map((r) => r[0])).toEqual(['Ben']);
+    expect((await cells(engine, { search: 'ana' })).length).toBe(2);
+  });
+  it('looks in the file name column of joined files when it is named, and only then', async () => {
+    const engine = new Engine({ append: true });
+    await engine.open([file('n\n1\n', 'alpha.csv'), file('n\n2\n', 'beta.csv')]);
+    expect((await cells(engine, { search: 'beta' })).length).toBe(0);
+    expect(await cells(engine, { search: 'beta', searchColumns: ['File'] })).toEqual([['beta.csv', '2']]);
+  });
+  it('says so when a named column is not there', async () => {
+    const engine = await open(data);
+    await expect(cells(engine, { search: 'a', searchColumns: ['nope'] })).rejects.toThrow(/nope/);
+  });
+});
+
+describe('where a rejected record is in the file', () => {
+  it('counts every one past the number kept in full', async () => {
+    const engine = await open('a,b\nx\ny\nz\nfine,1\nfine,1\nfine,1\nfine,1\nfine,1\nfine,1\nw\n"open,2\n', { limits: { maxStoredIssues: 2 } });
+    const { issues, files } = engine.getSnapshot();
+    expect(issues.items.map((i) => i.line)).toEqual([2, 3]);
+    expect(issues.counts).toMatchObject({ ragged: 4, 'unclosed-quote': 1 });
+    expect(issues.capped).toBe(true);
+    expect(files[0]!.rejected).toBe(5);
+  });
+  it('gives the line as an editor counts it, past blank lines, quoted line breaks and a byte order mark', async () => {
+    // lines: 1 header, 2-3 one record with a break in quotes, 4 blank, 5 ragged, 6 good, 7 blank, 8 ragged, 9 an open quote
+    const text = '\uFEFFa,b\r\n"one\r\ntwo",1\r\n\r\nshort\r\nfine,2\r\n\r\nlong,3,4\r\n"never closed,5\r\n';
+    const engine = await open(text);
+    expect(engine.getSnapshot().issues.items.filter((i) => i.record !== undefined).map((i) => [i.kind, i.record, i.line])).toEqual([
+      ['ragged', 2, 5],
+      ['ragged', 4, 8],
+      ['unclosed-quote', 5, 9],
+    ]);
+  });
+});
+
+describe('opening a second file in the same engine', () => {
+  it('forgets the first: rows, earlier searches and memory', async () => {
+    const engine = await open('name,id\nalice,1\nbob,2\n');
+    const found = (search: string) => cells(engine, { search, searchColumns: ['name'] });
+    expect(await found('alice')).toEqual([['alice', '1']]);
+    await engine.open([file('name,id\ncarol,3\ndave,4\n')]);
+    expect(await found('alice')).toEqual([]);
+    expect(await found('bob')).toEqual([]);
+    expect(await found('carol')).toEqual([['carol', '3']]);
+    expect(engine.getSnapshot()).toMatchObject({ status: 'ready', rowCount: 2, incomplete: false });
+    const used = engine.getSnapshot().memory.used;
+    for (let i = 0; i < 3; i++) await engine.open([file('name,id\ncarol,3\ndave,4\n')]);
+    expect(engine.getSnapshot().memory.used).toBeLessThanOrEqual(used);
+    engine.dispose();
+  });
+  it('refuses as stale what was still reading the first', async () => {
+    const engine = await open('n\n' + '1\n'.repeat(5000));
+    const out = engine.export({}).getReader();
+    await out.read();
+    const page = expect(engine.getRows({}, { offset: 4000, limit: 10 })).rejects.toMatchObject({ code: 'stale' });
+    const edit = expect(engine.edit.apply([{ row: 4000, column: 'n', value: '2' }])).rejects.toMatchObject({ code: 'stale' });
+    const sum = expect(engine.stats('n', {})).rejects.toBeInstanceOf(Error);
+    for (let i = 0; i < 2; i++) await Promise.resolve(); // the edit is now reading the row
+    await engine.open([file('n\n1\n')]);
+    await Promise.all([page, edit, sum]);
+    await expect(out.read()).rejects.toMatchObject({ code: 'stale' });
+    engine.dispose();
+  });
+  it('refuses a binary file named .csv, and orders text keys by their numbers', async () => {
+    await expect(new Engine().open([file('a,b\n\u0000\u0001,2\n')])).rejects.toMatchObject({ code: 'not-csv' });
+    const stray = await open('a,b\n' + '1,2\n'.repeat(500) + '\u0000,3\n'); // one stray zero in a real table
+    expect(stray.getSnapshot().rowCount).toBe(501);
+    stray.dispose();
+    const engine = await open('week\nWeek 10\nWeek 2\nWeek 1\n');
+    expect((await engine.aggregate({ groupBy: 'week', order: 'key' }, {})).groups.map((g) => g.key)).toEqual(['Week 1', 'Week 2', 'Week 10']);
+    engine.dispose();
+  });
+  it('sorts one text column by counting its ranks: ties in file order, blanks last, either way, also when searched', async () => {
+    const words = ['Week 10', '', 'Week 2', 'week 2', 'Week 2', 'x', '', 'Week 1', 'é', 'e', 'Z', 'a'];
+    const engine = await open('id,w\n' + Array.from({ length: 300 }, (_, i) => `${i + 1},${words[(i * 7 + (i >> 4)) % words.length]}`).join('\n') + '\n', { columns: { id: 'integer' } });
+    const ids = async (query: Query) => (await engine.getRows(query, { offset: 0, limit: 300 })).rows.map((r) => r.cells[0]).join(' ');
+    // a second column that follows the file makes the same order by comparing, to check the counting against
+    for (const collation of ['locale', 'natural'] as const) {
+      for (const direction of ['asc', 'desc'] as const) {
+        for (const search of ['', 'week']) {
+          const w = { column: 'w', collation, direction };
+          expect(await ids({ search, sort: [w] })).toBe(await ids({ search, sort: [w, { column: 'id' }] }));
+        }
+      }
+    }
+    expect((await cells(engine, { sort: [{ column: 'w', direction: 'desc' }] })).at(-1)![1]).toBe('');
+    engine.dispose();
+  });
+  it('checks JSON records with the built-in parser only where no limit can be crossed', async () => {
+    const options = { limits: { maxJsonDepth: 3, maxNumberDigits: 40 } };
+    const good = ['{"a":{"b":[1]}}', '{"a":"[[[[[[[["}', '{"a":1,"a":2,"__proto__":3}', `{"a":"${'x'.repeat(100)}","b":123456789012345678901234567890}`, '[1]', '1', '{"a":1,}', '{"a":01}'];
+    const engine = await open(good.join('\n') + '\n', options, 'r.ndjson');
+    expect(engine.getSnapshot()).toMatchObject({ rowCount: 4, issues: { counts: { 'not-object': 2, 'invalid-record': 2 } } });
+    expect(engine.getSnapshot().columns.map((c) => c.key)).toEqual(['a', '__proto__', 'b']);
+    expect(engine.getSnapshot().issues.items.find((i) => i.kind === 'invalid-record')!.message).toBe('not valid JSON: key expected at 7');
+    engine.dispose();
+    for (const [record, code] of [['{"a":{"b":{"c":{}}}}', 'limit-depth'], [`{"a":${'9'.repeat(41)}}`, 'limit-number']]) {
+      await expect(open(record + '\n', options, 'r.ndjson')).rejects.toMatchObject({ code });
+    }
+  });
+  it('refuses while one is still opening', async () => {
+    const engine = new Engine();
+    const first = engine.open([file('a\n1\n')]);
+    await expect(engine.open([file('a\n2\n')])).rejects.toMatchObject({ code: 'invalid-query' });
+    await first;
+    expect(await cells(engine)).toEqual([['1']]);
+    engine.dispose();
+  });
+});
+
+describe('the largest group when a total is past the largest number', () => {
+  it('compares means on the scale they are written from', async () => {
+    const engine = await open('k,v\nA,1e308\nA,1e308\nZ,1.5e308\n', { columns: { v: { type: 'number' } } });
+    const { groups } = await engine.aggregate({ groupBy: 'k', order: 'value', limit: 1, measures: [{ column: 'v', fn: 'mean' }] }, {});
+    expect(groups).toEqual([{ key: 'Z', count: 1, values: ['1.5e+308'] }]);
+    engine.dispose();
   });
 });

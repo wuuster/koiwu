@@ -32,3 +32,5 @@ export function Log({ lines }: { lines: string[] }) {
 - Give the element a height and `overflow: auto`, and `tabIndex={0}` so the keyboard can scroll it.
 - It never animates, so nothing moves on its own.
 - `threshold` (24) is how close to the end, in pixels, still counts as there.
+
+Every prop and return value: [api.md](api.md).

@@ -14,3 +14,5 @@ export function Refresh({ load }: { load: () => void }) {
   return null;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

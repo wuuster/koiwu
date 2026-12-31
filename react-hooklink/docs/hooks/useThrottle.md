@@ -21,3 +21,5 @@ export function Slider() {
   );
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

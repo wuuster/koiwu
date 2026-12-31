@@ -14,3 +14,5 @@ export function Tabs() {
   return <button onClick={() => setTab('billing')}>{tab}</button>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

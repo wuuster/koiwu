@@ -18,3 +18,5 @@ export function Reply({ text, status }: { text: string; status: StreamStatus }) 
 - `announce` is `sentence`, `end` or `off` when something else already speaks it.
 - `render` draws the text your way, such as from Markdown. The default is plain text.
 - Do not add `aria-live` around it.
+
+Every prop and return value: [api.md](api.md).

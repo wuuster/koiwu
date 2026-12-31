@@ -25,3 +25,5 @@ export function TextInput({ form, name, label }: { form: Form<Profile>; name: 'n
 It also returns `value`, `touched`, `dirty`, `setValue` and `blur`.
 
 Read [Forms hooks](../forms.md#forms) first: it holds what every hook in this group shares.
+
+Every prop and return value: [api.md](../api.md).

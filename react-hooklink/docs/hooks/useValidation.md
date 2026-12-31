@@ -33,3 +33,5 @@ export function Username() {
 It returns `{ error, validating, valid, failed }`. `valid` is never `true` while a check is running or when `enabled` is `false`.
 
 Read [Forms hooks](../forms.md#forms) first: it holds what every hook in this group shares.
+
+Every prop and return value: [api.md](../api.md).

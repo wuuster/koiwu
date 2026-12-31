@@ -18,3 +18,5 @@ export function Layout() {
   );
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

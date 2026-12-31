@@ -20,11 +20,11 @@ accessible.
 ## Size
 
 With React and the hooks package left out, a typical form (text, password, select, checkbox, error summary and
-submit button) is about 2.2 KB of JavaScript gzipped. Every one of the 24 components together is about 9.2 KB, and the
+submit button) is about 2.2 KB of JavaScript gzipped. Every one of the 24 components together is about 9.5 KB, and the
 largest alone (`FileDrop`) is about 2.5 KB, which includes the shared label and message code. The stylesheet is
 about 5 KB gzipped and is one file. Each component can be imported alone and the rest is left out of your bundle.
 `npm run size` prints each one, and fails when a budget is passed. The package has no side effects.
 
 The data table is imported apart (`@koiwu/react-hooklink-ui/table`, with `table.css`): with the pagination and
 progress bar it uses, `DataTable` is about 9.7 KB gzipped and its stylesheet about 2.7 KB, and none of it is in a page that
-imports only the forms. The charts are imported apart too (`@koiwu/react-hooklink-ui/charts`, with `charts.css`): each chart is about 4 to 6 KB gzipped with the shared frame and table view, all of them together about 11 KB, and the stylesheet about 2.8 KB. The data engine is in its own package.
+imports only the forms. The charts are imported apart too (`@koiwu/react-hooklink-ui/charts`, with `charts.css`): each chart is about 4 to 6 KB gzipped with the shared frame and table view, all of them together about 13 KB, and the stylesheet about 2.8 KB. The data engine is in its own package.

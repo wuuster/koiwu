@@ -18,3 +18,5 @@ export function Panel() {
   );
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

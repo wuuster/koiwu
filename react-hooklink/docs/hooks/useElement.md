@@ -18,3 +18,5 @@ export function Rename() {
   return editing.value ? <input ref={inputRef} /> : <button onClick={editing.setTrue}>Rename</button>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

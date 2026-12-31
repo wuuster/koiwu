@@ -45,6 +45,7 @@ export function markdownFor(route: Route) {
   } else if (isGuideName(route)) {
     const guide = guides[route];
     out.push(guide.lead);
+    if (route==='agent-evals') out.push('One Hooklink 1.7 app · 137.6 kB gzipped · 891 nonblank lines · $1.16 · 7m 05s · 45/45 checks passed', '[18 exercises (ZIP)]('+SITE_URL+'downloads/hooklink-17-exercises.zip) · [Results (ZIP)]('+SITE_URL+'downloads/hooklink-17-results.zip) · [Comparison report]('+SITE_URL+'downloads/hooklink-against-ordinary-libraries.md)');
     if (guide.package) {
       const packages = guide.package === 'data' ? ['data'] : ['ui', 'core', ...(route === 'components' ? [] : ['data'])];
       out.push(code('npm install '+packages.map(pkg => '@koiwu/react-hooklink'+(pkg === 'core' ? '' : '-'+pkg)).join(' '), 'sh'));

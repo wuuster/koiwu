@@ -85,12 +85,14 @@
     margin: 0;
     font-size: 0.875rem;
     color: var(--hl-color-muted);
+    overflow-wrap: anywhere;
   }
   :where([data-hl-part="error"]) {
     margin: 0;
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--hl-color-danger);
+    overflow-wrap: anywhere;
   }
   :where([data-hl="field"][data-disabled]) {
     opacity: 0.65;

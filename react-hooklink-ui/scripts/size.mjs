@@ -70,11 +70,17 @@ console.log(`\nAn unused import adds ${nothing.minified} bytes.`);
 // room (the plan proposed about 15 KB gzipped for DataTable without editing; with editing it is under 10 KB), and a component over the per-component limit needs its reason written here. The stylesheet
 // is counted apart. `chart` was 6,400 and is 6,450 since the fourth review, which added to the shared axis code the guards that keep ticks finite and
 // ending for numbers at 2^53, past the largest number and too far from zero for a step to change them (about 30 bytes in every chart).
-const budget = { typical: 4096, everything: 9600, css: 5200, component: 1536, dataTable: 10240, dataFilters: 2048, tableCss: 3072, chart: 6450, allCharts: 12288, chartsCss: 3072 };
+// Exact sums in text, signed stacked bars and the settings of the data table then took `chart` to 6,550 and all together to
+// 13,150; reading a pasted amount took every component to 9,750.
+// Naming the file button after its field took every component to 9,757 bytes; naming chart buttons after their charts, keeping the
+// largest groups and breaking ties by name took every chart to 13,169. Keeping the engine's order of groups, and ordering
+// numbers as numbers for a source that cannot, took it to 13,234. Leaving a bar out for a group with no value, and cutting a
+// tooltip line that is longer than the chart, took `chart` to 6,600 and all together to 13,350.
+const budget = { typical: 4096, everything: 9850, css: 5200, component: 1536, dataTable: 10240, dataFilters: 2048, tableCss: 3072, chart: 6600, allCharts: 13425, chartsCss: 3072 };
 const exceptions = {
   FileDrop: { max: 2600, why: 'Drag and drop, the type, size and count checks, the file list, the message and the focus after removing a file.' },
   Combobox: { max: 2300, why: 'The ARIA combobox pattern: filtering, the active option, keys, announcements, and what happens when the field is left.' },
-  CurrencyField: { max: 1900, why: 'Everything NumberField does for text, plus the currency symbol and its side, found with Intl.' },
+  CurrencyField: { max: 2425, why: 'Everything NumberField does for text, plus the currency symbol and its side, found with Intl, and reading a pasted amount with its symbol and separators.' },
   NumberField: { max: 1850, why: 'Parsing decimals as text rather than as floating point, stepping, clamping and the spinbutton attributes.' },
 };
 

@@ -327,6 +327,10 @@ npx -p @koiwu/react-hooklink-ai hooklink docs useDebounce
 ```
 
 ```bash
+npx -p @koiwu/react-hooklink-ai hooklink signature BarChart
+```
+
+```bash
 npx -p @koiwu/react-hooklink-ai hooklink search scroll lock
 ```
 
@@ -345,7 +349,7 @@ npx -p @koiwu/react-hooklink-ai hooklink size
 ```
 
 - `init` runs the project's copy of `@koiwu/hooklink-init`, and `check` and `size` that of `@koiwu/hooklink-check`, or fetch it with `npx`, which asks first. Their options pass through, such as `hooklink init --dry-run`.
-- `docs` lists the pages; `docs <name>` prints one; `search <words>` prints the lines that hold every word.
+- `docs` lists the pages; `docs <name>` prints one; `signature <name>` prints one export's props; `search <words>` prints the best matching lines.
 - `--root <folder>` reads another project.
 - Exit code 0 means found, 1 nothing found, 2 wrong usage.
 - Keep the `-p @koiwu/react-hooklink-ai`: `npx hooklink` alone could fetch an unrelated package where this one is not installed.
@@ -363,8 +367,9 @@ For another client, run `npx -p @koiwu/react-hooklink-ai hooklink-mcp` over stdi
 | Tool | What it does |
 |---|---|
 | `find_hook` | The hooks and components that fit a job, with an example |
-| `get_page` | One docs page |
-| `search_docs` | Lines of the docs holding every word of a query |
+| `get_page` | One docs page, by page or export name |
+| `get_signature` | The exact props, options and return type of one export |
+| `search_docs` | The sections of the docs that best match a query |
 | `check_snippet` | Known traps in a piece of code, leaving comments and strings aside: a decimal column with no scale, a missing stylesheet, the inspector outside development, a total turned into a number |
 
 ### Hosted

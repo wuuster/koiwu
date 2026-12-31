@@ -6,11 +6,21 @@
 
 These pages ship in the package, so they match the installed version. Paths are relative to `node_modules/@koiwu/react-hooklink-ui/docs/`.
 
+Search [api.md](api.md) for one export and its named types, or use `get_signature`.
+
 ## Start here
 
 - [AGENTS.md](../AGENTS.md): read first. What the package is for, imports, rules that prevent wrong results, and how to check your work.
+- [@koiwu/react-hooklink-ui API](api.md): Search for the export name, then its named types.
+- [Names and words](names-and-words.md): What the controls are called by default, how to change a word, and what is left to you.
 - [Getting started](getting-started.md): What the package is, how to install it, and a first form.
 - [Styling and the stylesheets](styling.md): Each entry has its own stylesheet.
+
+## Recipes
+
+- [Payments with typed validation](payments.md): Use decimal strings throughout.
+- [Search a CSV file](browse.md): The CSV needs headers `category` and `amount`.
+- [Linked table, chart and exact total](linked-view.md): Pass a CSV with headers `category,amount` and two-place USD amounts.
 
 ## Forms
 

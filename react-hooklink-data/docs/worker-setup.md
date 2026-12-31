@@ -35,4 +35,4 @@ export function TestableTotal({ files }: { files: File[] }) {
 }
 ```
 
-In an app, leave `create` out, or pass it through a prop only tests set. jsdom's `File` may lack `stream()`, which the engine reads with; build test files with `File` from `node:buffer`. Without React, `createInlineSource(files)` gives a source to call directly; see [Without React, and in tests](testing.md).
+In an app, leave `create` out, or pass it through a prop only tests set. Use the browser's File in apps. In tests, use a global File with `stream()` and `arrayBuffer()` if available. If jsdom lacks these, use `File` from `node:buffer` in a Node test project with Node type declarations enabled. Browser code needs no Node import. Without React, `createInlineSource(files)` gives a source to call directly; see [Without React, and in tests](testing.md).

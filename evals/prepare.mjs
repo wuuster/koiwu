@@ -7,7 +7,8 @@
 //
 // A fourth --npm version adds the AI package, which the releases before 1.5 do not have.
 //
-// The pointer arm uses the bundled install, and the mcp arm the baseline one. Output: evals/.work/base-<arm>/ and evals/.work/tarballs/<arm>/.
+// Pointer, focused and mcp-bundled use the bundled install. The historical mcp arm uses baseline.
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FIXTURE, REPO, WORK, parseArgs, sh } from './lib/common.mjs';
@@ -76,7 +77,9 @@ sh('npm', ['install', '--no-audit', '--no-fund'], { cwd: base, stdio: 'inherit' 
 const installed = packages.map((pkg) => {
   const dir = join(base, 'node_modules', pkg.name);
   const { version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-  return { name: pkg.name, version, agentsMd: existsSync(join(dir, 'AGENTS.md')), docs: existsSync(join(dir, 'docs', 'index.md')) };
+  // A version and commit alone cannot distinguish local changes to the packaged docs.
+  const sha256 = createHash('sha256').update(readFileSync(tarballOf(pkg))).digest('hex');
+  return { name: pkg.name, version, sha256, agentsMd: existsSync(join(dir, 'AGENTS.md')), docs: existsSync(join(dir, 'docs', 'index.md')) };
 });
 writeFileSync(join(base, 'arm.json'), JSON.stringify({ arm, source, installed, prepared: new Date().toISOString() }, null, 2));
 

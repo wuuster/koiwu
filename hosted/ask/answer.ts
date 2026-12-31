@@ -91,12 +91,14 @@ export function lookUp(name: string, input: Record<string, unknown>, pages: read
   const marked = pages.map((page, i) => ({ ...page, path: `${mark}:${String(i).padStart(6, '0')}` }));
   const { text, isError = false } = callTool('', name, input, () => marked);
   const MARK = new RegExp(`${mark}:(\\d{6})`, 'g');
-  const plain = (part: string) => part.replace(MARK, (_, i: string) => pages[Number(i)]!.url);
+  // find_hook names further matches on a line of its own, "Also: …": their addresses, and none of their words
+  const ALSO = /^Also: .*$/gm;
+  const plain = (part: string) => part.replace(ALSO, (line) => line.replace(new RegExp(`(Also: |, )[^,]*?/(?=${mark}:)`, 'g'), '$1')).replace(MARK, (_, i: string) => pages[Number(i)]!.url);
   /** One for each page, from the line with its mark. Anything before the first has no page. */
   const parts: Array<{ page: SitePage | null; lines: string[] }> = [{ page: null, lines: [] }];
   for (const line of text.split('\n')) {
     const own = new RegExp(MARK.source).exec(line);
-    if (own) parts.push({ page: pages[Number(own[1])]!, lines: [] });
+    if (own && !line.startsWith('Also: ')) parts.push({ page: pages[Number(own[1])]!, lines: [] });
     parts.at(-1)!.lines.push(line);
   }
   const whole = plain(text);

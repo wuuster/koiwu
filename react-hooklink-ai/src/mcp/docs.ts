@@ -11,6 +11,34 @@ export interface Page {
   name: string;
   title: string;
   text: string;
+  /** The package's exports, from its `docs/spec.json`. Only the first page of each package carries them. */
+  exports?: SpecExport[];
+  /** The paths it can be imported from, from the same file and on the same page. */
+  entries?: string[];
+}
+
+export interface SpecExport {
+  name: string;
+  /** `hook`, `component`, `type` and so on. */
+  kind?: string;
+  signature?: string;
+  /** The path it is imported from. */
+  import?: string;
+  /** The page about it, such as `docs/charts.md`. */
+  docs?: string;
+}
+
+// A package without the list, or with a broken one, just has none.
+function readSpec(dir: string): { exports: SpecExport[]; entries: string[] } {
+  try {
+    const { exports, entries } = JSON.parse(readFileSync(join(dir, 'docs', 'spec.json'), 'utf8')) as { exports?: unknown; entries?: unknown };
+    return {
+      exports: Array.isArray(exports) ? exports.filter((e): e is SpecExport => typeof (e as SpecExport | null)?.name === 'string') : [],
+      entries: Array.isArray(entries) ? entries.filter((e): e is string => typeof e === 'string') : [],
+    };
+  } catch {
+    return { exports: [], entries: [] };
+  }
 }
 
 const PACKAGES = ['react-hooklink', 'react-hooklink-ui', 'react-hooklink-data', 'react-hooklink-ai'];
@@ -48,6 +76,8 @@ export function readPackage(dir: string, short: string): Page[] {
     const name = path.slice(path.lastIndexOf('/') + 1, -3);
     pages.push({ package: `@koiwu/${short}`, version, path, name, title: /^# (.+)$/m.exec(text)?.[1] ?? name, text });
   }
+  const { exports, entries } = readSpec(dir);
+  if (pages[0] && exports.length) Object.assign(pages[0], { exports, entries });
   return pages;
 }
 

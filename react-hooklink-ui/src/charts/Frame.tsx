@@ -13,6 +13,8 @@ export interface ChartBaseProps {
   /** Height in pixels. */
   height?: number;
   labels?: Partial<ChartLabels>;
+  /** The name of the chart's data table. Default: the label and ": data". */
+  tableLabel?: string;
   className?: string;
   classNames?: ClassNames<ChartPart>;
 }
@@ -43,7 +45,13 @@ interface FrameProps extends ChartBaseProps {
   /** The chart in words, for those who do not see it. */
   summary: string;
   /** What the table view shows. Null while there is nothing to show. */
-  table: { head: string[]; rows: string[][]; total?: number } | null;
+  table: {
+    head: string[];
+    rows: string[][];
+    total?: number;
+    /** Makes a row's first cell a button, for the rows that can be chosen. */
+    choose?: { can(index: number): boolean; chosen(index: number): boolean | undefined; pick(index: number, additive: boolean): void };
+  } | null;
   status: { loading: boolean; error: Error | null; empty: boolean; ready: boolean };
   notes?: string[];
   legend?: Array<{ name: string; series: number }>;
@@ -59,8 +67,10 @@ interface FrameProps extends ChartBaseProps {
 
 const TABLE_LIMIT = 1000;
 
+const named = (words: ChartLabels['viewAsTable'], chart: string) => (typeof words === 'function' ? words(chart) : words);
+
 /** The parts every chart shares: the figure and its name, the text alternative, the table view, the states, the keyboard and the tooltip. */
-export function ChartFrame({ kind, label, height = 280, labels, className, classNames, summary, table, status, notes = [], legend, points, controls, children, onPlotClick, onPlotMove }: FrameProps) {
+export function ChartFrame({ kind, label, tableLabel, height = 280, labels, className, classNames, summary, table, status, notes = [], legend, points, controls, children, onPlotClick, onPlotMove }: FrameProps) {
   const words: ChartLabels = { ...defaultChartLabels, ...labels };
   const announce = useAnnouncer();
   const id = useId();
@@ -127,8 +137,8 @@ export function ChartFrame({ kind, label, height = 280, labels, className, class
       <figcaption data-hl-part="caption" className={classNames?.caption}>
         <span data-hl-part="title">{label}</span>
         {canTable && (
-          <button type="button" data-hl-part="toggle" className={classNames?.toggle} aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
-            {asTable ? words.viewAsChart : words.viewAsTable}
+          <button type="button" data-hl-part="toggle" className={classNames?.toggle} data-active={asTable ? '' : undefined} onClick={() => setAsTable(!asTable)}>
+            {named(asTable ? words.viewAsChart : words.viewAsTable, label)}
           </button>
         )}
       </figcaption>
@@ -162,7 +172,7 @@ export function ChartFrame({ kind, label, height = 280, labels, className, class
       )}
       {asTable && table ? (
         <div data-hl-part="table-wrap" className={classNames?.table} role="region" aria-label={`${label}: table view`} tabIndex={0}>
-          <table aria-label={`${label}: data`}>
+          <table aria-label={tableLabel ?? `${label}: data`}>
             <thead>
               <tr>
                 {table.head.map((h) => (
@@ -175,7 +185,21 @@ export function ChartFrame({ kind, label, height = 280, labels, className, class
             <tbody>
               {table.rows.slice(0, TABLE_LIMIT).map((row, i) => (
                 <tr key={i}>
-                  {row.map((cell, j) => (j === 0 ? <th key={j} scope="row">{cell}</th> : <td key={j}>{cell}</td>))}
+                  {row.map((cell, j) =>
+                    j > 0 ? (
+                      <td key={j}>{cell}</td>
+                    ) : (
+                      <th key={j} scope="row">
+                        {table.choose?.can(i) ? (
+                          <button type="button" data-hl-part="choose" aria-pressed={table.choose.chosen(i)} onClick={(event) => table.choose!.pick(i, event.shiftKey || event.ctrlKey || event.metaKey)}>
+                            {cell}
+                          </button>
+                        ) : (
+                          cell
+                        )}
+                      </th>
+                    ),
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -248,14 +272,17 @@ export function ChartFrame({ kind, label, height = 280, labels, className, class
 }
 
 function Tooltip({ tip, width, height }: { tip: Tip; width: number; height: number }) {
-  const w = Math.max(...tip.lines.map((l) => l.length)) * 6.6 + 16;
-  const h = tip.lines.length * 16 + 10;
+  // a line too long for the chart is cut short, so that the box stays inside it; the table has it in full
+  const most = (width - 24) / 6.6;
+  const lines = tip.lines.map((l) => (l.length > most ? `${l.slice(0, most - 1)}…` : l));
+  const w = Math.max(...lines.map((l) => l.length)) * 6.6 + 16;
+  const h = lines.length * 16 + 10;
   const x = Math.min(Math.max(4, tip.x + 10 + w > width ? tip.x - w - 10 : tip.x + 10), Math.max(4, width - w - 4));
   const y = Math.min(Math.max(4, tip.y - h / 2), Math.max(4, height - h - 4));
   return (
     <g data-hl-part="tooltip" transform={`translate(${Math.round(x)} ${Math.round(y)})`} pointerEvents="none">
       <rect width={w} height={h} rx="4" />
-      {tip.lines.map((line, i) => (
+      {lines.map((line, i) => (
         <text key={i} x="8" y={18 + i * 16} data-bold={i === 0 ? '' : undefined}>
           {line}
         </text>

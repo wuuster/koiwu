@@ -14,3 +14,5 @@ export function LazyChart() {
   return <div ref={ref}>{isIntersecting ? 'Chart' : 'Waiting'}</div>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

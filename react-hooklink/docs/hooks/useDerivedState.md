@@ -22,3 +22,5 @@ export function AddApple() {
   return <button onClick={() => setCart((items) => [...items, 'apple'])}>Add apple</button>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

@@ -30,3 +30,5 @@ export function Status({ page, onPage }: { page: number; onPage: (page: number) 
   first page and Next at the last use `aria-disabled` and stay focusable, so focus is not lost when the last
   page is reached. It renders nothing when there are fewer than two pages. `pageItems(page, count, siblings, boundaries)`
   is exported if you want the list of pages for your own markup.
+
+Every prop and return value: [api.md](../api.md).

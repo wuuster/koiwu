@@ -21,3 +21,5 @@ export function Greeting() {
 ```
 
 Read [Forms hooks](../forms.md#forms) first: it holds what every hook in this group shares.
+
+Every prop and return value: [api.md](../api.md).

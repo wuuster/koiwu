@@ -5,13 +5,14 @@ import { NumberList, Slicer } from './bytes';
 import { csvFields } from './csv-fields';
 import { DataError } from './errors';
 import { detectEncoding, detectFormat, kindOf, sniffDelimiter, transcodeUtf16 } from './format';
-import { parseRecord, JsonSyntaxError, type JsonValue } from './json-record';
+import { parseRecord, JsonSyntaxError } from './json-record';
 import type { Limits } from './limits';
 import { indexBlob, type CsvIndex } from './scan';
 import { Segment, type Source } from './segment';
 import type { FileSummary, Format, Issue, IssueKind, Issues } from '../types';
 
 const MAX_UTF16_BYTES = 64 * 1024 * 1024;
+const LINE_CHUNK = 1 << 20;
 
 /** Collects problems: complete counts, and details for the first few thousand only. */
 export class IssueCollector {
@@ -19,6 +20,11 @@ export class IssueCollector {
   readonly counts: Partial<Record<IssueKind, number>> = {};
   capped = false;
   constructor(private readonly cap: number) {}
+
+  /** How many more problems will be kept in full. */
+  get room() {
+    return Math.max(0, this.cap - this.items.length);
+  }
 
   add(issue: Issue, count = 1) {
     this.counts[issue.kind] = (this.counts[issue.kind] ?? 0) + count;
@@ -68,6 +74,11 @@ export async function prepareFile(input: Blob & { name?: string }, ctx: Pick<Loa
     bytes = new Uint8Array(await blob.slice(0, 65536).arrayBuffer());
   }
   const format = ctx.format ?? detectFormat(name, bytes);
+  // a binary file renamed .csv is full of zero bytes, and a text table has next to none (UTF-16 has been dealt with above);
+  // one stray zero in a real table is no reason to refuse it
+  if ((format === 'csv' || format === 'tsv') && bytes.filter((b) => b === 0).length * 1000 > bytes.length) {
+    throw new DataError('not-csv', `${name} does not look like CSV: it has zero bytes`, { file: name });
+  }
   const delimiter = format === 'tsv' ? '\t' : format === 'csv' ? sniffDelimiter(bytes, ctx.delimiter) : ',';
   return { blob, name, format, delimiter };
 }
@@ -102,7 +113,7 @@ export async function buildSegment(prepared: Prepared, fileIndex: number, ctx: L
 async function describeSegment(segment: Segment, ctx: LoadContext) {
   const { name, file: fileIndex, index } = segment;
   const { limits, budget, issues } = ctx;
-  const note = (kind: IssueKind, message: string, record?: number, count = 1) => issues.add({ kind, file: fileIndex, message, ...(record === undefined ? {} : { record }) }, count);
+  const note = (kind: IssueKind, message: string, record?: number, count = 1, line?: number) => issues.add({ kind, file: fileIndex, message, ...(record === undefined ? {} : { record }), ...(line === undefined ? {} : { line }) }, count);
 
   if (index.kind === 'csv') {
     if (index.rows === 0) throw new DataError('format', `${name} has no records`, { file: name });
@@ -122,7 +133,17 @@ async function describeSegment(segment: Segment, ctx: LoadContext) {
       const extra = segment.keys.length - new Set(segment.keys).size;
       note('duplicate-header', `${extra} repeated header${extra === 1 ? '' : 's'}; those columns are told apart by position`, undefined, extra);
     }
-    excludeCsvRecords(segment, index, budget, (record, message) => note(message.kind, message.text, record));
+    // only the problems kept in full are held, with their line, which takes reading the file up to them; the rest are counted
+    const kept: Array<{ idx: number; record: number; kind: IssueKind; text: string }> = [];
+    const unkept = new Map<IssueKind, { text: string; count: number }>();
+    const { room } = issues;
+    excludeCsvRecords(segment, index, budget, (idx, record, message) => {
+      if (kept.length < room) return void kept.push({ idx, record, ...message });
+      unkept.set(message.kind, { text: message.text, count: (unkept.get(message.kind)?.count ?? 0) + 1 });
+    });
+    const lines = await lineNumbers(segment.blob, kept.map((b) => index.offsets[b.idx]!));
+    kept.forEach((b, i) => note(b.kind, b.text, b.record, 1, lines[i]));
+    for (const [kind, { text, count }] of unkept) note(kind, text, undefined, count);
   } else {
     await validateJson(segment, ctx, note);
   }
@@ -135,8 +156,24 @@ async function describeSegment(segment: Segment, ctx: LoadContext) {
   if (index.kind === 'ndjson' && index.blank > 0) note('blank', `${index.blank} empty lines were skipped`, undefined, index.blank);
 }
 
+/** The line each of these places in the file is on. The places are in the order they come. */
+async function lineNumbers(blob: Blob, offsets: number[]): Promise<number[]> {
+  const lines: number[] = [];
+  let line = 1;
+  let read = 0;
+  for (const offset of offsets) {
+    // a part at a time, so that a large file is not copied into memory at once
+    for (; read < offset; read = Math.min(offset, read + LINE_CHUNK)) {
+      const bytes = new Uint8Array(await blob.slice(read, Math.min(offset, read + LINE_CHUNK)).arrayBuffer());
+      for (let i = bytes.indexOf(10); i >= 0; i = bytes.indexOf(10, i + 1)) line++;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
 /** Records with the wrong number of fields, and a record whose quote never closes, are not rows. */
-function excludeCsvRecords(segment: Segment, index: CsvIndex, budget: MemoryBudget, report: (record: number, message: { kind: IssueKind; text: string }) => void) {
+function excludeCsvRecords(segment: Segment, index: CsvIndex, budget: MemoryBudget, report: (idx: number, record: number, message: { kind: IssueKind; text: string }) => void) {
   const { ragged, unclosedQuoteRecord } = index;
   const first = segment.dataStart;
   const unclosed = unclosedQuoteRecord >= first ? unclosedQuoteRecord : -1;
@@ -154,10 +191,35 @@ function excludeCsvRecords(segment: Segment, index: CsvIndex, budget: MemoryBudg
     const bad = (p < ragged.length && ragged[p] === idx) || idx === unclosed;
     if (bad) {
       const record = idx - first + 1;
-      report(record, idx === unclosed ? { kind: 'unclosed-quote', text: 'a quote opens in this record and never closes, so it was left out' } : { kind: 'ragged', text: 'this record has a different number of fields from the header, so it was left out' });
+      report(idx, record, idx === unclosed ? { kind: 'unclosed-quote', text: 'a quote opens in this record and never closes, so it was left out' } : { kind: 'ragged', text: 'this record has a different number of fields from the header, so it was left out' });
     } else accepted[at++] = idx;
   }
   segment.accepted = accepted;
+}
+
+/**
+ * A record as far as checking it needs: whether it is good and what keys it has. The built-in parser does that about
+ * three times as fast, but it rounds numbers, so no cell is read from its result, and it has no limits: a record that
+ * could be over one, or that it refuses, goes to `parseRecord`, which also words the error.
+ */
+function checkRecord(text: string, maxDepth = 64, maxDigits = 1000): unknown {
+  // a record no longer than the longest allowed number cannot hold a longer one, and one with no more braces and
+  // brackets than the depth allowed cannot be deeper
+  let opens = 0;
+  if (text.length <= maxDigits) {
+    for (let i = 0; i < text.length && opens <= maxDepth; i++) {
+      const c = text.charCodeAt(i);
+      if (c === 123 || c === 91) opens++;
+    }
+    if (opens <= maxDepth) {
+      try {
+        return JSON.parse(text);
+      } catch {
+        // parsed again below, for the message
+      }
+    }
+  }
+  return parseRecord(text, { maxDepth, maxNumberDigits: maxDigits });
 }
 
 /** Reads every JSON record once: checks it, notes its keys, and leaves out what is not an object. */
@@ -166,12 +228,13 @@ async function validateJson(segment: Segment, ctx: LoadContext, note: (kind: Iss
   const total = segment.rows;
   const rejected = new NumberList(Uint32Array, budget, 'the list of kept records', 256);
   const keys = new Map<string, true>();
-  let current: JsonValue | Error | undefined;
+  // the record, or the error that refused it
+  let current: unknown;
   const decoder = new TextDecoder();
   const slicer = new Slicer(signal, ctx.sliceMs);
   const picker = (bytes: Uint8Array, from: number, to: number) => {
     try {
-      current = parseRecord(decoder.decode(bytes.subarray(from, to)), { maxDepth: limits.maxJsonDepth, maxNumberDigits: limits.maxNumberDigits });
+      current = checkRecord(decoder.decode(bytes.subarray(from, to)), limits.maxJsonDepth, limits.maxNumberDigits);
     } catch (error) {
       current = error instanceof Error ? error : new Error(String(error));
     }

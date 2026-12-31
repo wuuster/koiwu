@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useReducer } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import type { Filter, Query, SortSpec } from '../types';
 
 export interface Selection {
@@ -15,6 +15,12 @@ export interface DataViewStateOptions {
   sort?: SortSpec[];
   filters?: Filter[];
   search?: string;
+  /** The only columns the search looks in. Left out, every column. */
+  searchColumns?: string[];
+  /** Orders rows that tie in the chosen sort, such as `[{ column: 'id', direction: 'asc' }]`. It is in `query`, not in `sort`. */
+  tieBreak?: SortSpec[];
+  /** A sorted column stays sorted: a header goes ascending, descending, ascending, never back to off. */
+  keepSorted?: boolean;
 }
 
 export interface UseDataViewState {
@@ -30,7 +36,7 @@ export interface UseDataViewState {
 
   sort: SortSpec[];
   setSort(sort: SortSpec[]): void;
-  /** Cycles ascending, descending, off for one column. With `additive`, other columns keep their place in the sort. */
+  /** Cycles ascending, descending, off for one column (no off with `keepSorted`). With `additive`, other columns keep their place in the sort. */
   toggleSort(column: string, options?: { additive?: boolean }): void;
 
   filters: Filter[];
@@ -65,7 +71,7 @@ type Action =
   | { t: 'page'; page: number }
   | { t: 'size'; size: number }
   | { t: 'sort'; sort: SortSpec[] }
-  | { t: 'toggleSort'; column: string; additive: boolean }
+  | { t: 'toggleSort'; column: string; additive: boolean; keep: boolean }
   | { t: 'filters'; filters: Filter[] }
   | { t: 'columnFilter'; column: string; filter: Omit<Filter, 'column'> | null }
   | { t: 'search'; search: string }
@@ -90,7 +96,7 @@ function reduce(state: State, action: Action): State {
       return { ...state, sort: action.sort, page: 0 };
     case 'toggleSort': {
       const current = state.sort.find((s) => s.column === action.column);
-      const next: SortSpec | null = !current ? { column: action.column, direction: 'asc' } : current.direction === 'desc' ? null : { ...current, direction: 'desc' };
+      const next: SortSpec | null = !current ? { column: action.column, direction: 'asc' } : current.direction !== 'desc' ? { ...current, direction: 'desc' } : action.keep ? { ...current, direction: 'asc' } : null;
       const others = action.additive ? state.sort.filter((s) => s.column !== action.column) : [];
       // keep a column where it was in the order when it only changes direction
       const sort = action.additive && current && next ? state.sort.map((s) => (s.column === action.column ? next : s)) : next ? [...others, next] : others;
@@ -149,13 +155,29 @@ export function useDataViewState(options: DataViewStateOptions = {}): UseDataVie
   const [state, dispatch] = useReducer(reduce, options, initial);
   const { page, pageSize, sort, filters, search, all, ids } = state;
 
+  // settings, not state: read as they are now, and compared by what they say so that a new array is not a new query
+  const { keepSorted = false } = options;
+  const settings = JSON.stringify([options.searchColumns, options.tieBreak]);
   const query = useMemo<Query>(() => {
+    const [searchColumns, tieBreak] = JSON.parse(settings) as [string[] | null, SortSpec[] | null];
     const q: Query = {};
-    if (sort.length) q.sort = sort;
+    const order = [...sort, ...(tieBreak ?? []).filter((tie) => !sort.some((s) => s.column === tie.column))];
+    if (order.length) q.sort = order;
     if (filters.length) q.filters = filters;
     if (search) q.search = search;
+    // named before anything is typed too, so that the engine can read those columns ahead
+    if (searchColumns) q.searchColumns = searchColumns;
     return q;
-  }, [sort, filters, search]);
+  }, [sort, filters, search, settings]);
+
+  // other searched columns match other rows, so this is a different set too
+  const columns = JSON.stringify(options.searchColumns);
+  const searched = useRef(columns);
+  useEffect(() => {
+    if (searched.current === columns) return;
+    searched.current = columns;
+    if (search) dispatch({ t: 'search', search });
+  }, [columns, search]);
 
   const selection = useMemo<Selection>(
     () => ({
@@ -179,7 +201,7 @@ export function useDataViewState(options: DataViewStateOptions = {}): UseDataVie
     setPageSize: useCallback((size: number) => dispatch({ t: 'size', size }), []),
     sort,
     setSort: useCallback((s: SortSpec[]) => dispatch({ t: 'sort', sort: s }), []),
-    toggleSort: useCallback((column: string, o: { additive?: boolean } = {}) => dispatch({ t: 'toggleSort', column, additive: !!o.additive }), []),
+    toggleSort: useCallback((column: string, o: { additive?: boolean } = {}) => dispatch({ t: 'toggleSort', column, additive: !!o.additive, keep: keepSorted }), [keepSorted]),
     filters,
     setFilters: useCallback((f: Filter[]) => dispatch({ t: 'filters', filters: f }), []),
     setColumnFilter: useCallback((column: string, filter: Omit<Filter, 'column'> | null) => dispatch({ t: 'columnFilter', column, filter }), []),

@@ -70,11 +70,22 @@ console.log(`\nAn unused import adds ${Object.values(sizes).reduce((sum, size) =
 // biggest and smallest doubles, and a day, week or month the clocks go back across being two candles (so each candle's interval
 // holds exactly the rows it counts). The worker went from 24 KB to 25 KB for that, the engine in the page by half a KB.
 // The two decimal scale fixes after 0.2.0 (issues 8 and 9) put the engine in the page 29 bytes over, so it has 0.25 KB more.
+// Named search columns and the line numbers of rejected CSV records took the worker to 25.2 KB and the engine in the page to 24.8 KB.
+// Keeping the named search columns' text, so that a search does not read the file again, took them to 25.6 and 25.2 KB.
+// Choosing which groups a limit keeps, and narrowing a search that only grew, took them to 26.0 and 25.6 KB.
+// Opening other files in the same engine afresh, and ordering groups whose totals pass the largest number, put the
+// engine in the page 54 bytes over, so it has 0.1 KB more.
+// Refusing reads overtaken by a newer file, and binary files named .csv, took 0.2 KB more in both. Ranking a text column's
+// values before a sort (when it has 50,000 or fewer), which makes that more than twice as fast on a million rows, took the worker to 26.5 and the engine to 26.0 KB.
+// Counting the ranked rows into place, so a sort by one text column compares nothing, and writing export lines faster took them
+// to 26.8 and 26.3 KB. Sorting numbers without comparing them (four times faster), and faster JSON checking and CSV splitting,
+// took them to 27.1 and 26.7 KB. Taking a filtered order from the sorted one, and refusing to make room for search text,
+// took them to 27.3 and 26.8 KB.
 const budget = {
-  worker: 25 * 1024,
+  worker: 27.3 * 1024,
   index: 3.5 * 1024,
   react: 6.2 * 1024,
-  engine: 24.75 * 1024,
+  engine: 26.8 * 1024,
 };
 
 const problems = [];

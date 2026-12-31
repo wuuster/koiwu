@@ -27,3 +27,5 @@ export function Draft() {
 `status` is `'idle'`, `'waiting'`, `'saving'`, `'saved'` or `'error'`. It also returns `error` and `savedAt`.
 
 Read [Forms hooks](../forms.md#forms) first: it holds what every hook in this group shares.
+
+Every prop and return value: [api.md](../api.md).

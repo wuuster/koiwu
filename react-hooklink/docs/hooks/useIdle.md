@@ -14,3 +14,5 @@ export function Status() {
   return <p>{away ? 'Away' : 'Here'}</p>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

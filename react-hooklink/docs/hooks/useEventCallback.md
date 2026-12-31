@@ -25,3 +25,5 @@ export function Chat() {
   );
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

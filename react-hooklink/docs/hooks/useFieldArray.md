@@ -34,3 +34,5 @@ export function Payments() {
 It also has `prepend`, `insert`, `move`, `swap` and `replace`. Replacing a list gives its items new keys and new messages.
 
 Read [Forms hooks](../forms.md#forms) first: it holds what every hook in this group shares.
+
+Every prop and return value: [api.md](../api.md).

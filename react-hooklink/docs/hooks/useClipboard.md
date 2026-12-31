@@ -14,3 +14,5 @@ export function CopyLink({ url }: { url: string }) {
   return <button onClick={() => copy(url)}>{copied ? 'Copied' : 'Copy link'}</button>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

@@ -70,6 +70,8 @@ export interface Query {
   filters?: Filter[];
   /** Rows where any column contains this text, ignoring case. */
   search?: string;
+  /** The only columns `search` looks in, so that an account number, say, is not matched. Left out, every column of the file. The `File` column of joined files is searched only when named here. Named text columns are kept in memory when it is free, read ahead of the first search, so that searching does not read the file again. */
+  searchColumns?: string[];
 }
 
 export interface DataRow {
@@ -120,6 +122,8 @@ export interface Issue {
   file: number;
   /** The record, starting at 1, when the problem is in one record. */
   record?: number;
+  /** The line of the file that record starts on, counted from 1 as an editor does. Given for CSV rows that were left out. */
+  line?: number;
   column?: string;
   message: string;
 }
@@ -217,6 +221,11 @@ export interface AggregateSpec {
   measures?: Array<{ column: string; fn: 'count' | 'sum' | 'mean' | 'min' | 'max' }>;
   /** Most groups returned. Default 1,000. */
   limit?: number;
+  /**
+   * Which groups the limit keeps, and their order: `value`, the largest first measure first, with ties by the grouped
+   * value; `key`, by the grouped value. Left out, the groups in the order the file first has them.
+   */
+  order?: 'value' | 'key';
 }
 
 export interface AggregateRow {
@@ -342,6 +351,8 @@ export interface DataSourceCapabilities {
   aggregate: boolean;
   /** True when the rows can change under you (a server push). Files are not live. */
   live: boolean;
+  /** `aggregate` honours `order`, so a chart keeps the groups as they come. Without it the chart sorts them itself. */
+  ordered?: boolean;
 }
 
 export interface RequestOptions {

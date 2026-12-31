@@ -47,3 +47,46 @@ test('the report puts regressions first and reports the MCP arm and the previous
   assert.match(text, /Against the previous release[\s\S]*-50\.0% \(-50\.0% to -50\.0%\), improved/);
   rmSync(root, { recursive: true, force: true });
 });
+
+test('the report compares shared tasks against Pointer and counts every attempt toward spend', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'report-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const report = fileURLToPath(new URL('../report.mjs', import.meta.url));
+  const folder = (arm, sha256, attempts) => {
+    const dir = join(root, arm);
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir);
+    const installed = [{ name: 'pkg', version: '1', sha256 }];
+    writeFileSync(join(dir, 'meta.json'), JSON.stringify({ agent: 'claude', arm, install: { installed }, repeats: 1 }));
+    const run = { agent: 'claude', arm, task: 'a', area: 'ui', repeat: 1, pass: true, invalid: null, ms: 2000 };
+    writeFileSync(join(dir, 'results.jsonl'), attempts.map((r) => JSON.stringify({ ...run, ...r })).join('\n'));
+    return dir;
+  };
+  const pointer = folder('pointer', 'a', [{ costUsd: 1 }]);
+  const candidate = folder('bundled', 'b', [
+    { invalid: 'tools failed', pass: false, costUsd: 0.25, ms: 1000, gradeMs: 200, totalMs: 1300 },
+    { costUsd: 0.5, gradeMs: 400, totalMs: 2500 },
+    { invalid: 'no tokens', task: 'b', costUsd: null, ms: 3000, gradeMs: 600, totalMs: 3700 },
+  ]);
+  const mcp = folder('mcp', 'c', [{ task: 'c', pass: false, mcpCalls: 1, mcpChars: 40 }]);
+  const server = folder('mcp-bundled', 'b', [{ task: 'c', costUsd: 0, mcpCalls: 2, mcpChars: 80 }]);
+  const run = (...args) => execFileSync(process.execPath, [report, '--against', 'pointer', pointer, ...args], { encoding: 'utf8' });
+  const text = run(candidate, mcp, server);
+  assert.match(text, /Runs counted: 4\. Left out: 1/);
+  assert.ok(text.includes('| claude | bundled | 3 | 2 | 0.750 | 1 | 2.00 | 0.40 | 2.50 |'));
+  assert.ok(text.includes('| claude | mcp | 1 | 0 | – | 1 | 2.00 | – | – |'));
+  assert.ok(text.includes('| All | | 6 | 2 | 1.750 | 2 |'));
+  assert.match(text, /Against Pointer, per task[\s\S]*bundled, development tasks: .*cost -50\.0%/);
+  assert.match(text, /Different package builds.*claude bundled pkg/);
+  assert.ok(text.includes('| claude | 1 | 1.0 | 10 | 0 |'));
+  assert.ok(text.includes('| claude | 1 | 2.0 | 20 | 0 |'));
+  const disjoint = run(mcp);
+  assert.match(disjoint, /No tasks were scored on both Pointer/);
+  assert.doesNotMatch(disjoint, /Infinity|Different package builds|passed less often|Against Pointer, per task/);
+  const partial = run(folder('bundled', 'a', [{ costUsd: 1 }, { task: 'b', pass: false, costUsd: 10 }]));
+  assert.ok(partial.includes('| development | claude | bundled | 1 | 1 | +0.0 pts (+0.0 pts to +0.0 pts) | +0.0%'));
+  assert.doesNotMatch(partial, /passed less often|-50\.0 pts/);
+  // a task missing from one arm must not hide a task that got worse
+  const worse = run(folder('bundled', 'b', [{ pass: false, costUsd: 1 }, { task: 'b', costUsd: 1 }]));
+  assert.match(worse, /bundled passed less often than Pointer on ui: 0\.0% vs 100\.0%/);
+});

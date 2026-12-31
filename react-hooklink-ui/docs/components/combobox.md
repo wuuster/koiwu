@@ -37,3 +37,5 @@ export function Remote({ search }: { search: (text: string) => Promise<ComboboxO
 At most `limit` options (default 100) are drawn, so a long list stays fast; narrow it with the text, or fetch it.
 Not included: choosing several options, option groups, and a list that scrolls a virtual window. The list opens
 below the field and is not repositioned when there is no room.
+
+Every prop and return value: [api.md](../api.md).

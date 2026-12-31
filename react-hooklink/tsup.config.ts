@@ -32,7 +32,7 @@ export default defineConfig({
   entry: { index: 'src/index.ts', ...each },
   format: ['esm'],
   dts: true,
-  sourcemap: true,
+  sourcemap: false, // maps held the source again: a third of the download, and most of what a search of node_modules found
   clean: true,
   splitting: true,
 });

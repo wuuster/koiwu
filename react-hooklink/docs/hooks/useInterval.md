@@ -16,3 +16,5 @@ export function Stopwatch() {
   return <button onClick={running.toggle}>{seconds}s</button>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

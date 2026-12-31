@@ -26,3 +26,5 @@ message words are `formatReject`, `buttonLabel`, `dropLabel`, `removeLabel` and 
 translated. **This checks files for the person's benefit, not for your security**: a browser can be made to send
 anything, so check type and size again on the server. Files are compared by identity (the same `File` object), so the field counts as
 changed whenever it holds different `File` objects than it started with.
+
+Every prop and return value: [api.md](../api.md).

@@ -13,6 +13,39 @@ export interface Release {
 /** The history of `@koiwu/react-hooklink`, newest first, written for people choosing a version to upgrade to. */
 export const releases: Release[] = [
   {
+    version: '1.7.0',
+    date: '',
+    headline: 'Shorter references for coding agents, and faster data search',
+    summary: 'Every library package now has a short API reference for coding agents, the docs server answers in fewer words, and repeat searches in large files are much faster. Fixes in core, Data and UI.',
+    sections: [
+      {
+        heading: 'Docs for people and coding agents',
+        items: [
+          'A new `docs/api.md` in each library package lists every export and its parameters.',
+          'New recipes for browsing, payments and linked views, and shorter `AGENTS.md` files.',
+          'The docs server finds exports by the words people use and can give one export’s full signature.',
+          'Smaller installs: no source maps or changelog in the packages.',
+        ],
+      },
+      {
+        heading: 'Data 0.2.3',
+        items: [
+          'Repeat searches in large files are much faster. The first search is a little slower and uses more memory.',
+          'Faster sorting of large files.',
+          'Fixes for opening other files while work was under way, and for memory use after reopening.',
+        ],
+      },
+      {
+        heading: 'Core 1.7.0 and UI 0.2.3',
+        items: [
+          'With `validateOn: \'blur\'`, a press on a button no longer loses its click.',
+          'Charts keep the largest groups, keep the data’s order and write large sums exactly.',
+          'The file button is now named “Choose a file, <label>”.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.6.0',
     date: '',
     headline: 'Tools that set up, check and lint Hooklink code',

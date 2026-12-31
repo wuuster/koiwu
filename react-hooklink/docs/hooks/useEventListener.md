@@ -19,3 +19,5 @@ export function Status() {
   return <div ref={boxRef}>{online ? 'Online' : 'Offline'}</div>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

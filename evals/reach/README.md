@@ -45,14 +45,15 @@ local one, given the same way in both arms; they differ only by the plugin's ski
 node evals/prepare.mjs --arm bundled
 npm run build --workspace react-hooklink-ai
 node evals/reach.mjs --dry-run --repeats 5
-node evals/reach.mjs --agent claude --arm installed --model <model id> --repeats 5
-node evals/reach.mjs --agent claude --arm pointer --model <model id> --repeats 5
-node evals/reach.mjs --agent claude --arm plugin --model <model id> --repeats 5
-node evals/reach.mjs --agent claude --arm mcp --model <model id> --repeats 5
+node evals/reach.mjs --agent claude --arm installed --model <model id> --repeats 5 --max-runs 35
+node evals/reach.mjs --agent claude --arm pointer --model <model id> --repeats 5 --max-runs 35
+node evals/reach.mjs --agent claude --arm plugin --model <model id> --repeats 5 --max-runs 35
+node evals/reach.mjs --agent claude --arm mcp --model <model id> --repeats 5 --max-runs 35
 node evals/reach-report.mjs evals/results/reach-claude-*
 ```
 
-`--dry-run` prints the number of runs and a rough cost: all four arms with 5 repeats is 140 runs, about $49 at $0.35 a
+A run with `claude` or `codex` costs money, so it needs `--max-runs N` and is refused without it. `--dry-run` prints the
+number of runs and a rough cost: all four arms with 5 repeats is 140 runs, about $49 at $0.35 a
 run. The 1.3 task runs averaged $0.17 on Sonnet; these prompts ask for more, so expect more than that.
 
 `--agent fake-hooklink` and `--agent fake-plain` check the harness end to end at no cost: they copy a task's

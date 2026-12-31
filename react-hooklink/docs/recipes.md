@@ -116,6 +116,8 @@ export function OrderForm() {
 }
 ```
 
+For a fixed path, read the typed second argument, as in `validate: (_, order) => order.items.length ? undefined : 'Add an item'`. The first argument has type `unknown`, even with `useForm<Order>`. For wildcard quantities, check `typeof value === 'string'` before calling string methods. The UI package's `docs/payments.md` adds cross-field checks, exact totals, server errors and reset.
+
 ## A custom modal
 
 Prefer a native `<dialog>`. When you cannot use one, [Accessibility hooks](accessibility.md) has the full modal: `useFocusTrap`, `useInert`, `useScrollLock` and `useKeyStroke('esc', ...)` on one element.

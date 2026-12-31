@@ -15,3 +15,5 @@ export function Volume() {
   return <Slider label="Volume" defaultValue={40} formatValue={(n) => `${n} percent`} />;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

@@ -197,6 +197,65 @@ function describeCurrency(currency: string | undefined, locale: string) {
   }
 }
 
+/** What the locale puts between thousands. */
+function groupMark(locale: string): string {
+  try {
+    return new Intl.NumberFormat(locale).formatToParts(100000).find((part) => part.type === 'group')?.value ?? ',';
+  } catch {
+    return ','; // an unknown locale
+  }
+}
+
+/**
+ * A whole amount as written elsewhere ("$1,234.50", "1.234,50 €") in the field's own form ("1234.50", "1234,50"), or null.
+ * A grouping mark is dropped only where the locale would put one, so that "12,50" is refused and never read as 1250.
+ */
+function readAmount(text: string, currency: string | undefined, locale: string, separator: Separator): string | null {
+  const space = (t: string) => t.replace(/[^\S\t\u2028\u2029]/g, ' '); // those three part two values, and are not grouping
+  let rest = space(text).replace(/\u2212/g, '-').trim();
+  let sign = '';
+  const minus = () => {
+    if (!sign && rest.startsWith('-')) {
+      sign = '-';
+      rest = rest.slice(1).trim();
+    }
+  };
+  const group = space(groupMark(locale));
+  const marks: string[] = [];
+  try {
+    if (currency) {
+      marks.push(currency);
+      for (const currencyDisplay of ['symbol', 'narrowSymbol'] as const) {
+        const mark = new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay }).formatToParts(1).find((part) => part.type === 'currency')?.value;
+        if (mark) marks.push(mark);
+      }
+      marks.push(...marks.filter((mark) => mark.length === 1).map((mark) => `${currency.slice(0, 2)}${mark}`)); // "US$"
+    }
+  } catch {
+    /* an unknown locale or currency: only plain digits and grouping are read */
+  }
+  minus();
+  for (const mark of marks.sort((a, b) => b.length - a.length)) {
+    if (rest.startsWith(mark)) rest = rest.slice(mark.length).trim();
+    else if (rest.endsWith(mark)) rest = rest.slice(0, -mark.length).trim();
+    else continue;
+    break;
+  }
+  minus();
+  const [whole = '', ...fraction] = rest.split(separator);
+  const digits = whole.split(group).join('');
+  // where the locale groups with the field's decimal mark, "1.234" could be either number, so no decimals are read
+  if (fraction.length > (group === separator ? 0 : 1) || !/^\d+$/.test(digits)) return null;
+  if (digits !== whole) {
+    const written = ['always', true].map((useGrouping) => space(new Intl.NumberFormat(locale, { useGrouping } as Intl.NumberFormatOptions).format(BigInt(digits))));
+    if (!written.includes(whole)) return null;
+  }
+  return `${sign}${digits}${fraction.length ? separator + fraction[0] : ''}`;
+}
+
+// An input turns the new line between two cells into a space, which may be the grouping mark, so they are refused before that.
+const oneCell = (event: { clipboardData?: DataTransfer; dataTransfer?: DataTransfer; preventDefault: () => void }) => /[\t\u2028\u2029\n-\r]/.test((event.clipboardData || event.dataTransfer)!.getData('text').trim()) && event.preventDefault();
+
 function CurrencyView<T extends object>({ props, field }: { props: CurrencyFieldProps<T>; field: BoundField | undefined }) {
   const { form, name, label, hint, error, className, classNames, value: controlled, defaultValue, onValueChange, currency, locale = 'en-US', digits: digitsProp, allowNegative = false, decimalSeparator = '.', ...rest } = props;
   const { symbol, before, digits: currencyDigits } = describeCurrency(currency, locale);
@@ -225,7 +284,7 @@ function CurrencyView<T extends object>({ props, field }: { props: CurrencyField
       classNames={classNames}
     >
       {(control) => (
-        <span data-hl-part="currency-box" data-position={symbol ? (before ? 'before' : 'after') : undefined} className={classNames?.currency}>
+        <span onPasteCapture={oneCell} onDropCapture={oneCell} data-hl-part="currency-box" data-position={symbol ? (before ? 'before' : 'after') : undefined} className={classNames?.currency}>
           {symbol && before && <span data-hl-part="currency" aria-hidden="true">{symbol}</span>}
           <input
             data-hl-part="input"
@@ -236,8 +295,13 @@ function CurrencyView<T extends object>({ props, field }: { props: CurrencyField
             name={field ? field.props.name : name}
             value={toText(value, decimalSeparator)}
             onChange={(event) => {
-              const text = event.target.value;
-              if (!allowed.test(text)) return;
+              let text: string | null = event.target.value;
+              // Put in at once, "1.234" may be another field's or page's thousands, where the locale groups with the decimal mark.
+              const atOnce = text.length - value.length > 1 || /^insert(From|Replacement)/.test((event.nativeEvent as InputEvent).inputType);
+              if (atOnce && text.includes(decimalSeparator) && groupMark(locale) === decimalSeparator) return;
+              // pasted or filled in with a symbol and grouping
+              if (!allowed.test(text)) text = readAmount(text, currency, locale, decimalSeparator);
+              if (text === null || !allowed.test(text)) return;
               commit(fromText(text, decimalSeparator));
             }}
             onBlur={chain<[FocusEvent<HTMLInputElement>]>(

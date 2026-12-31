@@ -28,3 +28,5 @@ export function Ask() {
 - It reads text, not a protocol: decode server-sent events or JSON lines before this.
 - `stop` keeps the text that arrived, with `status` `done` and `stopped` true. A new `start` ends the one before.
 - `throttleMs` (50) is the most often the text is updated.
+
+Every prop and return value: [api.md](api.md).

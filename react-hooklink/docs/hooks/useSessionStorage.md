@@ -14,3 +14,5 @@ export function Wizard() {
   return <button onClick={() => setStep((current) => current + 1)}>Step {step}</button>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

@@ -146,6 +146,30 @@ Nested values in JSON are shown as JSON text in the cell. Records that cannot be
 quote, JSON that is not an object) are left out and counted: `snapshot.incomplete` is true and `snapshot.issues`
 says which and where. A table built from such a file is not the whole file, and the snapshot says so.
 
+To list the rows that were left out, read `snapshot.issues.items`. A CSV record that was left out has its `record`
+number and the `line` of the file it starts on:
+
+```tsx
+import { useDataSource } from '@koiwu/react-hooklink-data/react';
+
+export function Rejected({ files }: { files: File[] }) {
+  const { snapshot } = useDataSource(files);
+  return (
+    <ul>
+      {snapshot.issues.items
+        .filter((issue) => issue.line !== undefined)
+        .map((issue) => (
+          <li key={`${issue.file}:${issue.record}`}>
+            Line {issue.line}: {issue.message}
+          </li>
+        ))}
+    </ul>
+  );
+}
+```
+
+`counts` is always complete; `items` stops at a limit, and `capped` says when it did.
+
 Several files: pass them all and add `append: true` to join them as one table. Columns with the same header line up,
 a column a file lacks is empty for its rows, and a `File` column says which file each row came from. Or open each file
 with its own `useDataSource` for separate tables.
@@ -240,7 +264,11 @@ export function Search({ files }: { files: File[] }) {
 | `isPresent`, `isMissing`, `isInvalid` | has a usable value, no value, or a value that does not fit the type |
 
 Add `not: true` to any filter to keep the rows that do not match. All filters must match. `search` keeps rows where
-any column contains the text, ignoring case.
+any column contains the text, ignoring case; `searchColumns` names the only columns it looks in, so that an account
+number, say, is not matched. The `File` column of joined files is searched only when it is named there.
+Named text columns can preload after a page request. Default and mixed searches cache lowercase cell text on first use when memory allows. Edits discard that cache.
+`useDataViewState` takes `searchColumns` too, and `tieBreak` (the order of rows that tie in the chosen sort, and of all
+rows before one is chosen) and `keepSorted` (`toggleSort` goes ascending, descending, ascending, never back to off).
 
 Sorting is stable: rows that compare equal stay in file order, and a descending sort reverses only the comparison.
 Sort several columns by passing several `SortSpec`s, or with `toggleSort(column, { additive: true })`.

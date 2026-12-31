@@ -110,7 +110,7 @@ export function Field({
   if (kind === 'group') {
     return (
       <fieldset {...state} aria-describedby={describedBy} disabled={disabled}>
-        <legend data-hl-part="label" className={classNames?.label}>
+        <legend id={labelId} data-hl-part="label" className={classNames?.label}>
           {label}
           {marker}
         </legend>

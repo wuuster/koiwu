@@ -26,3 +26,5 @@ Hover shows it after `delay` (300 ms), focus shows it at once, Escape hides it w
 can move onto the tooltip without it closing. A touch screen may not show it in time, or at all, so put nothing in it that is needed to
 use the page. The tooltip is placed by CSS from `placement` (`top`, `bottom`, `start`, `end`), with no measuring
 and no collision detection: it can be cut off at the edge of the page, so choose the side with room.
+
+Every prop and return value: [api.md](../api.md).

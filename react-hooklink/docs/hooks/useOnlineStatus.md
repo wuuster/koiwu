@@ -12,3 +12,5 @@ export function Offline() {
   return useOnlineStatus() ? null : <p>You are offline.</p>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

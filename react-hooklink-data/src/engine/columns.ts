@@ -1,56 +1,54 @@
-// Built columns, kept while there is room. The least recently used ones are dropped when the budget needs space,
-// except pinned ones. A dropped column is simply built again the next time it is wanted.
+// Built columns and views share an eviction policy. Each cache registers once for
+// the life of its engine. Opening new files clears entries but keeps the policy.
 import type { MemoryBudget } from './budget';
-import type { ColumnData } from './values';
 
-interface Entry {
-  data: ColumnData;
-  used: number;
+interface Entry<T> {
+  data: T;
+  bytes: number;
   pinned: boolean;
 }
 
-export class ColumnCache {
-  private readonly entries = new Map<number, Entry>();
-  private tick = 0;
-  private readonly off: () => void;
+export class BudgetCache<K, T extends { bytes: number } | Uint32Array> {
+  private readonly entries = new Map<K, Entry<T>>();
 
-  constructor(private readonly budget: MemoryBudget) {
-    this.off = budget.onPressure((needed) => this.reclaim(needed));
+  constructor(private readonly budget: MemoryBudget, private readonly limit = Infinity) {
+    budget.onPressure((needed) => {
+      let freed = 0;
+      for (const [key, entry] of this.entries) {
+        if (entry.pinned) continue;
+        this.drop(key);
+        freed += entry.bytes;
+        if (freed >= needed) break;
+      }
+      return freed;
+    });
   }
 
-  get(column: number): ColumnData | undefined {
-    const entry = this.entries.get(column);
-    if (!entry) return undefined;
-    entry.used = ++this.tick;
+  /** Map iteration starts at the oldest entry. Move hits to the back. */
+  get(key: K) {
+    const entry = this.entries.get(key);
+    if (!entry) return;
+    this.entries.delete(key);
+    this.entries.set(key, entry);
     return entry.data;
   }
 
-  /** The data's bytes are already counted by the budget (the builder reserved them). */
-  set(column: number, data: ColumnData, pinned = false) {
-    this.drop(column);
-    this.entries.set(column, { data, used: ++this.tick, pinned });
+  /** Builders have already charged the data to the budget. */
+  set(key: K, data: T, pinned = false) {
+    this.drop(key);
+    const bytes = data instanceof Uint32Array ? data.byteLength : data.bytes;
+    this.entries.set(key, { data, bytes, pinned });
+    if (this.entries.size > this.limit) this.drop(this.entries.keys().next().value!);
   }
 
-  drop(column: number) {
-    const entry = this.entries.get(column);
+  drop(key: K) {
+    const entry = this.entries.get(key);
     if (!entry) return;
-    this.budget.release(entry.data.bytes);
-    this.entries.delete(column);
-  }
-
-  private reclaim(needed: number): number {
-    let freed = 0;
-    const order = [...this.entries].filter(([, e]) => !e.pinned).sort((a, b) => a[1].used - b[1].used);
-    for (const [column, entry] of order) {
-      if (freed >= needed) break;
-      freed += entry.data.bytes;
-      this.drop(column);
-    }
-    return freed;
+    this.budget.release(entry.bytes);
+    this.entries.delete(key);
   }
 
   clear() {
-    for (const column of [...this.entries.keys()]) this.drop(column);
-    this.off();
+    for (const key of this.entries.keys()) this.drop(key);
   }
 }

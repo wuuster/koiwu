@@ -11,13 +11,14 @@ export function useLinkedQuery(state: UseDataViewState | undefined, own: string[
   const ownKey = own.join('\u0000');
   const filters = state?.filters;
   const search = state?.search ?? '';
+  const searchColumns = state?.query.searchColumns;
   return useMemo(() => {
     if (!state) return {};
     const mine = new Set(ownKey ? ownKey.split('\u0000') : []);
     const kept = (filters ?? []).filter((f) => !mine.has(f.column));
-    return { ...(kept.length > 0 ? { filters: kept } : {}), ...(search ? { search } : {}) };
+    return { ...(kept.length > 0 ? { filters: kept } : {}), ...(search ? { search, ...(searchColumns ? { searchColumns } : {}) } : {}) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the filters and search are the whole of what is read
-  }, [filters, search, ownKey]);
+  }, [filters, search, searchColumns, ownKey]);
 }
 
 /** The text values chosen on a column by `equals` or `in` filters: what to highlight in a bar or donut. */

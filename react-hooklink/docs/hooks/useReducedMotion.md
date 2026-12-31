@@ -15,3 +15,5 @@ export function Welcome() {
 ```
 
 Read [Accessibility hooks](../accessibility.md#accessibility) first: it holds what every hook in this group shares.
+
+Every prop and return value: [api.md](../api.md).

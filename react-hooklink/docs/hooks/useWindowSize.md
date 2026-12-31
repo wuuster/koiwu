@@ -14,3 +14,5 @@ export function Layout() {
   return <p>{width < 600 ? 'Narrow' : 'Wide'}</p>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

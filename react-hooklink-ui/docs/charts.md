@@ -54,7 +54,23 @@ for. A scatter past its limit shows an even sample that keeps the extremes of bo
 872,000 points". Candlesticks are made from rows in time order (open is the earliest row's open, close the latest row's
 close); a period with no rows is a gap, and a row whose high is below its low is left out and counted.
 
-**Every chart has "View as table"** (a real `<table>` with the same numbers, scrollable by keyboard). Points can be
+**Sums are written from the engine's exact text.** `BarChart`, `DonutChart` and `StatCard` write a decimal column's
+sums from that text, never through a floating-point number, in the card, tooltips, screen-reader words and data table.
+By default at most six decimal places are shown, and the donut's centre is a short form such as `1.2M`. `format` is
+given every digit and writes them your way, from the exact text and the column:
+`format={(value) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value as unknown as number)}`
+(current browsers read the string digit for digit). Counts are not passed to it. A bar chart's axis labels are rounded
+steps, which reach `format` too when no measure is a count. Line, histogram, scatter and candle
+charts are drawn and written from numbers, which hold about sixteen digits.
+
+A stacked `BarChart` adds values below zero leftward from zero and the others rightward, and any value that is not zero
+gets a bar wide enough to see.
+
+**Fitting the data table to your page.** `tableLabel` names it (default: the label and ": data"), `hideRowCounts` drops
+the "Rows" column of a bar chart, and `onChoose` on a bar or donut makes the first column buttons that choose the value,
+as a press on its bar does.
+
+**Every chart has "View <chart> as table"** (a real `<table>` with the same numbers, scrollable by keyboard). Points can be
 reached with the arrow keys, Home, End and Page Up/Down and are read aloud; a range is chosen by clicking its two ends, or by typing the two ends in the "From" and "To" fields under the chart. The series colours are
 `--hl-chart-1` to `--hl-chart-8`, a set checked for colour-blind readers on light and dark surfaces; marks also differ in
 outline, a falling candle is hollow, and a legend names every series, so colour is never the only cue. In forced colors
@@ -63,3 +79,5 @@ the marks use the system colours.
 What the charts do not do: no second value axis (draw two charts), no zoom by drag (choose a range instead), no
 animation, no live data feed, and no more than eight series in one chart. `useChartData`, `useChartDataSet`,
 `useDataGroups` and `useDataSummaries` in the data package give you the same reduced numbers to draw with something else.
+
+Every prop and return value: [api.md](api.md).

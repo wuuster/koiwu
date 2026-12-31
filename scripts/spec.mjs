@@ -13,6 +13,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { apiDoc } from './api-doc.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SPEC_VERSION = 1;
@@ -163,6 +164,7 @@ async function buildSpec(dir, ts, lintRules, from = ROOT) {
   const exportsOut = [];
   const seen = new Set();
   const examplesUsed = new Set();
+  const forApi = [];
 
   for (const entry of list) {
     const source = program.getSourceFile(join(from, dir, entry.types));
@@ -197,6 +199,10 @@ async function buildSpec(dir, ts, lintRules, from = ROOT) {
           const node = ts.isVariableDeclaration(d) ? d.parent.parent : d;
           let text = node.getText().replace(/^declare\s+/, '');
           if (ts.isVariableDeclaration(d)) text = text.replace(/;$/, '');
+          // a class's private members are its own business, and were most of its text
+          if (ts.isClassDeclaration(d)) {
+            for (const m of d.members) if (ts.getCombinedModifierFlags(m) & ts.ModifierFlags.Private || (m.name && ts.isPrivateIdentifier(m.name))) text = text.replace(m.getFullText(), '');
+          }
           return text.replace(/;$/, '');
         })
         .join('\n');
@@ -245,6 +251,7 @@ async function buildSpec(dir, ts, lintRules, from = ROOT) {
       if (seen.has(key)) continue;
       seen.add(key);
       exportsOut.push(item);
+      forApi.push({ name, kind, import: entry.import, symbol, item });
     }
   }
 
@@ -319,8 +326,16 @@ async function buildSpec(dir, ts, lintRules, from = ROOT) {
   }
   const schema = JSON.parse(readFileSync(join(ROOT, 'spec', 'schema.json'), 'utf8'));
   problems.push(...validate(schema, spec).map((e) => `${dir}/docs/spec.json: ${e}`));
-  return { spec, problems };
+  const items = forApi.filter((e) => !exportsOut.some((o) => o.name === e.name && o.import === pkg.name && e.import !== pkg.name)).map(({ item, ...e }) => ({ ...e, summary: item.summary }));
+  const api = apiDoc({ ts, checker, program, dist: join(from, dir, 'dist') + '/', pkg, items });
+  return { spec, api, problems };
 }
+
+// One export to a line. Indented, the file is a sixth larger; on one line, a search in it would return all of it.
+const lines = (spec) => {
+  const one = (value) => (Array.isArray(value) ? `[\n${value.map((item) => JSON.stringify(item)).join(',\n')}\n]` : JSON.stringify(value));
+  return `{\n${Object.entries(spec).map(([key, value]) => `${JSON.stringify(key)}: ${one(value)}`).join(',\n')}\n}\n`;
+};
 
 async function main() {
   const check = process.argv.includes('--check');
@@ -346,17 +361,18 @@ async function main() {
     return;
   }
   for (const dir of only) {
-    const { spec, problems: found } = await buildSpec(dir, ts, lint.configs.recommended.rules);
+    const { spec, api, problems: found } = await buildSpec(dir, ts, lint.configs.recommended.rules);
     problems.push(...found);
     if (!spec) continue;
-    const path = join(ROOT, dir, 'docs', 'spec.json');
-    const text = `${JSON.stringify(spec, null, 2)}\n`;
-    const now = existsSync(path) ? readFileSync(path, 'utf8') : null;
-    if (now === text) continue;
-    if (check) problems.push(`${dir}/docs/spec.json is out of date; build the packages and run node scripts/spec.mjs`);
-    else {
-      writeFileSync(path, text);
-      written.push(dir);
+    for (const [file, text] of [['spec.json', lines(spec)], ['api.md', api]]) {
+      const path = join(ROOT, dir, 'docs', file);
+      const now = existsSync(path) ? readFileSync(path, 'utf8') : null;
+      if (now === text) continue;
+      if (check) problems.push(`${dir}/docs/${file} is out of date; build the packages and run node scripts/spec.mjs`);
+      else {
+        writeFileSync(path, text);
+        if (!written.includes(dir)) written.push(dir);
+      }
     }
   }
   if (problems.length) {
@@ -364,7 +380,7 @@ async function main() {
     process.exit(1);
   }
   if (check || !written.length) console.log(only.length === 1 ? `${only[0]}/docs/spec.json is up to date.` : 'The specs are up to date.');
-  else console.log(`Wrote docs/spec.json in ${written.join(', ')}.`);
+  else console.log(`Wrote docs/spec.json and docs/api.md in ${written.join(', ')}.`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

@@ -76,3 +76,5 @@ where the browser allows it, pass the stream to a file you opened with `showSave
 begins with `=`, `+`, `-`, `@`, a tab or a line break (or their full-width forms), so a value cannot run as a formula.
 A plain number such as `-5` is left alone. `mode: 'raw'` writes values exactly as they are. CSV uses CRLF line endings and, in safe mode, a byte order mark so spreadsheets read it as
 UTF-8. `format: 'json'` writes an array of objects.
+
+Every prop and return value: [api.md](api.md).

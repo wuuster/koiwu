@@ -203,7 +203,7 @@ export const toolGuides: Record<ToolGuideName, Guide> = {
         ['`.codex/config.toml`', 'The MCP server for Codex, if the project has a `.codex/` folder or you pass `--codex`.'],
         ['`eslint.config.js`', 'Turns on the recommended lint rules, if the project already uses ESLint.'],
       ] },
-      { type: 'p', text: 'That one line matters most. In Hooklink’s own tests, it cut Claude Code’s cost per task by 12 to 15%.' },
+      { type: 'p', text: 'In the 1.3 study, Claude Code runs with that line and the bundled docs cost less on average than the 1.2.1 baseline.' },
       { type: 'links', pages: ['agent-evals'] },
       { type: 'h', text: 'Your own content stays' },
       { type: 'list', items: [

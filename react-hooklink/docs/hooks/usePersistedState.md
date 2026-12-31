@@ -21,3 +21,5 @@ export function Draft() {
   return <textarea value={draft} onChange={(event) => setDraft(event.target.value)} />;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

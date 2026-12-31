@@ -25,3 +25,5 @@ export async function firstCity() {
 
 The hooks accept your own source: pass `create` to `useDataSource` (`createInlineSource` for a test, or a function that
 returns anything implementing `DataSource`, such as a client for a server).
+
+Every prop and return value: [api.md](api.md).

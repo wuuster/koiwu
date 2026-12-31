@@ -178,7 +178,7 @@ function Linked({ data }: { data: UseDataSource }) {
 export function ChartsLab() {
   return (
     <>
-      <DataLab id="chart-linked" wide title="Linked charts and table" hint="Click a bar or a slice, or choose a range on the line, and everything else narrows to match, the table included. Each chart also has a View as table button for screen readers.">
+      <DataLab id="chart-linked" wide title="Linked charts and table" hint="Click a bar or a slice, or choose a range on the line, and everything else narrows to match, the table included. Each chart also has a button to view it as a table for screen readers.">
         {(data) => <Linked data={data} />}
       </DataLab>
       <DataLab id="chart-stats" wide title="Stat cards and sparklines" hint="A headline number with an optional trend, and a one-line chart that fits in a card or a table cell.">

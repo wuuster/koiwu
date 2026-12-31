@@ -84,8 +84,22 @@
     border-radius: var(--hl-radius, 6px);
     cursor: pointer;
   }
-  :where([data-hl="chart"] [data-hl-part="toggle"][aria-pressed="true"]) {
+  :where([data-hl="chart"] [data-hl-part="toggle"][data-active]) {
     background: var(--hl-color-surface-muted);
+  }
+  /* A value in the data table that can be chosen. */
+  :where([data-hl="chart"] [data-hl-part="choose"]) {
+    min-block-size: 1.5rem;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-decoration: underline;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  :where([data-hl="chart"] [data-hl-part="choose"][aria-pressed="true"]) {
+    font-weight: 700;
   }
   :where([data-hl="chart"] button:disabled) {
     opacity: 0.55;

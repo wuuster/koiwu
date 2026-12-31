@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.3
+
+- New chart label `partial`, for the note that groups were left out. A custom `truncated` label could only say that 0 were.
+- Fixed: a donut chart with more than 1,000 groups showed the total and shares of the first 1,000 as if they were of all. It now says some groups are not shown, and gives neither.
+- Fixed: two pasted spreadsheet cells could be read as one amount in a currency field.
+- Fixed: a `StatCard` low or high written with `+` or spaces lost digits.
+- Needs `@koiwu/react-hooklink-data` 0.2.3 or a later 0.2: older versions could leave the largest group out of a limited chart.
+- Smaller install: no source maps and no changelog in the package, and `docs/spec.json` has one export per line.
+- Fixed: `BarChart` drew and wrote a group with no value as 0. It has no bar and is written "–".
+- Fixed: a tooltip with a long label ran off a narrow chart.
+- Charts: `BarChart` and `DonutChart` keep the largest groups when there are more than the limit, not the first in the file; bars that tie go by name. The table button is "View <label> as table" and no longer also a pressed toggle; style it by `[data-active]`. `labels.viewAsTable` and `viewAsChart` also take a function of the label.
+- `FileDrop`: the button is named "Choose a file, <label>", so a query for the exact words "Choose a file" no longer matches.
+- `DataTable`: `searchDelay`, 50 ms by default (the search box waited 300 ms).
+- Long hints and messages wrap on narrow screens.
+- `"use client"` only on the entry files: Vite warns three times instead of five, and `AGENTS.md` says the rest are expected.
+- Docs: a new `docs/api.md` has every component and prop on a line each, inherited ones too, and a names and words page is new. `AGENTS.md` says what the components render, so a coding agent has no need of the built files.
+- Fixed: charts sorted the engine's groups again, so `sort="key"` put 10 before 2 and the group with no value first. They keep the engine's order: by the column's type, with no value last.
+- `FileDrop`: the file input carries the field's label, so the file field is found by that name. The button keeps its name.
+- Fixed: `BarChart`, `DonutChart` and `StatCard` wrote large sums through floating point. They now write the engine's exact digits.
+- Fixed: a stacked `BarChart` drew values below zero to the right. They now run left from zero.
+- Fixed: a bar for a value far smaller than the largest was too thin to see.
+- Fixed: `CurrencyField` ignored a pasted or filled-in amount with a currency symbol or thousands separators.
+- `format` on `BarChart`, `DonutChart` and `StatCard`; `onChoose` on `BarChart` and `DonutChart`; `hideRowCounts` on `BarChart`; `tableLabel` on charts.
+- `DataTable` takes `emptyState`.
+
 ## 0.2.2
 
 - `docs/spec.json`, for coding tools: every export with its import path, signature, summary and a complete example that is type-checked and loaded on a server, plus its traps, review notes, server rendering, React Native and sensitive-data marks. No code changes. Components also give their role and keyboard behaviour.

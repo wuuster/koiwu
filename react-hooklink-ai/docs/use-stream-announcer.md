@@ -26,3 +26,5 @@ export function Answer({ text, status }: { text: string; status: StreamStatus })
 Only an answer seen with `status: 'streaming'` is spoken, so finished messages in a history stay quiet.
 
 Text that is already `'done'` when it first appears stays quiet. Set `fromStart: true` to speak it, such as a sentence that arrived in one update with what follows it.
+
+Every prop and return value: [api.md](api.md).

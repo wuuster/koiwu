@@ -33,3 +33,5 @@
 
 Every component takes `label`, and most take `hint` (help read with the control), `error` (a message you supply;
 bound components show the form's own), `required`, `disabled`, `className` and `classNames`.
+
+Every prop and return value: [api.md](api.md).

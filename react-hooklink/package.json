@@ -1,6 +1,6 @@
 {
   "name": "@koiwu/react-hooklink",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Typed React hooks and helpers for forms, accessibility, state, storage, timers and async work, with docs built for people and AI coding agents.",
   "keywords": [
     "react",
@@ -70,8 +70,7 @@
   "files": [
     "dist",
     "AGENTS.md",
-    "docs",
-    "CHANGELOG.md"
+    "docs"
   ],
   "scripts": {
     "build": "tsup && node ../scripts/spec.mjs --only react-hooklink",

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkSnippet, STYLESHEETS } from './check';
+import { readPackage, type Page } from './docs';
 import { handle } from './server';
 import { callTool, TOOLS } from './tools';
 
@@ -28,8 +29,8 @@ afterAll(() => rmSync(project, { recursive: true, force: true }));
 const text = (name: string, args: Record<string, unknown>, root = project) => callTool(root, name, args).text;
 
 describe('the tools', () => {
-  it('are four, with short descriptions', () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(['find_hook', 'get_page', 'search_docs', 'check_snippet']);
+  it('are five, with short descriptions', () => {
+    expect(TOOLS.map((t) => t.name)).toEqual(['find_hook', 'get_page', 'get_signature', 'search_docs', 'check_snippet']);
     for (const t of TOOLS) expect(t.description.length).toBeLessThan(100);
   });
 
@@ -38,6 +39,158 @@ describe('the tools', () => {
       expect(t.title).toMatch(/^[A-Z]/);
       expect(t.annotations).toEqual({ title: t.title, readOnlyHint: true, openWorldHint: false });
     }
+  });
+
+  const page = (path: string, text: string, more: Partial<Page> = {}): Page => ({ package: '@koiwu/x', version: '1.0.0', path, name: path.slice(path.lastIndexOf('/') + 1, -3), title: 'T', text, ...more });
+  const api = page(
+    'docs/api.md',
+    [
+      '# x API',
+      '',
+      'All components also take `className` and `classNames`.',
+      '',
+      '- Every [field] takes: `label: ReactNode; form?: Form`. A note.',
+      '',
+      '## @koiwu/x/fields',
+      '',
+      '```ts',
+      '<MoneyField [field] currency?: Currency; …native attributes /> // Money.',
+      'useThing(value: string) => UseThing // A thing.',
+      '```',
+      '',
+      '## Types named above',
+      '',
+      '```ts',
+      'Currency = { code: Code }',
+      'Code = string',
+      'Unrelated = { x: number }',
+      'UseThing = { value: string }',
+      '```',
+      '',
+    ].join('\n'),
+  );
+  const listed = page('docs/numbers.md', '<!-- Generated from README.md -->\n\n# Numbers\n\nMoney in fields.\n\nEvery prop and return value: [api.md](api.md).\n', {
+    exports: [
+      { name: 'MoneyField', docs: 'docs/numbers.md' },
+      { name: 'MoneyFieldProps', signature: 'interface MoneyFieldProps extends Chrome {}' },
+      { name: 'Rarely', signature: 'interface Rarely {\n    when: string;\n}' },
+    ],
+  });
+  const call = (tool: string, key: string, value: string) => callTool(project, tool, { [key]: value }, () => [listed, api]);
+
+  it('gives one signature with every prop, inherited ones too, and the types it names', () => {
+    const signature = call('get_signature', 'name', 'moneyfield').text;
+    expect(signature).toContain("import { MoneyField } from '@koiwu/x/fields';");
+    expect(signature).toContain('<MoneyField label: ReactNode; form?: Form; currency?: Currency; …native attributes />');
+    expect(signature).toContain('// also takes className and classNames');
+    // the types it names come with it, and those they name, and nothing else does
+    expect(signature).toContain('Currency = { code: Code }');
+    expect(signature).toContain('Code = string');
+    expect(signature).not.toContain('Unrelated');
+    // a props type is answered by its component, which lists what it inherits
+    expect(call('get_signature', 'name', 'MoneyFieldProps').text).toContain('label: ReactNode');
+    // a type no line names still has its declaration
+    expect(call('get_signature', 'name', 'Rarely').text).toContain('when: string;');
+    // a hook and its return type differ by a capital
+    expect(call('get_signature', 'name', 'useThing').text).toContain('useThing(value: string) => UseThing');
+    expect(call('get_signature', 'name', 'UseThing').text).toContain('UseThing = { value: string }');
+    expect(call('get_signature', 'name', 'Nothing')).toMatchObject({ isError: true, text: 'No signature for "Nothing". Try search_docs.' });
+  });
+
+  it('finds the page of an export that has no page of its own, and names near misses', () => {
+    const found = call('get_page', 'name', 'MoneyField').text;
+    expect(found).toContain('# Numbers');
+    expect(found).toContain('Exact props and return values: get_signature');
+    expect(call('get_page', 'name', 'Rarely').text).toContain('when: string;');
+    expect(call('get_page', 'name', 'MoneyFeild')).toMatchObject({ isError: true, text: 'There is no page "MoneyFeild". Closest: MoneyField.' });
+    expect(call('get_signature', 'name', 'MoneyFeild').text).toContain('Closest: MoneyField');
+    expect(call('get_page', 'name', 'x'.repeat(5000)).text).toContain('Try find_hook or search_docs.');
+  });
+
+  it('keeps the generator comment, the pointer and api.md out of a search', () => {
+    const found = call('search_docs', 'query', 'money').text;
+    expect(found).toContain('docs/numbers.md:3: # Numbers');
+    expect(found).not.toContain('Generated from');
+    expect(found).not.toContain('api.md');
+    expect(call('search_docs', 'query', 'prop return value').text).toContain('Nothing holds');
+    expect(call('find_hook', 'job', 'money field').text).not.toContain('docs/api.md');
+  });
+
+  it('reads a release from before api.md: no signatures on its pages, their types from its list', () => {
+    const old = page('docs/hooks/useForm.md', '# useForm\n\nForm state.\n\n## Signatures\n\n```ts\nfunction useForm(options: Options): Form\n```\n', {
+      exports: [
+        { name: 'useForm', signature: 'function useForm(options: Options): Form' },
+        { name: 'Options', kind: 'type', signature: "interface Options {\n    /** The form's start. */\n    values: Values;\n}" },
+        { name: 'Values', kind: 'type', signature: 'type Values = Record<string, unknown>;' },
+      ],
+    });
+    const ask = (tool: string, key: string, value: string) => callTool(project, tool, { [key]: value }, () => [old]).text;
+    expect(ask('get_signature', 'name', 'useForm')).toContain('values: Values;');
+    expect(ask('get_signature', 'name', 'useForm')).toContain('type Values =');
+    const read = ask('get_page', 'name', 'useForm');
+    expect(read).not.toContain('## Signatures');
+    expect(read).toContain('Exact props and return values: get_signature.');
+    expect(ask('search_docs', 'query', 'options')).toContain('Nothing holds');
+  });
+
+  it('find_hook gives the best match with its line from api.md', () => {
+    const found = callTool(project, 'find_hook', { job: 'money field' }, () => [page('docs/components/MoneyField.md', '# MoneyField\n\nMoney in a field.\n'), api]).text;
+    expect(found).toContain('<MoneyField label: ReactNode; form?: Form; currency?: Currency; …native attributes /> // Money.');
+  });
+
+  it('answers from the built docs with what a component inherits', () => {
+    const built = ['react-hooklink-ui', 'react-hooklink-data'].flatMap((name) => readPackage(join(__dirname, '../../..', name), name));
+    const signature = (name: string) => callTool(project, 'get_signature', { name }, () => built).text;
+    for (const prop of ['label: string', 'data: UseDataSource', 'state?: UseDataViewState', 'groupBy: string']) expect(signature('BarChart')).toContain(prop);
+    for (const prop of ['label: ReactNode', 'form?: Form<T>', 'name?: string', 'clearLabel?: string']) expect(signature('SearchField')).toContain(prop);
+    expect(signature('BarChartProps')).toContain('data: UseDataSource');
+  });
+
+  it('resolves exact exports before prose and round-trips qualified page names', () => {
+    const pages = ['react-hooklink', 'react-hooklink-ui', 'react-hooklink-data', 'react-hooklink-ai']
+      .flatMap((name) => readPackage(join(__dirname, '../../..', name), name));
+    const ask = (tool: string, args: Record<string, string>) => callTool(project, tool, args, () => pages);
+    for (const job of ['useForm', 'useDataViewState', 'useTextStream', 'DataTable', 'Field', 'Tooltip', 'FileDrop', 'CurrencyField']) {
+      const answer = ask('find_hook', { job }).text;
+      expect(answer.startsWith('## ' + job + ' (')).toBe(true);
+      const path = answer.match(/\((@koiwu\/[^)]+\.md)\)/)?.[1];
+      expect(path).toBeDefined();
+      expect(ask('get_page', { name: path! }).isError).toBeUndefined();
+    }
+    const search = ask('search_docs', { query: 'DataTable' }).text;
+    const hits = search.match(/^@koiwu\/[^:\n]+\.md:\d+/gm)!;
+    expect(hits[0]).toContain('@koiwu/react-hooklink-ui/docs/table.md:');
+    expect(new Set(hits.map((hit) => hit.split(':')[0])).size).toBe(hits.length);
+    for (const name of hits) expect(ask('get_page', { name }).isError).toBeUndefined();
+    for (const name of ['../package.json', '@koiwu/react-hooklink-ui/docs/../docs/table.md', '@koiwu/no/docs/table.md']) {
+      expect(ask('get_page', { name }).isError).toBe(true);
+    }
+    expect(ask('find_hook', { job: 'useFormm' }).text).toContain('useForm');
+    expect(ask('get_page', { name: 'UseDataViewState' }).text).toContain('UseDataViewState =');
+    expect(ask('get_page', { name: 'useDataViewState' }).text).toContain('docs/queries.md');
+    const table = ask('get_signature', { name: 'DataTable' }).text;
+    expect(table).toContain('/forms.css');
+    expect(table).toContain('/table.css');
+    expect(table).not.toContain('BarChart');
+  });
+
+  it('preserves required render props, explicit undefined and generic bounds in shipped signatures', () => {
+    const pages = ['react-hooklink', 'react-hooklink-ui', 'react-hooklink-ai']
+      .flatMap((name) => readPackage(join(__dirname, '../../..', name), name));
+    const sig = (name: string) => callTool(project, 'get_signature', { name }, () => pages).text;
+    expect(sig('Field')).toContain('children: (control: Control) => ReactNode');
+    expect(sig('Tooltip')).toContain('children: (trigger: TooltipTrigger) => ReactNode');
+    expect(sig('NumberField')).toContain('onValueChange?: (value: number | undefined) => void');
+    expect(sig('NumberField')).toContain('label: ReactNode');
+    expect(sig('DataTable')).toContain('validate?: (value: string, row: DataRow) => string | undefined');
+    expect(sig('Sparkline')).not.toContain('classNames');
+    expect(sig('usePrevious')).toContain('=> T | undefined');
+    expect(sig('useForm')).toContain('Input extends object, Output = Input');
+    expect(sig('useForm')).toContain('formError: string | undefined');
+    expect(sig('useForm')).toContain('message: string | undefined');
+    expect(sig('ToolCall')).toContain('T extends ToolCallData = ToolCallData');
+    expect(sig('ToolCall')).not.toContain('classNames');
+    expect(sig('useWatch').match(/^useWatch</gm)).toHaveLength(2);
   });
 
   it('find_hook answers from the installed version, also from a workspace folder', () => {
@@ -51,7 +204,7 @@ describe('the tools', () => {
   it('get_page reads a page by name or path', () => {
     expect(text('get_page', { name: 'usedebounce' })).toContain('Delays a value');
     expect(text('get_page', { name: 'hooks/useToggle.md' })).toContain('flip');
-    expect(text('get_page', { name: 'nope' })).toContain('useToggle');
+    expect(text('get_page', { name: 'useTogle' })).toContain('Closest: useToggle.');
   });
 
   it('get_page finds every export of this package by its name', async () => {
@@ -63,9 +216,15 @@ describe('the tools', () => {
     for (const name of exports) expect(text('get_page', { name }, own), name).toContain('@koiwu/react-hooklink-ai@0.1.0 docs/');
   });
 
-  it('search_docs returns the lines holding every word', () => {
+  it('search_docs ranks sections by how many of the words they hold, however the lines fall', () => {
     expect(text('search_docs', { query: 'boolean flip' })).toContain('docs/hooks/useToggle.md:3');
-    expect(text('search_docs', { query: 'boolean zebra' })).toContain('No line');
+    expect(text('search_docs', { query: 'boolean zebra' })).toContain('No section holds every word');
+    expect(text('search_docs', { query: 'quagga zebra' })).toContain('Nothing holds');
+    const page = { package: '@koiwu/x', version: '1.0.0', path: 'docs/table.md', name: 'table', title: 'Table', text: '# Table\n\n## Sorting\n\nA header sorts.\nPages follow the order.\nLarge files are fine.\n\n## Other\n\nLarge print.\n' };
+    const found = callTool(project, 'search_docs', { query: 'sorting large pages' }, () => [page]).text;
+    expect(found.indexOf('docs/table.md:3')).toBe(found.indexOf('docs/table.md'));
+    expect(found).toContain('Pages follow the order.');
+    expect(found).not.toContain('Large print.');
     expect(text('search_docs', { query: ' ' })).toContain('Give a word');
   });
 
@@ -162,7 +321,7 @@ describe('the protocol', () => {
   });
 
   it('lists and calls tools', () => {
-    expect(send({ jsonrpc: '2.0', id: 2, method: 'tools/list' })!.result.tools).toHaveLength(4);
+    expect(send({ jsonrpc: '2.0', id: 2, method: 'tools/list' })!.result.tools).toHaveLength(5);
     const called = send({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_page', arguments: { name: 'useToggle' } } })!;
     expect(called.result.content[0]!.text).toContain('flip');
     expect(send({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'nope' } })!.result.isError).toBe(true);
@@ -174,5 +333,23 @@ describe('the protocol', () => {
     expect(send('{')!.error.code).toBe(-32700);
     expect(send('[]')!.error.code).toBe(-32600);
     expect(send({ jsonrpc: '2.0', id: 6, method: 'resources/list' })!.error.code).toBe(-32601);
+  });
+});
+
+describe('get_page for an export its shared guide never names', () => {
+  const pages = [{ package: '@koiwu/react-hooklink-data', version: '1.0.0', name: 'queries', path: 'docs/queries.md', text: '# Queries\n\nOther things.', exports: [{ name: 'useGroups', kind: 'hook', docs: 'docs/queries.md', signature: 'useGroups() => void' }] }] as unknown as Page[];
+  it('gives the guide and the signature', () => {
+    const answer = callTool('.', 'get_page', { name: 'useGroups' }, () => pages).text;
+    expect(answer).toContain('useGroups() => void');
+    expect(answer).toContain('# Queries');
+  });
+});
+
+describe('check_snippet and a single-hook path', () => {
+  const pages = [{ package: '@koiwu/react-hooklink', version: '1.0.0', name: 'index', path: 'docs/index.md', text: '# x', entries: ['@koiwu/react-hooklink', '@koiwu/react-hooklink/useDebounce'], exports: [{ name: 'useDebounce', kind: 'hook', import: '@koiwu/react-hooklink' }, { name: 'useInterval', kind: 'hook', import: '@koiwu/react-hooklink' }, { name: 'HookOptions', kind: 'type', import: '@koiwu/react-hooklink' }] }] as unknown as Page[];
+  const check = (code: string) => callTool('.', 'check_snippet', { code }, () => pages).text;
+  it('refuses another hook from it and allows its own and the types', () => {
+    expect(check("import { useInterval } from '@koiwu/react-hooklink/useDebounce';")).toContain("'useInterval' is not exported");
+    expect(check("import { useDebounce, HookOptions } from '@koiwu/react-hooklink/useDebounce';")).toContain('None of the known traps');
   });
 });

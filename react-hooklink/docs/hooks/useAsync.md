@@ -31,3 +31,5 @@ rules: {
   'react-hooks/exhaustive-deps': ['warn', { additionalHooks: '(useAsync)' }],
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

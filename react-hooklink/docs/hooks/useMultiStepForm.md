@@ -41,3 +41,5 @@ export function Checkout() {
 The form's values stay in `useForm`, so going back keeps what was typed. `completed` lists the steps that passed.
 
 Read [Forms hooks](../forms.md#forms) first: it holds what every hook in this group shares.
+
+Every prop and return value: [api.md](../api.md).

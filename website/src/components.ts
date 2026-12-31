@@ -500,7 +500,7 @@ export const componentDocs = {
     props: [['data', 'UseDataSource', 'From `useDataSource`.'], ['label', 'string', 'The chart\'s name and heading. Required.'], ['groupBy', 'string', 'The column to group on.'], ['measures', '{ column; fn; label? }[]', '`fn` is `count`, `sum`, `mean`, `min` or `max`. Default is a count.'], ['stacked', 'boolean', 'Stack several measures instead of placing them side by side.'], ['limit, sort', 'number, \'value\' | \'key\' | \'none\'', 'How many bars, and the order.'], ['state', 'UseDataViewState', 'Share a view with other charts and the table.'], ['height', 'number', 'In pixels.']],
     notes: [
       'With a `state`, the chart shows rows that match that view, and choosing a bar (click, or Enter on the focused bar; Shift or Ctrl adds more) adds a filter to it, so everything else narrows.',
-      'Every chart has a “View as table” button that swaps the drawing for a real table of the same numbers.',
+      'Every chart has a “View <chart> as table” button that swaps the drawing for a real table of the same numbers.',
       'Bars can be reached with Tab and arrow keys, and each says its name and value. Colour is never the only way to tell series apart.',
     ],
     related: ['DonutChart', 'Histogram', 'useDataGroups'],

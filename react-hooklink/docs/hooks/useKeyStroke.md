@@ -16,3 +16,5 @@ export function Editor() {
   return help.value ? <p>Ctrl/Cmd+S saves.</p> : <textarea />;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

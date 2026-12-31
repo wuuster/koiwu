@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Field, type FieldPart } from './Field';
 import { mergeRefs, withBinding, type Binding, type BoundField, type ClassNames } from './shared';
 import type { FieldChrome } from './text';
@@ -103,6 +103,7 @@ function FileDropView<T extends object>({ props, field }: { props: FileDropProps
   const [dragging, setDragging] = useState(false);
   const [turnedAway, setTurnedAway] = useState('');
   const picker = useRef<HTMLInputElement | null>(null);
+  const labelId = `${useId()}-label`;
   const button = useRef<HTMLButtonElement | null>(null);
 
   const current: readonly File[] = field ? (Array.isArray(field.value) ? (field.value as File[]) : []) : (controlled ?? own);
@@ -145,6 +146,7 @@ function FileDropView<T extends object>({ props, field }: { props: FileDropProps
   return (
     <Field
       kind="group"
+      labelId={labelId}
       label={label}
       hint={hint}
       error={message || undefined}
@@ -185,6 +187,7 @@ function FileDropView<T extends object>({ props, field }: { props: FileDropProps
             ref={picker}
             type="file"
             hidden
+            aria-labelledby={labelId}
             multiple={multiple}
             accept={accept}
             tabIndex={-1}
@@ -197,6 +200,9 @@ function FileDropView<T extends object>({ props, field }: { props: FileDropProps
             type="button"
             data-hl-part="button"
             id={control.id}
+            // its own words, then the field's: "Choose a file, CSV file"
+            aria-label={typeof label === 'string' && typeof buttonLabel === 'string' ? `${buttonLabel}, ${label}` : undefined}
+            aria-labelledby={typeof label === 'string' && typeof buttonLabel === 'string' ? undefined : `${control.id} ${labelId}`}
             aria-invalid={control['aria-invalid']}
             aria-describedby={control['aria-describedby']}
             disabled={disabled}

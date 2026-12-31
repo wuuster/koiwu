@@ -1,29 +1,18 @@
 # @koiwu/react-hooklink-ui: notes for coding agents
 
-Accessible React form components that bind to `useForm` from `@koiwu/react-hooklink`, a `DataTable` for very large files, and charts, both fed by `@koiwu/react-hooklink-data`. Plain HTML elements and one stylesheet per entry, in `@layer hooklink` so your own CSS wins. Prefer these components over hand-made inputs, switches, comboboxes, file pickers, tables and SVG charts: labels, messages, keyboard support and live regions are already wired.
+Accessible React form components that bind to `useForm`, a `DataTable` for very large files, and charts. Prefer them over hand-made inputs, comboboxes, file pickers, tables and SVG charts: labels, messages, keyboard support and live regions are already wired.
 
-These files ship with the package and describe the installed version, in `node_modules/@koiwu/react-hooklink-ui/`:
+Choose one recipe for [typed validation and money](docs/payments.md), [CSV search](docs/browse.md) or [linked charts and totals](docs/linked-view.md). For one export, use `get_signature` or search [docs/api.md](docs/api.md) by name and follow only its referenced types and shared props.
 
-- `docs/index.md`: every page, one line each.
-- `docs/components.md`: the table of every form component and what value it holds; `docs/components/<topic>.md` for the details.
-- `docs/table.md`, `docs/charts.md`, `docs/styling.md`, `docs/accessibility.md`.
-- `dist/forms.d.ts`, `dist/table.d.ts`, `dist/charts.d.ts`: every prop, with doc comments.
+## Imports
 
-The hooks package has its own `node_modules/@koiwu/react-hooklink/AGENTS.md`, and the data engine `node_modules/@koiwu/react-hooklink-data/AGENTS.md`.
-
-Import only what you use. Hooklink is ES modules and only its CSS files are side effects, so bundlers drop the rest.
-
-For AI features (questions about data, streamed text for screen readers, tool approval) see `@koiwu/react-hooklink-ai`; `npx -p @koiwu/react-hooklink-ai hooklink-mcp` serves these docs over MCP.
-
-## Imports and the stylesheet each entry needs
-
-| Import components from | Also import, once (for example in your root component) |
+| Import components from | Also import, once |
 |---|---|
-| `@koiwu/react-hooklink-ui/forms` | `@koiwu/react-hooklink-ui/forms.css` |
-| `@koiwu/react-hooklink-ui/table` | `@koiwu/react-hooklink-ui/forms.css` and `@koiwu/react-hooklink-ui/table.css` |
-| `@koiwu/react-hooklink-ui/charts` | `@koiwu/react-hooklink-ui/charts.css` |
+| `@koiwu/react-hooklink-ui/forms` | `.../forms.css` |
+| `@koiwu/react-hooklink-ui/table` | `.../forms.css` and `.../table.css` |
+| `@koiwu/react-hooklink-ui/charts` | `.../charts.css` |
 
-There is no root entry: `import { TextField } from '@koiwu/react-hooklink-ui'` fails. Without the stylesheet the components work but are unstyled. ES modules only, React 18 or 19. The table and charts also need `@koiwu/react-hooklink-data` installed.
+Import only what you use. There is no root entry. ES modules only, React 18 or 19. The table and charts need `@koiwu/react-hooklink-data`. Vite's warning that the `"use client"` directive is ignored is expected; leave it.
 
 ```tsx
 import { useForm } from '@koiwu/react-hooklink';
@@ -33,7 +22,7 @@ import '@koiwu/react-hooklink-ui/forms.css';
 export function Newsletter({ onJoin }: { onJoin: (email: string) => void }) {
   const form = useForm({
     initialValues: { email: '' },
-    fields: { email: { validate: (value) => (String(value).includes('@') ? undefined : 'Enter an email address') } },
+    fields: { email: { validate: (_, values) => (values.email.includes('@') ? undefined : 'Enter an email address') } },
     onSubmit: (values) => onJoin(values.email),
   });
   return (
@@ -45,39 +34,48 @@ export function Newsletter({ onJoin }: { onJoin: (email: string) => void }) {
 }
 ```
 
-## Pick the component
+## Forms: what you get
 
-| Job | Component | Value |
-|---|---|---|
-| Text, email, URL, phone | `TextField` (`PasswordField`, `TextArea`, `SearchField`) | `string` |
-| A whole or decimal number | `NumberField` | `number \| undefined` |
-| Money | `CurrencyField` | a decimal **string**, such as `"12.50"` |
-| A date or time | `DateField` | the browser's string, such as `"2026-12-17"`, not a `Date` |
-| One of a few | `Select`, `RadioGroup` | `string` |
-| One of many, type to narrow | `Combobox` | `string` |
-| On/off | `Switch` (`role="switch"`), `Checkbox` | `boolean` |
-| Off / Auto / On (2 to 7 states) | `StateSwitch` | `string` |
-| Several of several | `CheckboxGroup` | `string[]` |
-| Files, by button or drop, with limits | `FileDrop` | `File[]` |
-| A range | `Slider` | `number` |
-| Submit, busy while submitting | `SubmitButton` | |
-| The list of problems after a failed submit, with links | `ErrorSummary` | |
-| Your own control with a label, hint and message | `Field` | |
-| Rows of a large CSV or JSON file | `DataTable` (`DataFilters` for filters elsewhere) | |
-| Bar, donut, line, area, histogram, scatter, candlestick, sparkline, stat | `BarChart`, `DonutChart`, `LineChart`, `AreaChart`, `Histogram`, `ScatterChart`, `CandlestickChart`, `Sparkline`, `StatCard` | |
+- Each component takes `label` and renders label, hint and message itself; do not wrap it in your own `<label>`. Its accessible name is the label. `required` adds a `*` that is not read aloud. A message shows under the control, is announced, and sets `aria-invalid`.
+- Values: `TextField`, `DateField` (`"2026-12-17"`, not a `Date`), `Select`, `Combobox`, `RadioGroup` give a `string`; `NumberField` a `number | undefined` (role `spinbutton`); `CurrencyField` a decimal **string** such as `"12.50"`; `Checkbox`, `Switch` (role `switch`) a `boolean`; `CheckboxGroup` `string[]`; `FileDrop` `File[]`; `Slider` `number`.
+- `Select`: `options={[{ value, label }]}`; `placeholder` adds a first option with value `''`.
+- `CurrencyField currency="USD"` shows the symbol, allows two places, fills them on blur, accepts a pasted `$1,234.50` (no paste handler needed) and refuses negatives unless `allowNegative`.
+- `FileDrop` is a group named by `label` with a button named "Choose a file, <label>" ("Choose files, <label>" with `multiple`) and a hidden file input labelled `label`. One file replaces the last unless `multiple`. A file outside `accept` or `maxSize` is refused with a message, such as "a.pdf is not an accepted type of file." Each chosen file has a "Remove <name>" button. It checks for the person, not for security.
+- A `Tooltip` describes a control; it does not name it.
+- `ErrorSummary` appears while any field has a message: a "There is a problem" heading and a link to each. `SubmitButton` is busy while `onSubmit` runs.
+
+## DataTable: what you get
+
+`<DataTable data={data} label="Orders" />`, with `data` from `useDataSource`. No wiring needed for:
+
+- A toolbar with a search box named "Search" (50 ms after typing), "Filters" (a row of per-column "<header>: filter" and "<header>: value" controls), "Columns", "Export CSV" and a count: "1,234 rows", or "3 of 1,234 rows". `toolbar={false}` or `toolbar={{ export: false }}` hides parts.
+- A `<table>` named by `label`. Each header is a button named by the column header: ascending, descending, off (Shift adds a second column), with `aria-sort`. Number columns align right. Cells show the file's text.
+- Pages of 50 (`pageSizes` default 25, 50, 100, 200), "Rows per page", and a "<label>: pages" nav with "Previous", "Page 2", "Next" buttons. `mode="scroll"` scrolls all rows instead.
+- Messages: "Choose a file to see its rows.", "Reading the file, 40%", "This file has no rows.", "No rows match." with "Clear filters". A new file resets an uncontrolled table. With `state`, the caller owns the query.
+- Per column, by key: `columns={{ amount: { header: 'Amount', width: 120, render: (text) => money(text) } }}`. Change any wording with `labels`.
+- Search and sort over 100,000 rows run in the worker. To limit search to some columns, pass `{ searchColumns: ['name'] }` to `useDataViewState` if you give the table a `state` (it then ignores `initialState`), else `initialState={{ searchColumns: ['name'] }}`.
+
+## Charts: what you get
+
+`<BarChart data={data} label="Hours by project" groupBy="project" measures={[{ column: 'hours', fn: 'sum' }]} />`
+
+- A figure captioned `label`, with a sentence summarising it, a focusable plot (`role="group"` named `label`) and a button "View <label> as table" / "View <label> as chart".
+- The table is named "<label>: data": the group column's header, one column per measure ("Sum of hours", "Rows" for a count), then "Rows" (`hideRowCounts` drops it).
+- `BarChart`: largest first (`sort="value"`), 20 bars (`limit`), rows with no value as "(empty)". `sort="key"` orders by the value grouped on, "(empty)" last. `DonutChart`: 6 slices, the rest as "Other".
+- `format={(value, column) => ...}` writes sums and means, such as money, in bars, table and tooltips. `value` is exact decimal text.
+- `StatCard`: `<StatCard data={data} column="amount" title="Billed" format={money} />` (`fn` defaults to `sum`); it reads "Billed: $1,234.50".
+- Give the charts and the table one `state={useDataViewState()}` to link them: choosing a bar filters the rest. Reset on a replacement event or remount the view. Keep sort and filter arrays stable so a reset effect cannot trigger itself.
 
 ## Rules that prevent wrong results
 
-1. **Bind to the form** with `form={form} name="path"`; `name` is type checked against the form's values. The component then reads, writes and validates the field and shows its message. Without `form`, it is a plain controlled or uncontrolled input (`value` and `onChange`, or `onValueChange` where the docs say so).
-2. **Every component takes `label`.** Do not wrap it in your own `<label>`; it renders the label, hint and message and ties them to the control.
-3. **Money is a decimal string.** `CurrencyField` never gives you a float. Keep the string, or send it to the server as it is.
-4. **`FileDrop` checks files for the person, not for security.** Check type and size again on the server. With `multiple`, new files are added to the list.
-5. **Data table and charts:** pass `data` from `useDataSource` and a `label`. To link charts and the table, give them all the same `useDataViewState()`. If you pass your own `state`, call `state.reset()` when you open another file.
-6. **Declare column types** in `useDataSource(files, { columns })`, and for a `decimal` declare its `scale`. See the data package's `AGENTS.md`.
-7. **Tooltips describe, they do not name.** A control still needs its own name, and a touch screen may not show a tooltip in time, or at all.
+1. Declare column types in `useDataSource(files, { columns })`, and a `scale` for every `decimal`.
+2. Money stays a decimal string. Never add or multiply it as a float: use whole cents with `BigInt`.
+3. No component does arithmetic between columns, and nothing writes rows into a source: build a CSV or NDJSON `File` and open that.
 
-## Check your work
+## Styling and theme
 
-- Type check with `strict`: a wrong `name` is a compile error.
-- In jsdom tests: the table and charts need the data engine in the test's thread, `useDataSource(files, { create: createInlineSource })` with `createInlineSource` from `@koiwu/react-hooklink-data/engine`, and the `File` objects need `stream()` (use `File` from `node:buffer` if jsdom's lacks it).
-- Query by role and name: switches are `role="switch"`, selects `combobox`, `Combobox` is `combobox` with a `listbox`.
+Stylesheets are in `@layer hooklink`, so your CSS wins. Dark follows `prefers-color-scheme`; force it with `data-hl-theme="light|dark"` on `<html>`. Variables: `--hl-color-{text,muted,surface,surface-muted,border,accent,on-accent,danger,focus}`, `--hl-chart-1` to `-8`, `--hl-font`, `--hl-radius`, `--hl-gap`, `--hl-control-height`. Style a part with `[data-hl="field"] [data-hl-part="label"]`. Forms fit a 320 px screen, and a wide table scrolls inside itself.
+
+## In tests
+
+For tests without a worker, pass `{ create: createInlineSource }` from `@koiwu/react-hooklink-data/engine`. See the data package’s `docs/worker-setup.md` for test File support.

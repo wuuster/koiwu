@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
 
+## 1.7.0
+
+- Smaller install: no source maps and no changelog in the package, and `docs/spec.json` has one export per line.
+- Docs: a new `docs/api.md` has every export and its parameters on a line each, and a shorter `AGENTS.md` points at it, so a coding agent has no need of the built files.
+- Fixed: with `validateOn: 'blur'`, a press on a button could lose its click, when the field being left showed a message that moved the button. The check now waits until the pointer is released.
+
 ## 1.6.0
 
 - `docs/spec.json`: every export with its import path, signature, summary, example, traps, review notes, server rendering, React Native and sensitive-data marks and size budget, in a format tools can read. Every example is a complete module that type-checks and loads on a server.

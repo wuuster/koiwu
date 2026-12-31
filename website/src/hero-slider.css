@@ -43,6 +43,8 @@ main .hero{padding-top:0}
 .hero-slider .slide-actions .cta{min-height:42px;padding:8px 18px;font-size:var(--text-small)}
 /* The coloured half of each headline is one solid colour, the same as that slide's button. */
 .hero .hero-slider [data-accent] h2 em{background:none;color:var(--b2);-webkit-text-fill-color:currentColor}
+/* Use the theme's text accent for the overview headline on the tinted background. */
+.hero .hero-slider [data-accent=violet] .hero-title em{color:var(--violet)}
 /* Every button in the banner is drawn like Get started, in its slide's colour. White text reads on each. */
 .hero-slider [data-accent] .cta{color:#fff;background:linear-gradient(115deg,var(--b1),var(--b2));border-color:var(--b2);box-shadow:0 10px 40px color-mix(in srgb,var(--b2) 30%,transparent)}
 .hero-slider [data-accent=violet]{--b1:#6934d9;--b2:#7850cf}

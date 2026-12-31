@@ -55,7 +55,30 @@ The height of a scrolling table is the CSS variable `--hl-table-height` (28rem b
 Pressing a column heading sorts by it, again reverses it, and Shift with the press adds a second sort. A heading
 says its state with `aria-sort`. The **Filters** button shows a filter under each heading, with the operators that
 fit the column's type (a number is "at least" or "between", a boolean is "is true"). The search box looks in every
-column. Typing waits a moment before it asks the engine, so each key is not a query.
+column. Typing waits `searchDelay` milliseconds (50) before it asks the engine, and a query that has been overtaken is cancelled. Name `searchColumns` for the fastest search of a large file.
+
+Three settings of the view state change this. Give them to `useDataViewState`, or as `initialState` when the table
+keeps its own:
+
+```tsx
+import { useDataSource } from '@koiwu/react-hooklink-data/react';
+import { DataTable } from '@koiwu/react-hooklink-ui/table';
+
+export function Ledger({ files }: { files: File[] }) {
+  const data = useDataSource(files);
+  return (
+    <DataTable
+      data={data}
+      label="Ledger"
+      initialState={{
+        searchColumns: ['id', 'description'], // an account number is not matched
+        tieBreak: [{ column: 'id', direction: 'asc' }], // the order of rows that tie, and before any sort is chosen
+        keepSorted: true, // a heading goes ascending, descending, ascending: never back to off
+      }}
+    />
+  );
+}
+```
 
 To put the filters somewhere else, share the view state with `DataFilters`:
 
@@ -138,6 +161,10 @@ only the first rows are known), a file with no rows, a filter that matches nothi
 the engine left out, and an error with its reason (`role="alert"`). All the words are in `labels`, so a translation
 replaces them.
 
+To put your own there, pass `emptyState`. It is told whether a search or filter is on and can clear them; return
+`null` when the page says it elsewhere:
+`<DataTable emptyState={({ filtered }) => (filtered ? 'No matches' : null)} />`.
+
 ### Keyboard
 
 | Key | In the grid (`editable`) |
@@ -159,3 +186,5 @@ that is read with the usual table commands.
 One polite message, half a second after changes stop: "Sorted by amount, ascending. 1,240,000 rows", or "42 of
 1,240,000 rows" after a filter. Reading a big file says so at the start and halfway, and the row count when it is
 done, not at every step. Page changes, edits, undo, choosing rows and copying each say so once.
+
+Every prop and return value: [api.md](api.md).

@@ -36,7 +36,7 @@ test('draws one bar per city with the summed amount', async () => {
   expect(container.querySelector('svg')).not.toBeNull();
   expect(screen.getAllByText(/Revenue by city/).length).toBeGreaterThan(0);
   // The numbers are read from the chart's own table view.
-  const toggle = screen.queryAllByText(/View as table/)[0];
+  const toggle = screen.queryAllByText(/View .*as table/)[0];
   if (toggle) fireEvent.click(toggle);
   const sums = () => {
     const out: Record<string, number[]> = {};

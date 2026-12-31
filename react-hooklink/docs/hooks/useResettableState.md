@@ -19,3 +19,5 @@ export function Search() {
   );
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

@@ -18,3 +18,5 @@ export function Price({ amount }: { amount: number }) {
   );
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

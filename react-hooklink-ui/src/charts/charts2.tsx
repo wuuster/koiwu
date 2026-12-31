@@ -2,6 +2,7 @@ import { useAnnouncer } from '@koiwu/react-hooklink';
 import { useChartData, useDataSummary, type ChartResult } from '@koiwu/react-hooklink-data/react';
 import { useMemo } from 'react';
 import { ChartFrame, RangeControl } from './Frame';
+import { bare, groupExact, isDecimal } from './exact';
 import { defaultChartLabels, type ChartLabels } from './labels';
 import { chooseRange, chosenRange, useLinkedQuery, type Range } from './link';
 import type { LinkedProps } from './charts';
@@ -46,15 +47,10 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
   const slots = !!h && !!raw?.bounds && h.edges.some((v, i) => i > 0 && v <= h.edges[i - 1]!);
   // Whole numbers and decimals of sixteen digits or more are named by the engine's exact text even when their edges are different numbers here:
   // as doubles they are rounded (9,007,199,254,740,993 reads as ...992).
-  const exactText = (i: number) => {
-    const t = raw?.exact ? raw.bounds?.[i] : undefined;
-    return t !== undefined && t.replace(/\D/g, '').length >= 16 ? t : undefined;
-  };
+  const long = (t: string | undefined) => (raw?.exact && t !== undefined && t.replace(/\D/g, '').length >= 16 ? t : undefined);
+  const exactText = (i: number) => long(raw?.bounds?.[i]);
   // the lowest and highest value of the summary: exact text when the engine gives it and a double would round it
-  const extentText = (end: 0 | 1, rounded: number) => {
-    const t = raw?.exact ? raw.extent?.[end] : undefined;
-    return t !== undefined && t.replace(/\D/g, '').length >= 16 ? t : edge(rounded);
-  };
+  const extentText = (end: 0 | 1, rounded: number) => long(raw?.extent?.[end]) ?? edge(rounded);
   const label = (i: number) => (slots ? raw!.bounds![i]! : (exactText(i) ?? edge(h!.edges[i]!)));
   const binText = (i: number) => (h ? `${label(i)} to ${label(i + 1)}: ${h.counts[i]!.toLocaleString('en-US')} rows` : '');
   const apply = (r: Range | null) => {
@@ -410,6 +406,8 @@ export interface StatCardProps extends Omit<LinkedProps, 'label' | 'height' | 'c
   unit?: string;
   /** A date column to draw a sparkline from the same rows. */
   trend?: { x: string };
+  /** Writes the number, from its exact decimal text ("1234.50") and the column, for example as money. A count is not passed to it. */
+  format?: (value: string, column: string) => string;
 }
 
 /**
@@ -417,13 +415,14 @@ export interface StatCardProps extends Omit<LinkedProps, 'label' | 'height' | 'c
  *
  * @see node_modules/@koiwu/react-hooklink-ui/docs/charts.md
  */
-export function StatCard({ data, state, column, fn = 'sum', title, unit, trend, ...base }: StatCardProps) {
+export function StatCard({ data, state, column, fn = 'sum', title, unit, trend, format, ...base }: StatCardProps) {
   const text = words(base.labels);
   const result = useDataSummary(data, column, useLinkedQuery(state, []));
   const stats = result.stats;
-  const raw = !stats ? null : fn === 'count' ? String(stats.count) : fn === 'min' ? stats.min : fn === 'max' ? stats.max : fn === 'mean' ? stats.mean : stats.sum;
+  const given = !stats ? null : fn === 'count' ? String(stats.count) : fn === 'min' ? stats.min : fn === 'max' ? stats.max : fn === 'mean' ? stats.mean : stats.sum;
+  const raw = bare(given);
   const name = title ?? headerOf(data, column);
-  const shown = raw === null ? '–' : Number.isFinite(Number(raw)) ? formatNumber(Number(raw), true) : raw;
+  const shown = raw === null ? '–' : format && fn !== 'count' && isDecimal(raw) ? format(raw, column) : groupExact(raw);
   return (
     <figure data-hl="stat-card" aria-busy={result.loading || undefined} className={base.className}>
       <figcaption data-hl-part="title">{name}</figcaption>

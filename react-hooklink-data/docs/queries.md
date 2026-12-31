@@ -46,7 +46,11 @@ export function Search({ files }: { files: File[] }) {
 | `isPresent`, `isMissing`, `isInvalid` | has a usable value, no value, or a value that does not fit the type |
 
 Add `not: true` to any filter to keep the rows that do not match. All filters must match. `search` keeps rows where
-any column contains the text, ignoring case.
+any column contains the text, ignoring case; `searchColumns` names the only columns it looks in, so that an account
+number, say, is not matched. The `File` column of joined files is searched only when it is named there.
+Named text columns can preload after a page request. Default and mixed searches cache lowercase cell text on first use when memory allows. Edits discard that cache.
+`useDataViewState` takes `searchColumns` too, and `tieBreak` (the order of rows that tie in the chosen sort, and of all
+rows before one is chosen) and `keepSorted` (`toggleSort` goes ascending, descending, ascending, never back to off).
 
 Sorting is stable: rows that compare equal stay in file order, and a descending sort reverses only the comparison.
 Sort several columns by passing several `SortSpec`s, or with `toggleSort(column, { additive: true })`.
@@ -90,3 +94,5 @@ matches. `source.aggregate({ groupBy, measures })` groups and sums, with at most
 `useDataViewState` takes the starting `pageSize`, `sort`, `filters` and `search`, and `reset()` returns to them with no
 selection. It does not write to storage. Saving a view is up to you, and a filter value can be personal, so decide
 which ones are kept.
+
+Every prop and return value: [api.md](api.md).

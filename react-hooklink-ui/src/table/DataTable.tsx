@@ -1,7 +1,7 @@
 import { useAnnouncer } from '@koiwu/react-hooklink';
 import type { DataRow } from '@koiwu/react-hooklink-data';
 import { useDataHistory, useDataView, useDataViewState, type DataViewStateOptions, type UseDataSource, type UseDataViewState } from '@koiwu/react-hooklink-data/react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Pagination } from '../forms/navigation';
 import { ProgressBar } from '../forms/display';
 import { cx, type ClassNames } from '../forms/shared';
@@ -66,9 +66,13 @@ export interface DataTableProps {
   selectable?: boolean;
   /** Which parts of the toolbar to show. All by default. */
   toolbar?: boolean | { search?: boolean; filters?: boolean; columns?: boolean; export?: boolean };
+  /** Milliseconds the search box waits after a key before it asks the engine. Default 50. */
+  searchDelay?: number;
   /** The file name of an export. Default: "export.csv". */
   exportName?: string;
   labels?: Partial<TableLabels>;
+  /** What to show when there are no rows, in place of the built-in words and "Clear filters" button. Return `null` to show nothing. */
+  emptyState?: (state: { filtered: boolean; clearFilters: () => void }) => ReactNode;
   className?: string;
   classNames?: ClassNames<DataTablePart>;
 }
@@ -108,7 +112,7 @@ function sortWords(state: UseDataViewState, headers: Map<string, string>, labels
  *
  * @see node_modules/@koiwu/react-hooklink-ui/docs/table.md
  */
-export function DataTable({
+export function DataTable({ searchDelay = 50,
   data,
   label,
   state: given,
@@ -125,6 +129,7 @@ export function DataTable({
   toolbar = true,
   exportName = 'export.csv',
   labels,
+  emptyState,
   className,
   classNames,
 }: DataTableProps) {
@@ -568,7 +573,7 @@ export function DataTable({
               onChange={(event) => {
                 const value = event.target.value;
                 clearTimeout(searchTimer.current);
-                searchTimer.current = setTimeout(() => state.setSearch(value), 300);
+                searchTimer.current = setTimeout(() => state.setSearch(value), searchDelay);
               }}
             />
           )}
@@ -725,7 +730,9 @@ export function DataTable({
                 {hasSource && view.result && total === 0 && snapshot.status === 'ready' && !failure && (
                   <tr aria-rowindex={headerRows + 1}>
                     <td colSpan={shown.length + (selectable ? 1 : 0)} data-hl-part="empty" className={classNames?.empty}>
-                      {filtersOn ? (
+                      {emptyState ? (
+                        emptyState({ filtered: filtersOn, clearFilters })
+                      ) : filtersOn ? (
                         <>
                           {text.noMatches}{' '}
                           <button type="button" data-hl-part="button" onClick={clearFilters}>

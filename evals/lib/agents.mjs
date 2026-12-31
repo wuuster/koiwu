@@ -82,6 +82,8 @@ export function parseClaude(stdout) {
       input: (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0),
       output: usage.output_tokens ?? 0,
     },
+    // Keep input totals comparable with historical results. These are subsets of that total.
+    cache: final.usage ? { read: usage.cache_read_input_tokens ?? 0, created: usage.cache_creation_input_tokens ?? 0 } : undefined,
     costUsd: final.total_cost_usd ?? null,
     turns: final.num_turns ?? null,
     error: final.is_error ? String(final.result ?? 'error') : null,
@@ -163,7 +165,7 @@ const offlineEnv = (extra = {}) => ({
 export const agents = {
   /** Claude Code in headless mode. */
   claude: {
-    version: () => sh('claude', ['--version'], { check: false }).stdout.trim(),
+    version: () => sh('claude', ['--version']).stdout.trim(),
     async run({ appDir, prompt, model, timeoutMs, mcpServer, pluginDir }) {
       const args = [
         '-p',
@@ -196,7 +198,7 @@ export const agents = {
    * already isolated, such as a VM or a container, since commands then also get the network.
    */
   codex: {
-    version: () => sh('codex', ['--version'], { check: false }).stdout.trim(),
+    version: () => sh('codex', ['--version']).stdout.trim(),
     async run({ appDir, prompt, model, timeoutMs, codexSandbox = 'workspace-write' }) {
       const args = ['exec', '--json', '--skip-git-repo-check', '-C', appDir];
       if (codexSandbox === 'none') args.push('--dangerously-bypass-approvals-and-sandbox');
@@ -220,6 +222,7 @@ export const agents = {
 
   /** Not an agent: copies the task's reference solution. Checks that every task can be passed. */
   reference: {
+    free: true,
     version: () => 'reference solution',
     async run({ appDir, task }) {
       const started = Date.now();
@@ -230,6 +233,7 @@ export const agents = {
 
   /** Not an agent: changes nothing, or applies the task's known wrong answer. Checks that the grader fails it. */
   noop: {
+    free: true,
     version: () => 'no change (or the known wrong answer)',
     async run({ appDir, task }) {
       const started = Date.now();

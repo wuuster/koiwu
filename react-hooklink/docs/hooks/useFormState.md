@@ -18,3 +18,5 @@ export function SubmitStatus({ form }: { form: Form<{ email: string }> }) {
 `form.fieldId(path)` gives the `id` of a field's input, for a label's `htmlFor` or a link to the field.
 
 Read [Forms hooks](../forms.md#forms) first: it holds what every hook in this group shares.
+
+Every prop and return value: [api.md](../api.md).

@@ -2,6 +2,7 @@
 // fields it reads. Internal. Public types are re-exported from useForm.
 import { createEmitter } from './createEmitter';
 import { FormPathError, getIn, isEqual, isIndex, parsePath, requirePath, setIn } from './formPath';
+import { afterPointer, watchPointer } from './afterPointer';
 
 // ---- Standard Schema (https://standardschema.dev), the shared shape of Zod, Valibot, ArkType and others ----
 
@@ -80,6 +81,8 @@ export function createFormStore<Values extends object>(initialValues: Values) {
   let stamp = 0;
   const stamps = new Map<string, number>();
   let touched = new Set<string>();
+  /** Fields left while a pointer was down, not checked yet. */
+  const leaving = new Set<string>();
   let keyMap = new Map<string, string[]>();
   let keyCounter = 0;
   const versions = new Map<string, number>();
@@ -171,6 +174,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     for (const id of [...errors.keys()]) if (underPrefix(id, prefix, includeSelf)) errors.delete(id);
     for (const id of [...stamps.keys()]) if (underPrefix(id, prefix, includeSelf)) stamps.delete(id);
     for (const id of [...touched]) if (underPrefix(id, prefix, includeSelf)) touched.delete(id);
+    for (const id of [...leaving]) if (underPrefix(id, prefix, includeSelf)) leaving.delete(id);
     for (const id of [...keyMap.keys()]) if (underPrefix(id, prefix, includeSelf)) keyMap.delete(id);
     for (const key of [...versions.keys()]) if (underPrefix(key.slice(2), prefix, includeSelf)) versions.delete(key);
     errorsVersion++;
@@ -245,7 +249,11 @@ export function createFormStore<Values extends object>(initialValues: Values) {
 
   function afterChange(path: string, id: string) {
     const { validateOn } = config;
-    if (validateOn === 'change' || (validateOn === 'blur' && errors.has(id))) void validateField(path);
+    // this check is the one a field that was just left is still waiting for
+    if (validateOn === 'change' || (validateOn === 'blur' && errors.has(id))) {
+      leaving.delete(id);
+      void validateField(path);
+    }
     else if (validateOn === 'submit' && errors.has(id)) setError(id, undefined);
   }
 
@@ -259,12 +267,21 @@ export function createFormStore<Values extends object>(initialValues: Values) {
 
   function blur(path: string) {
     touch(path);
-    if (config.validateOn !== 'submit') void validateField(path);
+    if (config.validateOn === 'submit') return;
+    const id = idFor(requirePath(path));
+    leaving.add(id);
+    afterPointer(() => {
+      // a reset or a check of the whole step since then has dealt with it
+      if (!leaving.delete(id)) return;
+      const now = pathOf(id);
+      if (now !== undefined) void validateField(now);
+    });
   }
 
   function reset(next?: Values) {
     if (next) initial = next;
     values = initial;
+    leaving.clear();
     errors = new Map();
     stamps.clear();
     touched = new Set();
@@ -292,6 +309,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     dropUnder(id, false);
     errors.delete(id);
     touched.delete(id);
+    leaving.delete(id);
     structure++;
     valuesVersion++;
     emit();
@@ -420,6 +438,8 @@ export function createFormStore<Values extends object>(initialValues: Values) {
 
     const wanted = paths?.map((path) => requirePath(path));
     const wantedIds = wanted && new Set(wanted.map((segments) => idOf(segments)));
+    if (wantedIds) wantedIds.forEach((id) => leaving.delete(id));
+    else leaving.clear();
     const found = new Map<string, string>();
     let formLevel: string | undefined;
     let output: unknown = snapshot;
@@ -491,6 +511,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
   // ---- focus ----
 
   function register(path: string): (element: HTMLElement | null) => void {
+    watchPointer();
     let callback = refs.get(path);
     if (!callback) {
       let attached: { id: string; element: HTMLElement } | undefined;
@@ -500,6 +521,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
           if (!segments) return;
           attached = { id: idFor(segments), element };
           elements.set(attached.id, element);
+          watchPointer(element.ownerDocument);
         } else if (attached) {
           if (elements.get(attached.id) === attached.element) elements.delete(attached.id);
           attached = undefined;
@@ -644,6 +666,7 @@ export function createFormStore<Values extends object>(initialValues: Values) {
     focusField,
     isSubmitting: () => submitting !== undefined,
     abortSubmit() {
+      leaving.clear(); // the form has gone: no check is to start now
       submitController?.abort();
       controllers.forEach((c) => c.abort());
     },

@@ -23,3 +23,5 @@ export function EmailStep({ call, approve, deny }: { call: ToolCallData; approve
 - A change of state is announced once, and an error is shown with `role="alert"`.
 - Inputs are shown as text, never as markup.
 - On the server it renders from the state you give it.
+
+Every prop and return value: [api.md](api.md).

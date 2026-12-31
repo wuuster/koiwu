@@ -55,3 +55,5 @@ export function AskPayments({ file }: { file: File }) {
 - Counts, and sums of `integer` and `decimal` columns, are exact, and a mean is rounded. A `number` column is floating point, where 0.1 + 0.2 gives 0.30000000000000004: declare money as `decimal`.
 - `answer.missing` and `answer.invalid` count the cells left out of the figures; `answer.truncated` says the list or the data was cut short. Show them when they are not zero.
 - A new question cancels the one before. Nothing is asked during render.
+
+Every prop and return value: [api.md](api.md).

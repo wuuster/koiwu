@@ -6,9 +6,12 @@
 
 These pages ship in the package, so they match the installed version. Paths are relative to `node_modules/@koiwu/react-hooklink-ai/docs/`.
 
+Search [api.md](api.md) for one export and its named types, or use `get_signature`.
+
 ## Start here
 
 - [AGENTS.md](../AGENTS.md): read first. What the package is for, imports, rules that prevent wrong results, and how to check your work.
+- [@koiwu/react-hooklink-ai API](api.md): Search for the export name, then its named types.
 - [Getting started](getting-started.md): What the package is, how to install it, and what each entry holds.
 
 ## Pieces

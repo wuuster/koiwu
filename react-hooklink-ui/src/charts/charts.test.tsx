@@ -4,7 +4,7 @@ import { createInlineSource } from '@koiwu/react-hooklink-data/engine';
 import { useDataSource, useDataViewState, type UseDataSource } from '@koiwu/react-hooklink-data/react';
 import { File as NodeFile } from 'node:buffer';
 import { useMemo, type ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AreaChart, BarChart, CandlestickChart, DonutChart, Histogram, LineChart, ScatterChart, Sparkline, StatCard } from './index';
 import { chooseRange, chooseValue, chosenRange, chosenValues } from './link';
 
@@ -61,18 +61,18 @@ describe('bar and donut', () => {
     await plotOf('Stack');
     const fig = screen.getAllByRole('figure')[0]!;
     expect(within(fig).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Sum of amount', 'Avg vol']);
-    fireEvent.click(within(fig).getByRole('button', { name: 'View as table' }));
+    fireEvent.click(within(fig).getByRole('button', { name: /^View .+ as table$/ }));
     const table = within(fig).getByRole('table', { name: 'Stack: data' });
-    expect(within(table).getAllByRole('row')[1]!.textContent).toContain('(empty)');
-    fireEvent.click(within(fig).getByRole('button', { name: 'View as chart' }));
+    expect(within(table).getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['Lima', 'Oslo', 'Pune', '(empty)']);
+    fireEvent.click(within(fig).getByRole('button', { name: /^View .+ as chart$/ }));
     await plotOf('Side');
-    expect(screen.getAllByText(/Some groups are not shown/)).toHaveLength(1);
+    expect(screen.getAllByText(/Other groups are not shown/)).toHaveLength(1);
   });
 
   it('say so when there is nothing to draw, and when a column cannot be drawn', async () => {
     render(<Harness rows={0}>{(data) => <><DonutChart data={data} label="None" groupBy="city" /><LineChart data={data} label="Nothing" x="ts" y="amount" /></>}</Harness>);
     await waitFor(() => expect(screen.getAllByText('There is nothing to chart.')).toHaveLength(2));
-    expect(screen.queryByRole('button', { name: 'View as table' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^View .+ as table$/ })).toBeNull();
   });
 });
 
@@ -383,10 +383,10 @@ describe('review findings', () => {
     const widths = [...big().querySelectorAll('[data-hl-part="mark"]')].map((m) => Number(m.getAttribute('width')));
     expect(Math.min(...widths)).toBeGreaterThan(3);
     // the exact text names each bin, and choosing the third selects the three rows of 9007199254740995
-    fireEvent.click(screen.getByRole('button', { name: 'View as table' }));
+    fireEvent.click(screen.getByRole('button', { name: /^View .+ as table$/ }));
     const table = await screen.findByRole('table', { name: 'Big: data' });
     expect([...within(table).getAllByRole('row')[3]!.querySelectorAll('th, td')].map((c) => c.textContent)).toEqual([values[2], values[3], '3']);
-    fireEvent.click(screen.getByRole('button', { name: 'View as chart' }));
+    fireEvent.click(screen.getByRole('button', { name: /^View .+ as chart$/ }));
     await waitFor(() => expect(big().querySelectorAll('[data-hl-part="hit"]')).toHaveLength(7));
     fireEvent.click(big().querySelectorAll('[data-hl-part="hit"]')[2]!);
     await waitFor(async () => expect(await matching()).toBe(3));
@@ -398,7 +398,7 @@ describe('review findings', () => {
     const values = [0n, 7n, 14n, 21n, 28n, 35n, 40n].map((d) => String(base + d));
     render(<Custom text={`v\n${values.join('\n')}\n`} columns={{ v: 'integer' }}>{(data, state) => <Histogram data={data} state={state} label="Wide" column="v" bins={4} />}</Custom>);
     await waitFor(() => expect(screen.getByRole('group', { name: 'Wide' }).querySelectorAll('[data-hl-part="mark"]').length).toBeGreaterThan(0));
-    fireEvent.click(screen.getByRole('button', { name: 'View as table' }));
+    fireEvent.click(screen.getByRole('button', { name: /^View .+ as table$/ }));
     const table = await screen.findByRole('table', { name: 'Wide: data' });
     const cells = [...within(table).getAllByRole('row')].slice(1).flatMap((r) => [...r.querySelectorAll('td, th')].slice(0, 2).map((c) => c.textContent ?? ''));
     // no cell is written with the separators of a rounded double, and the first edge is the lowest value as it was written
@@ -461,5 +461,224 @@ describe('review findings', () => {
     await waitFor(() => expect(candles.querySelector('[data-hl-part="range-mark"]')).toBeNull());
     click(candles, 150); // starts a range again, it does not finish the old one
     expect(chosenRange(stateNow(), 'ts')).toBeNull();
+  });
+});
+
+describe('exact values in text', () => {
+  const money = (value: string, column: string) => `${column}: $${value}`;
+  function Money({ children }: { children: (data: UseDataSource) => ReactNode }) {
+    const files = useMemo(() => [new NodeFile(['city,amount\nOslo,999999999999999.98\nLima,0.01\nPune,1234567.50\n'], 'm.csv') as unknown as File], []);
+    const data = useDataSource(files, { create: createInlineSource, columns: { amount: 'decimal' } });
+    return <>{children(data)}</>;
+  }
+  const sum = [{ column: 'amount', fn: 'sum' as const }];
+  const rowsOf = async (name: string) => {
+    const figure = (await screen.findByRole('group', { name })).closest('figure')!;
+    await waitFor(() => expect(within(figure).getByRole('button', { name: /^View .+ as table$/ })).toBeTruthy());
+    fireEvent.click(within(figure).getByRole('button', { name: /^View .+ as table$/ }));
+    return { figure, rows: within(figure).getAllByRole('row').slice(1).map((r) => [...r.children].map((c) => c.textContent)) };
+  };
+
+  it('a stat card, a bar chart and a donut write every digit', async () => {
+    render(<Money>{(data) => <><StatCard data={data} column="amount" /><BarChart data={data} label="Bars" groupBy="city" measures={sum} /><DonutChart data={data} label="Ring" groupBy="city" measure={sum[0]!} /></>}</Money>);
+    // the three rows add up past what a number can hold to the cent
+    await waitFor(() => expect(screen.getByLabelText('amount: 1,000,000,001,234,567.49')).toBeTruthy());
+    const bars = await rowsOf('Bars');
+    expect(bars.figure.textContent).toContain('The first is Oslo: Sum of amount 999,999,999,999,999.98');
+    expect(bars.rows).toEqual([['Oslo', '999,999,999,999,999.98', '1'], ['Pune', '1,234,567.5', '1'], ['Lima', '0.01', '1']]);
+    const ring = await rowsOf('Ring');
+    expect(ring.rows.map((r) => r[1])).toEqual(['999,999,999,999,999.98', '1,234,567.5', '0.01']);
+    expect(ring.figure.textContent).toContain('total 1,000,000,001,234,567.49');
+  });
+
+  it('format gets the exact text and the column, and leaves counts alone', async () => {
+    render(<Money>{(data) => <><StatCard data={data} column="amount" format={money} /><BarChart data={data} label="Bars" groupBy="city" measures={sum} format={money} /><BarChart data={data} label="Counts" groupBy="city" format={money} /><DonutChart data={data} label="Ring" groupBy="city" measure={sum[0]!} format={money} /></>}</Money>);
+    await waitFor(() => expect(screen.getByLabelText('amount: amount: $1000000001234567.49')).toBeTruthy());
+    const bars = await rowsOf('Bars');
+    expect(bars.rows[0]).toEqual(['Oslo', 'amount: $999999999999999.98', '1']);
+    const counts = await rowsOf('Counts');
+    expect(counts.rows[0]![1]).toBe('1');
+    const ring = await rowsOf('Ring');
+    expect(ring.rows[0]![1]).toBe('amount: $999999999999999.98');
+    expect(ring.figure.textContent).toContain('total amount: $1000000001234567.49');
+  });
+});
+
+describe('signed and tiny bars', () => {
+  function Signed({ children }: { children: (data: UseDataSource) => ReactNode }) {
+    const files = useMemo(() => [new NodeFile(['m,gain,loss,fee\nJan,10,-30,-10\nFeb,40,-20,0\nMar,1000000,0,-1\n'], 's.csv') as unknown as File], []);
+    const data = useDataSource(files, { create: createInlineSource, columns: { gain: 'integer', loss: 'integer', fee: 'integer' } });
+    return <>{children(data)}</>;
+  }
+  const measures = (['gain', 'loss', 'fee'] as const).map((column) => ({ column, fn: 'sum' as const }));
+  const marks = async (name: string) => {
+    const plot = await plotOf(name);
+    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="row"]')).toHaveLength(3));
+    return [...plot.querySelectorAll('[data-hl-part="row"]')].map((row) =>
+      [...row.querySelectorAll('[data-hl-part="mark"]')].map((m) => ({ from: Number(m.getAttribute('x')), width: Number(m.getAttribute('width')) })));
+  };
+
+  it('stacked: gains run right from zero and losses left, one after another', async () => {
+    render(<Signed>{(data) => <BarChart data={data} label="Stack" groupBy="m" measures={measures} stacked sort="none" />}</Signed>);
+    const [jan, feb] = await marks('Stack');
+    const zero = jan![0]!.from;
+    expect(jan![1]!.from + jan![1]!.width).toBeCloseTo(zero);
+    expect(jan![2]!.from + jan![2]!.width).toBeCloseTo(jan![1]!.from);
+    expect(feb![0]!.from).toBeCloseTo(zero);
+    expect(feb![1]!.from + feb![1]!.width).toBeCloseTo(zero);
+    // every mark is inside the plot
+    for (const mark of [...jan!, ...feb!]) expect(mark.from).toBeGreaterThanOrEqual(0);
+  });
+
+  it('a value far below the largest still shows', async () => {
+    render(<Signed>{(data) => <><BarChart data={data} label="Stack" groupBy="m" measures={measures} stacked sort="none" /><BarChart data={data} label="Side" groupBy="m" measures={measures} sort="none" /></>}</Signed>);
+    for (const name of ['Stack', 'Side']) {
+      const [, , mar] = await marks(name);
+      // the marks have a 2px edge in the background's colour, so anything under 3px is hidden
+      expect(mar![2]!.width).toBeGreaterThanOrEqual(4);
+      expect(mar![1]!.width).toBe(0);
+    }
+  });
+});
+
+describe('the data table of a chart, fitted to an app', () => {
+  it('takes a name, drops the row counts, and lets a category be chosen from it', async () => {
+    const onChoose = vi.fn();
+    render(<Harness>{(data, state) => <><BarChart data={data} state={state} label="By city" groupBy="city" tableLabel="Cities" hideRowCounts onChoose={onChoose} /><DonutChart data={data} label="Share" groupBy="city" tableLabel="Shares" onChoose={onChoose} /></>}</Harness>);
+    await plotOf('By city');
+    const figures = () => screen.getAllByRole('figure');
+    await waitFor(() => expect(within(figures()[0]!).getByRole('button', { name: /^View .+ as table$/ })).toBeTruthy());
+    fireEvent.click(within(figures()[0]!).getByRole('button', { name: /^View .+ as table$/ }));
+    const table = screen.getByRole('table', { name: 'Cities' });
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['city', 'Rows']);
+    // the group without a name cannot be chosen
+    expect(within(table).queryByRole('button', { name: '(empty)' })).toBeNull();
+    const oslo = within(table).getByRole('button', { name: 'Oslo' });
+    fireEvent.click(oslo);
+    expect(onChoose).toHaveBeenLastCalledWith('Oslo');
+    await waitFor(() => expect(stateNow().filters).toEqual([expect.objectContaining({ column: 'city', value: 'Oslo' })]));
+    expect(within(screen.getByRole('table', { name: 'Cities' })).getByRole('button', { name: 'Oslo' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(figures()[1]!).getByRole('button', { name: /^View .+ as table$/ }));
+    fireEvent.click(within(screen.getByRole('table', { name: 'Shares' })).getByRole('button', { name: 'Lima' }));
+    expect(onChoose).toHaveBeenLastCalledWith('Lima');
+  });
+
+  it('has no buttons and keeps its row counts unless asked', async () => {
+    render(<Harness>{(data, state) => <BarChart data={data} state={state} label="By city" groupBy="city" measures={[{ column: 'amount', fn: 'sum' }]} />}</Harness>);
+    await plotOf('By city');
+    await waitFor(() => expect(screen.getByRole('button', { name: /^View .+ as table$/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /^View .+ as table$/ }));
+    const table = screen.getByRole('table', { name: 'By city: data' });
+    expect(within(table).queryAllByRole('button')).toHaveLength(0);
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['city', 'Sum of amount', 'Rows']);
+  });
+});
+
+describe('the order of groups sorted by key', () => {
+  function Numbers({ ordered, children }: { ordered: boolean; children: (data: UseDataSource) => ReactNode }) {
+    const files = useMemo(() => [new NodeFile(['week,n\n10,1\n-2,1\n,1\n1,1\n-10,1\n'], 'w.csv') as unknown as File], []);
+    const data = useDataSource(files, { create: createInlineSource, columns: { week: 'integer' } });
+    // a source written before `ordered` answers without it, and the chart sorts for itself
+    const source = ordered || !data.source ? data.source : Object.assign(data.source, { capabilities: { ...data.source.capabilities, ordered: false } });
+    return <>{children({ ...data, source })}</>;
+  }
+
+  it.each([true, false])('puts numbers in number order and the blank one last (ordered source: %s)', async (ordered) => {
+    render(<Numbers ordered={ordered}>{(data) => <BarChart data={data} label="Weeks" groupBy="week" sort="key" />}</Numbers>);
+    fireEvent.click(await screen.findByRole('button', { name: 'View Weeks as table' }));
+    await waitFor(() => expect(within(screen.getByRole('table', { name: 'Weeks: data' })).getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['-10', '-2', '1', '10', '(empty)']));
+  });
+});
+
+describe('stacked bars stay inside the plot', () => {
+  const names = ['a', 'b', 'c', 'd'];
+  function Uneven({ sign, children }: { sign: '' | '-'; children: (data: UseDataSource) => ReactNode }) {
+    const files = useMemo(() => [new NodeFile([`m,${names.join(',')}\nJan,${sign}999997,${sign}1,${sign}1,${sign}1\n`], 'u.csv') as unknown as File], [sign]);
+    const data = useDataSource(files, { create: createInlineSource, columns: { a: 'integer', b: 'integer', c: 'integer', d: 'integer' } });
+    return <>{children(data)}</>;
+  }
+  const measures = names.map((column) => ({ column, fn: 'sum' as const }));
+
+  it.each(['', '-'] as const)('when one value dwarfs the others (%s)', async (sign) => {
+    render(<Uneven sign={sign}>{(data) => <BarChart data={data} label="Stack" groupBy="m" measures={measures} stacked />}</Uneven>);
+    const plot = await plotOf('Stack');
+    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="mark"]')).toHaveLength(4));
+    const marks = [...plot.querySelectorAll('[data-hl-part="mark"]')].map((m) => ({ from: Number(m.getAttribute('x')), width: Number(m.getAttribute('width')) }));
+    const lines = [...plot.querySelectorAll('[data-hl-part="grid"]')].map((l) => Number(l.getAttribute('x1')));
+    for (const mark of marks) {
+      expect(mark.width).toBeGreaterThanOrEqual(4);
+      expect(mark.from).toBeGreaterThanOrEqual(Math.min(...lines) - 0.01);
+      expect(mark.from + mark.width).toBeLessThanOrEqual(Math.max(...lines) + 0.01);
+    }
+  });
+});
+
+describe('a stat card count', () => {
+  it('is not handed to format', async () => {
+    render(<Harness rows={4}>{(data) => <StatCard data={data} column="amount" fn="count" title="Orders" format={(v) => `$${v}`} />}</Harness>);
+    await waitFor(() => expect(screen.getByLabelText('Orders: 4')).toBeTruthy());
+  });
+});
+
+describe('a bar too small to move a coordinate', () => {
+  const names = ['big', 't1', 't2', 't3', 't4', 't5', 't6'];
+  function Vast({ sign, children }: { sign: '' | '-'; children: (data: UseDataSource) => ReactNode }) {
+    const files = useMemo(() => [new NodeFile([`m,${names.join(',')}\nJan,999999999999999.98,${sign}0.01,${sign}0.02,${sign}0.03,${sign}0.01,${sign}0.02,${sign}0.03\n`], 'v.csv') as unknown as File], [sign]);
+    const data = useDataSource(files, { create: createInlineSource, columns: Object.fromEntries(names.map((n) => [n, 'decimal' as const])) });
+    return <>{children(data)}</>;
+  }
+  const measures = names.map((column) => ({ column, fn: 'sum' as const }));
+
+  it.each([['', true], ['-', true], ['', false], ['-', false]] as const)('still shows (%s, stacked %s)', async (sign, stacked) => {
+    render(<Vast sign={sign}>{(data) => <BarChart data={data} label="Bars" groupBy="m" measures={measures} stacked={stacked} />}</Vast>);
+    const plot = await plotOf('Bars');
+    await waitFor(() => expect(plot.querySelectorAll('[data-hl-part="mark"]')).toHaveLength(7));
+    const lines = [...plot.querySelectorAll('[data-hl-part="grid"]')].map((l) => Number(l.getAttribute('x1')));
+    for (const mark of plot.querySelectorAll('[data-hl-part="mark"]')) {
+      const from = Number(mark.getAttribute('x'));
+      const width = Number(mark.getAttribute('width'));
+      expect(width).toBeGreaterThanOrEqual(4);
+      // the plot starts 8 units right of where the names end; a grid line need not be there
+      expect(from).toBeGreaterThanOrEqual(Number(plot.querySelector('[data-hl-part="row"] text')!.getAttribute('x')) + 8 - 0.01);
+      expect(from + width).toBeLessThanOrEqual(Math.max(...lines) + 0.01);
+    }
+  });
+});
+
+describe('chart names and group limits', () => {
+  it('names each chart\'s table button after the chart, and says what pressing it will do', async () => {
+    render(<Harness>{(data, state) => <><BarChart data={data} state={state} label="By city" groupBy="city" /><DonutChart data={data} state={state} label="Share" groupBy="city" /></>}</Harness>);
+    const button = await screen.findByRole('button', { name: 'View By city as table' });
+    expect(screen.getByRole('button', { name: 'View Share as table' })).toBeTruthy();
+    fireEvent.click(button);
+    expect(button.textContent).toBe('View By city as chart');
+    expect(button.getAttribute('aria-pressed')).toBeNull();
+  });
+
+  it('draws the largest groups when there are more than the limit, ties by name', async () => {
+    const files = [new NodeFile(['team,paid\nzed,1\nyan,5\nbo,9\nal,9\nmax,100\n'], 't.csv') as unknown as File];
+    const Teams = () => {
+      const data = useDataSource(files, { create: createInlineSource, columns: { paid: 'integer' } });
+      return <BarChart data={data} label="Paid" groupBy="team" measures={[{ column: 'paid', fn: 'sum' }]} limit={3} />;
+    };
+    render(<Teams />);
+    fireEvent.click(await screen.findByRole('button', { name: 'View Paid as table' }));
+    expect((await screen.findAllByRole('rowheader')).map((cell) => cell.textContent)).toEqual(['max', 'al', 'bo']);
+  });
+});
+
+describe('a donut with more groups than the engine gives', () => {
+  it('says some are not shown, and gives no total or share of the rest', async () => {
+    function Many() {
+      const files = useMemo(() => [new NodeFile([['name,amount', ...Array.from({ length: 1200 }, (_, i) => `n${i},1.00`)].join('\n')], 'm.csv') as unknown as File], []);
+      const data = useDataSource(files, { create: createInlineSource, columns: { amount: { type: 'decimal', scale: 2 } } });
+      return <DonutChart data={data} label="Share" groupBy="name" measure={{ column: 'amount', fn: 'sum' }} />;
+    }
+    const view = render(<Many />);
+    await screen.findByText(/Other groups are not shown/);
+    fireEvent.click(screen.getByRole('button', { name: /as table/ }));
+    expect(view.container.textContent).toContain('≥ 995');
+    expect(view.container.textContent).not.toContain('total 1,000');
+    expect(view.container.querySelector('[data-hl-part="center"]')?.textContent ?? '–').toBe('–');
   });
 });

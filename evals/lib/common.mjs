@@ -10,9 +10,10 @@ export const WORK = process.env.HOOKLINK_EVAL_WORK ? resolve(process.env.HOOKLIN
 export const TASKS = join(EVALS, 'tasks');
 export const FIXTURE = join(EVALS, 'fixture');
 
-export const ARMS = ['baseline', 'bundled', 'pointer', 'mcp'];
-/** The pointer arm uses the bundled packages and adds one line to the app's AGENTS.md; the mcp arm uses the baseline packages and adds the MCP server. */
-export const tarballArm = (arm) => ({ pointer: 'bundled', mcp: 'baseline' })[arm] ?? arm;
+export const ARMS = ['baseline', 'bundled', 'pointer', 'mcp', 'mcp-bundled'];
+// Keep the historical mcp arm on baseline. mcp-bundled reuses the bundled install.
+export const tarballArm = (arm) => (arm === 'baseline' || arm === 'mcp' ? 'baseline' : 'bundled');
+export const usesMcp = (arm) => arm === 'mcp' || arm === 'mcp-bundled';
 
 /** What a prompt of a `noNames` task may not say: it would tell the agent which API to reach for. */
 const NAMES = [/hooklink|@koiwu/i, /\buse[A-Z]\w+/, /\b(ToolCall|DataTable|ErrorSummary|FileDrop)\b/, /\.(tsx?|css)\b|\bsrc\//, /`/];

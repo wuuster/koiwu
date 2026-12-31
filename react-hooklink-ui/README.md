@@ -164,6 +164,12 @@ no cent is lost to rounding. It shows the currency's symbol on the correct side,
 currency (`JPY` has none), and writes the places in when the field is left. Use a decimal library, or send the
 string to your server as it is.
 
+A whole amount can be pasted or filled in with the currency's symbol or code and the locale's thousands separators:
+`$1,234.50` becomes `"1234.50"`. Set `decimalSeparator` to match the `locale` (`,` for `de-DE`). Text that could mean
+something else, such as `12,50` where the decimal mark is a point, is refused and never read as another amount. Where the
+`locale` groups with the mark given as `decimalSeparator`, anything put in at once that has that mark, such as
+`1.234`, is refused too; typing is as before.
+
 ```tsx
 import { useForm } from '@koiwu/react-hooklink';
 import { CurrencyField, NumberField } from '@koiwu/react-hooklink-ui/forms';
@@ -421,7 +427,30 @@ The height of a scrolling table is the CSS variable `--hl-table-height` (28rem b
 Pressing a column heading sorts by it, again reverses it, and Shift with the press adds a second sort. A heading
 says its state with `aria-sort`. The **Filters** button shows a filter under each heading, with the operators that
 fit the column's type (a number is "at least" or "between", a boolean is "is true"). The search box looks in every
-column. Typing waits a moment before it asks the engine, so each key is not a query.
+column. Typing waits `searchDelay` milliseconds (50) before it asks the engine, and a query that has been overtaken is cancelled. Name `searchColumns` for the fastest search of a large file.
+
+Three settings of the view state change this. Give them to `useDataViewState`, or as `initialState` when the table
+keeps its own:
+
+```tsx
+import { useDataSource } from '@koiwu/react-hooklink-data/react';
+import { DataTable } from '@koiwu/react-hooklink-ui/table';
+
+export function Ledger({ files }: { files: File[] }) {
+  const data = useDataSource(files);
+  return (
+    <DataTable
+      data={data}
+      label="Ledger"
+      initialState={{
+        searchColumns: ['id', 'description'], // an account number is not matched
+        tieBreak: [{ column: 'id', direction: 'asc' }], // the order of rows that tie, and before any sort is chosen
+        keepSorted: true, // a heading goes ascending, descending, ascending: never back to off
+      }}
+    />
+  );
+}
+```
 
 To put the filters somewhere else, share the view state with `DataFilters`:
 
@@ -504,6 +533,10 @@ only the first rows are known), a file with no rows, a filter that matches nothi
 the engine left out, and an error with its reason (`role="alert"`). All the words are in `labels`, so a translation
 replaces them.
 
+To put your own there, pass `emptyState`. It is told whether a search or filter is on and can clear them; return
+`null` when the page says it elsewhere:
+`<DataTable emptyState={({ filtered }) => (filtered ? 'No matches' : null)} />`.
+
 ### Keyboard
 
 | Key | In the grid (`editable`) |
@@ -578,7 +611,23 @@ for. A scatter past its limit shows an even sample that keeps the extremes of bo
 872,000 points". Candlesticks are made from rows in time order (open is the earliest row's open, close the latest row's
 close); a period with no rows is a gap, and a row whose high is below its low is left out and counted.
 
-**Every chart has "View as table"** (a real `<table>` with the same numbers, scrollable by keyboard). Points can be
+**Sums are written from the engine's exact text.** `BarChart`, `DonutChart` and `StatCard` write a decimal column's
+sums from that text, never through a floating-point number, in the card, tooltips, screen-reader words and data table.
+By default at most six decimal places are shown, and the donut's centre is a short form such as `1.2M`. `format` is
+given every digit and writes them your way, from the exact text and the column:
+`format={(value) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value as unknown as number)}`
+(current browsers read the string digit for digit). Counts are not passed to it. A bar chart's axis labels are rounded
+steps, which reach `format` too when no measure is a count. Line, histogram, scatter and candle
+charts are drawn and written from numbers, which hold about sixteen digits.
+
+A stacked `BarChart` adds values below zero leftward from zero and the others rightward, and any value that is not zero
+gets a bar wide enough to see.
+
+**Fitting the data table to your page.** `tableLabel` names it (default: the label and ": data"), `hideRowCounts` drops
+the "Rows" column of a bar chart, and `onChoose` on a bar or donut makes the first column buttons that choose the value,
+as a press on its bar does.
+
+**Every chart has "View <chart> as table"** (a real `<table>` with the same numbers, scrollable by keyboard). Points can be
 reached with the arrow keys, Home, End and Page Up/Down and are read aloud; a range is chosen by clicking its two ends, or by typing the two ends in the "From" and "To" fields under the chart. The series colours are
 `--hl-chart-1` to `--hl-chart-8`, a set checked for colour-blind readers on light and dark surfaces; marks also differ in
 outline, a falling candle is hollow, and a legend names every series, so colour is never the only cue. In forced colors
@@ -710,14 +759,14 @@ accessible.
 ## Size
 
 With React and the hooks package left out, a typical form (text, password, select, checkbox, error summary and
-submit button) is about 2.2 KB of JavaScript gzipped. Every one of the 24 components together is about 9.2 KB, and the
+submit button) is about 2.2 KB of JavaScript gzipped. Every one of the 24 components together is about 9.5 KB, and the
 largest alone (`FileDrop`) is about 2.5 KB, which includes the shared label and message code. The stylesheet is
 about 5 KB gzipped and is one file. Each component can be imported alone and the rest is left out of your bundle.
 `npm run size` prints each one, and fails when a budget is passed. The package has no side effects.
 
 The data table is imported apart (`@koiwu/react-hooklink-ui/table`, with `table.css`): with the pagination and
 progress bar it uses, `DataTable` is about 9.7 KB gzipped and its stylesheet about 2.7 KB, and none of it is in a page that
-imports only the forms. The charts are imported apart too (`@koiwu/react-hooklink-ui/charts`, with `charts.css`): each chart is about 4 to 6 KB gzipped with the shared frame and table view, all of them together about 11 KB, and the stylesheet about 2.8 KB. The data engine is in its own package.
+imports only the forms. The charts are imported apart too (`@koiwu/react-hooklink-ui/charts`, with `charts.css`): each chart is about 4 to 6 KB gzipped with the shared frame and table view, all of them together about 13 KB, and the stylesheet about 2.8 KB. The data engine is in its own package.
 
 ## License
 

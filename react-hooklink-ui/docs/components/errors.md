@@ -32,3 +32,5 @@ export function Contact() {
 
 `SubmitButton` sets `aria-busy` while the form is submitting and ignores presses, but stays focusable: a
 `disabled` button would drop the focus the person had.
+
+Every prop and return value: [api.md](../api.md).

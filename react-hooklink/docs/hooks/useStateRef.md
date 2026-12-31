@@ -18,3 +18,5 @@ export function Counter() {
   return <button onClick={add}>{count}</button>;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

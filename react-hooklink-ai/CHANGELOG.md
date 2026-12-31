@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2
+
+- Fixed: `check_snippet` accepted another hook imported from a single-hook path.
+- Smaller install: no source maps and no changelog in the package, and `docs/spec.json` has one export per line.
+- Cheaper lookups: `find_hook` knows the words people use ("keyboard shortcut"), a search with no full match and `get_page` for `api.md` answer in a few lines, and `get_signature` gives a class's members.
+- `find_hook` gives the best match with its parameters, so a second call is often not needed.
+- `check_snippet` reports imports that would not compile.
+- `hooklink signature <name>`.
+- MCP server: a `get_signature` tool, which gives one export with every prop it takes, inherited ones too; `get_page` finds an export that shares a page; a misspelled name gets the closest names; `search_docs` ranks sections instead of asking for every word on one line; the server says when to use it.
+- A new `docs/api.md` has every export on a line each, and `AGENTS.md` says to try the docs server, or that file, before reading built files.
+
 ## 0.1.1
 
 - `docs/spec.json`, for coding tools: every export with its import path, signature, summary and a complete example that is type-checked and loaded on a server, plus its traps, review notes, server rendering, React Native and sensitive-data marks.

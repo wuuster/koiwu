@@ -14,3 +14,5 @@ export function Toast() {
   return open.value ? <p>Saved!</p> : null;
 }
 ```
+
+Every prop and return value: [api.md](../api.md).

@@ -24,3 +24,5 @@ In React: `useChartData(data, spec, query)`, `useChartDataSet(data, specs, query
 filters on the columns you list, plus any settings of your own, in `localStorage` (or storage you pass). It touches
 storage only when you call `save()`, `restore()` or `clear()`, or turn on `autoSave`, and it reads back only what it can
 validate. `useDataHistory` and `useDataViewState` are as before.
+
+Every prop and return value: [api.md](api.md).
