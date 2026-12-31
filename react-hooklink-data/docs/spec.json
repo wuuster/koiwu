@@ -1,7 +1,7 @@
 {
 "specVersion": 1,
 "package": "@koiwu/react-hooklink-data",
-"version": "0.2.2",
+"version": "0.2.3",
 "entries": [
 "@koiwu/react-hooklink-data",
 "@koiwu/react-hooklink-data/engine",

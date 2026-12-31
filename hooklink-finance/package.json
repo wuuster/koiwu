@@ -11,9 +11,9 @@
     "test": "playwright test"
   },
   "dependencies": {
-    "@koiwu/react-hooklink": "1.6.0",
-    "@koiwu/react-hooklink-data": "0.2.2",
-    "@koiwu/react-hooklink-ui": "0.2.2",
+    "@koiwu/react-hooklink": "1.7.0",
+    "@koiwu/react-hooklink-data": "0.2.3",
+    "@koiwu/react-hooklink-ui": "0.2.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

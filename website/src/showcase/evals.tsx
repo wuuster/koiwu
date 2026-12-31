@@ -24,7 +24,7 @@ function ResultsChart({ metric, versions }: { metric: Metric; versions: boolean 
   const csv = metric === 'size' ? size : metric === 'lines' ? lines : versions ? summary : followup;
   const files = useMemo(() => [new File([csv], 'results.csv', { type: 'text/csv' })], [csv]);
   const series: [string, string][] = app ? [[metric === 'size' ? 'bytes' : 'lines', 'Hooklink app']] :
-    versions ? [[metric + '16', '1.6'], [metric + '17', '1.7 preview']] :
+    versions ? [[metric + '16', '1.6'], [metric + '17', '1.7']] :
       [[metric + 'HL', 'Hooklink'], [metric + 'MCP', 'Hooklink + docs server'], [metric + 'Other', 'Other libraries']];
   const measures = series.map(([column, label]) => ({ column, fn: 'mean' as const, label }));
   const columns = Object.fromEntries(measures.map(({ column }) => [column,

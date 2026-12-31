@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.3
 
 - Faster filtering and searching of a sorted table: the matching rows take the order already worked out instead of being sorted again.
 - Fixed: after other files were opened on the same source, columns were no longer dropped to make room, so a large sort could fail with `memory`.

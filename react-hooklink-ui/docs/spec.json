@@ -1,7 +1,7 @@
 {
 "specVersion": 1,
 "package": "@koiwu/react-hooklink-ui",
-"version": "0.2.2",
+"version": "0.2.3",
 "entries": [
 "@koiwu/react-hooklink-ui/charts",
 "@koiwu/react-hooklink-ui/charts.css",

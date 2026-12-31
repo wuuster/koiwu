@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org). From 1.0.0, a breaking change comes only with a new major version. Before that, a minor release could include one.
 
-## Unreleased
+## 1.7.0
 
 - Smaller install: no source maps and no changelog in the package, and `docs/spec.json` has one export per line.
 - Docs: a new `docs/api.md` has every export and its parameters on a line each, and a shorter `AGENTS.md` points at it, so a coding agent has no need of the built files.

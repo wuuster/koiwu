@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.3
 
 - Smaller install: no source maps and no changelog in the package, and `docs/spec.json` has one export per line.
 - Fixed: `BarChart` drew and wrote a group with no value as 0. It has no bar and is written "–".

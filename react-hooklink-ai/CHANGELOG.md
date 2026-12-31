@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - Smaller install: no source maps and no changelog in the package, and `docs/spec.json` has one export per line.
 - Cheaper lookups: `find_hook` knows the words people use ("keyboard shortcut"), a search with no full match and `get_page` for `api.md` answer in a few lines, and `get_signature` gives a class's members.

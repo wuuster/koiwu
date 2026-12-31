@@ -1,7 +1,7 @@
 {
 "specVersion": 1,
 "package": "@koiwu/react-hooklink",
-"version": "1.6.0",
+"version": "1.7.0",
 "entries": [
 "@koiwu/react-hooklink",
 "@koiwu/react-hooklink/createReducerHook",

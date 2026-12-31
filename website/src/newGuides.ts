@@ -71,7 +71,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
   'agent-evals': {
     title: 'Hooklink 1.7 eval results', category: 'Evals', does: 'Claude Code results',
     description: 'Explore download size, lines of code, cost, time and accuracy for a Hooklink app. Compare Claude Code on 18 smaller tasks with other React libraries.',
-    lead: 'We tested the Hooklink 1.7 preview two ways: one complete app, and 18 smaller tasks compared with other React libraries. With its docs server, Hooklink passed all 54 task attempts and cost 27% less per passing task. The app it built passed all 45 checks.',
+    lead: 'We tested Hooklink 1.7 two ways: one complete app, and 18 smaller tasks compared with other React libraries. With its docs server, Hooklink passed all 54 task attempts and cost 27% less per passing task. The app it built passed all 45 checks.',
     blocks: [
       { type: 'h', text: 'Which libraries did we compare?' },
       { type: 'p', text: 'For the separate 18-task comparison, Claude could choose from these installed packages.' },
@@ -86,7 +86,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
       { type: 'p', text: 'Both sides used React. The comparison also included @types/papaparse 5.5.3 for TypeScript.' },
       { type: 'h', text: 'What did the comparison find?' },
       { type: 'table', head: ['Setup', 'Passed', 'Cost per pass', 'Median time', 'Lines written'], rows: [
-        ['Hooklink 1.7 preview', '52/54', '$0.141', '23.8s', '31'],
+        ['Hooklink 1.7', '52/54', '$0.141', '23.8s', '31'],
         ['Hooklink with docs server', '54/54', '$0.130', '22.9s', '31'],
         ['Other libraries', '54/54', '$0.176', '25.3s', '78'],
       ] },
@@ -100,7 +100,7 @@ export const newGuides: Record<NewGuideName, Guide> = {
       { type: 'p', text: 'Every figure was recomputed from the raw run records before publishing. These are small tasks, run with one model (Claude Sonnet 5.6). Held-out tasks were not run, and these runs predate the latest search and reference changes.' },
       { type: 'h', text: 'How we measured the app' },
       { type: 'p', text: 'The app trial measured one Claude Code build. Size includes all gzipped JavaScript and CSS. We counted nonblank TypeScript, TSX and CSS lines. Time covers the agent’s work, and accuracy counts automated checks passed.' },
-      { type: 'h', text: '1.6 vs 1.7 preview' },
+      { type: 'h', text: '1.6 vs 1.7' },
       { type: 'p', text: 'In a separate, completed comparison, cost per pass fell 15.3%. Both versions passed all 54 attempts. There was no clear change in speed.' },
       { type: 'p', text: 'On December 30, 2026, Claude Code (Sonnet 5.6) tried each of 18 public React tasks three times per version. Both setups pointed to the installed docs. Each pass required correct imports, strict TypeScript and working behavior. These runs predate the latest 1.7 optimizations and include no held-out tasks.' },
       { type: 'p', text: 'Cost is estimated at API rates. The average fell from $0.143 to $0.121 per pass. The 95% confidence interval for savings was 6.8% to 22.8%. Average time went from 22.80 to 22.53 seconds. A separate run with the docs server (MCP) passed 54 of 54 at $0.122 per pass, with no clear extra savings.' },
