@@ -51,7 +51,8 @@ function Hero() {
         first={<>
           <p className="eyebrow"><i />Hooklink · React. TypeScript. AI-ready.</p>
           <h2 className="hero-title">The React toolkit for <em>developers and AI agents.</em></h2>
-          <p className="lede">Lightweight hooks. Accessible interfaces. Precise data. AI-ready components.</p>
+          <p className="lede">New in 1.7: much faster repeat searches in large files, shorter docs for AI agents, a 40% smaller core install, and fixes for data, charts and forms.</p>
+          <p className="lede lede-note">Tested: 15% lower cost per passing task than 1.6. With the docs server, 54 of 54 passed, 27% cheaper than other libraries with about 60% less code. <Link to="agent-evals">See the results</Link></p>
           <p className="hero-start"><Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link></p>
         </>}
       />
