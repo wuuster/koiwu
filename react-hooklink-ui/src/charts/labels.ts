@@ -11,7 +11,8 @@ export interface ChartLabels {
   /** "3 groups are not shown." */
   /** @deprecated No chart is told how many groups were left out: set `partial`. */
   truncated: (hidden: number) => string;
-  partial: string;
+  /** Optional, so that a full set of labels written for an earlier version still compiles. */
+  partial?: string;
   tableLimited: (shown: number, total: number) => string;
   instructions: string;
   rangeLegend: (column: string) => string;

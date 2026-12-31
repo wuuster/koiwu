@@ -1,5 +1,5 @@
 import { useForm } from '@koiwu/react-hooklink';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { CurrencyField, DateField, NumberField, SearchField, normalizeDecimal } from './index';
@@ -413,5 +413,9 @@ describe('CurrencyField and two pasted or dropped cells', () => {
       fireEvent.change(input, { target: { value: text } });
       expect((input as HTMLInputElement).value).toBe('');
     }
+    // a handler of the app’s that stops the event does not get round the check
+    cleanup();
+    render(<CurrencyField label="Own" currency="EUR" onPaste={(event) => event.stopPropagation()} />);
+    expect(fireEvent.paste(screen.getByLabelText('Own'), { clipboardData: data('1\n234') })).toBe(false);
   });
 });

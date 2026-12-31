@@ -88,7 +88,7 @@ const toGroups = (rows: AggregateRow[], sort: 'value' | 'key' | 'none', empty: s
 };
 
 /** The engine says that groups were left out, not how many. */
-const notShown = (partial: boolean | undefined, text: ReturnType<typeof words>) => (partial ? [text.partial] : []);
+const notShown = (partial: boolean | undefined, text: ReturnType<typeof words>) => (partial ? [text.partial!] : []);
 
 /**
  * Horizontal bars, one per value of a column, from a count, sum, mean, minimum or maximum. Choosing a bar filters the shared view.

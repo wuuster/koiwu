@@ -242,11 +242,10 @@ function readAmount(text: string, currency: string | undefined, locale: string, 
     break;
   }
   minus();
-  // the locale groups with the field's decimal mark: "1.234" could be either number
-  if (group === separator && rest.includes(separator)) return null;
   const [whole = '', ...fraction] = rest.split(separator);
   const digits = whole.split(group).join('');
-  if (fraction.length > 1 || !/^\d+$/.test(digits)) return null;
+  // where the locale groups with the field's decimal mark, "1.234" could be either number, so no decimals are read
+  if (fraction.length > (group === separator ? 0 : 1) || !/^\d+$/.test(digits)) return null;
   if (digits !== whole) {
     const written = ['always', true].map((useGrouping) => space(new Intl.NumberFormat(locale, { useGrouping } as Intl.NumberFormatOptions).format(BigInt(digits))));
     if (!written.includes(whole)) return null;
@@ -285,7 +284,7 @@ function CurrencyView<T extends object>({ props, field }: { props: CurrencyField
       classNames={classNames}
     >
       {(control) => (
-        <span onPaste={oneCell} onDrop={oneCell} data-hl-part="currency-box" data-position={symbol ? (before ? 'before' : 'after') : undefined} className={classNames?.currency}>
+        <span onPasteCapture={oneCell} onDropCapture={oneCell} data-hl-part="currency-box" data-position={symbol ? (before ? 'before' : 'after') : undefined} className={classNames?.currency}>
           {symbol && before && <span data-hl-part="currency" aria-hidden="true">{symbol}</span>}
           <input
             data-hl-part="input"
