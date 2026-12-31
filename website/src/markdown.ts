@@ -6,6 +6,7 @@ import { isHookName, names } from './catalog';
 import { componentDocs, componentNames, componentImport, isComponentName, type ComponentDoc } from './components';
 import { compatibility, mistakes } from './facts';
 import { guides, guideNames, isGuideName } from './guides';
+import type { Resource } from './ecosystem';
 import { notes } from './hookNotes';
 import { descriptionOf, signatureOf, typesFor, version } from './library';
 import { samples } from './samples';
@@ -15,6 +16,10 @@ import { SITE_URL, type Route } from './seo';
 const quote = String.fromCharCode(96).repeat(3);
 const code = (s:string, lang='tsx') => s.trim() ? [quote+lang,s.trim(),quote].join('\n') : '';
 const bullets = (a:string[]) => a.map(s=>'- '+s).join('\n');
+const directory = (items: Resource[], label?: string) => bullets(items.map(({ name, href, description }) => {
+  const title = label ? `View ${label} on ${name}` : name;
+  return `[${title}](${href}) — ${description}`;
+}));
 const table = (head:string[], rows:string[][]) => [head, head.map(()=> '---'), ...rows]
   .map(row=>'| '+row.map(cell=>cell.replaceAll('|','\\|').replaceAll('\n',' ')).join(' | ')+' |').join('\n');
 const links = (a:string[]) => bullets(a.map(s=>'['+(isGuideName(s)?guides[s].title:s)+']('+SITE_URL+s+'/)'));
@@ -54,6 +59,10 @@ export function markdownFor(route: Route) {
       switch (b.type) {
         case 'p': out.push(b.text); break;
         case 'h': out.push('## '+b.text); break;
+        case 'directory': out.push(directory(b.resources)); break;
+        case 'package-directory':
+          for (const pkg of b.packages) out.push('### ' + pkg.label + ' · ' + pkg.name, directory(pkg.resources, pkg.label));
+          break;
         case 'example': out.push('### '+b.name,code(b.code)); break;
         case 'command': out.push(code(b.code,'sh')); break;
         case 'code': out.push(code(b.code, /^(?:# |npm |npx |claude )/.test(b.code) ? 'sh' : 'tsx')); break;

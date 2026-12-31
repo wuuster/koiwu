@@ -19,12 +19,13 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const routes = ['', 'useDebounce', 'createSelectableContext', 'Combobox', 'ToolCall',
-    'useFormSuggestions', 'DataTable', 'charts', 'getting-started', 'benchmarks'];
+    'useFormSuggestions', 'DataTable', 'charts', 'getting-started', 'benchmarks', 'ecosystem'];
   for (const [width, theme, size] of [[1440,'dark',100],[1024,'light',100],[768,'dark',100],[390,'dark',100],[320,'light',150]]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto('http://docs.test/');
     await page.evaluate(pref => localStorage.setItem('hooklink:appearance', JSON.stringify(pref)), { theme, size });
     for (const name of routes) {
+      if (process.env.SITE_DIST && name === 'ecosystem' && !existsSync(resolve(dist, name, 'index.html'))) continue;
       await page.goto('http://docs.test/' + (name ? name + '/' : ''));
       await page.locator('.lab-loading').first().waitFor({ state: 'hidden' });
       await page.evaluate(() => document.fonts.ready);
@@ -36,6 +37,11 @@ try {
         template: document.querySelector('.page').dataset.template,
         title: parseFloat(getComputedStyle(document.querySelector('h1')).fontSize),
         body: parseFloat(getComputedStyle(document.body).fontSize),
+        splitLabels: [...document.querySelectorAll('.package-picker [data-package]')].filter(label => {
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          return range.getClientRects().length > 1 || label.scrollWidth > label.clientWidth;
+        }).map(label => label.textContent),
         // A gradient that isn't clipped to its letters is a solid box behind the words.
         boxed: [...document.querySelectorAll('h1 em, h2 em')].filter(em => {
           const style = getComputedStyle(em);
@@ -43,6 +49,12 @@ try {
         }).map(em => em.textContent),
       }));
       for (const words of layout.boxed) errors.push(label + ': a box behind "' + words + '"');
+      for (const name of layout.splitLabels) errors.push(label + ': package label does not fit: ' + name);
+      if (name === 'ecosystem') {
+        const colors = await page.locator('.package-picker [data-package]').evaluateAll(items => items.map(item => getComputedStyle(item).color));
+        assert.ok(colors.length > 0, label + ': missing package labels');
+        assert.equal(new Set(colors).size, colors.length, label + ': repeated package color');
+      }
       if (layout.width > width) errors.push(label + ': overflow ' + layout.width);
       if (layout.template === 'reference') {
         if (layout.title <= layout.body) errors.push(label + ': title too small');
@@ -60,7 +72,7 @@ try {
     }
   }
   assert.deepEqual(errors, []);
-  console.log('Checked 10 representative pages across 5 viewport and appearance settings.');
+  console.log('Checked representative pages across 5 viewport and appearance settings.');
 } finally {
   await browser.close();
 }

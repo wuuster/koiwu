@@ -1,11 +1,12 @@
 import { EvalDownloads, EvalSummary } from './EvalResults';
-import { type ComponentType, lazy } from 'react';
+import { type ComponentType, lazy, memo, Suspense } from 'react';
 import sizes from '../.generated/sizes.json';
 import budgets from '../.generated/budgets.json';
 import total from '../.generated/size.json';
 import aiSizes from '../.generated/ai-sizes.json';
 import { Edit } from './ExampleTools';
 import { Explore } from './Explore';
+import type { DirectoryProps } from './DirectoryBlock';
 import { Copy } from './Controls';
 import { isHookName } from './catalog';
 import { LiveExample } from './LiveExample';
@@ -16,6 +17,16 @@ import { Link } from './router';
 import { guides, isGuideName, type Block, type GuideName } from './guides';
 import { published, releases } from './changelog';
 import { PACKAGE } from './seo';
+
+// Render the links into static HTML, but only load the form controls on pages with a directory.
+const DirectoryBlock = import.meta.env.SSR
+  ? (await import('./DirectoryBlock')).default
+  : lazy(() => import('./DirectoryBlock'));
+
+// Keep the server's links visible if a layout update happens while the controls are loading.
+const Directory = memo(function Directory({ block }: DirectoryProps) {
+  return <Suspense fallback={null}><DirectoryBlock block={block} /></Suspense>;
+});
 
 /** The live demos are code the page only needs once it is opened, so they arrive in a chunk of their own. */
 const Benchmarks = lazy(() => import('./Benchmarks'));
@@ -48,6 +59,9 @@ function Blocks({ blocks }: { blocks: Block[] }) {
         return <p key={i}><Inline text={block.text} /></p>;
       case 'h':
         return <h2 key={i} id={'section-' + i}>{block.text}</h2>;
+      case 'directory':
+      case 'package-directory':
+        return <Directory key={i} block={block} />;
       case 'links':
         return <p key={i} className="related">{block.pages.map((page) => <Link key={page} to={page}>{isGuideName(page) ? guides[page].title : page}</Link>)}</p>;
       case 'list':

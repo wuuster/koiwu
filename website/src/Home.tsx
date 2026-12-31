@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { catalog, groupId, groups, names } from './catalog';
 import { Icon } from './Controls';
+import { FeaturedLinks } from './Directory';
 import { Inline } from './Inline';
 import { descriptionOf, introOf } from './library';
 import { version, releaseLine } from './versions';
@@ -54,6 +55,7 @@ function Hero() {
           <p className="hero-start"><Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link></p>
         </>}
       />
+      <FeaturedLinks />
       <NewIn />
     </section>
   );

@@ -1,13 +1,14 @@
 import type { ComponentName } from './components';
+import { ecosystem, type PackageListing, type Resource } from './ecosystem';
 import { learn } from './learn';
 import { version, releaseLine, packageVersions, toolVersions } from './versions';
 import { newGuides, type NewGuideName } from './newGuides';
 import { toolGuideNames, toolGuides, type ToolGuideName } from './toolGuides';
 import { aiGuideNames, aiGuides, type AiGuideName } from './aiGuides';
 /** The pages beside the hook pages: what 1.2 brought, and the two packages that arrived with it. */
-export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks' | 'versions' | 'whats-new' | 'components' | 'data-table' | 'charts' | 'dashboard' | 'data-engine' | 'changelog' | NewGuideName | AiGuideName | ToolGuideName;
+export type GuideName = 'getting-started' | 'recipes' | 'compare' | 'benchmarks' | 'versions' | 'whats-new' | 'components' | 'data-table' | 'charts' | 'dashboard' | 'data-engine' | 'changelog' | 'ecosystem' | NewGuideName | AiGuideName | ToolGuideName;
 
-export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog', 'debounce-search-input', 'validate-form-zod', 'open-large-csv', 'inspector', 'contribute', 'privacy', 'vs-react-hook-form', 'vs-tanstack-table', 'agent-evals', ...aiGuideNames, ...toolGuideNames];
+export const guideNames: GuideName[] = ['getting-started','recipes','compare','benchmarks','versions','whats-new', 'components', 'data-table', 'charts', 'dashboard', 'data-engine', 'changelog', 'debounce-search-input', 'validate-form-zod', 'open-large-csv', 'inspector', 'ecosystem', 'contribute', 'privacy', 'vs-react-hook-form', 'vs-tanstack-table', 'agent-evals', ...aiGuideNames, ...toolGuideNames];
 
 /** The guides that open with live demos of the two packages, which are loaded on demand. */
 export const demoGuides: GuideName[] = ['components', 'data-table', 'charts', 'dashboard', 'data-engine', 'agent-evals', 'ai'];
@@ -16,6 +17,8 @@ export const isGuideName = (value: string): value is GuideName => (guideNames as
 export type Block =
   | { type: 'p'; text: string }
   | { type: 'h'; text: string }
+  | { type: 'directory'; resources: Resource[] }
+  | { type: 'package-directory'; packages: PackageListing[] }
   | { type: 'list'; items: string[] }
   | { type: 'links'; pages: Array<GuideName | ComponentName> }
   | { type: 'example'; name:string; code:string }
@@ -40,6 +43,7 @@ export interface Guide {
 }
 
 export const guides: Record<GuideName, Guide> = {
+  ecosystem,
   ...learn,
   ...newGuides,
   ...aiGuides,
