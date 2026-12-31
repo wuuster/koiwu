@@ -43,7 +43,7 @@ function Hero() {
         first={<>
           <p className="eyebrow"><i />Hooklink · React. TypeScript. AI-ready.</p>
           <h2 className="hero-title">The React toolkit for <em>developers and AI agents.</em></h2>
-          <p className="lede">New in 1.7: 40× faster repeat search in large files and a 40% smaller core install.</p>
+          <p className="lede">New in 1.7: 40× faster repeat search in large sorted tables and a 40% smaller core install.</p>
           <p className="lede lede-note">54/54 passed · 27% cheaper · 60% fewer lines · 2.5× smaller code. <Link to="agent-evals">See the results</Link></p>
           <p className="hero-start"><Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link></p>
         </>}

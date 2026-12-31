@@ -39,6 +39,8 @@
 .eval-files strong { display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; color:var(--ink); margin-bottom:6px; font-size:1rem; }
 .eval-files strong::after { content:'ZIP ↓'; color:var(--violet); font-size:.85rem; }
 
+.eval-files a[href$=".md"] strong::after { content:'MD ↓'; }
+
 .eval-summary { grid-template-columns:repeat(5,minmax(0,1fr)); margin-bottom:10px; }
 .eval-summary>button { text-align:left; padding:16px 12px; cursor:pointer; }
 .eval-summary>button:hover { border-color:var(--violet); }
@@ -53,6 +55,6 @@
 @media(max-width:650px) {
   .eval-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .eval-summary>button:last-child { grid-column:1/-1; }
-  .eval-summary strong { margin:6px 0; }
+  .eval-summary strong { margin:6px 0; white-space:normal; }
   .eval-summary>button { padding:12px; overflow-wrap:anywhere; }
 }

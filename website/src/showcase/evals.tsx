@@ -11,11 +11,11 @@ const studies = [{ value: 'libraries', label: 'Libraries' }, { value: 'versions'
 const size = 'area,bytes\nJavaScript,130017\nCSS,7604';
 const lines = 'area,lines\nTSX,516\nTypeScript,300\nCSS,75';
 const details = {
-  size: ['App download', 'Gzipped size in kB', 'All JavaScript bundles, including the worker, total 130,017 bytes. CSS adds 7,604 bytes. Actual transfers depend on server compression and caching.'],
+  size: ['App bundle', 'Gzipped size in kB', 'All JavaScript bundles, including the worker, total 130,017 bytes. CSS adds 7,604 bytes. Actual transfers depend on server compression and caching.'],
   lines: ['App source', 'Nonblank lines', 'The app used 516 lines of TSX, 300 of TypeScript and 75 of CSS. Dependency code is excluded.'],
   cost: ['Cost per task attempt', 'Average cost in US cents', 'Across 54 attempts each, Hooklink averaged 13.6¢, Hooklink with the docs server 13.0¢ and the other libraries 17.6¢.'],
-  time: ['Time per task attempt', 'Average agent time in seconds', 'Across 54 attempts each, Hooklink averaged 25.6s, Hooklink with the docs server 25.8s and the other libraries 48.1s. The average includes a few long runs: the median task took 23.8s, 22.9s and 25.3s.'],
-  pass: ['Task accuracy', 'Share of attempts passing all checks', 'Hooklink passed 52 of 54 attempts. Hooklink with the docs server and the other libraries each passed all 54.'],
+  time: ['Time per task attempt', 'Average agent time in seconds', 'Across 54 attempts each, Hooklink averaged 25.6s, Hooklink with the docs server 25.8s and the other libraries 48.1s. A few long runs raised the averages. Median times were 23.8s, 22.9s and 25.3s.'],
+  pass: ['Task pass rate', 'Share of attempts passing all checks', 'Hooklink passed 52 of 54 attempts. Hooklink with the docs server and the other libraries each passed all 54.'],
 } as const;
 
 type Metric = keyof typeof details;
@@ -56,7 +56,7 @@ export function EvalsPage() {
     <div className="lib eval-chart">
       <div className="eval-heading">
         <div><strong>{details[metric][0]}</strong>
-          <div className="eval-context">{app ? 'One Hooklink 1.7 build' : versions ? 'Complete · 54 attempts per version' : 'Complete · 54 attempts per setup'}</div>
+          <div className="eval-context">{app ? 'One Hooklink preview build' : versions ? '18 tasks · 54 attempts per version' : '18 tasks · 54 attempts per setup'}</div>
         </div>
         {canCompare && <StateSwitch label="Compare" options={studies} value={versions ? 'versions' : 'libraries'} onValueChange={setStudy} />}
       </div>
