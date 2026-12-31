@@ -158,7 +158,9 @@ export function apiDoc({ ts, checker, program, dist, pkg, items }) {
   for (let i = 0; i < wanted.length; i++) {
     const name = wanted[i];
     const node = declared.get(name);
-    if (shown.has(name) || UNLISTED.has(name) || /(Part|Labels|Props)$/.test(name) || SHARED.some((s) => s.of.includes(name))) continue;
+    // a component's own props are on its line; other types ending in Props, such as FieldProps, are written out
+    const componentProps = name.endsWith('Props') && items.some((item) => item.kind === 'component' && `${item.name}Props` === name);
+    if (shown.has(name) || UNLISTED.has(name) || componentProps || /(Part|Labels)$/.test(name) || SHARED.some((s) => s.of.includes(name))) continue;
     shown.add(name);
     const label = name + generics(node);
     const type = checker.getTypeAtLocation(node);

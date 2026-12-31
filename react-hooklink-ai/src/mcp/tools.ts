@@ -351,7 +351,10 @@ function getPage(pages: Page[], name: string, calls: typeof MCP): string {
       const text = unsigned(p.text);
       // an older release's page, with its signatures cut: say where they are
       const moved = text === p.text ? '' : `\nExact props and return values: ${calls.signature}.\n`;
-      return `<!-- ${p.package}@${p.version} ${p.path} -->\n${text.replace(POINTER, `Exact props and return values: ${calls.signature}, or docs/api.md.`)}${moved}`;
+      // a shared guide may never name the export asked for: its signature goes with it, so that one call answers
+      const missing = exact && p.package === exact.page.package && p.path === exact.entry.docs && !p.text.includes(exact.entry.name);
+      const signature = missing ? getSignature(pages, exact.entry.name) : null;
+      return `<!-- ${p.package}@${p.version} ${p.path} -->\n${text.replace(POINTER, `Exact props and return values: ${calls.signature}, or docs/api.md.`)}${moved}${signature ? '\n' + signature : ''}`;
     })
     .join('\n\n');
 }

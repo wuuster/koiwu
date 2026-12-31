@@ -335,3 +335,12 @@ describe('the protocol', () => {
     expect(send({ jsonrpc: '2.0', id: 6, method: 'resources/list' })!.error.code).toBe(-32601);
   });
 });
+
+describe('get_page for an export its shared guide never names', () => {
+  const pages = [{ package: '@koiwu/react-hooklink-data', version: '1.0.0', name: 'queries', path: 'docs/queries.md', text: '# Queries\n\nOther things.', exports: [{ name: 'useGroups', kind: 'hook', docs: 'docs/queries.md', signature: 'useGroups() => void' }] }] as unknown as Page[];
+  it('gives the guide and the signature', () => {
+    const answer = callTool('.', 'get_page', { name: 'useGroups' }, () => pages).text;
+    expect(answer).toContain('useGroups() => void');
+    expect(answer).toContain('# Queries');
+  });
+});

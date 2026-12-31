@@ -76,6 +76,7 @@ useWindowSize() => Size
 Handlers<S> = Record<string, (state: S, ...args: never[]) => S>
 HookOptions = { label?: string }
 ReducerActions<H> = { [K in keyof H]: H[K] extends (state: never, ...args: infer Args) => unknown ? (...args: Args) => void : never }
+ContextProviderProps<T> = { value: T; children?: ReactNode }
 UseContextSelector<T> = <R>(selector: (value: T) => R, isEqual?: (previous: R, next: R) => boolean) => R
 InspectEntry = { id: number; hook: string; label: string | undefined; value: unknown }
 AnnouncerOptions = { container?: HTMLElement | null }
@@ -113,6 +114,8 @@ StateRef<T> = readonly [T, (action: SetStateAction<T>) => void, { readonly curre
 URLStateOptions = { push?: boolean }
 ValidationOptions<T> = { validate?: (value: T) => string | undefined | void; validateAsync?: (value: T, signal: AbortSignal) => Promise<string | undefined | void>; debounce?: number; enabled?: boolean; failureMessage?: string }
 Validation = { error: string | undefined; validating: boolean; valid: boolean; failed: boolean }
+FieldProps = { id: string; name: string; value?: string | readonly string[]; checked?: boolean; onChange: (eventOrValue: unknown) => void; onBlur: () => void; ref: (element: HTMLElement | null) => void; 'aria-invalid'?: true; 'aria-describedby'?: string }
+ErrorProps = { id: string; 'aria-live': 'polite' }
 FieldArrayItem = { key: string; index: number }
 FieldRules<Values = unknown> = { validate?: (value: unknown, values: Values) => string | undefined | void; validateAsync?: (value: unknown, values: Values, signal: AbortSignal) => Promise<string | undefined | void> }
 ValidateOn = 'change' | 'blur' | 'submit'
