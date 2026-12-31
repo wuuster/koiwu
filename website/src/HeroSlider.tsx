@@ -10,6 +10,8 @@ import './hero-slider.css';
 
 /** How long a slide stays before the next, in milliseconds. */
 const SLIDE_MS = 7000;
+// Give readers time to compare all three measurements on the overview.
+const OVERVIEW_MS = 14000;
 /** How long a click anywhere in the banner holds it still. */
 const CLICK_HOLD_MS = 5000;
 const TICK_MS = 100;
@@ -182,7 +184,7 @@ function PackageSlideView({ slide, mounted }: { slide: PackageSlide; mounted: bo
 
 /**
  * The home page's banner: five slides, the current hero first, then Core, AI, Data and UI. It moves on
- * every {@link SLIDE_MS} ms. It holds still while a mouse is over it, while the keyboard is in it, for a few
+ * after 14 seconds on the overview and 7 seconds on each package. It holds still while a mouse is over it, while the keyboard is in it, for a few
  * seconds after any click, and for as long as Pause is on. The tabs, Previous and Next choose a slide.
  */
 export function HeroSlider({ first }: { first: ReactNode }) {
@@ -203,7 +205,7 @@ export function HeroSlider({ first }: { first: ReactNode }) {
   }, [calm, pause]);
 
   // Counted in ticks so that a hold can stop the banner and then carry on where it was.
-  const left = useRef(SLIDE_MS);
+  const left = useRef(OVERVIEW_MS);
   const heldUntil = useRef(0);
   // A deliberate package choice should stay visible until the visitor resumes playback.
   useEffect(() => {
@@ -223,7 +225,11 @@ export function HeroSlider({ first }: { first: ReactNode }) {
     window.dispatchEvent(new CustomEvent('hooklink:slide-changed', { detail: activeTab }));
   }, [activeTab]);
 
-  const jump = (next: number) => { left.current = SLIDE_MS; show((next + slides.length) % slides.length); };
+  const jump = (next: number) => {
+    const target = (next + slides.length) % slides.length;
+    left.current = target === 0 ? OVERVIEW_MS : SLIDE_MS;
+    show(target);
+  };
   useInterval(() => {
     // Never rotate the navigation away from someone browsing the sidebar.
     if (Date.now() < heldUntil.current || document.querySelector('#hooks:is(:hover, :focus-within, .open)')) return;
