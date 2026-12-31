@@ -4,6 +4,8 @@ const decoder = new TextDecoder();
 
 /** Splits one CSV record's text into its fields. Handles quoted fields, doubled quotes and line breaks inside quotes. */
 export function splitCsvRecord(text: string, delimiter = ','): string[] {
+  // with no quote anywhere, every delimiter ends a field
+  if (!text.includes('"')) return text.split(delimiter);
   const fields: string[] = [];
   let field = '';
   let state = 0; // 0 field start, 1 plain, 2 in quotes, 3 after a closing quote

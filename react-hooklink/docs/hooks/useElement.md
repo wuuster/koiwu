@@ -19,13 +19,4 @@ export function Rename() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useElement<T extends Element = HTMLElement>(): readonly [
-    T | null,
-    (node: T | null) => void
-]
-```
+Every prop and return value: [api.md](../api.md).

@@ -28,24 +28,4 @@ export function Panel() {
 
 Read [Accessibility hooks](../accessibility.md#accessibility) first: it holds what every hook in this group shares.
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useInert<T extends HTMLElement = HTMLElement>(active?: boolean, { keep, observe }?: InertOptions): (node: T | null) => void
-
-interface InertOptions {
-    /**
-     * A CSS selector for elements to leave alone, such as a pop-up rendered into
-     * `body` from inside the modal. Anything marked `data-hooklink-keep`, and the
-     * live regions made by `useAnnouncer`, are always left alone.
-     */
-    keep?: string;
-    /**
-     * Also make elements that are added behind the container later inert. On by
-     * default. Turn it off only if you cannot mark the pop-ups your modal opens.
-     */
-    observe?: boolean;
-}
-```
+Every prop and return value: [api.md](../api.md).

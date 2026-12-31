@@ -1,6 +1,6 @@
 // Summarises one or more result folders from run.mjs as Markdown.
 //
-//   node evals/report.mjs evals/results/claude-baseline-* evals/results/claude-bundled-* [--out report.md]
+//   node evals/report.mjs evals/results/claude-* [--against pointer] [--out report.md]
 //
 // Pass rate is the share of runs that passed, in percent. The spread is the lowest and highest pass rate of a single
 // repeat (one run of every task).
@@ -11,18 +11,23 @@
 // worse, or no clear change when the interval crosses zero. Regressions come first: what reads worse, and task areas
 // that passed less often.
 //
-// --previous <folder,folder> takes an earlier release's results and compares its Bundled arm with this one. The mcp arm
-// is compared with Baseline and Pointer; results from another Claude Code version or model are warned about.
+// --against changes the comparison arm (default baseline). --previous <folder,folder> compares the earlier
+// release's Bundled arm with this one, independently of --against.
 // The development and held-out tasks are reported apart; the held-out tasks run once at the end.
-// Runs that never started, or whose tools all failed, are left out of every figure and listed at the end, unless the same
-// agent, arm, task and repeat was run again and counted.
+// Runs that never started or whose tools all failed count towards time and spend only. Unresolved failures appear at the end.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { invalidReason, readDocs } from './lib/agents.mjs';
-import { ARMS, parseArgs } from './lib/common.mjs';
+import { ARMS, parseArgs, tarballArm, usesMcp } from './lib/common.mjs';
 import { pairedChange, pairedDifference, reading, stillLeftOut } from './lib/stats.mjs';
 const args = parseArgs(process.argv.slice(2));
-const folders = args._;
+const against = args.against ?? 'baseline';
+if (!ARMS.includes(against)) {
+  console.error(`--against must be one of ${ARMS.join(', ')}`);
+  process.exit(2);
+}
+const label = against[0].toUpperCase() + against.slice(1);
+const folders = [...new Set(args._.map((folder) => resolve(folder)))];
 if (folders.length === 0) {
   console.error('Give one or more result folders.');
   process.exit(2);
@@ -50,9 +55,16 @@ const leftOut = stillLeftOut(
 const pct = (n, d) => (d === 0 ? null : (100 * n) / d);
 const fmt = (v) => (v === null || v === undefined ? '–' : `${v.toFixed(1)}`);
 const median = (xs) => {
-  const s = xs.filter((x) => typeof x === 'number').sort((a, b) => a - b);
+  const s = xs.filter(Number.isFinite).sort((a, b) => a - b);
   return s.length ? s[Math.floor((s.length - 1) / 2)] : null;
 };
+const tasksOf = (rows) => new Set(rows.map((r) => r.task));
+const sharedTasks = (rows, base) => {
+  const ids = tasksOf(base);
+  return [...tasksOf(rows)].filter((task) => ids.has(task));
+};
+// Only compare raw percentages for identical task sets. Paired statistics below can use partial overlap.
+const sameTasks = (a, b) => a.tasks.size === b.tasks.size && [...a.tasks].every((task) => b.tasks.has(task));
 
 function summarise(rows) {
   const byRepeat = new Map();
@@ -63,6 +75,7 @@ function summarise(rows) {
   }
   const repeatRates = [...byRepeat.values()].map((list) => pct(list.filter((r) => r.pass).length, list.length));
   return {
+    tasks: tasksOf(rows),
     runs: rows.length,
     rate: pct(rows.filter((r) => r.pass).length, rows.length),
     min: repeatRates.length ? Math.min(...repeatRates) : null,
@@ -84,19 +97,44 @@ for (const meta of metas) {
 }
 lines.push('');
 
+// A retry can replace an invalid score, but both attempts still cost time and money.
+function costs(rows) {
+  const known = rows.map((r) => r.costUsd).filter(Number.isFinite);
+  return { spend: known.length ? known.reduce((a, b) => a + b, 0).toFixed(3) : '–', unknown: rows.length - known.length };
+}
+
+if (all.length) {
+  lines.push('## All attempts', '', 'Includes retries and excluded runs. Spend sums only reported costs. Times are per-attempt medians in seconds where recorded. Total time includes setup and grading.', '');
+  lines.push('| Agent | Arm | Attempts | Excluded | Reported spend ($) | Unknown costs | Agent (s) | Grading (s) | Total (s) |', '|---|---|---:|---:|---:|---:|---:|---:|---:|');
+  for (const agent of agentsSeen) {
+    for (const arm of ARMS) {
+      const rows = all.filter((r) => r.agent === agent && r.arm === arm);
+      if (!rows.length) continue;
+      const { spend, unknown } = costs(rows);
+      const times = ['ms', 'gradeMs', 'totalMs'].map((key) => {
+        const ms = median(rows.map((r) => r[key]));
+        return ms === null ? '–' : (ms / 1000).toFixed(2);
+      });
+      lines.push(`| ${agent} | ${arm} | ${rows.length} | ${rows.filter((r) => r.invalid).length} | ${spend} | ${unknown} | ${times.join(' | ')} |`);
+    }
+  }
+  const { spend, unknown } = costs(all);
+  lines.push(`| All | | ${all.length} | ${all.length - records.length} | ${spend} | ${unknown} | | | |`, '');
+}
+
 const verdicts = [];
 for (const set of ['dev', 'heldout']) {
   const rows = records.filter((r) => (set === 'dev' ? !r.heldOut : r.heldOut));
   if (!rows.length) continue;
   lines.push(`## ${set === 'dev' ? 'Development tasks' : 'Held-out tasks'}`, '');
-  lines.push('| Agent | Arm | Runs | Pass rate | Spread (per repeat) | vs Baseline | Read a docs page | Mean cost ($) | Median turns | Median time (s) | Median tokens |');
+  lines.push(`| Agent | Arm | Runs | Pass rate | Spread (per repeat) | vs ${label} | Read a docs page | Mean cost ($) | Median turns | Median agent time (s) | Median tokens |`);
   lines.push('|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (const agent of agentsSeen) {
-    const base = summarise(rows.filter((r) => r.agent === agent && r.arm === 'baseline'));
+    const base = summarise(rows.filter((r) => r.agent === agent && r.arm === against));
     for (const arm of ARMS) {
       const s = summarise(rows.filter((r) => r.agent === agent && r.arm === arm));
       if (!s.runs) continue;
-      const delta = arm !== 'baseline' && base.runs ? s.rate - base.rate : null;
+      const delta = arm !== against && sameTasks(s, base) ? s.rate - base.rate : null;
       lines.push(
         `| ${agent} | ${arm} | ${s.runs} | ${fmt(s.rate)}% | ${fmt(s.min)}–${fmt(s.max)}% | ${delta === null ? '–' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} pts`} | ${fmt(s.docs)}% | ${s.cost === null ? '–' : s.cost.toFixed(3)} | ${s.turns ?? '–'} | ${fmt(s.seconds)} | ${s.tokens ?? '–'} |`,
       );
@@ -112,11 +150,14 @@ for (const set of ['dev', 'heldout']) {
       const mine = rows.filter((r) => r.agent === agent && r.arm === arm);
       if (!mine.length) continue;
       lines.push(`| ${agent} | ${arm} | ${areas.map((a) => `${fmt(summarise(mine.filter((r) => r.area === a)).rate)}%`).join(' | ')} |`);
-      if (arm !== 'baseline') {
+      if (arm !== against) {
         for (const area of areas) {
-          const b = summarise(rows.filter((r) => r.agent === agent && r.arm === 'baseline' && r.area === area));
-          const a = summarise(mine.filter((r) => r.area === area));
-          if (b.runs && a.runs && a.rate < b.rate) verdicts.push({ agent, worse: `${arm} passed less often than Baseline on ${area}${set === 'heldout' ? ' (held-out tasks)' : ''}: ${fmt(a.rate)}% vs ${fmt(b.rate)}%` });
+          const b = rows.filter((r) => r.agent === agent && r.arm === against && r.area === area);
+          const a = mine.filter((r) => r.area === area);
+          // over the tasks both arms scored, so that one missing from an arm does not hide the others
+          const shared = new Set(sharedTasks(a, b));
+          const [now, was] = [a, b].map((list) => summarise(list.filter((r) => shared.has(r.task))));
+          if (now.runs && now.rate < was.rate) verdicts.push({ agent, worse: `${arm} passed less often than ${label} on ${area}${set === 'heldout' ? ' (held-out tasks)' : ''}: ${fmt(now.rate)}% vs ${fmt(was.rate)}%` });
         }
       }
     }
@@ -137,7 +178,7 @@ for (const set of ['dev', 'heldout']) {
   lines.push('');
 }
 
-// The paired comparison of each docs arm against Baseline, per agent and per task set.
+// The paired comparison against the selected arm, per agent and per task set.
 const MEASURES = [
   { key: 'cost', label: 'cost', value: (r) => r.costUsd },
   { key: 'turns', label: 'turns', value: (r) => r.turns },
@@ -150,12 +191,13 @@ const comparisons = [];
 for (const set of ['dev', 'heldout']) {
   const rows = records.filter((r) => (set === 'dev' ? !r.heldOut : r.heldOut));
   for (const agent of agentsSeen) {
-    const baseRows = rows.filter((r) => r.agent === agent && r.arm === 'baseline');
+    const baseRows = rows.filter((r) => r.agent === agent && r.arm === against);
     if (!baseRows.length) continue;
-    for (const arm of ARMS.filter((a) => a !== 'baseline')) {
+    for (const arm of ARMS.filter((a) => a !== against)) {
       const armRows = rows.filter((r) => r.agent === agent && r.arm === arm);
       if (!armRows.length) continue;
-      const tasks = [...new Set(armRows.map((r) => r.task))].filter((t) => baseRows.some((r) => r.task === t));
+      const tasks = sharedTasks(armRows, baseRows);
+      if (!tasks.length) continue;
       const of = (list, task, value) => list.filter((r) => r.task === task).map(value).filter((v) => typeof v === 'number');
       const c = { set, agent, arm, tasks: tasks.length };
       c.pass = pairedDifference(tasks.map((task) => ({ task, arm: of(armRows, task, (r) => (r.pass ? 1 : 0)), base: of(baseRows, task, (r) => (r.pass ? 1 : 0)) })));
@@ -167,9 +209,9 @@ for (const set of ['dev', 'heldout']) {
 }
 
 if (comparisons.length) {
-  lines.push('## Against Baseline, per task', '');
+  lines.push(`## Against ${label}, per task`, '');
   lines.push(
-    'Pass rate is the mean over tasks of the arm\'s pass rate minus Baseline\'s, in points. Cost, turns and time are the geometric mean over tasks of the arm\'s mean divided by Baseline\'s, minus one, so negative is less. Each has its 95% bootstrap interval.',
+    `Pass rate is the mean over shared tasks of each arm's pass rate minus ${label}'s, in points. Cost, turns and agent time use the geometric mean of the per-task ratios to ${label}, minus one. Each has its 95% bootstrap interval.`,
     '',
   );
   lines.push('| Tasks | Agent | Arm | Tasks compared | Runs per task (fewest) | Pass rate | Cost | Turns | Time |', '|---|---|---|---:|---:|---:|---:|---:|---:|');
@@ -187,19 +229,33 @@ const warnings = [];
 if (versionsSeen.length > agentsSeen.length) warnings.push(`These results come from different versions of the agent (${versionsSeen.join('; ')}), so part of any difference may be the agent's.`);
 if (modelsSeen.length > agentsSeen.length) warnings.push(`These results come from different models (${modelsSeen.join('; ')}), so part of any difference may be the model's.`);
 
-// A task Baseline always passes cannot show a gain in pass rate.
+// Release numbers can stay the same across local builds. Only compare hashes for arms sharing an install.
+const hashes = new Map();
+for (const meta of metas) {
+  for (const pkg of meta.install.installed) {
+    if (!pkg.sha256) continue;
+    const key = `${meta.agent} ${tarballArm(meta.arm)} ${pkg.name}`;
+    if (!hashes.has(key)) hashes.set(key, new Set());
+    hashes.get(key).add(pkg.sha256);
+  }
+}
+const changed = [...hashes].filter(([, digests]) => digests.size > 1).map(([key]) => key);
+if (changed.length) warnings.push(`Different package builds were used for the same install (${changed.join(', ')}). The comparison may reflect changes in the packages.`);
+
+// A task the comparison arm always passes cannot show a gain in pass rate.
 const ceiling = [...new Set(records.map((r) => r.task))].sort().filter((task) => {
-  const base = records.filter((r) => r.task === task && r.arm === 'baseline');
+  const base = records.filter((r) => r.task === task && r.arm === against);
   return base.length > 0 && base.every((r) => r.pass);
 });
-if (ceiling.length) warnings.push(`Baseline passes every run of ${ceiling.length} task(s), so their pass rate cannot improve: ${ceiling.join(', ')}.`);
+if (ceiling.length) warnings.push(`${label} passes every run of ${ceiling.length} task(s), so their pass rate cannot improve: ${ceiling.join(', ')}.`);
 if (warnings.length) lines.push('## Warnings', '', ...warnings.map((w) => `- ${w}`), '');
 
-// What the MCP arm cost in calls, and how often the server was not asked at all.
-const served = records.filter((r) => r.arm === 'mcp');
-if (served.length) {
+// The two MCP arms serve different packages, so keep their call counts separate.
+for (const arm of ARMS.filter(usesMcp)) {
+  const served = records.filter((r) => r.arm === arm);
+  if (!served.length) continue;
   const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
-  lines.push('## The MCP server', '', 'Tokens added are estimated from the length of what the tools returned, four characters to a token.', '');
+  lines.push(`## The MCP server (${arm})`, '', 'Tokens added are estimated from the length of what the tools returned, four characters to a token.', '');
   lines.push('| Agent | Runs | Mean calls | Mean tokens added (estimate) | Runs that never called it |', '|---|---:|---:|---:|---:|');
   for (const agent of agentsSeen) {
     const rows = served.filter((r) => r.agent === agent);
@@ -220,7 +276,7 @@ if (args.previous) {
   for (const agent of agentsSeen) {
     const then = before.filter((r) => r.agent === agent && r.arm === 'bundled' && !invalidReason(r));
     const now = records.filter((r) => r.agent === agent && r.arm === 'bundled');
-    const tasks = [...new Set(now.map((r) => r.task))].filter((t) => then.some((r) => r.task === t));
+    const tasks = sharedTasks(now, then);
     if (!tasks.length) continue;
     const pairs = (value) => tasks.map((task) => ({ task, arm: now.filter((r) => r.task === task).map(value).filter((v) => typeof v === 'number'), base: then.filter((r) => r.task === task).map(value).filter((v) => typeof v === 'number') }));
     const pass = pairedDifference(pairs((r) => (r.pass ? 1 : 0)));
@@ -235,7 +291,7 @@ if (args.previous) {
 }
 
 lines.push('## Where the numbers are', '');
-lines.push('There is no fixed bar. The docs arms are expected to do better than Baseline; each figure below reads as improved, worse, or no clear change when its 95% interval crosses zero.', '');
+lines.push(`Each figure compares an arm with ${label}. An interval crossing zero means no clear change.`, '');
 
 const regressions = verdicts.filter((v) => v.worse).map((v) => `${v.agent}: ${v.worse}.`);
 for (const c of comparisons) {
@@ -244,7 +300,7 @@ for (const c of comparisons) {
   for (const m of MEASURES) if (c[m.key] && reading(c[m.key], false) === 'worse') regressions.push(`${named}: ${m.label} ${showChange(c[m.key])}.`);
 }
 lines.push('### Regressions', '', ...(regressions.length ? regressions.map((r) => `- ${r}`) : ['None found.']), '', '### Every comparison', '');
-if (!comparisons.length) lines.push('Nothing to compare: these results do not hold a Baseline and a docs arm of the same agent.');
+if (!comparisons.length) lines.push(`No tasks were scored on both ${label} and another arm with the same agent and task set.`);
 for (const c of comparisons) {
   const parts = [];
   if (c.pass) parts.push(`pass rate ${showChange(c.pass, 'pts')}, ${reading(c.pass, true)}`);
@@ -255,7 +311,7 @@ for (const c of comparisons) {
 lines.push('');
 
 if (leftOut.length) {
-  lines.push('## Left out', '', 'These runs say nothing about the docs, so no figure above counts them. Fix the cause and run them again.', '');
+  lines.push('## Left out', '', 'These attempts count toward time and spend only. Fix the cause and run them again.', '');
   lines.push('| Agent | Arm | Task | Repeat | Why |', '|---|---|---|---:|---|');
   for (const r of leftOut) lines.push(`| ${r.agent} | ${r.arm} | ${r.task} | ${r.repeat} | ${String(r.invalid).replace(/\|/g, '/').replace(/\s+/g, ' ')} |`);
   lines.push('');

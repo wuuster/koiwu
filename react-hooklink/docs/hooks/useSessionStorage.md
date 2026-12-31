@@ -15,12 +15,4 @@ export function Wizard() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useSessionStorage<T>(key: string, initialValue: T): StoredState<T>
-
-type StoredState<T> = readonly [T, (action: SetStateAction<T>) => void, () => void]
-```
+Every prop and return value: [api.md](../api.md).

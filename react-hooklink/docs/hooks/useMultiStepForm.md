@@ -42,37 +42,4 @@ The form's values stay in `useForm`, so going back keeps what was typed. `comple
 
 Read [Forms hooks](../forms.md#forms) first: it holds what every hook in this group shares.
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useMultiStepForm<const Step extends string>(steps: readonly Step[], options?: MultiStepOptions<Step>): MultiStepForm<Step>
-
-interface MultiStepOptions<Step extends string> {
-    /** Where to start. Default: the first step. */
-    initialStep?: Step;
-    /**
-     * Called before moving forward from a step. Return `false`, or a promise of `false`, to stay.
-     * Typically `(step) => form.validate(fieldsOf[step])`. A check that throws counts as `false`.
-     */
-    validateStep?: (step: Step, index: number) => boolean | Promise<boolean>;
-}
-
-interface MultiStepForm<Step extends string> {
-    step: Step;
-    index: number;
-    count: number;
-    isFirst: boolean;
-    isLast: boolean;
-    /** Steps that passed `validateStep` and were left behind, in order. */
-    completed: readonly Step[];
-    /** A step is being checked. Further `next` and `goTo` forwards are ignored until it finishes; going back ends the check, and its answer is ignored. */
-    checking: boolean;
-    /** Checks this step, then moves on. Resolves to whether it moved. On the last step it checks and stays. */
-    next: () => Promise<boolean>;
-    back: () => void;
-    /** Backwards at once. Forwards, every step on the way is checked in order, and it stops at the first that says no. */
-    goTo: (step: Step) => Promise<boolean>;
-}
-```
+Every prop and return value: [api.md](../api.md).

@@ -28,8 +28,8 @@ assert.equal(run.status, 0, run.stderr);
 const replies = run.stdout.trim().split('\n').map((line) => JSON.parse(line));
 assert.equal(replies.length, 2);
 assert.equal(replies[0].result.serverInfo.version, pkg.version);
-assert.equal(replies[1].result.tools.length, 4);
-console.log('hooklink-mcp ships, starts and lists 4 tools.');
+assert.equal(replies[1].result.tools.length, 5);
+console.log('hooklink-mcp ships, starts and lists 5 tools.');
 
 // The MCP registry starts the server with `npx <package>`. With several commands in a package, npm runs the
 // one named like the package, so install the tarball and start it that way.

@@ -2,10 +2,21 @@
 
 ## Unreleased
 
+- Faster filtering and searching of a sorted table: the matching rows take the order already worked out instead of being sorted again.
+- Fixed: after other files were opened on the same source, columns were no longer dropped to make room, so a large sort could fail with `memory`.
+- Fixed: keeping the text a search looks in could push out a column in use when later rows were much longer than the first ones.
+- Smaller install: no source maps and no changelog in the package, and `docs/spec.json` has one export per line.
+- Faster on large files: sorting by one text column with up to 50,000 distinct values takes about a quarter of the time, and so does sorting by a number or date already read (a first sort by one gains about a fifth). Typing further into a search no longer reads the rows already ruled out. A search of every column is up to 40% quicker on wide files, NDJSON with records under 1,000 characters opens in about half the time and JSON arrays about a quarter faster, and export takes 12 to 35% less.
+- Fixed: opening other files while a read, export or edit was under way could crash it or answer with nothing. It now rejects with `stale`.
+- A binary file named `.csv` is refused as `not-csv`.
+- Fixed: `order: 'key'` on text counts digits as numbers, so "Week 2" comes before "Week 10".
 - `AggregateSpec.order` (`value` or `key`): which groups a `limit` keeps.
 - A search that only grew looks among the last matches.
 - `useDataViewState` with `searchColumns` puts them in `query` before anything is typed too.
-- Docs: each page ends with its signatures.
+- Docs: a new `docs/api.md` has every export on a line each, and `AGENTS.md` is shorter.
+- Fixed: opening other files in the same `Engine` could answer a search with rows from the files before. Opening again now starts afresh.
+- Fixed: `order: 'value'` could keep the wrong group when a total of `number` values passed the largest number.
+- `DataSourceCapabilities.ordered`: how a source says that `aggregate` honours `order`.
 - `Query.searchColumns` and the `useDataViewState` option of the same name: the only columns search looks in. Their text is kept in memory when it is free, and read ahead of the first search, so a search of a large file does not read it again.
 - `useDataViewState` options `tieBreak` and `keepSorted`.
 - Issues for CSV records that were left out (`ragged`, `unclosed-quote`) have the `line` of the file.

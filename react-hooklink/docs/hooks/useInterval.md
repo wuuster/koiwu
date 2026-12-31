@@ -17,10 +17,4 @@ export function Stopwatch() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useInterval(callback: () => void, delay: number | null): void
-```
+Every prop and return value: [api.md](../api.md).

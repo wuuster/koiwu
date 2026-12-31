@@ -16,10 +16,4 @@ export function Welcome() {
 
 Read [Accessibility hooks](../accessibility.md#accessibility) first: it holds what every hook in this group shares.
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useReducedMotion(serverValue?: boolean): boolean
-```
+Every prop and return value: [api.md](../api.md).

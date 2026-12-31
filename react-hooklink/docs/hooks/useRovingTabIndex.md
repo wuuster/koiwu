@@ -26,44 +26,4 @@ export function Toolbar() {
 
 Read [Accessibility hooks](../accessibility.md#accessibility) first: it holds what every hook in this group shares.
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useRovingTabIndex<T extends HTMLElement = HTMLElement>({ orientation, loop, initialIndex, skipDisabled, }?: RovingTabIndexOptions): RovingTabIndex<T>
-
-interface RovingTabIndexOptions {
-    /** Which arrow keys move between items. Defaults to `'horizontal'`. */
-    orientation?: 'horizontal' | 'vertical' | 'both';
-    /** Go from the last item back to the first, and the reverse. On by default. */
-    loop?: boolean;
-    /** The item that Tab lands on first. Defaults to `0`. */
-    initialIndex?: number;
-    /**
-     * Also skip items marked `aria-disabled="true"`. Off by default, because a
-     * menu keeps them in reach so they can be read, while a toolbar usually skips
-     * them. An item with the native `disabled` attribute is always skipped.
-     */
-    skipDisabled?: boolean;
-}
-
-interface RovingTabIndex<T extends HTMLElement> {
-    /** The index of the item that Tab lands on. */
-    activeIndex: number;
-    /** Make another item the one Tab lands on. Does not move focus. */
-    setActiveIndex: (index: number) => void;
-    /** Props for the element around the items. */
-    getContainerProps: () => {
-        ref: (node: T | null) => void;
-        onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
-        'data-roving-container': '';
-    };
-    /** Props for the item at `index`. */
-    getItemProps: (index: number) => {
-        tabIndex: 0 | -1;
-        'data-roving-item': number;
-        onFocus: () => void;
-    };
-}
-```
+Every prop and return value: [api.md](../api.md).

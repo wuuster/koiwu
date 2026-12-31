@@ -27,10 +27,4 @@ export function Shop() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useGlobalState<T>(key: string, initialValue: T | (() => T)): readonly [T, (action: SetStateAction<T>) => void]
-```
+Every prop and return value: [api.md](../api.md).

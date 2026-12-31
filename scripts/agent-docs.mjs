@@ -26,6 +26,7 @@ export const PACKAGES = {
     name: '@koiwu/react-hooklink',
     summary: 'Small, typed React hooks for state, saved state, timing, the DOM, accessibility, forms, async work and context.',
     manual: [
+      { file: 'api.md', group: 'Start here' },
       { file: 'choosing-a-hook.md', group: 'Start here' },
       { file: 'recipes.md', group: 'Start here' },
       { file: 'gotchas.md', group: 'Start here' },
@@ -52,7 +53,13 @@ export const PACKAGES = {
   'react-hooklink-ui': {
     name: '@koiwu/react-hooklink-ui',
     summary: 'Accessible React form components, a data table for very large files, and charts, with one plain stylesheet per entry.',
-    manual: [{ file: 'names-and-words.md', group: 'Start here' }],
+    manual: [
+      { file: 'api.md', group: 'Start here' },
+      { file: 'names-and-words.md', group: 'Start here' },
+      { file: 'payments.md', group: 'Recipes' },
+      { file: 'browse.md', group: 'Recipes' },
+      { file: 'linked-view.md', group: 'Recipes' },
+    ],
     pages: [
       { file: 'getting-started.md', title: 'Getting started', sections: ['Install'], lead: true, group: 'Start here', description: 'What the package is, how to install it, and a first form.' },
       { file: 'components.md', title: 'Form components', sections: ['Components'], only: 'intro', group: 'Forms' },
@@ -90,7 +97,7 @@ export const PACKAGES = {
   'react-hooklink-data': {
     name: '@koiwu/react-hooklink-data',
     summary: 'Open CSV, TSV, NDJSON and JSON files of 100 MB or more in the browser, with an engine in a Web Worker, exact decimals and React hooks.',
-    manual: [{ file: 'worker-setup.md', group: 'Start here' }],
+    manual: [{ file: 'api.md', group: 'Start here' }, { file: 'worker-setup.md', group: 'Start here' }],
     pages: [
       { file: 'getting-started.md', title: 'Getting started', sections: ['Install', 'Quick start'], lead: true, group: 'Start here', description: 'What the package is, how to install it, and a table of a file in one component.' },
       { file: 'data-engine.md', title: 'The data engine', sections: ['How it works', 'Entry points', 'Opening files', 'Errors, limits and memory', 'Limits and known behavior', 'Measured speed'], group: 'Engine', description: 'How files are read, the entry points, formats and options, errors and memory, known limits and measured speed.' },
@@ -114,7 +121,7 @@ export const PACKAGES = {
   'react-hooklink-ai': {
     name: '@koiwu/react-hooklink-ai',
     summary: 'Figures about your data that the model cannot get wrong, screen reader announcements for streamed text, a tool approval step, and a local MCP server.',
-    manual: [],
+    manual: [{ file: 'api.md', group: 'Start here' }],
     pages: [
       { file: 'getting-started.md', title: 'Getting started', sections: ['Install'], lead: true, group: 'Start here', description: 'What the package is, how to install it, and what each entry holds.' },
       { file: 'use-data-answer.md', title: 'useDataAnswer', sections: ['useDataAnswer'], group: 'Pieces' },
@@ -219,39 +226,13 @@ function firstSentence(markdown) {
   return text;
 }
 
-/**
- * The signatures behind a page, from the package's docs/spec.json: each export the page documents, then the types
- * those name, two steps deep. It is what an agent would otherwise dig out of the built files.
- */
-export function signatures(spec, file) {
-  const byName = new Map();
-  for (const entry of spec.exports) if (!byName.has(entry.name)) byName.set(entry.name, entry);
-  const roots = spec.exports.filter((e) => e.docs === `docs/${file}` && e.kind !== 'type');
-  const seen = new Set();
-  const out = [];
-  let level = roots;
-  for (let depth = 0; depth <= 2 && level.length; depth++) {
-    const next = [];
-    for (const entry of level) {
-      if (seen.has(entry.name)) continue;
-      seen.add(entry.name);
-      out.push(entry.signature);
-      for (const [word] of entry.signature.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\b[A-Z][A-Za-z0-9]+\b/g)) {
-        const named = byName.get(word);
-        if (named?.kind === 'type' && !seen.has(word)) next.push(named);
-      }
-    }
-    level = next;
-  }
-  return out.length ? ['## Signatures', '', 'Every prop, option and return value of what is on this page, from `spec.json`.', '', '```ts', out.join('\n\n'), '```'].join('\n') : '';
-}
-
 function build(dir, config) {
   const pkgDir = join(ROOT, dir);
+  const specFile = join(pkgDir, 'docs', 'spec.json');
+  // the pages that document an export: only those point at api.md
+  const documented = new Set(existsSync(specFile) ? JSON.parse(readFileSync(specFile, 'utf8')).exports.map((e) => e.docs) : []);
   const readme = readFileSync(join(pkgDir, 'README.md'), 'utf8');
   const { sections, lead } = parse(readme);
-  const specFile = join(pkgDir, 'docs', 'spec.json');
-  const spec = existsSync(specFile) ? JSON.parse(readFileSync(specFile, 'utf8')) : null;
   const find = (title) => {
     const section = sections.find((s) => s.title === title);
     if (!section) throw new Error(`${dir}/README.md has no "## ${title}" section`);
@@ -312,8 +293,9 @@ function build(dir, config) {
   const out = new Map();
   for (const page of pages) {
     const body = fixLinks(page.body.filter(Boolean).join('\n\n'), page.file);
-    const types = spec ? signatures(spec, page.file) : '';
-    out.set(page.file, `${MARK}\n\n# ${page.title}\n\n${body}\n${types ? `\n${types}\n` : ''}`);
+    // Signatures live in api.md, so that a page read for how to do something does not carry every prop with it.
+    const pointer = documented.has(`docs/${page.file}`) ? `\nEvery prop and return value: [api.md](${posix.relative(posix.dirname(`docs/${page.file}`), 'docs/api.md')}).\n` : '';
+    out.set(page.file, `${MARK}\n\n# ${page.title}\n\n${body}\n${pointer}`);
     page.description = page.description ?? firstSentence(body);
   }
 
@@ -329,7 +311,7 @@ function build(dir, config) {
   for (const page of pages) add(page.group, `- [${page.title}](${page.file}): ${page.description}`);
   const index = [MARK, '', `# ${config.name} docs`, '', `> ${config.summary}`, ''];
   index.push(`These pages ship in the package, so they match the installed version. Paths are relative to \`node_modules/${config.name}/docs/\`.`, '');
-  if (spec) index.push('[spec.json](spec.json) holds every export with its signature, import path and example. Look there before reading built files.', '');
+  index.push('Search [api.md](api.md) for one export and its named types, or use `get_signature`.', '');
   for (const [group, list] of groups) index.push(`## ${group}`, '', ...list, '');
   out.set('index.md', index.join('\n'));
   return { out, pages };

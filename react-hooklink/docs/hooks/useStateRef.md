@@ -19,15 +19,4 @@ export function Counter() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useStateRef<T>(initialValue: T | (() => T), options?: HookOptions): StateRef<T>
-
-interface HookOptions {
-    /** A name for this value in developer tools. */
-    label?: string;
-}
-```
+Every prop and return value: [api.md](../api.md).

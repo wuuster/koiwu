@@ -5,7 +5,7 @@ import { NumberList, Slicer } from './bytes';
 import { csvFields } from './csv-fields';
 import { DataError } from './errors';
 import { detectEncoding, detectFormat, kindOf, sniffDelimiter, transcodeUtf16 } from './format';
-import { parseRecord, JsonSyntaxError, type JsonValue } from './json-record';
+import { parseRecord, JsonSyntaxError } from './json-record';
 import type { Limits } from './limits';
 import { indexBlob, type CsvIndex } from './scan';
 import { Segment, type Source } from './segment';
@@ -74,6 +74,11 @@ export async function prepareFile(input: Blob & { name?: string }, ctx: Pick<Loa
     bytes = new Uint8Array(await blob.slice(0, 65536).arrayBuffer());
   }
   const format = ctx.format ?? detectFormat(name, bytes);
+  // a binary file renamed .csv is full of zero bytes, and a text table has next to none (UTF-16 has been dealt with above);
+  // one stray zero in a real table is no reason to refuse it
+  if ((format === 'csv' || format === 'tsv') && bytes.filter((b) => b === 0).length * 1000 > bytes.length) {
+    throw new DataError('not-csv', `${name} does not look like CSV: it has zero bytes`, { file: name });
+  }
   const delimiter = format === 'tsv' ? '\t' : format === 'csv' ? sniffDelimiter(bytes, ctx.delimiter) : ',';
   return { blob, name, format, delimiter };
 }
@@ -192,18 +197,44 @@ function excludeCsvRecords(segment: Segment, index: CsvIndex, budget: MemoryBudg
   segment.accepted = accepted;
 }
 
+/**
+ * A record as far as checking it needs: whether it is good and what keys it has. The built-in parser does that about
+ * three times as fast, but it rounds numbers, so no cell is read from its result, and it has no limits: a record that
+ * could be over one, or that it refuses, goes to `parseRecord`, which also words the error.
+ */
+function checkRecord(text: string, maxDepth = 64, maxDigits = 1000): unknown {
+  // a record no longer than the longest allowed number cannot hold a longer one, and one with no more braces and
+  // brackets than the depth allowed cannot be deeper
+  let opens = 0;
+  if (text.length <= maxDigits) {
+    for (let i = 0; i < text.length && opens <= maxDepth; i++) {
+      const c = text.charCodeAt(i);
+      if (c === 123 || c === 91) opens++;
+    }
+    if (opens <= maxDepth) {
+      try {
+        return JSON.parse(text);
+      } catch {
+        // parsed again below, for the message
+      }
+    }
+  }
+  return parseRecord(text, { maxDepth, maxNumberDigits: maxDigits });
+}
+
 /** Reads every JSON record once: checks it, notes its keys, and leaves out what is not an object. */
 async function validateJson(segment: Segment, ctx: LoadContext, note: (kind: IssueKind, message: string, record?: number, count?: number) => void) {
   const { limits, budget, signal } = ctx;
   const total = segment.rows;
   const rejected = new NumberList(Uint32Array, budget, 'the list of kept records', 256);
   const keys = new Map<string, true>();
-  let current: JsonValue | Error | undefined;
+  // the record, or the error that refused it
+  let current: unknown;
   const decoder = new TextDecoder();
   const slicer = new Slicer(signal, ctx.sliceMs);
   const picker = (bytes: Uint8Array, from: number, to: number) => {
     try {
-      current = parseRecord(decoder.decode(bytes.subarray(from, to)), { maxDepth: limits.maxJsonDepth, maxNumberDigits: limits.maxNumberDigits });
+      current = checkRecord(decoder.decode(bytes.subarray(from, to)), limits.maxJsonDepth, limits.maxNumberDigits);
     } catch (error) {
       current = error instanceof Error ? error : new Error(String(error));
     }

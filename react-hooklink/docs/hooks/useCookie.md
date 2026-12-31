@@ -24,26 +24,4 @@ export function Language() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useCookie(name: string, serverValue?: string): readonly [
-    string | undefined,
-    (value: string, options?: CookieOptions) => void,
-    (options?: CookieOptions) => void
-]
-
-interface CookieOptions {
-    /** Lifetime in seconds, rounded down. Without it the cookie ends with the browser session. */
-    maxAge?: number;
-    /** Defaults to `/`. */
-    path?: string;
-    domain?: string;
-    /** Defaults to `Lax`. `None` also turns `secure` on. */
-    sameSite?: 'Strict' | 'Lax' | 'None';
-    /** Send over HTTPS only. */
-    secure?: boolean;
-}
-```
+Every prop and return value: [api.md](../api.md).

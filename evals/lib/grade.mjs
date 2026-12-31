@@ -114,12 +114,15 @@ export async function grade(appDir, task) {
   writeFileSync(join(grading, 'vitest.config.mjs'), vitestConfig(appDir));
 
   const bin = (name) => join(appDir, 'node_modules', '.bin', name);
-  const types = await run(bin('tsc'), ['-p', join(grading, 'tsconfig.json')], { cwd: appDir, timeoutMs: 180_000 });
-  const tests = await run(bin('vitest'), ['run', '--config', join(grading, 'vitest.config.mjs'), '--reporter', 'dot'], {
-    cwd: appDir,
-    timeoutMs: 300_000,
-    env: { ...process.env, CI: '1', NODE_ENV: 'test' },
-  });
+  // tsc emits nothing, so Vitest can read the same sources while it runs. Wait for both diagnostics.
+  const [types, tests] = await Promise.all([
+    run(bin('tsc'), ['-p', join(grading, 'tsconfig.json')], { cwd: appDir, timeoutMs: 180_000 }),
+    run(bin('vitest'), ['run', '--config', join(grading, 'vitest.config.mjs'), '--reporter', 'dot'], {
+      cwd: appDir,
+      timeoutMs: 300_000,
+      env: { ...process.env, CI: '1', NODE_ENV: 'test' },
+    }),
+  ]);
   const imports = checkImports(appDir, task);
   rmSync(grading, { recursive: true, force: true });
 

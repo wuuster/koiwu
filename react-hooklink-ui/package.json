@@ -72,8 +72,7 @@
   "files": [
     "dist",
     "AGENTS.md",
-    "docs",
-    "CHANGELOG.md"
+    "docs"
   ],
   "scripts": {
     "build": "tsup && node scripts/after-build.mjs && node ../scripts/spec.mjs --only react-hooklink-ui",

@@ -30,29 +30,4 @@ export function Invite() {
 
 Read [Accessibility hooks](../accessibility.md#accessibility) first: it holds what every hook in this group shares.
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useFocusTrap<T extends HTMLElement = HTMLElement>(active?: boolean, { initialFocus, restoreFocus, returnTo, keep }?: FocusTrapOptions): (node: T | null) => void
-
-interface FocusTrapOptions {
-    /**
-     * Where focus goes when the trap turns on: the first element Tab stops on
-     * (the default), the container itself, or nowhere (`false`). Focus that is
-     * already inside, such as an `autoFocus` element, is left where it is.
-     */
-    initialFocus?: 'first' | 'container' | false;
-    /** Return focus to where it was when the trap turns off. On by default. */
-    restoreFocus?: boolean;
-    /** Return focus here instead. See `useRestoreFocus`. */
-    returnTo?: HTMLElement | null;
-    /**
-     * A CSS selector for elements outside the container that still count as
-     * inside, such as a menu rendered into `body`. Anything marked
-     * `data-hooklink-keep` always does.
-     */
-    keep?: string;
-}
-```
+Every prop and return value: [api.md](../api.md).

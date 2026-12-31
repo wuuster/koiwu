@@ -201,9 +201,9 @@ export class Segment {
 
   /**
    * Visits rows `[rowFrom, rowTo)` in order with their wanted columns. Reads the file in windows, yields to the
-   * event loop about every 12 ms, and stops when the signal says so.
+   * event loop about every 12 ms, and stops when the signal says so. A row `wanted` turns down is not decoded.
    */
-  async scan(rowFrom: number, rowTo: number, picker: Picker, width: number, slicer: Slicer, visit: (row: number, cells: string[]) => void): Promise<void> {
+  async scan(rowFrom: number, rowTo: number, picker: Picker, width: number, slicer: Slicer, visit: (row: number, cells: string[]) => void, wanted?: (row: number) => boolean): Promise<void> {
     const out = new Array<string>(width).fill('');
     let row = rowFrom;
     while (row < rowTo) {
@@ -214,12 +214,14 @@ export class Segment {
       const bytes = await this.read(base, this.end(this.idxOf(next - 1)));
       slicer.throwIfAborted();
       for (let r = row; r < next; r++) {
-        const idx = this.idxOf(r);
-        const from = this.start(idx) - base;
-        let to = this.end(idx) - base;
-        if (this.kind !== 'json') to = trimRecordEnd(bytes, from, to);
-        picker(bytes, from, to, out);
-        visit(r, out);
+        if (!wanted || wanted(r)) {
+          const idx = this.idxOf(r);
+          const from = this.start(idx) - base;
+          let to = this.end(idx) - base;
+          if (this.kind !== 'json') to = trimRecordEnd(bytes, from, to);
+          picker(bytes, from, to, out);
+          visit(r, out);
+        }
         if ((r & 255) === 255) await slicer.tick();
       }
       row = next;

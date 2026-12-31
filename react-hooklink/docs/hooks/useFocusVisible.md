@@ -18,13 +18,4 @@ These hooks are designed toward WCAG 2.2 AA, and are not certified against it. T
 
 Read [Accessibility hooks](../accessibility.md#accessibility) first: it holds what every hook in this group shares.
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useFocusVisible<T extends HTMLElement = HTMLElement>(): {
-    ref: (node: T | null) => void;
-    focusVisible: boolean;
-}
-```
+Every prop and return value: [api.md](../api.md).

@@ -6,11 +6,12 @@
 
 These pages ship in the package, so they match the installed version. Paths are relative to `node_modules/@koiwu/react-hooklink/docs/`.
 
-[spec.json](spec.json) holds every export with its signature, import path and example. Look there before reading built files.
+Search [api.md](api.md) for one export and its named types, or use `get_signature`.
 
 ## Start here
 
 - [AGENTS.md](../AGENTS.md): read first. What the package is for, imports, rules that prevent wrong results, and how to check your work.
+- [@koiwu/react-hooklink API](api.md): Search for the export name, then its named types.
 - [Choosing a hook](choosing-a-hook.md): Find the job you have, then read the hook's page in `hooks/`.
 - [Recipes](recipes.md): Hooks used together for common jobs.
 - [Gotchas](gotchas.md): Mistakes that compile and look right.

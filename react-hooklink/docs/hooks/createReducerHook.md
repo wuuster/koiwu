@@ -24,19 +24,4 @@ export function Counter() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function createReducerHook<S, H extends Handlers<S>>(initialState: S, handlers: H): (startWith?: S, options?: HookOptions) => readonly [S, ReducerActions<H>]
-
-interface HookOptions {
-    /** A name for this value in developer tools. */
-    label?: string;
-}
-
-type ReducerActions<H> = {
-    [K in keyof H]: H[K] extends (state: never, ...args: infer Args) => unknown ? (...args: Args) => void : never;
-}
-```
+Every prop and return value: [api.md](../api.md).

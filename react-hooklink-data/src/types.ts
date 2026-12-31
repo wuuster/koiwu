@@ -351,6 +351,8 @@ export interface DataSourceCapabilities {
   aggregate: boolean;
   /** True when the rows can change under you (a server push). Files are not live. */
   live: boolean;
+  /** `aggregate` honours `order`, so a chart keeps the groups as they come. Without it the chart sorts them itself. */
+  ordered?: boolean;
 }
 
 export interface RequestOptions {

@@ -19,10 +19,4 @@ export function Layout() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useMediaQuery(query: string, serverValue?: boolean): boolean
-```
+Every prop and return value: [api.md](../api.md).

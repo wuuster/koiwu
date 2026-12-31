@@ -5,14 +5,17 @@ const STRICT_NUMBER = /^[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)
 const FORMULA_START = /^[=+\-@\t\r\n\uFF1D\uFF0B\uFF0D\uFF20]/;
 const JSON_NUMBER = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/;
 
+/** In quotes, with quotes doubled. Most cells hold none, and looking first makes writing the lines twice as fast. */
+const quoted = (text: string) => `"${text.includes('"') ? text.replaceAll('"', '""') : text}"`;
+
 /** A cell for a spreadsheet: quoted, quotes doubled, and a leading `'` when it could run as a formula. */
 export function safeCsvCell(text: string): string {
   const defused = FORMULA_START.test(text) && !STRICT_NUMBER.test(text) ? `'${text}` : text;
-  return `"${defused.replaceAll('"', '""')}"`;
+  return quoted(defused);
 }
 
 export function rawCsvCell(text: string, delimiter: string): string {
-  return text.includes('"') || text.includes(delimiter) || text.includes('\n') || text.includes('\r') ? `"${text.replaceAll('"', '""')}"` : text;
+  return text.includes('"') || text.includes(delimiter) || text.includes('\n') || text.includes('\r') ? quoted(text) : text;
 }
 
 export function csvLine(cells: string[], mode: 'safe' | 'raw', delimiter: string): string {

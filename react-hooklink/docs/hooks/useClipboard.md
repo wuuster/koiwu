@@ -15,14 +15,4 @@ export function CopyLink({ url }: { url: string }) {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useClipboard(resetAfter?: number): {
-    copy: (text: string) => Promise<boolean>;
-    copied: boolean;
-    error: unknown;
-}
-```
+Every prop and return value: [api.md](../api.md).

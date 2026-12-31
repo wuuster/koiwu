@@ -15,10 +15,4 @@ export function Refresh({ load }: { load: () => void }) {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function usePageVisibility(serverValue?: boolean): boolean
-```
+Every prop and return value: [api.md](../api.md).

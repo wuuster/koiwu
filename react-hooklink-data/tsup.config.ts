@@ -6,7 +6,7 @@ export default defineConfig({
   entry: { index: 'src/index.ts', engine: 'src/engine.ts', react: 'src/react/index.ts', worker: 'src/worker.ts' },
   format: ['esm'],
   dts: { entry: { index: 'src/index.ts', engine: 'src/engine.ts', react: 'src/react/index.ts' } },
-  sourcemap: true,
+  sourcemap: false, // maps held the source again: a third of the download, and most of what a search of node_modules found
   clean: true,
   splitting: true,
   target: 'es2022',

@@ -22,15 +22,4 @@ export function App() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function createStrictContext<T>(name: string): readonly [(props: ContextProviderProps<T>) => ReactElement, () => T]
-
-interface ContextProviderProps<T> {
-    value: T;
-    children?: ReactNode;
-}
-```
+Every prop and return value: [api.md](../api.md).

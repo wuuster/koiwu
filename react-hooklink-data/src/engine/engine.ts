@@ -3,7 +3,7 @@
 // the same interface either way. Every derived array is counted against one memory budget.
 import { MemoryBudget } from './budget';
 import { Slicer } from './bytes';
-import { ColumnCache } from './columns';
+import { BudgetCache } from './columns';
 import { EditLog, type Change } from './edits';
 import { AbortError, DataError, MemoryBudgetError, toErrorInfo } from './errors';
 import { MAX_BINS, MAX_BUCKETS, MAX_SCATTER, candles, downsample, gridHistogram, histogram, sample } from './chart';
@@ -15,12 +15,14 @@ import { buildSegment, IssueCollector, prepareFile, summarize, unifyColumns, typ
 import { compileFilter, selectRows, type Test } from './query';
 import { Flights, WindDown } from './share';
 import type { Segment, Source } from './segment';
-import { slicedSort } from './sort';
+import { numberSort, rankSort, slicedSort } from './sort';
 import {
+  collator,
   comparator,
   createBuilder,
   fittingScale,
   isPresent,
+  ranksOf,
   patchColumn,
   resolveSpec,
   suggestType,
@@ -62,11 +64,8 @@ interface ColState {
   textBytes: number;
 }
 
-interface ViewEntry {
-  rows: Uint32Array;
-  used: number;
-}
-
+// Real columns start at zero and -1 means no id column.
+const SEARCH_TEXT = -2;
 const VIEW_LIMIT = 6;
 const PAGE_LIMIT = 10_000;
 const MAX_GROUPS = 100_000;
@@ -90,14 +89,14 @@ function floatResult(plain: number, shrunk: number, n: number, mean: boolean): s
 }
 
 export class Engine implements DataSource {
-  readonly capabilities: DataSourceCapabilities = { edit: true, export: true, aggregate: true, live: false };
+  readonly capabilities: DataSourceCapabilities = { edit: true, export: true, aggregate: true, live: false, ordered: true };
 
   private readonly options: OpenOptions;
   private readonly limits: Limits;
   private readonly budget: MemoryBudget;
-  private readonly cache: ColumnCache;
+  private readonly cache: BudgetCache<number, ColumnData>;
   private readonly edits: EditLog;
-  private readonly issues: IssueCollector;
+  private issues: IssueCollector;
   private readonly lifetime = new AbortController();
   private readonly windDown = new WindDown();
   private readonly columnFlights = new Flights<number, ColumnData>(this.windDown);
@@ -105,17 +104,14 @@ export class Engine implements DataSource {
   private readonly textFlights = new Flights<string, void>(this.windDown);
   /** The last search answered: typing on only narrows it. */
   private lastSearch: { scope: string; needle: string; view: string } | null = null;
-  private readonly views = new Map<string, ViewEntry>();
+  private readonly views: BudgetCache<string, Uint32Array>;
   private readonly listeners = new Set<() => void>();
-  private readonly offPressure: () => void;
 
   private segments: Segment[] = [];
   private rowStarts: number[] = [0];
   private cols: ColState[] = [];
   private byKey = new Map<string, number>();
   private revision = 0;
-  private editEpoch = 0;
-  private tick = 0;
   private disposed = false;
   private preview: { columns: Column[]; rows: string[][]; segment: Segment } | null = null;
   private snapshot: Snapshot;
@@ -128,10 +124,10 @@ export class Engine implements DataSource {
     this.options = options;
     this.limits = resolveLimits(options.limits);
     this.budget = new MemoryBudget(options.memoryBudget);
-    this.cache = new ColumnCache(this.budget);
+    this.cache = new BudgetCache(this.budget);
     this.edits = new EditLog(this.budget, options.historyBytes);
     this.issues = new IssueCollector(this.limits.maxStoredIssues);
-    this.offPressure = this.budget.onPressure((needed) => this.reclaimViews(needed));
+    this.views = new BudgetCache(this.budget, VIEW_LIMIT);
     this.snapshot = this.makeSnapshot('idle', 0, null);
   }
 
@@ -198,12 +194,30 @@ export class Engine implements DataSource {
     if (this.snapshot.status !== 'ready') throw new DataError('invalid-query', this.snapshot.status === 'opening' ? 'the source is still opening' : 'the source could not be opened');
   }
 
+  /**
+   * Call before waiting on a read, and what it gives back after: that throws if other files were opened, or the source
+   * disposed, in between, so one file is never read as if it were another.
+   */
+  private sameFiles() {
+    const { segments } = this;
+    return () => {
+      if (this.segments === segments) return;
+      this.check();
+      throw new DataError('stale', 'other files were opened meanwhile');
+    };
+  }
+
   // ---- opening ----------------------------------------------------------------------------------------------
 
-  /** Reads the files and resolves when the source is ready. Rejects (and shows the error) when it cannot. */
+  /**
+   * Reads the files and resolves when the source is ready. Rejects (and shows the error) when it cannot.
+   * Opening again replaces what was open: rows, views, edits and problems all start afresh.
+   */
   async open(files: EngineFile[]): Promise<void> {
     this.check();
     if (files.length === 0) throw new DataError('format', 'no files to open');
+    if (this.snapshot.status === 'opening') throw new DataError('invalid-query', 'the source is still opening');
+    if (this.snapshot.status !== 'idle') this.forget();
     this.publish('opening', 0, null);
     try {
       await this.load(files);
@@ -381,6 +395,8 @@ export class Engine implements DataSource {
 
   /** The text of these columns for these rows (global row numbers, in the order given), with edits applied. */
   private async readCells(rows: ArrayLike<number>, columns: number[], signal?: AbortSignal): Promise<string[][]> {
+    const still = this.sameFiles();
+    const { cols } = this;
     const result = new Array<string[]>(rows.length);
     const bySegment = new Map<number, Array<{ at: number; local: number }>>();
     for (let at = 0; at < rows.length; at++) {
@@ -396,12 +412,13 @@ export class Engine implements DataSource {
         list.forEach((x, k) => {
           const out = cells[k]!;
           columns.forEach((c, j) => {
-            if (this.cols[c]!.virtual === 'file') out[j] = segment.name;
+            if (cols[c]!.virtual === 'file') out[j] = segment.name;
           });
           result[x.at] = out;
         });
       }),
     );
+    still();
     if (!this.edits.empty) {
       for (let at = 0; at < rows.length; at++) {
         const edited = this.edits.rowCells(rows[at]!);
@@ -419,8 +436,8 @@ export class Engine implements DataSource {
     return (await this.readCells([row], [column]))[0]![0]!;
   }
 
-  /** Visits every row in order with the text of these columns (edits applied). Sliced and cancellable. */
-  private async scanColumns(columns: number[], slicer: Slicer, visit: (row: number, cells: string[]) => void) {
+  /** Visits every row in order, or those marked in `only`, with the text of these columns (edits applied). Sliced and cancellable. */
+  private async scanColumns(columns: number[], slicer: Slicer, visit: (row: number, cells: string[]) => void, only?: Uint8Array) {
     for (let s = 0; s < this.segments.length; s++) {
       const segment = this.segments[s]!;
       const base = this.rowStarts[s]!;
@@ -435,7 +452,7 @@ export class Engine implements DataSource {
           if (edited) columns.forEach((c, j) => void (edited.has(c) && (cells[j] = edited.get(c)!)));
         }
         visit(row, cells);
-      });
+      }, only && ((local) => only[base + local] === 1));
     }
   }
 
@@ -481,72 +498,43 @@ export class Engine implements DataSource {
     }
   }
 
-  /**
-   * Keeps the text of the columns a search looks in, so that the next one does not read the file again. All those
-   * not yet built are read in one pass, and only into memory that is free: search never pushes out a column that a
-   * sort or filter is using. Only when every one of them is text: what is built of another type is not its text,
-   * so the search reads the file for it anyway and keeping the rest would gain nothing.
-   */
-  private keepText(columns: number[], signal: AbortSignal): Promise<void> {
-    if (columns.some((c) => this.cols[c]!.spec.type !== 'text')) return Promise.resolve();
-    const missing = columns.filter((c) => !this.cache.get(c));
-    if (missing.length === 0) return Promise.resolve();
-    return this.textFlights.join(missing.join(), signal, async (own) => {
-      const needed = missing.reduce((sum, c) => sum + this.totalRows * (8 + this.cols[c]!.textBytes), 0);
-      if (!this.budget.fits(needed)) return;
-      const cols = missing.map((c) => this.cols[c]!);
-      const versions = cols.map((col) => col.version);
-      const builders = cols.map((col) => createBuilder(col.spec, this.totalRows, this.budget, col.textBytes, this.limits.maxNumberDigits));
+  // Named text columns also serve filters and sorts. Otherwise keep one folded string
+  // per row in a private cache slot. Fold before joining (Greek final sigma), and
+  // bypass the joined representation for queries containing the separator.
+  private searchScope = '';
+  private keepText(columns: number[], signal: AbortSignal, joined = false): Promise<void> {
+    const missing = joined ? columns : columns.filter((c) => !this.cache.get(c));
+    const key = (joined ? ':' : '') + missing.join();
+    if (!missing.length || (joined && key === this.searchScope && this.cache.get(SEARCH_TEXT))) return Promise.resolve();
+    return this.textFlights.join(this.revision + '/' + key, signal, async (own) => {
+      const { budget, totalRows, revision } = this;
+      const slots = joined ? [SEARCH_TEXT] : missing;
+      // Estimate from the opening sample. A joined row pays one string header
+      // instead of one per cell, plus a two-byte separator between cells.
+      const estimate = missing.reduce((n, c) => n + this.cols[c]!.textBytes + (joined ? -22 : 8), joined ? 30 : 0);
+      if (!budget.fits(totalRows * estimate)) return;
+      const builders = slots.map((c) =>
+        createBuilder(resolveSpec(), totalRows, budget, joined ? estimate - 8 : this.cols[c]!.textBytes, undefined, true),
+      );
       try {
         await this.scanColumns(missing, new Slicer(own), (row, cells) => {
-          for (let j = 0; j < builders.length; j++) builders[j]!.add(row, cells[j]!);
+          if (joined) builders[0]!.add(row, cells.map((v) => v.toLowerCase()).join('\0'));
+          else for (let j = 0; j < builders.length; j++) builders[j]!.add(row, cells[j]!);
         });
+        if (own.aborted || this.revision !== revision) throw new AbortError();
+        slots.forEach((c, j) => this.cache.set(c, builders[j]!.finish(), c === this.idColumn));
+        if (joined) this.searchScope = key;
+        builders.length = 0;
+        this.noteMemory();
       } catch (error) {
+        if (!(error instanceof MemoryBudgetError)) throw error;
+      } finally {
         for (const builder of builders) builder.discard();
-        throw error;
       }
-      missing.forEach((c, j) => {
-        let data: ColumnData;
-        try {
-          data = builders[j]!.finish();
-        } catch (error) {
-          builders[j]!.discard(); // longer text than was sampled, and no room for it: the search reads the file
-          if (error instanceof MemoryBudgetError) return;
-          throw error;
-        }
-        // edited while it was being read: leave it, and the next search reads it again
-        if (cols[j]!.version !== versions[j]) this.budget.release(data.bytes);
-        else this.cache.set(c, data, c === this.idColumn);
-      });
-      this.noteMemory();
     });
   }
 
   // ---- views: filtering, searching, sorting -----------------------------------------------------------------
-
-  private reclaimViews(needed: number): number {
-    let freed = 0;
-    for (const [key, entry] of [...this.views].sort((a, b) => a[1].used - b[1].used)) {
-      if (freed >= needed) break;
-      freed += entry.rows.byteLength;
-      this.dropView(key);
-    }
-    return freed;
-  }
-  private dropView(key: string) {
-    const entry = this.views.get(key);
-    if (!entry) return;
-    this.budget.release(entry.rows.byteLength);
-    this.views.delete(key);
-  }
-  private storeView(key: string, rows: Uint32Array) {
-    this.dropView(key);
-    this.views.set(key, { rows, used: ++this.tick });
-    while (this.views.size > VIEW_LIMIT) {
-      const oldest = [...this.views].sort((a, b) => a[1].used - b[1].used)[0]!;
-      this.dropView(oldest[0]);
-    }
-  }
 
   private normalize(query: Query) {
     const filters = (query.filters ?? []).map((f) => ({ ...f, column: this.cols[this.colIndex(f.column)]!.column.key }));
@@ -563,36 +551,40 @@ export class Engine implements DataSource {
   /** The row numbers a query selects, in order. Null means every row in file order. */
   private rowsFor(query: Query, signal?: AbortSignal): Promise<Uint32Array | null> {
     const { filters, sort, search, searchColumns } = this.normalize(query);
-    const filterKey = filters.length || search ? `f:${JSON.stringify([filters, search, searchColumns])}|${this.versionKey(filters.map((f) => f.column))}|${search ? this.editEpoch : ''}` : '';
+    const revision = this.revision;
+    const scope = filters.length || search ? `${JSON.stringify([filters, searchColumns])}|${this.versionKey(filters.map((f) => f.column))}|${search ? revision : ''}` : '';
+    const filterKey = scope && JSON.stringify([scope, search]);
     const sortKey = sort.length ? `s:${JSON.stringify(sort)}|${this.versionKey(sort.map((s) => s.column))}` : '';
     if (!filterKey && !sortKey) return Promise.resolve(null);
     const fullKey = `${filterKey}||${sortKey}`;
     const hit = this.views.get(fullKey);
-    if (hit) {
-      hit.used = ++this.tick;
-      return Promise.resolve(hit.rows);
-    }
+    if (hit) return Promise.resolve(hit);
     return this.viewFlights.join(fullKey, signal, async (own) => {
       let rows: Uint32Array | null = null;
       if (filterKey) {
         const cached = this.views.get(`${filterKey}||`);
         if (cached) {
-          cached.used = ++this.tick;
-          rows = cached.rows;
+          rows = cached;
         } else {
-          const scope = search ? `${JSON.stringify([filters, searchColumns])}|${this.versionKey(filters.map((f) => f.column))}|${this.editEpoch}` : '';
           const needle = search.toLowerCase();
           // the matches of a longer text are among those of the text it grew from
           const last = this.lastSearch;
           const narrowed = last && last.scope === scope && needle.includes(last.needle) ? this.views.get(last.view) : undefined;
-          rows = narrowed ? await this.searchRows(narrowed.rows, search, searchColumns, new Slicer(own), own) : await this.filterRows(filters, search, searchColumns, own);
-          this.storeView(`${filterKey}||`, rows);
+          rows = narrowed ? await this.searchRows(narrowed, search, searchColumns, new Slicer(own), own) : await this.filterRows(filters, search, searchColumns, own);
+          // An edit while yielding can change both membership and the narrowing base.
+          if (own.aborted || (search && revision !== this.revision)) {
+            this.budget.release(rows.byteLength);
+            throw new AbortError();
+          }
+          this.views.set(`${filterKey}||`, rows);
           if (search) this.lastSearch = { scope, needle, view: `${filterKey}||` };
         }
       }
       if (sortKey) {
-        rows = await this.sortRows(rows, sort, own);
-        this.storeView(fullKey, rows);
+        // every row already sorted this way: the picked ones are taken from it in order, and nothing is compared
+        const whole = filterKey ? this.views.get(`||${sortKey}`) : undefined;
+        rows = whole ? this.inOrderOf(whole, rows!) : await this.sortRows(rows, sort, own);
+        this.views.set(fullKey, rows);
       }
       return rows;
     });
@@ -610,52 +602,81 @@ export class Engine implements DataSource {
       }
       rows = await selectRows(n, null, tests, slicer, this.budget);
     }
-    if (search) {
-      const found = await this.searchRows(rows, search, searchColumns, slicer, signal);
+    if (!search) return rows!;
+    try {
+      return await this.searchRows(rows, search, searchColumns, slicer, signal);
+    } finally {
       if (rows) this.budget.release(rows.byteLength);
-      rows = found;
     }
-    return rows!;
   }
 
   private async searchRows(candidates: Uint32Array | null, search: string, columns: number[] | undefined, slicer: Slicer, signal: AbortSignal): Promise<Uint32Array> {
+    if (candidates?.length === 0) return candidates;
     const needle = search.toLowerCase();
     // the file name column is searched only when it is asked for by name
     const all = columns ?? this.cols.map((_, i) => i).filter((i) => !this.cols[i]!.virtual);
-    if (columns) await this.keepText(columns, signal);
+    const joined = columns
+      ? all.some((c) => this.cols[c]!.spec.type !== 'text')
+      : !all.every((c) => this.cache.get(c)?.kind === 'text');
     const kept: string[][] = [];
-    for (const c of all) {
-      const data = this.cache.get(c);
-      if (data?.kind === 'text') kept.push(data.keys);
+    if (!joined || !needle.includes('\0')) {
+      await this.keepText(all, signal, joined);
+      for (const c of joined ? [SEARCH_TEXT] : all) {
+        const data = this.cache.get(c);
+        if (data?.kind === 'text' && (!joined || this.searchScope === ':' + all.join())) kept.push(data.keys);
+      }
     }
     const found: number[] = [];
-    const matches = (text: string) => text !== '' && text.toLowerCase().includes(needle);
-    if (kept.length === all.length) {
+    const matches = (text: string) => text.toLowerCase().includes(needle);
+    if (kept.length === (joined ? 1 : all.length)) {
       const count = candidates ? candidates.length : this.totalRows;
       for (let i = 0; i < count; i++) {
         const row = candidates ? candidates[i]! : i;
         for (const texts of kept) {
-          if (!matches(texts[row]!)) continue;
+          if (!(joined ? texts[row]!.includes(needle) : matches(texts[row]!))) continue;
           found.push(row);
           break;
         }
         if ((i & 1023) === 1023) await slicer.tick();
       }
     } else {
-      const wanted = candidates ? new Set<number>(candidates) : null;
+      // a row already left out, by a filter or by the shorter text this one grew from, is not decoded
+      const only = candidates ? new Uint8Array(this.totalRows) : undefined;
+      for (const row of candidates ?? []) only![row] = 1;
       await this.scanColumns(all, slicer, (row, cells) => {
-        if ((!wanted || wanted.has(row)) && cells.some(matches)) found.push(row);
-      });
+        if (cells.some(matches)) found.push(row);
+      }, only);
     }
     this.budget.reserve(found.length * 4, 'the matching rows');
     return Uint32Array.from(found);
+  }
+
+  /** The `picked` rows as they stand in `whole`, every row sorted. Rows that tie are in file order either way, so this is what sorting them gives. */
+  private inOrderOf(whole: Uint32Array, picked: Uint32Array): Uint32Array {
+    const wanted = new Uint8Array(this.totalRows);
+    for (let i = 0; i < picked.length; i++) wanted[picked[i]!] = 1;
+    this.budget.reserve(picked.length * 4, 'a sort');
+    const rows = new Uint32Array(picked.length);
+    for (let i = 0, n = 0; i < whole.length; i++) if (wanted[whole[i]!]) rows[n++] = whole[i]!;
+    return rows;
   }
 
   private async sortRows(base: Uint32Array | null, sort: SortSpec[], signal: AbortSignal): Promise<Uint32Array> {
     const compares: Array<(a: number, b: number) => number> = [];
     for (const s of sort) {
       const c = this.colIndex(s.column);
-      compares.push(comparator(await this.columnData(c, signal), s.direction ?? 'asc', s.collation ?? 'locale'));
+      const data = await this.columnData(c, signal);
+      // one column: its rows can be counted into place, which compares nothing
+      const n = base ? base.length : this.totalRows;
+      if (sort.length === 1 && data.kind === 'text' && s.collation !== 'code') {
+        const ranked = ranksOf(data.keys, s.collation ?? 'locale', base ?? undefined);
+        if (ranked) return rankSort(ranked, n, base, s.direction === 'desc', this.budget);
+      }
+      // this takes twice the memory of comparing while it works, so only when that fits
+      if (sort.length === 1 && data.kind === 'num' && this.budget.fits(n * 16)) {
+        return numberSort(data.keys, n, base, s.direction === 'desc', { signal, budget: this.budget });
+      }
+      compares.push(comparator(data, s.direction ?? 'asc', s.collation ?? 'locale', base ?? undefined));
     }
     const compare = compares.length === 1 ? compares[0]! : (a: number, b: number) => {
       for (const cmp of compares) {
@@ -680,7 +701,9 @@ export class Engine implements DataSource {
     const requested = range.columns ?? this.cols.map((c) => c.column.key);
     const columns = requested.map((k) => this.colIndex(k));
     const read = this.idColumn >= 0 && !columns.includes(this.idColumn) ? [...columns, this.idColumn] : columns;
+    const still = this.sameFiles();
     const view = await this.rowsFor(query, options.signal);
+    still();
     const revision = this.revision;
     const total = view ? view.length : this.totalRows;
     const end = Math.min(total, offset + limit);
@@ -709,7 +732,7 @@ export class Engine implements DataSource {
   private prepareSearch(names: string[]) {
     const columns = [...new Set(names.flatMap((name) => this.byKey.get(name) ?? []))].sort((a, b) => a - b);
     // a failure here is not the page's: the search itself reads the file and says what is wrong
-    this.keepText(columns, this.lifetime.signal).catch(() => {});
+    if (columns.every((c) => this.cols[c]!.spec.type === 'text')) this.keepText(columns, this.lifetime.signal).catch(() => {});
   }
 
   private previewRows(query: Query, offset: number, limit: number, requested?: string[]): Rows {
@@ -727,10 +750,12 @@ export class Engine implements DataSource {
 
   async stats(column: string, query: Query, options: RequestOptions & { unique?: boolean; meanScale?: number } = {}): Promise<Stats & { revision: number }> {
     this.ready();
+    const still = this.sameFiles();
     const c = this.colIndex(column);
     const col = this.cols[c]!;
     const data = await this.columnData(c, options.signal);
     const view = await this.rowsFor(query, options.signal);
+    still();
     this.noteMemory();
     const n = view ? view.length : this.totalRows;
     const slicer = new Slicer(options.signal);
@@ -787,6 +812,7 @@ export class Engine implements DataSource {
     } finally {
       if (options.unique) this.budget.release(n * 64);
     }
+    still();
     const out: Stats & { revision: number } = {
       revision: this.revision,
       count,
@@ -815,12 +841,14 @@ export class Engine implements DataSource {
 
   async aggregate(spec: AggregateSpec, query: Query, options: RequestOptions = {}): Promise<{ revision: number; groups: AggregateRow[]; truncated: boolean }> {
     this.ready();
+    const still = this.sameFiles();
     const g = this.colIndex(spec.groupBy);
     const measures = spec.measures ?? [{ column: spec.groupBy, fn: 'count' as const }];
     const mCols = measures.map((m) => this.colIndex(m.column));
     const groupData = await this.columnData(g, options.signal);
     const measureData = await Promise.all(mCols.map((c) => this.columnData(c, options.signal)));
     const view = await this.rowsFor(query, options.signal);
+    still();
     this.noteMemory();
     const n = view ? view.length : this.totalRows;
     const limit = Math.min(spec.limit ?? 1000, MAX_GROUPS);
@@ -865,16 +893,18 @@ export class Engine implements DataSource {
             }
           }
         }
-        if (group!.min[k]! < 0 || orders[k]!(row, group!.min[k]!) < 0) group!.min[k] = row;
-        if (group!.max[k]! < 0 || orders[k]!(row, group!.max[k]!) > 0) group!.max[k] = row;
+        // only when asked for: ordering every row against the group's smallest and largest is a good part of the loop
+        if (m.fn === 'min' && (group!.min[k]! < 0 || orders[k]!(row, group!.min[k]!) < 0)) group!.min[k] = row;
+        if (m.fn === 'max' && (group!.max[k]! < 0 || orders[k]!(row, group!.max[k]!) > 0)) group!.max[k] = row;
       });
       if ((i & 0xffff) === 0xffff) await slicer.tick();
     }
+    still();
     const entries = [...groups];
     if (spec.order) {
       // by the grouped value, with the rows that have none last
       const byKey = ([a]: [unknown, Group], [b]: [unknown, Group]) =>
-        a === b ? 0 : a === '' ? 1 : b === '' ? -1 : typeof a === 'string' ? a.localeCompare(b as string) : (a as number) < (b as number) ? -1 : 1;
+        a === b ? 0 : a === '' ? 1 : b === '' ? -1 : typeof a === 'string' ? collator('natural').compare(a, b as string) : (a as number) < (b as number) ? -1 : 1;
       // with nothing measured, the largest group is the one with the most rows
       const larger = spec.order !== 'value' ? null : this.largerGroup(measures[0]?.fn ?? 'count', measures.length ? this.cols[mCols[0]!]!.spec.type : 'text', orders[0]!);
       entries.sort((a, b) => (larger ? larger(a[1], b[1]) : 0) || byKey(a, b));
@@ -906,18 +936,18 @@ export class Engine implements DataSource {
 
   /** Compares two groups by a measure, exactly: below zero when `a` is the larger. A group with no value comes last. */
   private largerGroup(fn: 'count' | 'sum' | 'mean' | 'min' | 'max', type: ColumnType, rowOrder: (a: number, b: number) => number) {
-    type Totals = { count: number; sums: Array<{ small: number; big: bigint; float: number[]; n: number }>; min: number[]; max: number[] };
+    type Totals = { count: number; sums: Array<{ small: number; big: bigint; float: number[]; shrunk: number[]; n: number }>; min: number[]; max: number[] };
     return (a: Totals, b: Totals): number => {
       if (fn === 'count') return b.count - a.count;
       const x = a.sums[0]!;
       const y = b.sums[0]!;
       if (x.n === 0 || y.n === 0) return x.n === y.n ? 0 : x.n === 0 ? 1 : -1;
+      const plain = (s: typeof x) => (s.float[0]! + s.float[1]!) / (fn === 'mean' ? s.n : 1);
+      const small = (s: typeof x) => (s.shrunk[0]! + s.shrunk[1]!) / (fn === 'mean' ? s.n : 1);
       if (fn === 'min') return -rowOrder(a.min[0]!, b.min[0]!);
       if (fn === 'max') return -rowOrder(a.max[0]!, b.max[0]!);
-      if (type === 'number') {
-        const over = fn === 'mean';
-        return (y.float[0]! + y.float[1]!) / (over ? y.n : 1) - (x.float[0]! + x.float[1]!) / (over ? x.n : 1);
-      }
+      // a total past the largest number is compared on the small scale, as it is when the answer is written
+      if (type === 'number') return Number.isFinite(plain(x)) && Number.isFinite(plain(y)) ? plain(y) - plain(x) : small(y) - small(x);
       // totals of whole units; two means are compared by multiplying across, so nothing is rounded
       const left = (x.big + BigInt(x.small)) * BigInt(fn === 'mean' ? y.n : 1);
       const right = (y.big + BigInt(y.small)) * BigInt(fn === 'mean' ? x.n : 1);
@@ -927,6 +957,7 @@ export class Engine implements DataSource {
 
   /** One column's values as numbers, in the order of the rows a query matches (NaN where missing or not a number). With `whole`, a decimal is its whole units of the last place, not divided by its scale. */
   private async numbers(name: string, view: Uint32Array | null, signal?: AbortSignal, whole = false): Promise<Float64Array> {
+    const still = this.sameFiles();
     const c = this.colIndex(name);
     const type = this.cols[c]!.spec.type;
     if (type === 'text') throw new DataError('invalid-query', `the column "${name}" is text; a chart needs numbers, dates or true and false`, { column: name });
@@ -943,11 +974,13 @@ export class Engine implements DataSource {
       else out[i] = data.keys[row] as number;
       if ((i & 0x3ffff) === 0x3ffff) await slicer.tick();
     }
+    still();
     return out;
   }
 
   /** The whole units of a column kept as BigInts, for the rows a query matches (`null` where there is no value). */
   private async bigUnits(data: Extract<ColumnData, { kind: 'big' }>, view: Uint32Array | null, signal?: AbortSignal): Promise<Array<bigint | null>> {
+    const still = this.sameFiles();
     const n = view ? view.length : this.totalRows;
     const out = new Array<bigint | null>(n);
     const slicer = new Slicer(signal);
@@ -956,6 +989,7 @@ export class Engine implements DataSource {
       out[i] = isPresent(data, row) ? data.keys[row]! : null;
       if ((i & 0x3ffff) === 0x3ffff) await slicer.tick();
     }
+    still();
     return out;
   }
 
@@ -975,7 +1009,9 @@ export class Engine implements DataSource {
 
   async chart(spec: ChartSpec, query: Query, options: RequestOptions = {}): Promise<ChartResult> {
     this.ready();
+    const still = this.sameFiles();
     const view = await this.rowsFor(query, options.signal);
+    still();
     const revision = this.revision;
     // What a chart builds on top of the columns is counted against the budget: one number array per column it reads,
     // and for a scatter the list of usable rows.
@@ -1145,7 +1181,7 @@ export class Engine implements DataSource {
   private afterEdit(changes: Change[]) {
     const touched = new Set(changes.map((c) => c.column));
     for (const c of touched) this.cols[c]!.version++;
-    this.editEpoch++;
+    this.cache.drop(SEARCH_TEXT);
     for (const c of touched) {
       const data = this.cache.get(c);
       if (!data) continue;
@@ -1167,6 +1203,7 @@ export class Engine implements DataSource {
     const delimiter = options.delimiter ?? ',';
     const keys = options.columns ?? this.cols.map((c) => c.column.key);
     const columns = keys.map((k) => this.colIndex(k));
+    const names = keys.map((k) => `${JSON.stringify(k)}:`);
     const encoder = new TextEncoder();
     const revision = this.revision;
     const signal = options.signal;
@@ -1182,6 +1219,7 @@ export class Engine implements DataSource {
           this.check();
           if (this.revision !== revision) throw new DataError('stale', 'the data changed while it was being exported');
           if (view === undefined) view = await this.rowsFor(query, signal);
+          if (this.revision !== revision) throw new DataError('stale', 'the data changed while it was being exported');
           const total = view ? view.length : this.totalRows;
           let text = '';
           if (!started) {
@@ -1199,7 +1237,7 @@ export class Engine implements DataSource {
           for (let k = 0; k < cells.length; k++) {
             if (format === 'csv') text += csvLine(cells[k]!, mode, delimiter);
             else {
-              const fields = cells[k]!.map((value, j) => `${JSON.stringify(this.cols[columns[j]!]!.column.key)}:${jsonValue(value, this.cols[columns[j]!]!.spec.type)}`);
+              const fields = cells[k]!.map((value, j) => names[j]! + jsonValue(value, this.cols[columns[j]!]!.spec.type));
               text += `${position + k > 0 ? ',\n' : '\n'}{${fields.join(',')}}`;
             }
           }
@@ -1219,12 +1257,22 @@ export class Engine implements DataSource {
 
   // ---- end --------------------------------------------------------------------------------------------------
 
+  /** Everything that belonged to the files opened before. */
+  private forget() {
+    this.revision++; // so that an export, or an edit, begun on the old files is refused as stale
+    this.dropAll();
+    this.issues = new IssueCollector(this.limits.maxStoredIssues);
+    this.warnings = {};
+    this.idColumn = -1;
+    this.appendedFileColumn = false;
+  }
+
   private dropAll() {
     this.columnFlights.abortAll();
     this.viewFlights.abortAll();
     this.textFlights.abortAll();
     this.lastSearch = null;
-    for (const key of [...this.views.keys()]) this.dropView(key);
+    this.views.clear();
     this.cache.clear();
     this.edits.clear();
     for (const s of this.segments) this.releaseSegment(s);
@@ -1240,7 +1288,6 @@ export class Engine implements DataSource {
     this.disposed = true;
     this.lifetime.abort();
     this.dropAll();
-    this.offPressure();
     this.listeners.clear();
   }
 }

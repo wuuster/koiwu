@@ -2,6 +2,32 @@
 
 Do coding agents use Hooklink better when its docs ship inside the packages? These evals answer that with numbers: each agent gets a small app with Hooklink installed, one task, and no way to browse the docs site, and hidden tests then grade what it wrote.
 
+## Planning a lower-cost comparison
+
+Use the same prepared `bundled` install, model, CLI version, task set and concurrency on both sides. Prepare it once after changing the fixture or packages. To keep the app from finding packages in a parent workspace, set `HOOKLINK_EVAL_WORK` to a fresh directory outside the checkout before preparing and keep that setting for the run.
+
+| Question | Control | Candidate | Only change |
+|---|---|---|---|
+| Does the installed docs server help? | `bundled` | `mcp-bundled` | Claude Code can call the MCP server from the prepared AI package. The older `mcp` arm still uses baseline packages and the checkout's server. |
+
+Start with one repeat on the development tasks. These commands plan the work without installing anything, writing results or starting an agent. The assumed $0.17 per run comes from the 1.3 history. Substitute a recent rate for the model being evaluated.
+
+```bash
+for arm in bundled mcp-bundled; do
+  node evals/run.mjs --dry-run --arm "$arm" --tasks dev --repeats 1 --cost-per-run 0.17
+done
+```
+
+With 24 development tasks this plans 48 attempts across both arms, estimated at $8.16. One repeat is exploratory. If the comparison merits more runs, reuse the first repeat and add `--first-repeat 2 --repeats 4` in fresh output folders. Keep the same setup and include all folders when reporting. Check pass rates and failures before interpreting savings.
+
+- A paid agent (`claude` or `codex`) needs a limit, or nothing starts: `--max-runs N`, or on Claude Code `--stop-after-usd D`. `--max-runs N` rejects the entire invocation before launch if the number of planned attempts exceeds N. Dry runs, `reference` and `noop` need no limit.
+- `--stop-after-usd D` on Claude Code stops launching tasks once reported costs reach D or an attempt returns no usable cost. **Spend can exceed D.** Running jobs finish, and the last job alone can cross D. Use `--concurrency 1` to minimize overshoot. The threshold resets on each invocation. Check the recorded tasks and repeats before resuming a partial batch.
+- Each invocation needs a new results folder. Unknown or repeated runner flags and missing grader executables fail before a paid attempt.
+
+Compare saved results with `node evals/report.mjs --against bundled evals/results/claude-bundled-* evals/results/claude-mcp-bundled-*`. The default comparison arm remains `baseline`.
+
+The **All attempts** table includes excluded attempts and retries. It separates reported spend from unknown costs and shows median agent, grading and total time per attempt. Concurrent attempts overlap, so adding their times overstates elapsed batch time. Historical `ms` still measures the agent. New records include `setupMs`, `gradeMs`, `cleanupMs` and `totalMs`. Claude's `cache.read` and `cache.created` are already included in `tokens.input`. Newly prepared installs record a SHA-256 digest of each package tarball to identify different builds with the same version.
+
 ## What is compared
 
 | Arm | What the agent has | What it tells you |
@@ -32,7 +58,7 @@ Four tasks in the `ai` area were written before the AI package's code, one of th
 ```bash
 node evals/prepare.mjs --arm baseline --npm 1.3.0,0.2.0,0.2.0
 node evals/prepare.mjs --arm bundled
-node evals/run.mjs --agent claude --arm mcp --tasks dev13 --model <model id> --out evals/results/claude-mcp
+node evals/run.mjs --agent claude --arm mcp --tasks dev13 --model <model id> --max-runs 90 --out evals/results/claude-mcp
 node evals/report.mjs evals/results/claude-* --previous <1.3 bundled results folder>
 ```
 
@@ -74,13 +100,15 @@ A run passes when all three hold:
 2. **Tests:** the hidden tests pass, with the grader's own Vitest config, in jsdom (or Node for server rendering). The data tasks run the engine in the test's thread, keeping the options the app passed.
 3. **Imports:** `src/` imports the Hooklink API the task is about (and its stylesheet, where the task needs one), so a hand-rolled answer that happens to pass the tests still fails.
 
+TypeScript runs with no emit alongside Vitest. Both finish before the imports check and cleanup. On a machine with little memory, lower `--concurrency` to limit the number of apps graded at once.
+
 Each task runs 5 times per arm. Each run records whether it passed, its cost as Claude Code reports it, its turns, its time and its tokens.
 
 **How the change is measured:** for each task, the arm's mean cost over its runs is divided by Baseline's. The change is the geometric mean of those ratios across tasks, minus one, so every task counts the same however much it costs. The 95% interval comes from a seeded bootstrap that draws the tasks again and, within each task, the runs again (`lib/stats.mjs`). Turns and time are measured the same way; time varies about four times as much between runs as cost does, so its interval is the widest. The pass rate difference is the mean over tasks of each task's pass rate on the arm minus Baseline's, with the same bootstrap. With 5 repeats the cost intervals in the 1.3 results were about ±8% on the development tasks; more repeats narrow them little, because most of the spread comes from tasks differing from each other.
 
 **Reading the docs:** a run "read a docs page" when its contents came back to the agent: a file it read (Claude Code's Read tool, or `cat`, `head`, `sed` and the like on the file), or a file whose lines a search printed. Listing a folder, or a search that only names files, does not count. The report shows the share of runs that read an `AGENTS.md` or a page in a `docs/` folder. Results written before this was recorded fall back to the files their tool calls named.
 
-A run that never started (a failed sign-in, a CLI that could not start: no tokens used) or whose every tool call failed (a sandbox that could not start) says nothing about the docs. The report leaves those runs out of every figure and lists them under "Left out", with the reason, so they can be run again.
+A run that never started or whose every tool call failed is excluded from scoring. It still counts toward recorded spend and elapsed time. The report lists unresolved exclusions under "Left out" with the reason.
 
 ## Running them
 
@@ -100,14 +128,14 @@ node evals/selftest.mjs --arm bundled
 
 # 3. The baseline first, then the docs arms. Pin the model so runs compare.
 for arm in baseline bundled pointer; do
-  node evals/run.mjs --agent claude --arm $arm --repeats 5 --tasks dev --model <model id> --out evals/results/claude-$arm
+  node evals/run.mjs --agent claude --arm $arm --repeats 5 --tasks dev --model <model id> --max-runs 120 --out evals/results/claude-$arm
 done
 #   To add to an earlier pass with 2 repeats, run repeats 3 to 5 and give the report both folders:
-#   node evals/run.mjs --agent claude --arm $arm --first-repeat 3 --repeats 3 --tasks dev --model <model id> --out evals/results/claude-$arm-r3
+#   node evals/run.mjs --agent claude --arm $arm --first-repeat 3 --repeats 3 --tasks dev --model <model id> --max-runs 72 --out evals/results/claude-$arm-r3
 
 # 4. At the end, once: the held-out tasks.
 for arm in baseline bundled pointer; do
-  node evals/run.mjs --agent claude --arm $arm --repeats 5 --tasks heldout --model <model id> --out evals/results/claude-$arm-heldout
+  node evals/run.mjs --agent claude --arm $arm --repeats 5 --tasks heldout --model <model id> --max-runs 40 --out evals/results/claude-$arm-heldout
 done
 
 # 5. The report: development and held-out tasks apart, each docs arm against Baseline.

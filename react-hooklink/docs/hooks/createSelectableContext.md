@@ -39,17 +39,4 @@ export function App() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function createSelectableContext<T>(name: string): readonly [(props: ContextProviderProps<T>) => ReactElement, UseContextSelector<T>]
-
-interface ContextProviderProps<T> {
-    value: T;
-    children?: ReactNode;
-}
-
-type UseContextSelector<T> = <R>(selector: (value: T) => R, isEqual?: (previous: R, next: R) => boolean) => R
-```
+Every prop and return value: [api.md](../api.md).

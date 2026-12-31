@@ -16,48 +16,4 @@ export function Volume() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function Slider<T extends object>(props: SliderProps<T>): react.ReactNode
-
-type SliderProps<T extends object> = FieldChrome & Binding<T> & Omit<InputHTMLAttributes<HTMLInputElement>, 'form' | 'name' | 'type' | 'size' | 'value' | 'defaultValue' | 'min' | 'max' | 'step'> & {
-    /** The number, for use without a form. */
-    value?: number;
-    defaultValue?: number;
-    onValueChange?: (value: number) => void;
-    /** Default 0. */
-    min?: number;
-    /** Default 100. */
-    max?: number;
-    /** Default 1. */
-    step?: number;
-    /** How the number reads, aloud and on screen: `(n) => `${n}%``. */
-    formatValue?: (value: number) => string;
-    /** Show the number beside the slider. Default `true`. */
-    showValue?: boolean;
-    classNames?: ClassNames<SliderPart>;
-}
-
-interface FieldChrome {
-    label: ReactNode;
-    hint?: ReactNode;
-    /** The message to show. With a `form`, the form's own message for the field is used instead. */
-    error?: ReactNode;
-    className?: string;
-}
-
-type Binding<T extends object> = {
-    form: Form<T>;
-    name: Path<T>;
-} | {
-    form?: undefined;
-    name?: string;
-}
-
-type ClassNames<Part extends string> = Partial<Record<Part, string>>
-
-type SliderPart = FieldPart | 'input' | 'slider' | 'output'
-```
+Every prop and return value: [api.md](../api.md).

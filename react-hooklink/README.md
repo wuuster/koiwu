@@ -1390,7 +1390,7 @@ Everything renders on the server, where browser values get a stand-in: `useMedia
 - `npm run build`: build into `dist/`
 - `npm run size`: after a build, show what each import costs and check the limits
 
-See [RELEASING.md](RELEASING.md) to publish a version, and [CHANGELOG.md](CHANGELOG.md) for what changed.
+See [RELEASING.md](RELEASING.md) to publish a version, and [the changelog](https://github.com/wuuster/koiwu/blob/master/react-hooklink/CHANGELOG.md) for what changed.
 
 ## Author
 

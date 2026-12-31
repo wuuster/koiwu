@@ -54,7 +54,7 @@ const OPENING: Snapshot = {
 };
 
 export class WorkerSource implements DataSource {
-  readonly capabilities: DataSourceCapabilities = { edit: true, export: true, aggregate: true, live: false };
+  readonly capabilities: DataSourceCapabilities = { edit: true, export: true, aggregate: true, live: false, ordered: true };
 
   private transport: Transport;
   private snapshot: Snapshot = OPENING;

@@ -32,23 +32,4 @@ rules: {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useAsync<T>(task: (signal: AbortSignal) => Promise<T>, deps?: DependencyList, options?: HookOptions): AsyncState<T>
-
-interface HookOptions {
-    /** A name for this value in developer tools. */
-    label?: string;
-}
-
-interface AsyncState<T> {
-    data: T | undefined;
-    error: unknown;
-    loading: boolean;
-    /** Runs the task again, keeping the current data until it finishes. */
-    reload: () => void;
-}
-```
+Every prop and return value: [api.md](../api.md).

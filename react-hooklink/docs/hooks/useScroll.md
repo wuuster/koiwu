@@ -25,15 +25,4 @@ export function ScrollInfo() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useScroll(target?: Element | null, throttleMs?: number): ScrollPosition
-
-interface ScrollPosition {
-    x: number;
-    y: number;
-}
-```
+Every prop and return value: [api.md](../api.md).

@@ -30,22 +30,4 @@ export function Account() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useAsyncReducer<S, A>(reducer: (state: S, action: A) => S, initialState: S | (() => S), options?: HookOptions): readonly [S, AsyncDispatch<S, A>, boolean]
-
-interface HookOptions {
-    /** A name for this value in developer tools. */
-    label?: string;
-}
-
-interface AsyncDispatch<S, A> {
-    <R>(action: AsyncAction<S, A, R>): Promise<R>;
-    (action: A): void;
-}
-
-type AsyncAction<S, A, R = unknown> = (dispatch: AsyncDispatch<S, A>, getState: () => S) => Promise<R>
-```
+Every prop and return value: [api.md](../api.md).

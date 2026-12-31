@@ -63,7 +63,7 @@ describe('bar and donut', () => {
     expect(within(fig).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Sum of amount', 'Avg vol']);
     fireEvent.click(within(fig).getByRole('button', { name: /^View .+ as table$/ }));
     const table = within(fig).getByRole('table', { name: 'Stack: data' });
-    expect(within(table).getAllByRole('row')[1]!.textContent).toContain('(empty)');
+    expect(within(table).getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['Lima', 'Oslo', 'Pune', '(empty)']);
     fireEvent.click(within(fig).getByRole('button', { name: /^View .+ as chart$/ }));
     await plotOf('Side');
     expect(screen.getAllByText(/Some groups are not shown/)).toHaveLength(1);
@@ -571,6 +571,22 @@ describe('the data table of a chart, fitted to an app', () => {
     const table = screen.getByRole('table', { name: 'By city: data' });
     expect(within(table).queryAllByRole('button')).toHaveLength(0);
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['city', 'Sum of amount', 'Rows']);
+  });
+});
+
+describe('the order of groups sorted by key', () => {
+  function Numbers({ ordered, children }: { ordered: boolean; children: (data: UseDataSource) => ReactNode }) {
+    const files = useMemo(() => [new NodeFile(['week,n\n10,1\n-2,1\n,1\n1,1\n-10,1\n'], 'w.csv') as unknown as File], []);
+    const data = useDataSource(files, { create: createInlineSource, columns: { week: 'integer' } });
+    // a source written before `ordered` answers without it, and the chart sorts for itself
+    const source = ordered || !data.source ? data.source : Object.assign(data.source, { capabilities: { ...data.source.capabilities, ordered: false } });
+    return <>{children({ ...data, source })}</>;
+  }
+
+  it.each([true, false])('puts numbers in number order and the blank one last (ordered source: %s)', async (ordered) => {
+    render(<Numbers ordered={ordered}>{(data) => <BarChart data={data} label="Weeks" groupBy="week" sort="key" />}</Numbers>);
+    fireEvent.click(await screen.findByRole('button', { name: 'View Weeks as table' }));
+    await waitFor(() => expect(within(screen.getByRole('table', { name: 'Weeks: data' })).getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['-10', '-2', '1', '10', '(empty)']));
   });
 });
 

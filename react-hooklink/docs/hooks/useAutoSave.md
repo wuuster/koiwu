@@ -28,33 +28,4 @@ export function Draft() {
 
 Read [Forms hooks](../forms.md#forms) first: it holds what every hook in this group shares.
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useAutoSave<T>(value: T, save: (value: T, signal: AbortSignal) => void | Promise<void>, options?: AutoSaveOptions<T>): AutoSave
-
-interface AutoSaveOptions<T> {
-    /** Milliseconds to wait after the last change. Default 1000. */
-    delay?: number;
-    /** Turn saving off. Default `true`. */
-    enabled?: boolean;
-    /** Save unsaved changes when the component unmounts. Off by default. That save is never aborted. */
-    saveOnUnmount?: boolean;
-    /** What counts as already saved. Default: the first value this hook sees. */
-    initialValue?: T;
-    isEqual?: (a: T, b: T) => boolean;
-}
-
-interface AutoSave {
-    /** `waiting` has changes not yet sent, `saving` is in flight, `error` means the last save threw. */
-    status: 'idle' | 'waiting' | 'saving' | 'saved' | 'error';
-    /** What the last save threw. */
-    error: unknown;
-    /** When the last save finished, as a timestamp. */
-    savedAt: number | undefined;
-    /** Saves any changes now, after the save in flight, and resolves when that is done. */
-    flush: () => Promise<void>;
-}
-```
+Every prop and return value: [api.md](../api.md).

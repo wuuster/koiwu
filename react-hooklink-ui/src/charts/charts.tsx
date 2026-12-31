@@ -70,16 +70,20 @@ interface Group {
   key: string;
   raw: string;
   rows: number;
-  /** For drawing: rounded when a value has more digits than a number holds. */
-  values: number[];
+  /** For drawing: rounded when a value has more digits than a number holds. Null where there is no value. */
+  values: Array<number | null>;
   /** For words: the engine's exact text. */
-  text: string[];
+  text: Array<string | null>;
 }
 
 const toGroups = (rows: AggregateRow[], sort: 'value' | 'key' | 'none', empty: string): Group[] => {
-  const list = rows.map((g) => ({ key: g.key === '' ? empty : g.key, raw: g.key, rows: g.count, values: g.values.map((v) => (v === null ? 0 : Number(v))), text: g.values.map((v) => v ?? '0') }));
-  if (sort === 'value') list.sort((a, b) => compareExact(b.text[0] ?? '0', a.text[0] ?? '0') || (a.raw === '' ? 1 : b.raw === '' ? -1 : a.key.localeCompare(b.key)));
-  else if (sort === 'key') list.sort((a, b) => a.key.localeCompare(b.key));
+  const list = rows.map((g) => ({ key: g.key === '' ? empty : g.key, raw: g.key, rows: g.count, values: g.values.map((v) => (v === null ? null : Number(v))), text: g.values }));
+  // blank last; numbers as numbers (with their signs), other text with any digits in it counted as numbers
+  const byKey = (a: Group, b: Group) =>
+    a.raw === b.raw ? 0 : a.raw === '' ? 1 : b.raw === '' ? -1 : isDecimal(a.raw) && isDecimal(b.raw) ? compareExact(a.raw, b.raw) : a.key.localeCompare(b.key, undefined, { numeric: true });
+  // largest first, then those with no value, as the engine has them
+  if (sort === 'value') list.sort((a, b) => Number(a.text[0] === null) - Number(b.text[0] === null) || compareExact(b.text[0] ?? '0', a.text[0] ?? '0') || byKey(a, b));
+  else if (sort === 'key') list.sort(byKey);
   return list;
 };
 
@@ -96,16 +100,20 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
   const spec = useMemo<AggregateSpec>(() => ({ groupBy, measures: list.map(({ column, fn }) => ({ column, fn })), limit, ...(sort === 'none' ? {} : { order: sort }) }), [groupBy, list, limit, sort]);
   const query = useLinkedQuery(state, [groupBy]);
   const result = useDataGroups(data, spec, query);
-  const groups = useMemo(() => (result.groups ? toGroups(result.groups, sort, '(empty)') : []), [result.groups, sort]);
+  // the engine has put them in order, by the column's type; only a source that cannot is sorted here
+  const ordered = data.source?.capabilities.ordered === true;
+  const groups = useMemo(() => (result.groups ? toGroups(result.groups, ordered ? 'none' : sort, '(empty)') : []), [result.groups, sort, ordered]);
   const names = list.map((m) => m.label ?? (m.fn === 'count' ? 'Rows' : `${m.fn === 'mean' ? 'Average' : m.fn[0]!.toUpperCase() + m.fn.slice(1)} of ${headerOf(data, m.column)}`));
   const chosen = chosenValues(state, groupBy);
   const rowHeight = stacked || list.length === 1 ? 28 : list.length * 14 + 12;
   const height = M.top + groups.length * rowHeight + 34;
   // stacked, the values above zero add up to the right of it and those below to the left
-  const above = (g: Group) => g.values.reduce((a, v) => a + Math.max(0, v), 0);
-  const below = (g: Group) => g.values.reduce((a, v) => a + Math.min(0, v), 0);
-  const biggest = Math.max(0, ...groups.map((g) => (stacked ? above(g) : Math.max(...g.values))));
-  const smallest = Math.min(0, ...groups.map((g) => (stacked ? below(g) : Math.min(...g.values))));
+  // for sizes only: no value takes no room
+  const sizes = (g: Group) => g.values.map((v) => v ?? 0);
+  const above = (g: Group) => sizes(g).reduce((a, v) => a + Math.max(0, v), 0);
+  const below = (g: Group) => sizes(g).reduce((a, v) => a + Math.min(0, v), 0);
+  const biggest = Math.max(0, ...groups.map((g) => (stacked ? above(g) : Math.max(...sizes(g)))));
+  const smallest = Math.min(0, ...groups.map((g) => (stacked ? below(g) : Math.min(...sizes(g)))));
   const pick = (index: number, additive: boolean) => {
     const g = groups[index];
     if (!g || g.raw === '') return;
@@ -115,8 +123,8 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
     }
     onChoose?.(g.raw);
   };
-  const write = (value: string, k: number) => (format && list[k]!.fn !== 'count' ? format(value, list[k]!.column) : groupExact(value));
-  const describe = (g: Group) => `${g.key}: ${g.text.map((v, k) => `${names[k]} ${write(v, k)}`).join(', ')}`;
+  const write = (value: string | null, k: number) => (value === null ? '–' : format && list[k]!.fn !== 'count' ? format(value, list[k]!.column) : groupExact(value));
+  const describe = (g: Group) => `${g.key}: ${g.text.map((v, k) => `${names[k]} ${v === null ? 'no value' : write(v, k)}`).join(', ')}`;
   // the axis is in the unit of the first measure, when no measure is a count
   const tick = (t: number) => (format && list.every((m) => m.fn !== 'count') && isDecimal(String(t)) ? format(String(t), list[0]!.column) : formatNumber(t));
   const top = groups[0];
@@ -152,13 +160,15 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
                 const selected = chosen.includes(g.raw);
                 let rightward = x(0);
                 let leftward = x(0);
-                const widths = markWidths(g.values, g.values.map((v) => x(v) - x(0)), stacked);
+                const values = sizes(g);
+                const widths = markWidths(values, values.map((v) => x(v) - x(0)), stacked);
                 return (
                   <g key={g.raw + i} data-hl-part="row" data-active={active === i ? '' : undefined} data-selected={selected ? '' : undefined} data-dim={chosen.length > 0 && !selected ? '' : undefined}>
                     <text x={left - 8} y={y0 + rowHeight / 2} dy="0.32em" textAnchor="end">
                       {clip(g.key, Math.max(8, Math.floor(left / 7)))}
                     </text>
-                    {g.values.map((v, k) => {
+                    {values.map((v, k) => {
+                      if (g.values[k] === null) return null;
                       const barH = stacked || list.length === 1 ? rowHeight - 8 : 12;
                       const by = stacked || list.length === 1 ? y0 + 4 : y0 + 6 + k * 14;
                       const w = widths[k]!;
@@ -173,7 +183,7 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
               })}
             </>
           ),
-          tip: active !== null && groups[active] ? { x: x(stacked ? above(groups[active]!) : Math.max(0, ...groups[active]!.values)), y: M.top + active * rowHeight + rowHeight / 2, lines: [groups[active]!.key, ...groups[active]!.text.map((v, k) => `${names[k]}: ${write(v, k)}`)] } : null,
+          tip: active !== null && groups[active] ? { x: x(stacked ? above(groups[active]!) : Math.max(0, ...sizes(groups[active]!))), y: M.top + active * rowHeight + rowHeight / 2, lines: [groups[active]!.key, ...groups[active]!.text.map((v, k) => `${names[k]}: ${write(v, k)}`)] } : null,
         };
       }}
     </ChartFrame>
@@ -206,7 +216,8 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, format, 
   const spec = useMemo<AggregateSpec>(() => ({ groupBy, measures: [{ column: m.column, fn: m.fn }], limit: 1000, order: 'value' }), [groupBy, m.column, m.fn]);
   const query = useLinkedQuery(state, [groupBy]);
   const result = useDataGroups(data, spec, query);
-  const all = useMemo(() => (result.groups ? toGroups(result.groups, 'value', '(empty)').filter((g) => (g.values[0] ?? 0) > 0) : []), [result.groups]);
+  const ordered = data.source?.capabilities.ordered === true;
+  const all = useMemo(() => (result.groups ? toGroups(result.groups, ordered ? 'none' : 'value', '(empty)').filter((g) => (g.values[0] ?? 0) > 0) : []), [result.groups, ordered]);
   const shown = all.slice(0, Math.max(1, slices - (all.length > slices ? 1 : 0)));
   const rest = all.slice(shown.length);
   const parts: Array<Group & { other?: boolean }> = [...shown, ...(rest.length ? [{ key: text.other, raw: '', rows: rest.reduce((a, g) => a + g.rows, 0), values: [rest.reduce((a, g) => a + (g.values[0] ?? 0), 0)], text: [addExact(rest.map((g) => g.text[0] ?? '0'))], other: true }] : [])];

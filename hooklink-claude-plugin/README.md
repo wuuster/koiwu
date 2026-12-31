@@ -4,7 +4,7 @@ Helps Claude build React apps with Hooklink, the React library from `@koiwu/reac
 
 - a skill, `use-hooklink`, that has Claude read the docs inside your project's own copy of each Hooklink package before it uses an export, so the code matches the version you have;
 - a skill, `check-hooklink`, that lints and type checks the change with your project's own tools, then reviews it against each export's known mistakes;
-- Hooklink's docs lookup, an MCP server at `https://hooklink.org/mcp`, with four tools: `find_hook`, `get_page`, `search_docs` and `check_snippet`.
+- Hooklink's docs lookup, an MCP server at `https://hooklink.org/mcp`, with five tools: `find_hook`, `get_page`, `get_signature`, `search_docs` and `check_snippet`.
 
 Claude uses both skills on its own when they fit. You can also call them by name.
 

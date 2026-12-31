@@ -26,28 +26,4 @@ export function Upload() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useStateMachine<const T extends States<T>>(definition: {
-    readonly initial: keyof T & string;
-    readonly states: T;
-}, options?: HookOptions): StateMachine<T>
-
-interface HookOptions {
-    /** A name for this value in developer tools. */
-    label?: string;
-}
-
-interface StateMachine<T> {
-    state: keyof T & string;
-    /** Moves on, if the current state handles `event`. Otherwise does nothing. */
-    send: (event: EventName<T>) => void;
-    /** Whether the current state handles `event`. */
-    can: (event: EventName<T>) => boolean;
-    /** Returns to the initial state. */
-    reset: () => void;
-}
-```
+Every prop and return value: [api.md](../api.md).

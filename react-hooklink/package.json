@@ -70,8 +70,7 @@
   "files": [
     "dist",
     "AGENTS.md",
-    "docs",
-    "CHANGELOG.md"
+    "docs"
   ],
   "scripts": {
     "build": "tsup && node ../scripts/spec.mjs --only react-hooklink",

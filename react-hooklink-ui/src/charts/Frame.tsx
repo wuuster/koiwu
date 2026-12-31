@@ -272,14 +272,17 @@ export function ChartFrame({ kind, label, tableLabel, height = 280, labels, clas
 }
 
 function Tooltip({ tip, width, height }: { tip: Tip; width: number; height: number }) {
-  const w = Math.max(...tip.lines.map((l) => l.length)) * 6.6 + 16;
-  const h = tip.lines.length * 16 + 10;
+  // a line too long for the chart is cut short, so that the box stays inside it; the table has it in full
+  const most = (width - 24) / 6.6;
+  const lines = tip.lines.map((l) => (l.length > most ? `${l.slice(0, most - 1)}…` : l));
+  const w = Math.max(...lines.map((l) => l.length)) * 6.6 + 16;
+  const h = lines.length * 16 + 10;
   const x = Math.min(Math.max(4, tip.x + 10 + w > width ? tip.x - w - 10 : tip.x + 10), Math.max(4, width - w - 4));
   const y = Math.min(Math.max(4, tip.y - h / 2), Math.max(4, height - h - 4));
   return (
     <g data-hl-part="tooltip" transform={`translate(${Math.round(x)} ${Math.round(y)})`} pointerEvents="none">
       <rect width={w} height={h} rx="4" />
-      {tip.lines.map((line, i) => (
+      {lines.map((line, i) => (
         <text key={i} x="8" y={18 + i * 16} data-bold={i === 0 ? '' : undefined}>
           {line}
         </text>

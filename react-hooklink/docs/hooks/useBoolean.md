@@ -19,21 +19,4 @@ export function Details() {
 }
 ```
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useBoolean(initialValue?: boolean | (() => boolean), options?: HookOptions): {
-    value: boolean;
-    setValue: react.Dispatch<react.SetStateAction<boolean>>;
-    setTrue: () => void;
-    setFalse: () => void;
-    toggle: () => void;
-}
-
-interface HookOptions {
-    /** A name for this value in developer tools. */
-    label?: string;
-}
-```
+Every prop and return value: [api.md](../api.md).

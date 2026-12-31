@@ -1,3 +1,4 @@
+import type { Page } from './docs';
 import { readCode } from './read';
 import { boundNames, breaksAt, CLOSING, declared, DECLARES, endsBefore, group, isName, OPENING, parametersOf, Scope, split, walk, type Part, type Place } from './tree';
 
@@ -307,6 +308,29 @@ function importsOf(code: string): Import[] {
   }));
 }
 
+/** Imports that would not compile, told from the export lists of the installed packages. */
+function wrongImports(imports: Import[], pages: Page[]): string[] {
+  const listed = pages.filter((p) => p.entries?.length);
+  const exports = listed.flatMap((p) => p.exports!);
+  const entries = listed.flatMap((p) => p.entries!);
+  return imports.flatMap(({ source, names }) => {
+    const pkg = source.split('/', 2).join('/');
+    if (!listed.some((p) => p.package === pkg) || source.endsWith('.css')) return [];
+    if (!entries.includes(source)) {
+      const importable = [...new Set(exports.map((e) => e.import!))].filter((e) => e === pkg || e.startsWith(`${pkg}/`));
+      return [`There is no '${source}'. Import from ${importable.map((e) => `'${e}'`).join(' or ')}.`];
+    }
+    // the path of one hook, such as @koiwu/react-hooklink/useDebounce, exports from the package's own list
+    const from = exports.some((e) => e.import === source) ? source : pkg;
+    return names
+      .filter(({ name }) => name !== '*' && name !== 'default' && !exports.some((e) => e.name === name && e.import === from))
+      .map(({ name }) => {
+        const elsewhere = exports.find((e) => e.name === name)?.import;
+        return `'${name}' is not exported by '${source}'.${elsewhere ? ` Import it from '${elsewhere}'.` : ''}`;
+      });
+  });
+}
+
 /**
  * The code with Hooklink's inspector called `inspector`, however the snippet names it: a variable set from it, or
  * `enable` taken out of it. Undefined when the snippet's `inspector` is its own, imported from somewhere else.
@@ -527,7 +551,7 @@ function readRules(tree: Part[]) {
 // look at, since a snippet does not show the whole app. Each ends with the id of the lint rule that checks the
 // same thing on parsed code, and how much it matters (the spec's trap levels); tests hold both to the lint plugin,
 // and both checkers to the snippets in spec/cases/.
-export function checkSnippet(snippet: string): string[] {
+export function checkSnippet(snippet: string, pages: Page[] = []): string[] {
   const found: string[] = [];
   // Comments, JSX text and what's inside strings are taken out, so that only code counts.
   const { masked: code, tokens } = readCode(snippet);
@@ -538,6 +562,7 @@ export function checkSnippet(snippet: string): string[] {
     found.push('A decimal column has no scale. It is then guessed from the first rows, and later values with more places are invalid and left out of sums. Declare { type: "decimal", scale: N }. (hooklink/decimal-without-scale, required)');
   }
   const imports = importsOf(code);
+  found.push(...wrongImports(imports, pages));
   for (const [entry, sheet, subject, components] of STYLESHEETS) {
     const styled = new Set<string>(components.split(' '));
     const used = imports.some((i) => i.source === entry && i.names.some((n) => n.name === '*' || styled.has(n.name)));

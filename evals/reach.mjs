@@ -3,7 +3,7 @@
 // agent's code imports from Hooklink, not whether the code is right. Nothing is graded and there is no bar.
 //
 //   node evals/reach.mjs --dry-run --repeats 5                       how many runs, and roughly what they cost
-//   node evals/reach.mjs --agent claude --arm installed --model <id> --repeats 5
+//   node evals/reach.mjs --agent claude --arm installed --model <id> --repeats 5 --max-runs 35
 //   node evals/reach.mjs --agent fake-hooklink --arm installed        checks the harness, with no model and no cost
 //   node evals/reach-report.mjs evals/results/reach-*
 //
@@ -14,7 +14,8 @@
 //   mcp        installed, with the local MCP server
 //
 // Options: --tasks all|<id,id> (all), --repeats N (5), --concurrency N (2), --model <name>, --timeout <minutes> (15),
-// --out <folder> (evals/results/reach-<agent>-<arm>-<time>), --keep, --cost-per-run <dollars> (0.35, for --dry-run).
+// --out <folder> (evals/results/reach-<agent>-<arm>-<time>), --keep, --cost-per-run <dollars> (0.35, for --dry-run),
+// --max-runs N (needed by claude and codex, which cost money: a plan bigger than N is refused).
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -59,6 +60,7 @@ export function reachOf(appDir, task) {
 /** Not agents: they write a task's `hooklink/` or `plain/` answer, to check the harness end to end at no cost. */
 const fake = (folder) => ({
   version: () => `fake: copies each task's ${folder}/ answer`,
+  free: true,
   async run({ appDir, task }) {
     const started = Date.now();
     if (existsSync(join(task.dir, folder))) cpSync(join(task.dir, folder), appDir, { recursive: true });
@@ -83,6 +85,13 @@ async function main() {
   if (!agent) throw new Error(`Give --agent ${Object.keys(AGENTS).join('|')}`);
   if (!REACH_ARMS.includes(args.arm)) throw new Error(`Give --arm ${REACH_ARMS.join('|')}`);
   if ((args.arm === 'plugin' || args.arm === 'mcp') && args.agent === 'codex') throw new Error('The plugin and mcp arms run on Claude Code only.');
+  // a paid run states how big it may get
+  const count = tasks.length * repeats;
+  const limit = args['max-runs'];
+  const maxRuns = typeof limit === 'string' ? Number(limit) : NaN;
+  if (limit !== undefined && !(Number.isInteger(maxRuns) && maxRuns > 0)) throw new Error('--max-runs needs a positive integer');
+  if (limit === undefined && !agent.free) throw new Error(`This plans ${count} paid runs. State a limit: --max-runs N. No runs started.`);
+  if (count > maxRuns) throw new Error(`The plan for ${count} runs exceeds --max-runs ${maxRuns}. No runs started.`);
   const base = join(WORK, 'base-bundled');
   if (!existsSync(join(base, 'arm.json'))) throw new Error(`${base} is not prepared. Run: node evals/prepare.mjs --arm bundled`);
   const mcpServer = join(REPO, 'react-hooklink-ai', 'dist', 'mcp.js');

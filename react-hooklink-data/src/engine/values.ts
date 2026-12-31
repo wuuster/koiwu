@@ -4,7 +4,7 @@ import type { MemoryBudget } from './budget';
 import { parseDecimalBig, parseDecimalFast, trimSpaces } from './decimal';
 import { parseDate, wallClockState } from './dates';
 import { NumberList } from './bytes';
-import { DataError } from './errors';
+import { DataError, MemoryBudgetError } from './errors';
 import { DECIMAL_DIGITS } from './limits';
 
 export type ColumnType = 'text' | 'number' | 'integer' | 'decimal' | 'boolean' | 'date';
@@ -84,8 +84,10 @@ const TEXT_ENTRY_BYTES = 24;
 /**
  * Collects the keys of one column. The arrays are reserved from the budget before they are allocated; text is
  * reserved from an estimate (`textBytesPerRow`) and made exact when the column is finished.
+ * For search, the caller checks the estimate fits first. Charge any excess as it
+ * arrives so a late, long record cannot exhaust memory or evict other columns.
  */
-export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBudget | undefined, textBytesPerRow = 40, maxDigits = 1000): Builder {
+export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBudget | undefined, textBytesPerRow = 40, maxDigits = 1000, spareOnly = false): Builder {
   let missing = 0;
   let warnings = 0;
   let reserved = 0;
@@ -124,6 +126,10 @@ export function createBuilder(spec: ResolvedSpec, size: number, budget: MemoryBu
         }
         keys[record] = text;
         used += text.length * 2 + TEXT_ENTRY_BYTES;
+        if (spareOnly && used > reserved) {
+          if (!budget!.fits(used - reserved)) throw new MemoryBudgetError('search');
+          settle(used);
+        }
       },
       finish() {
         settle(used);
@@ -298,7 +304,7 @@ const normalise = (value: bigint): number | bigint => (value <= BigInt(Number.MA
 export type Collation = 'locale' | 'code' | 'natural';
 export type Direction = 'asc' | 'desc';
 const collators = new Map<string, Intl.Collator>();
-function collator(kind: Collation) {
+export function collator(kind: Collation) {
   let c = collators.get(kind);
   if (!c) {
     c = new Intl.Collator(undefined, { numeric: kind === 'natural' });
@@ -307,8 +313,44 @@ function collator(kind: Collation) {
   return c;
 }
 
-/** Compares two record numbers by this column. Missing and invalid values come last in either direction. */
-export function comparator(data: ColumnData, direction: Direction = 'asc', collation: Collation = 'locale'): (a: number, b: number) => number {
+/** The most distinct texts that are put in order at once, which holds the worker for some tens of milliseconds. */
+const MAX_RANKED = 50_000;
+
+/**
+ * The place of each row's text among the distinct ones (-1 where there is none; `places` is how many there can be), so a
+ * sort asks the collator about each text once rather than about each pair of rows. Only `rows` are ranked when given.
+ * Null when there are too many texts to do at once.
+ */
+export function ranksOf(keys: readonly string[], collation: Collation, rows?: Uint32Array): { ranks: Int32Array; places: number } | null {
+  const compare = collator(collation).compare;
+  const ids = new Map<string, number>();
+  const ranks = new Int32Array(keys.length);
+  const count = rows ? rows.length : keys.length;
+  for (let i = 0; i < count; i++) {
+    const row = rows ? rows[i]! : i;
+    let id = ids.get(keys[row]!);
+    if (id === undefined) {
+      if (ids.size === MAX_RANKED) return null;
+      ids.set(keys[row]!, (id = ids.size));
+    }
+    ranks[row] = id;
+  }
+  const texts = [...ids.keys()].sort(compare);
+  const place = new Int32Array(ids.size);
+  let at = 0;
+  for (let k = 0; k < texts.length; k++) {
+    if (k > 0 && compare(texts[k - 1]!, texts[k]!) !== 0) at++; // texts the collator holds equal keep the order of the file
+    place[ids.get(texts[k]!)!] = texts[k] === '' ? -1 : at;
+  }
+  for (let i = 0; i < count; i++) {
+    const row = rows ? rows[i]! : i;
+    ranks[row] = place[ranks[row]!]!;
+  }
+  return { ranks, places: at + 1 };
+}
+
+/** Compares two record numbers by this column. Missing and invalid values come last in either direction. `rows`: the only ones that will be compared. */
+export function comparator(data: ColumnData, direction: Direction = 'asc', collation: Collation = 'locale', rows?: Uint32Array): (a: number, b: number) => number {
   const sign = direction === 'desc' ? -1 : 1;
   switch (data.kind) {
     case 'num': {
@@ -353,6 +395,15 @@ export function comparator(data: ColumnData, direction: Direction = 'asc', colla
         };
       }
       const compare = collator(collation).compare;
+      const ranks = ranksOf(keys, collation, rows)?.ranks;
+      if (ranks) {
+        return (a, b) => {
+          const x = ranks[a]!;
+          const y = ranks[b]!;
+          if (x < 0 || y < 0) return x === y ? 0 : x < 0 ? 1 : -1;
+          return x < y ? -sign : x > y ? sign : 0;
+        };
+      }
       return (a, b) => {
         const x = keys[a]!;
         const y = keys[b]!;

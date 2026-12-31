@@ -56,14 +56,15 @@ test('parseClaude reads tool calls, their results, errors and usage', () => {
       { type: 'user', message: { content: [{ type: 'tool_result', content: '/app/node_modules/@koiwu/react-hooklink/docs/hooks/useDebounce.md:3: Returns' }] } },
       { type: 'assistant', message: { content: [{ type: 'tool_use', input: { command: 'npm test' } }] } },
       { type: 'user', message: { content: [{ type: 'tool_result', is_error: true, content: 'exit 1' }] } },
-      { type: 'result', usage: { input_tokens: 10, cache_read_input_tokens: 5, output_tokens: 7 }, total_cost_usd: 0.12, num_turns: 3, modelUsage: { 'claude-x': {} } },
+      { type: 'result', usage: { input_tokens: 10, cache_read_input_tokens: 5, cache_creation_input_tokens: 4, output_tokens: 7 }, total_cost_usd: 0.12, num_turns: 3, modelUsage: { 'claude-x': {} } },
     ),
   );
   assert.deepEqual(out.opened, ['node_modules/@koiwu/react-hooklink/docs']);
   assert.deepEqual(out.seen, ['node_modules/@koiwu/react-hooklink/docs/hooks/useDebounce.md']);
   assert.equal(out.toolCalls, 2);
   assert.equal(out.toolErrors, 1);
-  assert.deepEqual(out.tokens, { input: 15, output: 7 });
+  assert.deepEqual(out.tokens, { input: 19, output: 7 });
+  assert.deepEqual(out.cache, { read: 5, created: 4 });
   assert.equal(out.costUsd, 0.12);
   assert.equal(out.model, 'claude-x');
 });

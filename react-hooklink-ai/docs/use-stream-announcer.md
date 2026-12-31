@@ -27,26 +27,4 @@ Only an answer seen with `status: 'streaming'` is spoken, so finished messages i
 
 Text that is already `'done'` when it first appears stays quiet. Set `fromStart: true` to speak it, such as a sentence that arrived in one update with what follows it.
 
-## Signatures
-
-Every prop, option and return value of what is on this page, from `spec.json`.
-
-```ts
-function useStreamAnnouncer(text: string, { status, mode, doneMessage, errorMessage, fromStart, container }: StreamAnnouncerOptions): void
-
-interface StreamAnnouncerOptions {
-    status: StreamStatus;
-    /** `'sentence'` speaks each sentence as it is completed; `'end'` speaks the whole answer once, when it is done. */
-    mode?: 'sentence' | 'end';
-    /** Said after the last sentence in `'sentence'` mode. An empty string says nothing. */
-    doneMessage?: string;
-    /** Said once, assertively, when the status becomes `'error'`. */
-    errorMessage?: string;
-    /** Speak text that is already `'done'` when it first appears, such as a sentence that arrived in one update with what follows it. */
-    fromStart?: boolean;
-    /** Passed to `useAnnouncer`: needed inside a modal. */
-    container?: HTMLElement | null;
-}
-
-type StreamStatus = 'idle' | 'streaming' | 'done' | 'error'
-```
+Every prop and return value: [api.md](api.md).
