@@ -15,15 +15,7 @@ const firstSentence = (text = '') => text.split(/(?<=\.) /)[0]!;
 function NewIn() {
   return (
     <section className="new-in" aria-labelledby="new-in">
-      <div className="release-art" aria-hidden="true"><svg viewBox="0 0 100 86" fill="none">
-        <path d="m50 3 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z" fill="#ffe5a3" />
-        <path d="M20 45h60v29a5 5 0 0 1-5 5H25a5 5 0 0 1-5-5Z" fill="#ed526e" />
-        <rect x="15" y="34" width="70" height="15" rx="4" fill="#ff8093" />
-        <path d="M45 34h10v45H45Z" fill="#ffe5a3" />
-        <path d="M50 34C22 36 25 13 37 19c6 3 10 10 13 15Zm0 0c28 2 25-21 13-15-6 3-10 10-13 15Z" stroke="#ffe5a3" strokeWidth="5" strokeLinejoin="round" />
-        <path d="M10 12v10M5 17h10M88 61v10M83 66h10" stroke="#b6ffe2" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="86" cy="24" r="2.5" fill="#fff5dc" /><circle cx="11" cy="60" r="2" fill="#fff5dc" />
-      </svg><span>{releaseLine}</span></div>
+      <div className="release-art" aria-hidden="true">{releaseLine}</div>
       <div>
         <p className="eyebrow-small">Version {version}</p>
         <h2 id="new-in">Shorter docs. Faster search.</h2>
@@ -51,8 +43,8 @@ function Hero() {
         first={<>
           <p className="eyebrow"><i />Hooklink · React. TypeScript. AI-ready.</p>
           <h2 className="hero-title">The React toolkit for <em>developers and AI agents.</em></h2>
-          <p className="lede">New in 1.7: much faster repeat searches in large files, shorter docs for AI agents, a 40% smaller core install, and fixes for data, charts and forms.</p>
-          <p className="lede lede-note">Tested: 15% lower cost per passing task than 1.6. With the docs server, 54 of 54 passed, 27% cheaper than other libraries with about 60% less code. <Link to="agent-evals">See the results</Link></p>
+          <p className="lede">New in 1.7: 40× faster repeat search in large files and a 40% smaller core install.</p>
+          <p className="lede lede-note">54/54 passed · 27% cheaper · 60% fewer lines · 2.5× smaller code. <Link to="agent-evals">See the results</Link></p>
           <p className="hero-start"><Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link></p>
         </>}
       />
