@@ -47,15 +47,10 @@ export function Histogram({ data, state, column, bins = 20, ...base }: Histogram
   const slots = !!h && !!raw?.bounds && h.edges.some((v, i) => i > 0 && v <= h.edges[i - 1]!);
   // Whole numbers and decimals of sixteen digits or more are named by the engine's exact text even when their edges are different numbers here:
   // as doubles they are rounded (9,007,199,254,740,993 reads as ...992).
-  const exactText = (i: number) => {
-    const t = raw?.exact ? raw.bounds?.[i] : undefined;
-    return t !== undefined && t.replace(/\D/g, '').length >= 16 ? t : undefined;
-  };
+  const long = (t: string | undefined) => (raw?.exact && t !== undefined && t.replace(/\D/g, '').length >= 16 ? t : undefined);
+  const exactText = (i: number) => long(raw?.bounds?.[i]);
   // the lowest and highest value of the summary: exact text when the engine gives it and a double would round it
-  const extentText = (end: 0 | 1, rounded: number) => {
-    const t = raw?.exact ? raw.extent?.[end] : undefined;
-    return t !== undefined && t.replace(/\D/g, '').length >= 16 ? t : edge(rounded);
-  };
+  const extentText = (end: 0 | 1, rounded: number) => long(raw?.extent?.[end]) ?? edge(rounded);
   const label = (i: number) => (slots ? raw!.bounds![i]! : (exactText(i) ?? edge(h!.edges[i]!)));
   const binText = (i: number) => (h ? `${label(i)} to ${label(i + 1)}: ${h.counts[i]!.toLocaleString('en-US')} rows` : '');
   const apply = (r: Range | null) => {
@@ -424,7 +419,9 @@ export function StatCard({ data, state, column, fn = 'sum', title, unit, trend, 
   const text = words(base.labels);
   const result = useDataSummary(data, column, useLinkedQuery(state, []));
   const stats = result.stats;
-  const raw = !stats ? null : fn === 'count' ? String(stats.count) : fn === 'min' ? stats.min : fn === 'max' ? stats.max : fn === 'mean' ? stats.mean : stats.sum;
+  const given = !stats ? null : fn === 'count' ? String(stats.count) : fn === 'min' ? stats.min : fn === 'max' ? stats.max : fn === 'mean' ? stats.mean : stats.sum;
+  // a low or high is the cell's own text, which may carry spaces or a plus sign
+  const raw = given?.trim().replace(/^\+/, '') ?? null;
   const name = title ?? headerOf(data, column);
   const shown = raw === null ? '–' : format && fn !== 'count' && isDecimal(raw) ? format(raw, column) : groupExact(raw);
   return (

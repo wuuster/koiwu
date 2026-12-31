@@ -398,3 +398,12 @@ describe('CurrencyField and a whole amount pasted or filled in', () => {
     expect(take({ decimalSeparator: ',', digits: 3 } as Parameters<typeof take>[0], '$1,234').value).toBeUndefined();
   });
 });
+
+describe('CurrencyField and two pasted cells', () => {
+  it('does not read a tab as grouping, where the locale groups with a space', () => {
+    const onValueChange = vi.fn();
+    render(<CurrencyField label="Cells" currency="EUR" locale="fr-FR" decimalSeparator="," onValueChange={onValueChange} />);
+    fireEvent.paste(screen.getByLabelText('Cells'), { clipboardData: { getData: () => '1\t234' } });
+    expect(onValueChange).not.toHaveBeenCalledWith('1234');
+  });
+});

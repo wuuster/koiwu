@@ -322,8 +322,11 @@ function wrongImports(imports: Import[], pages: Page[]): string[] {
     }
     // the path of one hook, such as @koiwu/react-hooklink/useDebounce, exports from the package's own list
     const from = exports.some((e) => e.import === source) ? source : pkg;
+    // such a path has that hook and its types, and none of the package's other hooks and helpers
+    const own = from === source ? '' : source.slice(pkg.length + 1);
+    const other = (name: string) => !!own && name !== own && exports.some((e) => e.name === name && e.import === from && e.kind !== 'type' && e.kind !== 'class');
     return names
-      .filter(({ name }) => name !== '*' && name !== 'default' && !exports.some((e) => e.name === name && e.import === from))
+      .filter(({ name }) => name !== '*' && name !== 'default' && (other(name) || !exports.some((e) => e.name === name && e.import === from)))
       .map(({ name }) => {
         const elsewhere = exports.find((e) => e.name === name)?.import;
         return `'${name}' is not exported by '${source}'.${elsewhere ? ` Import it from '${elsewhere}'.` : ''}`;

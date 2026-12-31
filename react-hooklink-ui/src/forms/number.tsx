@@ -211,7 +211,7 @@ function groupMark(locale: string): string {
  * A grouping mark is dropped only where the locale would put one, so that "12,50" is refused and never read as 1250.
  */
 function readAmount(text: string, currency: string | undefined, locale: string, separator: Separator): string | null {
-  const space = (t: string) => t.replace(/\s/g, ' ');
+  const space = (t: string) => t.replace(/[^\S\t\n\r]/g, ' '); // a tab or a new line is a second cell, not grouping
   let rest = space(text).replace(/\u2212/g, '-').trim();
   let sign = '';
   const minus = () => {

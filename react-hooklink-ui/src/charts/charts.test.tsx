@@ -666,3 +666,17 @@ describe('chart names and group limits', () => {
     expect((await screen.findAllByRole('rowheader')).map((cell) => cell.textContent)).toEqual(['max', 'al', 'bo']);
   });
 });
+
+describe('a donut with more groups than the engine gives', () => {
+  it('says some are not shown, and gives no total or share of the rest', async () => {
+    function Many() {
+      const files = useMemo(() => [new NodeFile([['name,amount', ...Array.from({ length: 1200 }, (_, i) => `n${i},1.00`)].join('\n')], 'm.csv') as unknown as File], []);
+      const data = useDataSource(files, { create: createInlineSource, columns: { amount: { type: 'decimal', scale: 2 } } });
+      return <DonutChart data={data} label="Share" groupBy="name" measure={{ column: 'amount', fn: 'sum' }} />;
+    }
+    const view = render(<Many />);
+    await screen.findByText(/Some groups are not shown/);
+    expect(view.container.textContent).not.toContain('total 1,000');
+    expect(view.container.querySelector('[data-hl-part="center"]')?.textContent ?? '–').toBe('–');
+  });
+});

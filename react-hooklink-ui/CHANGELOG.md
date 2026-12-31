@@ -2,6 +2,10 @@
 
 ## 0.2.3
 
+- Fixed: a donut chart with more than 1,000 groups showed the total and shares of the first 1,000 as if they were of all. It now says some groups are not shown, and gives neither.
+- Fixed: two pasted spreadsheet cells could be read as one amount in a currency field.
+- Fixed: a `StatCard` low or high written with `+` or spaces lost digits.
+- Needs `@koiwu/react-hooklink-data` 0.2.3 or later: older versions could leave the largest group out of a limited chart.
 - Smaller install: no source maps and no changelog in the package, and `docs/spec.json` has one export per line.
 - Fixed: `BarChart` drew and wrote a group with no value as 0. It has no bar and is written "–".
 - Fixed: a tooltip with a long label ran off a narrow chart.

@@ -344,3 +344,12 @@ describe('get_page for an export its shared guide never names', () => {
     expect(answer).toContain('# Queries');
   });
 });
+
+describe('check_snippet and a single-hook path', () => {
+  const pages = [{ package: '@koiwu/react-hooklink', version: '1.0.0', name: 'index', path: 'docs/index.md', text: '# x', entries: ['@koiwu/react-hooklink', '@koiwu/react-hooklink/useDebounce'], exports: [{ name: 'useDebounce', kind: 'hook', import: '@koiwu/react-hooklink' }, { name: 'useInterval', kind: 'hook', import: '@koiwu/react-hooklink' }, { name: 'HookOptions', kind: 'type', import: '@koiwu/react-hooklink' }] }] as unknown as Page[];
+  const check = (code: string) => callTool('.', 'check_snippet', { code }, () => pages).text;
+  it('refuses another hook from it and allows its own and the types', () => {
+    expect(check("import { useInterval } from '@koiwu/react-hooklink/useDebounce';")).toContain("'useInterval' is not exported");
+    expect(check("import { useDebounce, HookOptions } from '@koiwu/react-hooklink/useDebounce';")).toContain('None of the known traps');
+  });
+});

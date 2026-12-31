@@ -87,6 +87,9 @@ const toGroups = (rows: AggregateRow[], sort: 'value' | 'key' | 'none', empty: s
   return list;
 };
 
+/** The engine says that groups were left out, not how many. */
+const notShown = (partial: boolean | undefined, text: ReturnType<typeof words>) => (partial ? [text.truncated(0).replace('0 groups are', 'Some groups are')] : []);
+
 /**
  * Horizontal bars, one per value of a column, from a count, sum, mean, minimum or maximum. Choosing a bar filters the shared view.
  *
@@ -136,7 +139,7 @@ export function BarChart({ data, state, groupBy, measures, stacked = false, limi
       summary={`Bar chart of ${names.join(' and ')} by ${headerOf(data, groupBy)}, ${groups.length} ${groups.length === 1 ? 'bar' : 'bars'}${top ? `. The first is ${describe(top)}` : ''}.`}
       table={result.groups ? { head: [headerOf(data, groupBy), ...names, ...(hideRowCounts ? [] : ['Rows'])], rows: groups.map((g) => [g.key, ...g.text.map(write), ...(hideRowCounts ? [] : [String(g.rows)])]), ...(onChoose ? { choose: { can: (i: number) => groups[i]!.raw !== '', chosen: (i: number) => (state ? chosen.includes(groups[i]!.raw) : undefined), pick } } : {}) } : null}
       status={{ loading: result.loading, error: failure(result.error), empty: !!result.groups && groups.length === 0, ready: !!result.groups && groups.length > 0 }}
-      notes={result.truncated ? [text.truncated(0).replace('0 groups are', 'Some groups are')] : []}
+      notes={notShown(result.truncated, text)}
       legend={list.length > 1 ? names.map((name, i) => ({ name, series: slot(i) })) : []}
       points={{ count: groups.length, describe: (i) => describe(groups[i]!), ...(state || onChoose ? { select: pick } : {}) }}
     >
@@ -226,7 +229,10 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, format, 
   const write = (value: string) => (format && m.fn !== 'count' ? format(value, m.column) : groupExact(value));
   const name = m.label ?? (m.fn === 'count' ? 'Rows' : `Sum of ${headerOf(data, m.column)}`);
   const chosen = chosenValues(state, groupBy);
-  const share = (g: Group) => (total > 0 ? `${((g.values[0]! / total) * 100).toFixed(1)}%` : '0%');
+  // the engine gave only the largest groups: a total or a share of those would pass for that of all of them
+  const partial = !!result.truncated;
+  const whole = partial ? '–' : write(totalText);
+  const share = (g: Group) => (partial ? '–' : total > 0 ? `${((g.values[0]! / total) * 100).toFixed(1)}%` : '0%');
   const describe = (g: Group) => `${g.key}: ${write(g.text[0]!)}, ${share(g)}`;
   const choosable = (index: number) => !!parts[index] && parts[index]!.raw !== '' && !parts[index]!.other;
   const pick = (index: number, additive: boolean) => {
@@ -243,9 +249,10 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, format, 
       {...base}
       kind="donut"
       height={base.height ?? 260}
-      summary={`Donut chart of ${name} by ${headerOf(data, groupBy)}, ${parts.length} ${parts.length === 1 ? 'slice' : 'slices'}, total ${write(totalText)}${parts[0] ? `. Largest: ${describe(parts[0])}` : ''}.`}
+      summary={`Donut chart of ${name} by ${headerOf(data, groupBy)}, ${parts.length} ${parts.length === 1 ? 'slice' : 'slices'}, total ${whole}${parts[0] ? `. Largest: ${describe(parts[0])}` : ''}.`}
       table={result.groups ? { head: [headerOf(data, groupBy), name, 'Share'], rows: parts.map((g) => [g.key, write(g.text[0]!), share(g)]), ...(onChoose ? { choose: { can: choosable, chosen: (i: number) => (state ? chosen.includes(parts[i]!.raw) : undefined), pick } } : {}) } : null}
       status={{ loading: result.loading, error: failure(result.error), empty: !!result.groups && parts.length === 0, ready: !!result.groups && parts.length > 0 }}
+      notes={notShown(partial, text)}
       legend={parts.map((g, i) => ({ name: g.key, series: slot(i) }))}
       points={{ count: parts.length, describe: (i) => describe(parts[i]!), ...(state || onChoose ? { select: pick } : {}) }}
     >
@@ -278,7 +285,7 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, format, 
                 );
               })}
               <text data-hl-part="center" x={cx0} y={cy} textAnchor="middle" dy="0.1em">
-                {format && m.fn !== 'count' ? write(totalText) : formatNumber(total)}
+                {partial || (format && m.fn !== 'count') ? whole : formatNumber(total)}
               </text>
               <text data-hl-part="center-note" x={cx0} y={cy + 18} textAnchor="middle">
                 {name}
