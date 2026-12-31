@@ -41,7 +41,7 @@ const demos: Partial<Record<GuideName, ComponentType>> = {
 };
 
 /** What a page calls its live part, when "Live demos" would undersell it. */
-const demoTitles: Partial<Record<GuideName, string>> = { 'agent-evals': 'One Hooklink app', ai: 'Try it' };
+const demoTitles: Partial<Record<GuideName, string>> = { 'agent-evals': 'One Hooklink 1.7 app', ai: 'Try it' };
 
 const packageNames = { ui: '@koiwu/react-hooklink-ui', data: '@koiwu/react-hooklink-data' } as const;
 

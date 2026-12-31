@@ -69,9 +69,9 @@ export type NewGuideName = 'privacy' | 'debounce-search-input' | 'validate-form-
 
 export const newGuides: Record<NewGuideName, Guide> = {
   'agent-evals': {
-    title: 'Hooklink eval results', category: 'Evals', does: 'Claude Code results',
+    title: 'Hooklink 1.7 eval results', category: 'Evals', does: 'Claude Code results',
     description: 'Explore download size, lines of code, cost, time and accuracy for a Hooklink app. Compare Claude Code on 18 smaller tasks with other React libraries.',
-    lead: 'We tested Hooklink two ways: one complete app, and 18 smaller tasks compared with other React libraries. With its docs server, Hooklink passed all 54 task attempts and cost 27% less per passing task. The app it built passed all 45 checks.',
+    lead: 'We tested the Hooklink 1.7 preview two ways: one complete app, and 18 smaller tasks compared with other React libraries. With its docs server, Hooklink passed all 54 task attempts and cost 27% less per passing task. The app it built passed all 45 checks.',
     blocks: [
       { type: 'h', text: 'Which libraries did we compare?' },
       { type: 'p', text: 'For the separate 18-task comparison, Claude could choose from these installed packages.' },

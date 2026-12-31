@@ -56,7 +56,7 @@ export function EvalsPage() {
     <div className="lib eval-chart">
       <div className="eval-heading">
         <div><strong>{details[metric][0]}</strong>
-          <div className="eval-context">{app ? 'One Hooklink build' : versions ? 'Complete · 54 attempts per version' : 'Complete · 54 attempts per setup'}</div>
+          <div className="eval-context">{app ? 'One Hooklink 1.7 build' : versions ? 'Complete · 54 attempts per version' : 'Complete · 54 attempts per setup'}</div>
         </div>
         {canCompare && <StateSwitch label="Compare" options={studies} value={versions ? 'versions' : 'libraries'} onValueChange={setStudy} />}
       </div>
