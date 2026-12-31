@@ -6,6 +6,7 @@ import { Inline } from './Inline';
 import { descriptionOf, introOf } from './library';
 import { version, releaseLine } from './versions';
 import { Link } from './router';
+import { releaseMetrics } from './releaseMetrics';
 import { HeroSlider } from './HeroSlider';
 import type { Route } from './seo';
 import { componentDocs, type ComponentDoc, type ComponentName, packageOfEntry } from './components';
@@ -41,11 +42,33 @@ function Hero() {
       <h1 className="sr" tabIndex={-1}>Hooklink: the React toolkit for developers and AI agents</h1>
       <HeroSlider
         first={<>
-          <p className="eyebrow"><i />Hooklink · React. TypeScript. AI-ready.</p>
-          <h2 className="hero-title">The React toolkit for <em>developers and AI agents.</em></h2>
-          <p className="lede">New in 1.7: 40× faster repeat search in large sorted tables and a 40% smaller core install.</p>
-          <p className="lede lede-note">54/54 passed · 27% cheaper · 60% fewer lines · 2.5× smaller code. <Link to="agent-evals">See the results</Link></p>
-          <p className="hero-start"><Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link></p>
+          <p className="eyebrow"><i />Four React packages · 1.6 → 1.7</p>
+          <h2 className="hero-title">Hooklink <em>{releaseLine}</em></h2>
+          <p className="lede">Typed hooks, accessible UI and fast local data processing, with API guides for AI agents.</p>
+          <div className="release-stats" role="group" aria-label="Hooklink 1.6 compared with 1.7">
+            {releaseMetrics.map(({ label, change, before, after, unit, detail, page }) =>
+              <Link key={label} to={page}>
+                <span className="release-value">{change}<Icon id="arrow" /></span>
+                <span className="release-label">{label}</span>
+                <span className="release-detail">{detail}</span>
+                <span className="release-bars">
+                  {([['1.6', before], ['1.7', after]] as const).map(([version, value]) =>
+                    <span key={version}>
+                      <span>{version}</span>
+                      <svg aria-hidden="true" viewBox="0 0 100 6" preserveAspectRatio="none">
+                        <rect width={100 * value / before} height="6" />
+                      </svg>
+                      <span>{value}{unit === '¢' ? '' : ' '}{unit}</span>
+                    </span>
+                  )}
+                </span>
+              </Link>
+            )}
+          </div>
+          <div className="hero-start">
+            <Link className="cta" to="getting-started">Get started<Icon id="arrow" /></Link>
+            <Link className="release-link" to="whats-new">What’s new in {releaseLine}<Icon id="arrow" /></Link>
+          </div>
         </>}
       />
       <FeaturedLinks />

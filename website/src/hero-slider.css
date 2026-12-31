@@ -43,8 +43,6 @@ main .hero{padding-top:0}
 .hero-slider .slide-actions .cta{min-height:42px;padding:8px 18px;font-size:var(--text-small)}
 /* The coloured half of each headline is one solid colour, the same as that slide's button. */
 .hero .hero-slider [data-accent] h2 em{background:none;color:var(--b2);-webkit-text-fill-color:currentColor}
-/* Use the theme's text accent for the overview headline on the tinted background. */
-.hero .hero-slider [data-accent=violet] .hero-title em{color:var(--violet)}
 /* Every button in the banner is drawn like Get started, in its slide's colour. White text reads on each. */
 .hero-slider [data-accent] .cta{color:#fff;background:linear-gradient(115deg,var(--b1),var(--b2));border-color:var(--b2);box-shadow:0 10px 40px color-mix(in srgb,var(--b2) 30%,transparent)}
 .hero-slider [data-accent=violet]{--b1:#6934d9;--b2:#7850cf}
@@ -156,20 +154,14 @@ main .hero{padding-top:0}
   .slide-tabs button[aria-current]::before{background:var(--a2)}
 }
 
-/* Where the banner keeps one height, the first slide's words sit midway between the pill and the tabs. */
+/* Keep the overview centred when the package previews need more height. */
 @media (min-width:1000px){
-  .hero .hero-slider .hero-title{margin-top:auto}
-  .hero .hero-slider .hero-start{margin-bottom:auto}
-  /* The controls carry their own space above, so these move down by half of it to even the two gaps. */
-  .hero .hero-slider .hero-title,.hero .hero-slider .lede,.hero .hero-slider .hero-start{position:relative;top:4px}
+  .hero-slider .slides>.slide:first-child{justify-content:center}
 }
 
-/* The headline takes two lines on wide screens, sized to the banner's width (.hero is a container).
-   The other slides' titles use the same size. */
+/* Package titles follow the width of the banner. */
 @media (min-width:1000px){
-  .hero .hero-slider .hero-title,.hero .hero-slider .slide-pkg h2{font-size:min(var(--text-display),6.6cqi)}
-  .hero .hero-slider .hero-title{max-width:none}
-  .hero .hero-slider .hero-title em{display:block;white-space:nowrap}
+  .hero .hero-slider .slide-pkg h2{font-size:min(var(--text-display),6.6cqi)}
 }
 
 /* Smaller two-column screens: the same layout a step tighter, so it still fits the height. */
@@ -205,4 +197,79 @@ main .hero{padding-top:0}
   .hero-slider .slides>.slide+.slide{position:static;overflow:visible}
   .slide-controls{margin-top:16px}
   .hero-slider .slides>.slide+.slide>.eyebrow{max-width:100%;white-space:nowrap;font-size:var(--text-label)}
+}
+/* Release overview. Each comparison starts at the same baseline within its own unit. */
+.hero .hero-slider .slide:first-child .hero-title {
+  font-size:clamp(2.5rem,10cqi,5.5rem);
+  line-height:1;
+  letter-spacing:-.045em;
+  margin:var(--space-4) auto 0;
+}
+.hero .hero-slider .slide:first-child .hero-title em {
+  display:inline;
+  color:var(--violet);
+  letter-spacing:-.04em; margin-inline-start:.06em;
+}
+.hero .hero-slider .slide:first-child .lede { margin-top:var(--space-3); color:var(--text); }
+.release-stats {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  margin:var(--space-6) auto;
+  width:min(100%,58rem);
+  border:1px solid var(--edge);
+  background:var(--panel);
+  border-radius:20px;
+  overflow:hidden;
+  text-align:left;
+  font-variant-numeric:tabular-nums;
+}
+.release-stats a {
+  --metric:var(--code-fn);
+  padding:var(--space-4) clamp(14px,2.5cqi,28px);
+  display:grid;
+  grid-template-rows:auto auto 1fr auto;
+  color:var(--ink);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--metric) 9%,transparent),transparent 75%);
+  text-decoration:none;
+  min-width:0;
+}
+.release-stats a:nth-child(2) { --metric:var(--violet); }
+.release-stats a:last-child { --metric:var(--code-str); }
+.release-stats a+a { border-left:1px solid var(--divider); }
+.release-stats a:is(:hover,:focus-visible) { background-color:var(--soft); outline-offset:-4px; }
+.release-value {
+  color:var(--metric);
+  font-size:clamp(2rem,4.8cqi,3rem);
+  font-weight:800;
+  line-height:1.06;
+  letter-spacing:-.06em;
+}
+.release-value { display:flex; align-items:center; justify-content:space-between; }
+.release-value svg { width:var(--space-4); height:var(--space-4); color:var(--secondary); transform:rotate(-45deg); }
+.release-stats a:is(:hover,:focus-visible) svg { color:var(--metric); }
+.release-label { font-size:var(--text-lead); font-weight:650; line-height:1.4; margin-top:4px; }
+.release-detail { color:var(--secondary); font-size:var(--text-small); margin-top:2px; }
+.release-bars { margin-top:var(--space-3); font:var(--text-label)/1.65 var(--mono); color:var(--muted); }
+.release-bars>span { display:grid; grid-template-columns:3ch 1fr 8ch; align-items:center; gap:var(--space-2); }
+.release-bars>span:last-child { color:var(--metric); font-weight:700; }
+.release-bars>span span:last-child { text-align:right; white-space:nowrap; }
+.release-bars svg { width:100%; height:6px; border-radius:3px; background:var(--divider); fill:currentColor; stroke:none; }
+.release-bars rect { rx:2px; }
+.hero-slider .slide:first-child .hero-start { gap:var(--space-6); margin:0 auto var(--space-4); flex-wrap:wrap; align-items:center; }
+.release-link { display:inline-flex; align-items:center; gap:var(--space-2); color:var(--violet); font-weight:600; text-decoration:none; }
+.release-link:hover { text-decoration:underline; }
+.release-link svg { width:1em; height:1em; }
+@container (max-width:42rem) {
+  .release-stats { grid-template-columns:1fr; max-width:30rem; margin:var(--space-4) auto; }
+  .release-stats a { grid-template-columns:32% 1fr; grid-template-rows:auto auto; gap:0 var(--space-3); padding:var(--space-3); }
+  .release-stats a+a { border-left:0; border-top:1px solid var(--divider); }
+  .release-value { grid-row:1/3; align-self:center; font-size:clamp(1.4rem,8cqi,2.5rem); }
+  .release-label { margin:0; font-size:var(--text-body); }
+  .release-detail { font-size:var(--text-label); }
+  .release-bars,.release-value svg { display:none; }
+  .hero-slider .slide:first-child .hero-start { gap:var(--space-4); margin-bottom:0; }
+}
+@container (max-width:16rem) {
+  .release-stats a { display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .hero .hero-slider .slide:first-child .hero-title { font-size:2rem; }
 }

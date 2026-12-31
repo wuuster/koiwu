@@ -1,3 +1,4 @@
+import { releaseMetrics } from './releaseMetrics';
 import type { ComponentName } from './components';
 import { ecosystem, type PackageListing, type Resource } from './ecosystem';
 import { learn } from './learn';
@@ -56,6 +57,11 @@ export const guides: Record<GuideName, Guide> = {
       'Hooklink 1.7 adds a short API reference for coding agents, a leaner docs server, much faster repeat searches in large files and fixes in core, Data and UI.',
     lead: '1.7 makes Hooklink quicker to look up and quicker on large files. Coding agents get a short API reference and shorter answers, repeat searches are much faster, and several data, chart and form bugs are fixed.',
     blocks: [
+      { type: 'h', text: 'From 1.6 to 1.7' },
+      { type: 'table', head: ['Measurement', '1.6', '1.7'], rows: releaseMetrics.map(m => [m.measure, m.before + m.unit, m.after + m.unit]) },
+      { type: 'p', text: 'The core package shrank from 770,253 to 471,529 bytes unpacked. This measures the files npm installs, including docs. Browser bundle size depends on your imports.' },
+      { type: 'p', text: 'Claude Code passed all 54 attempts per version on 18 public tasks. Estimated cost per pass fell 15.3% in the 1.7 preview. These runs predate the latest search and API reference changes.' },
+      { type: 'links', pages: ['agent-evals'] },
       { type: 'h', text: 'Docs for people and coding agents' },
       { type: 'list', items: [
         '**A short API reference.** Each library package has a `docs/api.md` with every export and its parameters.',
@@ -64,7 +70,8 @@ export const guides: Record<GuideName, Guide> = {
       ] },
       { type: 'links', pages: ['mcp-server'] },
       { type: 'h', text: 'Faster on large files' },
-      { type: 'p', text: 'Repeat searches are much faster. The first search is a little slower, and keeping the search text uses more memory. Sorting large files is faster too.' },
+      { type: 'p', text: 'The data engine now reuses the table’s sort order and caches searchable text when memory allows. In our test the median repeat search fell from 54.9 ms to 1.8 ms. Building the cache used more memory and raised the first search from 55.6 ms to 75.6 ms.' },
+      { type: 'p', text: 'We compared Data 0.2.2 and 0.2.3 on an Apple M4 with Node 22.21.1. Each of four runs sorted a six-column CSV by amount, then searched all columns once and timed 21 more queries, returning the first 25 rows. The median covers 84 repeat searches per version and excludes rendering. Results vary with data and hardware.' },
       { type: 'h', text: 'Fixes' },
       { type: 'list', items: [
         'With `validateOn: \'blur\'`, a press on a button no longer loses its click.',
