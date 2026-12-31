@@ -10,7 +10,7 @@ import {
 } from '@koiwu/react-hooklink-data/react';
 import { useMemo } from 'react';
 import { ChartFrame, RangeControl, type ChartBaseProps } from './Frame';
-import { addExact, compareExact, groupExact, isDecimal } from './exact';
+import { addExact, bare, compareExact, groupExact, isDecimal } from './exact';
 import { defaultChartLabels, type ChartLabels } from './labels';
 import { chooseRange, chooseValue, chosenRange, chosenValues, useLinkedQuery, type Range } from './link';
 import { M, XAxis, ValueAxis, columnOf, exact, headerOf, isDate, slot, useAnchor, valueText } from './parts';
@@ -77,7 +77,7 @@ interface Group {
 }
 
 const toGroups = (rows: AggregateRow[], sort: 'value' | 'key' | 'none', empty: string): Group[] => {
-  const list = rows.map((g) => ({ key: g.key === '' ? empty : g.key, raw: g.key, rows: g.count, values: g.values.map((v) => (v === null ? null : Number(v))), text: g.values }));
+  const list = rows.map((g) => ({ key: g.key === '' ? empty : g.key, raw: g.key, rows: g.count, values: g.values.map((v) => (v === null ? null : Number(v))), text: g.values.map(bare) }));
   // blank last; numbers as numbers (with their signs), other text with any digits in it counted as numbers
   const byKey = (a: Group, b: Group) =>
     a.raw === b.raw ? 0 : a.raw === '' ? 1 : b.raw === '' ? -1 : isDecimal(a.raw) && isDecimal(b.raw) ? compareExact(a.raw, b.raw) : a.key.localeCompare(b.key, undefined, { numeric: true });
@@ -88,7 +88,7 @@ const toGroups = (rows: AggregateRow[], sort: 'value' | 'key' | 'none', empty: s
 };
 
 /** The engine says that groups were left out, not how many. */
-const notShown = (partial: boolean | undefined, text: ReturnType<typeof words>) => (partial ? [text.truncated(0).replace('0 groups are', 'Some groups are')] : []);
+const notShown = (partial: boolean | undefined, text: ReturnType<typeof words>) => (partial ? [text.partial] : []);
 
 /**
  * Horizontal bars, one per value of a column, from a count, sum, mean, minimum or maximum. Choosing a bar filters the shared view.
@@ -233,7 +233,9 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, format, 
   const partial = !!result.truncated;
   const whole = partial ? '–' : write(totalText);
   const share = (g: Group) => (partial ? '–' : total > 0 ? `${((g.values[0]! / total) * 100).toFixed(1)}%` : '0%');
-  const describe = (g: Group) => `${g.key}: ${write(g.text[0]!)}, ${share(g)}`;
+  // the rest of a partial list is only the rest of what the engine gave
+  const amount = (g: Group & { other?: boolean }) => (partial && g.other ? '≥ ' : '') + write(g.text[0]!);
+  const describe = (g: Group) => `${g.key}: ${amount(g)}, ${share(g)}`;
   const choosable = (index: number) => !!parts[index] && parts[index]!.raw !== '' && !parts[index]!.other;
   const pick = (index: number, additive: boolean) => {
     const g = parts[index];
@@ -250,7 +252,7 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, format, 
       kind="donut"
       height={base.height ?? 260}
       summary={`Donut chart of ${name} by ${headerOf(data, groupBy)}, ${parts.length} ${parts.length === 1 ? 'slice' : 'slices'}, total ${whole}${parts[0] ? `. Largest: ${describe(parts[0])}` : ''}.`}
-      table={result.groups ? { head: [headerOf(data, groupBy), name, 'Share'], rows: parts.map((g) => [g.key, write(g.text[0]!), share(g)]), ...(onChoose ? { choose: { can: choosable, chosen: (i: number) => (state ? chosen.includes(parts[i]!.raw) : undefined), pick } } : {}) } : null}
+      table={result.groups ? { head: [headerOf(data, groupBy), name, 'Share'], rows: parts.map((g) => [g.key, amount(g), share(g)]), ...(onChoose ? { choose: { can: choosable, chosen: (i: number) => (state ? chosen.includes(parts[i]!.raw) : undefined), pick } } : {}) } : null}
       status={{ loading: result.loading, error: failure(result.error), empty: !!result.groups && parts.length === 0, ready: !!result.groups && parts.length > 0 }}
       notes={notShown(partial, text)}
       legend={parts.map((g, i) => ({ name: g.key, series: slot(i) }))}
@@ -292,7 +294,7 @@ export function DonutChart({ data, state, groupBy, measure, slices = 6, format, 
               </text>
             </>
           ),
-          tip: active !== null && parts[active] ? { x: cx0 + outer * 0.6, y: cy - outer * 0.6, lines: [parts[active]!.key, `${name}: ${write(parts[active]!.text[0]!)}`, share(parts[active]!)] } : null,
+          tip: active !== null && parts[active] ? { x: cx0 + outer * 0.6, y: cy - outer * 0.6, lines: [parts[active]!.key, `${name}: ${amount(parts[active]!)}`, share(parts[active]!)] } : null,
         };
       }}
     </ChartFrame>

@@ -2,7 +2,7 @@ import { useAnnouncer } from '@koiwu/react-hooklink';
 import { useChartData, useDataSummary, type ChartResult } from '@koiwu/react-hooklink-data/react';
 import { useMemo } from 'react';
 import { ChartFrame, RangeControl } from './Frame';
-import { groupExact, isDecimal } from './exact';
+import { bare, groupExact, isDecimal } from './exact';
 import { defaultChartLabels, type ChartLabels } from './labels';
 import { chooseRange, chosenRange, useLinkedQuery, type Range } from './link';
 import type { LinkedProps } from './charts';
@@ -420,8 +420,7 @@ export function StatCard({ data, state, column, fn = 'sum', title, unit, trend, 
   const result = useDataSummary(data, column, useLinkedQuery(state, []));
   const stats = result.stats;
   const given = !stats ? null : fn === 'count' ? String(stats.count) : fn === 'min' ? stats.min : fn === 'max' ? stats.max : fn === 'mean' ? stats.mean : stats.sum;
-  // a low or high is the cell's own text, which may carry spaces or a plus sign
-  const raw = given?.trim().replace(/^\+/, '') ?? null;
+  const raw = bare(given);
   const name = title ?? headerOf(data, column);
   const shown = raw === null ? '–' : format && fn !== 'count' && isDecimal(raw) ? format(raw, column) : groupExact(raw);
   return (

@@ -2,7 +2,10 @@ import { formatNumber } from './scales';
 
 // The engine gives sums, means, lows and highs as text. A number holds only about sixteen digits of it, so text is written from the text.
 
-const DECIMAL = /^-?\d*\.?\d+$/; // ".50" is money too, as the engine reads it
+const DECIMAL = /^-?(\d*\.)?\d+$/; // ".50" is money too, as the engine reads it
+
+/** The engine's text of a low or high is the cell's own, which may carry spaces or a plus sign. */
+export const bare = (text: string | null): string | null => text && text.trim().replace(/^\+/, '');
 
 /** True for plain decimal digits ("-1234.50"): no exponent, separators or symbols. */
 export const isDecimal = (text: string): boolean => DECIMAL.test(text);

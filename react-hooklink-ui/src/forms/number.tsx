@@ -211,7 +211,7 @@ function groupMark(locale: string): string {
  * A grouping mark is dropped only where the locale would put one, so that "12,50" is refused and never read as 1250.
  */
 function readAmount(text: string, currency: string | undefined, locale: string, separator: Separator): string | null {
-  const space = (t: string) => t.replace(/[^\S\t\n\r]/g, ' '); // a tab or a new line is a second cell, not grouping
+  const space = (t: string) => t.replace(/[^\S\t\u2028\u2029]/g, ' '); // those three part two values, and are not grouping
   let rest = space(text).replace(/\u2212/g, '-').trim();
   let sign = '';
   const minus = () => {
@@ -245,15 +245,17 @@ function readAmount(text: string, currency: string | undefined, locale: string, 
   // the locale groups with the field's decimal mark: "1.234" could be either number
   if (group === separator && rest.includes(separator)) return null;
   const [whole = '', ...fraction] = rest.split(separator);
-  if (fraction.length > 1) return null;
   const digits = whole.split(group).join('');
-  if (!/^\d+$/.test(digits)) return null;
+  if (fraction.length > 1 || !/^\d+$/.test(digits)) return null;
   if (digits !== whole) {
     const written = ['always', true].map((useGrouping) => space(new Intl.NumberFormat(locale, { useGrouping } as Intl.NumberFormatOptions).format(BigInt(digits))));
     if (!written.includes(whole)) return null;
   }
   return `${sign}${digits}${fraction.length ? separator + fraction[0] : ''}`;
 }
+
+// An input turns the new line between two cells into a space, which may be the grouping mark, so they are refused before that.
+const oneCell = (event: { clipboardData?: DataTransfer; dataTransfer?: DataTransfer; preventDefault: () => void }) => /[\t\u2028\u2029\n-\r]/.test((event.clipboardData || event.dataTransfer)!.getData('text').trim()) && event.preventDefault();
 
 function CurrencyView<T extends object>({ props, field }: { props: CurrencyFieldProps<T>; field: BoundField | undefined }) {
   const { form, name, label, hint, error, className, classNames, value: controlled, defaultValue, onValueChange, currency, locale = 'en-US', digits: digitsProp, allowNegative = false, decimalSeparator = '.', ...rest } = props;
@@ -283,7 +285,7 @@ function CurrencyView<T extends object>({ props, field }: { props: CurrencyField
       classNames={classNames}
     >
       {(control) => (
-        <span data-hl-part="currency-box" data-position={symbol ? (before ? 'before' : 'after') : undefined} className={classNames?.currency}>
+        <span onPaste={oneCell} onDrop={oneCell} data-hl-part="currency-box" data-position={symbol ? (before ? 'before' : 'after') : undefined} className={classNames?.currency}>
           {symbol && before && <span data-hl-part="currency" aria-hidden="true">{symbol}</span>}
           <input
             data-hl-part="input"

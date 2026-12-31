@@ -399,11 +399,19 @@ describe('CurrencyField and a whole amount pasted or filled in', () => {
   });
 });
 
-describe('CurrencyField and two pasted cells', () => {
-  it('does not read a tab as grouping, where the locale groups with a space', () => {
-    const onValueChange = vi.fn();
-    render(<CurrencyField label="Cells" currency="EUR" locale="fr-FR" decimalSeparator="," onValueChange={onValueChange} />);
-    fireEvent.paste(screen.getByLabelText('Cells'), { clipboardData: { getData: () => '1\t234' } });
-    expect(onValueChange).not.toHaveBeenCalledWith('1234');
+describe('CurrencyField and two pasted or dropped cells', () => {
+  it('refuses them before the input turns the break into a space, and takes one cell with its line end', () => {
+    render(<CurrencyField label="Cells" currency="EUR" locale="fr-FR" decimalSeparator="," />);
+    const input = screen.getByLabelText('Cells');
+    const data = (text: string) => ({ getData: () => text });
+    for (const text of ['1\t234', '1\r\n234', '1\u2028234', '1\u2029234']) {
+      expect(fireEvent.paste(input, { clipboardData: data(text) })).toBe(false);
+      expect(fireEvent.drop(input, { dataTransfer: data(text) })).toBe(false);
+    }
+    expect(fireEvent.paste(input, { clipboardData: data('1 234,50\r\n') })).toBe(true);
+    for (const text of ['1\u2028234', '1\u2029234']) {
+      fireEvent.change(input, { target: { value: text } });
+      expect((input as HTMLInputElement).value).toBe('');
+    }
   });
 });

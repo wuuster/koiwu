@@ -66,7 +66,7 @@ describe('bar and donut', () => {
     expect(within(table).getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['Lima', 'Oslo', 'Pune', '(empty)']);
     fireEvent.click(within(fig).getByRole('button', { name: /^View .+ as chart$/ }));
     await plotOf('Side');
-    expect(screen.getAllByText(/Some groups are not shown/)).toHaveLength(1);
+    expect(screen.getAllByText(/Other groups are not shown/)).toHaveLength(1);
   });
 
   it('say so when there is nothing to draw, and when a column cannot be drawn', async () => {
@@ -675,7 +675,9 @@ describe('a donut with more groups than the engine gives', () => {
       return <DonutChart data={data} label="Share" groupBy="name" measure={{ column: 'amount', fn: 'sum' }} />;
     }
     const view = render(<Many />);
-    await screen.findByText(/Some groups are not shown/);
+    await screen.findByText(/Other groups are not shown/);
+    fireEvent.click(screen.getByRole('button', { name: /as table/ }));
+    expect(view.container.textContent).toContain('≥ 995');
     expect(view.container.textContent).not.toContain('total 1,000');
     expect(view.container.querySelector('[data-hl-part="center"]')?.textContent ?? '–').toBe('–');
   });

@@ -9,7 +9,9 @@ export interface ChartLabels {
   /** "Showing 2,000 of 872,000 points." */
   sampled: (shown: number, rows: number) => string;
   /** "3 groups are not shown." */
+  /** @deprecated No chart is told how many groups were left out: set `partial`. */
   truncated: (hidden: number) => string;
+  partial: string;
   tableLimited: (shown: number, total: number) => string;
   instructions: string;
   rangeLegend: (column: string) => string;
@@ -36,6 +38,7 @@ export const defaultChartLabels: ChartLabels = {
   error: 'The chart could not be drawn.',
   sampled: (shown, rows) => `Showing ${shown.toLocaleString('en-US')} of ${rows.toLocaleString('en-US')} points.`,
   truncated: (hidden) => `${hidden.toLocaleString('en-US')} ${hidden === 1 ? 'group is' : 'groups are'} not shown.`,
+  partial: 'Other groups are not shown.',
   tableLimited: (shown, total) => `Showing the first ${shown.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} rows.`,
   instructions: 'Use the left and right arrow keys to move between points, Enter to choose one, Escape to leave.',
   rangeLegend: (column) => `Choose a range of ${column}`,
