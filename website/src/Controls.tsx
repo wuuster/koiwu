@@ -1,5 +1,5 @@
 import {useAnnouncer, useClipboard} from '@koiwu/react-hooklink';
-import {track} from './analytics';
+import {trackCopy} from './analytics';
 const paths = {
   share:'M12 16V3m-5 5 5-5 5 5M5 13H3v8h18v-8h-2',
   download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
@@ -32,7 +32,7 @@ export function Copy({value, label, description}:{value:string;label:string;desc
   const {copy, copied}=useClipboard(1800);
   const announce=useAnnouncer();
   return <button className="copy" title={description ?? `Copy: ${value}`} aria-label={description} onClick={async()=>{
-    if (await copy(value)) { announce('Copied to the clipboard'); track('copy', {kind: 'snippet'}); }
+    if (await copy(value)) { announce('Copied to the clipboard'); trackCopy(value); }
     else window.prompt('Copy this text',value);
   }}><span className="copy-text">{copied?'Copied':label}</span><Icon id={copied?'check':'copy'}/></button>
 }
@@ -42,7 +42,7 @@ export function McpCopy({command}:{command:string}){
   const {copy, copied}=useClipboard(1800);
   const announce=useAnnouncer();
   return <button type="button" className="link mcp-copy" title={`Copy: ${command}`} aria-label={copied?'Copied':`Copy the MCP command: ${command}`} onClick={async()=>{
-    if (await copy(command)) { announce('Copied to the clipboard'); track('copy', {kind: 'snippet'}); }
+    if (await copy(command)) { announce('Copied to the clipboard'); trackCopy(command); }
     else window.prompt('Copy this text',command);
   }}>{copied?'Copied':<><span className="mcp-short">MCP</span><span className="mcp-long">{command}</span></>}<Icon id={copied?'check':'copy'}/></button>
 }
