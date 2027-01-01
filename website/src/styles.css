@@ -623,3 +623,31 @@ header .mcp-long{display:none}
 .setting-row button[aria-pressed=true],.theme-button[aria-expanded=true] {background:var(--selected);color:var(--violet)}
 .setting-row button:disabled {opacity:.45}
 .setting-row svg {flex:none;width:14px;height:14px}
+
+.setup-picker [role=tablist] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+}
+.setup-picker [role=tab], .setup-picker [aria-pressed] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--space-2);
+  font: 600 var(--text-body)/var(--leading-ui) var(--sans);
+}
+.setup-picker .resource-mark { width: var(--space-6); height: var(--space-6); }
+:root:not([data-hl-theme=light]) .setup-picker .resource-mark:is([src$="/cursor.svg"], [src$="/cline.svg"], [src$="/windsurf.svg"]) { filter: invert(1); }
+.setup-picker [aria-pressed] { display: inline-flex; padding: var(--space-2) var(--space-4); margin-right: var(--space-2); }
+.setup-picker :is([role=tab], [aria-pressed]):hover { border-color: var(--violet); }
+.setup-picker :is([aria-selected=true], [aria-pressed=true]) {
+  border-color: var(--violet);
+  background: var(--highlight);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--violet);
+}

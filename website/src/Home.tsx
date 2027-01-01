@@ -27,7 +27,7 @@ function NewIn() {
         <p className="new-links">
           <Link to="whats-new">What’s new</Link>
           <Link to="versions">Upgrade</Link>
-          <Link to="mcp-server">MCP server</Link>
+          <Link to="mcp-server">Connect your AI assistant</Link>
           <Link to="ai">AI overview</Link>
         </p>
       </div>

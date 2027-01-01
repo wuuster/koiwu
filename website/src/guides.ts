@@ -16,6 +16,7 @@ export const demoGuides: GuideName[] = ['components', 'data-table', 'charts', 'd
 export const isGuideName = (value: string): value is GuideName => (guideNames as string[]).includes(value);
 
 export type Block =
+  | { type: 'client-setup'; clients: import('./mcpClients').Client[] }
   | { type: 'p'; text: string }
   | { type: 'h'; text: string }
   | { type: 'directory'; resources: Resource[] }

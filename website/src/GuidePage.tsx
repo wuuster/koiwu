@@ -18,7 +18,11 @@ import { guides, isGuideName, type Block, type GuideName } from './guides';
 import { published, releases } from './changelog';
 import { PACKAGE } from './seo';
 
-// Render the links into static HTML, but only load the form controls on pages with a directory.
+// Prerender interactive guides and load their controls only on pages that use them.
+const ClientSetup = import.meta.env.SSR
+  ? (await import('./ClientSetup')).default
+  : lazy(() => import('./ClientSetup'));
+
 const DirectoryBlock = import.meta.env.SSR
   ? (await import('./DirectoryBlock')).default
   : lazy(() => import('./DirectoryBlock'));
@@ -59,6 +63,8 @@ function Blocks({ blocks }: { blocks: Block[] }) {
         return <p key={i}><Inline text={block.text} /></p>;
       case 'h':
         return <h2 key={i} id={'section-' + i}>{block.text}</h2>;
+      case 'client-setup':
+        return <Suspense key={i} fallback={null}><ClientSetup clients={block.clients} /></Suspense>;
       case 'directory':
       case 'package-directory':
         return <Directory key={i} block={block} />;
