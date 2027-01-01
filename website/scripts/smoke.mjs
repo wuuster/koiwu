@@ -123,7 +123,8 @@ try {
       await setup.getByRole('button', { name: mode, exact: true }).click();
       const value = await setup.locator('pre').textContent();
       assert.ok(guide.includes(value));
-      assert.ok(value.includes(mode === 'Local' ? '@koiwu/react-hooklink-ai' : 'https://hooklink.org/mcp'));
+      assert.equal(value.includes('@koiwu/react-hooklink-ai'), mode === 'Local');
+      assert.deepEqual(value.match(/https?:[^\s"]+/g), mode === 'Local' ? null : ['https://hooklink.org/mcp']);
       if (value.startsWith('{')) assert.ok(JSON.parse(value).mcpServers.hooklink);
       await expect(setup.getByRole('button', { name: /Copy/i })).toBeVisible();
     }
