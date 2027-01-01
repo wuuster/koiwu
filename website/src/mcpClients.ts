@@ -22,7 +22,7 @@ export interface Client {
 function cli(name: string, logo: string, local: string, hosted: string): Client {
   return { name, logo,
     Local: { instruction: 'Run in your project folder.', value: local, format: 'sh' },
-    Hosted: { instruction: 'Run in your terminal.', value: hosted, format: 'sh' },
+    Hosted: { instruction: 'Run in your project folder.', value: hosted, format: 'sh' },
   };
 }
 
