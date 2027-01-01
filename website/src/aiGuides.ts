@@ -1,3 +1,4 @@
+import { clients } from './mcpClients';
 import { aiComponentDocs } from './aiComponents';
 import type { ComponentName } from './components';
 import type { Guide } from './guides';
@@ -156,28 +157,21 @@ export const aiGuides: Record<AiGuideName, Guide> = {
     ],
   },
   'mcp-server': {
-    title: 'MCP server', category: 'Docs for agents', does: 'your installed docs for coding agents',
-    description: 'A local MCP server that answers a coding agent from the docs of the Hooklink versions installed in your project, with no network requests.',
-    lead: 'A local MCP server that answers a coding agent from the docs of the Hooklink versions in your `node_modules`, so the agent stops guessing at an API from an older version it was trained on.',
+    title: 'Connect Your AI Coding Assistant', category: 'Docs for agents', does: 'MCP setup',
+    description: 'Set up Hooklink MCP in Claude Code, Cursor, Codex CLI, VS Code, Claude Desktop, Gemini CLI, Cline or Windsurf. Choose local or hosted docs.',
+    lead: 'Give your assistant the exact Hooklink signatures and examples it needs. Choose one MCP connection per project.',
     blocks: [
-      { type: 'h', text: 'Claude Code' },
-      { type: 'code', code: 'claude mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp' },
-      { type: 'h', text: 'Cursor' },
-      { type: 'p', text: 'Put this in `.cursor/mcp.json`. `npx @koiwu/hooklink-init --mcp local` writes it for you, and Claude Code’s file too.' },
-      { type: 'code', code: `{
-  "mcpServers": {
-    "hooklink": {
-      "command": "npx",
-      "args": ["-p", "@koiwu/react-hooklink-ai", "hooklink-mcp"]
-    }
-  }
-}` },
-      { type: 'h', text: 'VS Code' },
-      { type: 'p', text: 'VS Code reads a `.mcp.json` file in the project’s folder, which is the file the setup command writes for Claude Code. One file serves both.' },
-      { type: 'h', text: 'Codex' },
-      { type: 'code', code: 'codex mcp add hooklink -- npx -p @koiwu/react-hooklink-ai hooklink-mcp' },
+      { type: 'p', text: '**Local** reads the packages in your project. Install Node.js and the Hooklink packages you use first. `npx -y` can download the server without asking. The server reads docs on your machine.' },
+      { type: 'p', text: '**Hosted** uses the latest published docs by default. No install or API key required. Requests go to hooklink.org, including any code sent to `check_snippet`.' },
+      { type: 'h', text: 'Choose your assistant' },
+      { type: 'client-setup', clients },
+      { type: 'h', text: 'Check the connection' },
+      { type: 'p', text: 'Reload your assistant, enable the Hooklink tools and try this prompt. For local setup, install `@koiwu/react-hooklink` in your project first.' },
+      { type: 'copy', title: 'Verification prompt', value: 'Use the Hooklink MCP tool get_signature for useDebounce. Show the exact TypeScript signature and the package version returned by the tool.' },
+      { type: 'p', text: 'Look for a `get_signature` tool call and a signature with a value and delay. If the local server cannot find your packages, set `--root` to the absolute project path.' },
       { type: 'h', text: 'Another client' },
-      { type: 'p', text: 'Run `npx -p @koiwu/react-hooklink-ai hooklink-mcp` over stdio in the project folder, or pass `--root <folder>`.' },
+      { type: 'p', text: 'Use Streamable HTTP with `https://hooklink.org/mcp` or run the local server over stdio from the project folder.' },
+      { type: 'command', code: 'npx -y @koiwu/react-hooklink-ai' },
       { type: 'h', text: 'Its tools' },
       { type: 'table', head: ['Tool', 'What it does'], rows: [
         ['`find_hook`', 'The hooks and components that fit a job, with an example.'],

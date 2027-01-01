@@ -59,6 +59,16 @@ export function markdownFor(route: Route) {
       switch (b.type) {
         case 'p': out.push(b.text); break;
         case 'h': out.push('## '+b.text); break;
+        case 'client-setup':
+          out.push('If you already have mcpServers, merge the hooklink entry and keep your other servers.');
+          for (const client of b.clients) {
+            out.push('### ' + client.name);
+            for (const mode of ['Local', 'Hosted'] as const) {
+              const setup = client[mode];
+              out.push('#### ' + mode, setup.instruction, code(setup.value, setup.format));
+            }
+          }
+          break;
         case 'directory': out.push(directory(b.resources)); break;
         case 'package-directory':
           for (const pkg of b.packages) out.push('### ' + pkg.label + ' · ' + pkg.name, directory(pkg.resources, pkg.label));

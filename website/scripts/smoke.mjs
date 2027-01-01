@@ -108,6 +108,31 @@ try {
   await staticPage.close();
   console.log('PASS: ecosystem links, package selection with and without JS, announcements and destination tooltips');
 
+  await open('mcp-server/');
+  const setup = page.getByRole('tabpanel');
+  const assistants = page.getByRole('tablist', { name: 'Coding assistant' }).getByRole('tab');
+  const guide = markdown('mcp-server');
+  await expect(assistants).toHaveCount(8);
+  await assistants.first().focus();
+  for (const tab of await assistants.all()) {
+    const name = await tab.innerText();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(setup).toHaveAccessibleName(name);
+    assert.ok(guide.includes('### ' + name));
+    for (const mode of ['Local', 'Hosted']) {
+      await setup.getByRole('button', { name: mode, exact: true }).click();
+      const value = await setup.locator('pre').textContent();
+      assert.ok(guide.includes(value));
+      assert.equal(value.includes('@koiwu/react-hooklink-ai'), mode === 'Local');
+      assert.deepEqual(value.match(/https?:[^\s"]+/g), mode === 'Local' ? null : ['https://hooklink.org/mcp']);
+      if (value.startsWith('{')) assert.ok(JSON.parse(value).mcpServers.hooklink);
+      await expect(setup.getByRole('button', { name: /Copy/i })).toBeVisible();
+    }
+    await tab.press('ArrowRight');
+  }
+  await expect(assistants.first()).toBeFocused();
+  console.log('PASS: all eight MCP clients, keyboard navigation, local and hosted setup, Markdown parity');
+
   for (const [route, source] of [
     ['getting-started', 'learn.ts'], ['validate-form-zod', 'newGuides.ts'],
     ['components', 'guides.ts'], ['changelog', 'changelog.ts'], ['ecosystem', 'ecosystem.ts'],

@@ -19,7 +19,7 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const routes = ['', 'useDebounce', 'createSelectableContext', 'Combobox', 'ToolCall',
-    'useFormSuggestions', 'DataTable', 'charts', 'getting-started', 'benchmarks', 'ecosystem'];
+    'useFormSuggestions', 'DataTable', 'charts', 'getting-started', 'mcp-server', 'benchmarks', 'ecosystem'];
   for (const [width, theme, size] of [[1440,'dark',100],[1024,'light',100],[768,'dark',100],[390,'dark',100],[320,'light',150]]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto('http://docs.test/');
